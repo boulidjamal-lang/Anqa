@@ -388,7 +388,11 @@
       if (rendu.delai) { await m.fermer().catch(() => {}); await pause(1500); }
       return rendu;
     };
-    let r = await directe(10000);
+    // Tour de chauffe, ignoré : au premier passage, la session WebKit à part démarre à froid et peut rester
+    // muette plus de 40 s sur une machine de compilation chargée (runs 94, 95, 97 ; le passage suivant répond).
+    const chauffe = await directe(45000); bilan.chauffe = chauffe.delai ? 'sans réponse' : 'ok';
+    await pause(1500);
+    let r = await directe(20000);
     if (r.delai) { bilan.directe_refaite = true; r = await directe(30000); }
     bilan.directe = r.url || (r.delai ? 'sans réponse' : r);
     if (r.url !== retour + '?code=essai-direct&state=s1') { console.log("CAPTURE:erreur la feuille de connexion ne rend pas l'adresse de retour : " + JSON.stringify(bilan)); return; }
