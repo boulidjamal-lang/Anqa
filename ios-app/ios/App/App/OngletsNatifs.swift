@@ -40,6 +40,49 @@ class PontAskesis: CAPBridgeViewController {
         bridge?.registerPluginInstance(ResumePlugin())
         bridge?.registerPluginInstance(EntrainementsPlugin())
         bridge?.registerPluginInstance(ConnexionWebPlugin())
+        demarrerGardien()
+    }
+
+    // MARK: - Gardien : la page qui ne répond plus est rechargée
+
+    /// Toutes les 2 s (appli au premier plan), la page doit répondre à un
+    /// « 1 » évalué. Sans réponse depuis 10 s, son JavaScript est bloqué :
+    /// l'écran ne réagissait plus et il fallait quitter l'appli. La page est
+    /// alors rechargée (au plus une fois par minute) ; elle note elle-même,
+    /// à son redémarrage, où elle s'était arrêtée (pouls « anqa_pouls »).
+    private var gardien: Timer?
+    private var pingEnvoye: Date?
+    private var actifDepuis = Date()
+    private var dernierRechargement: Date?
+
+    private func demarrerGardien() {
+        let centre = NotificationCenter.default
+        centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.pingEnvoye = nil
+            self?.actifDepuis = Date()
+        }
+        centre.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.pingEnvoye = nil
+        }
+        gardien = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.surveiller() }
+    }
+
+    private func surveiller() {
+        guard UIApplication.shared.applicationState == .active, let vue = webView else { pingEnvoye = nil; return }
+        let maintenant = Date()
+        if let envoye = pingEnvoye {
+            guard maintenant.timeIntervalSince(envoye) > 10, maintenant.timeIntervalSince(actifDepuis) > 12 else { return }
+            pingEnvoye = nil
+            let defauts = UserDefaults.standard
+            defauts.set(defauts.integer(forKey: "askesis.gels") + 1, forKey: "askesis.gels")
+            defauts.set(maintenant.timeIntervalSince1970, forKey: "askesis.dernierGel")
+            if let r = dernierRechargement, maintenant.timeIntervalSince(r) < 60 { return }
+            dernierRechargement = maintenant
+            vue.reload()
+            return
+        }
+        pingEnvoye = maintenant
+        vue.evaluateJavaScript("1") { [weak self] _, _ in self?.pingEnvoye = nil }
     }
 }
 
