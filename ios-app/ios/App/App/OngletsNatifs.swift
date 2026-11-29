@@ -253,7 +253,7 @@ final class OngletsControleur: UITabBarController, UITabBarControllerDelegate {
 final class ConteneurOnglet: UIViewController {
     override func loadView() {
         let v = UIView()
-        v.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? .black : UIColor(red: 0.949, green: 0.949, blue: 0.969, alpha: 1) }
+        v.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.047, green: 0.055, blue: 0.075, alpha: 1) : UIColor(red: 0.949, green: 0.949, blue: 0.969, alpha: 1) }
         view = v
     }
     override var childForStatusBarStyle: UIViewController? { children.first }
