@@ -41,6 +41,39 @@ class PontAskesis: CAPBridgeViewController {
         bridge?.registerPluginInstance(EntrainementsPlugin())
         bridge?.registerPluginInstance(ConnexionWebPlugin())
         demarrerGardien()
+        surveillerDefilement()
+    }
+
+    // MARK: - Page gelée sous une fenêtre
+
+    /// Au toucher d'un champ, l'iPhone fait défiler la vue web pour le montrer
+    /// au-dessus du clavier, même quand il l'est déjà : la fenêtre ouverte
+    /// sautait vers le haut puis revenait (la page ne pouvait annuler ce
+    /// défilement qu'après coup). Tant qu'une fenêtre est ouverte, tout
+    /// décalage qui ne vient pas du doigt est annulé ici, avant d'être dessiné.
+    /// On observe la position (KVO) sans jamais remplacer le délégué de la vue
+    /// défilante : le remplacer cassait tous les touchers de l'appli.
+    private var positionGelee: CGPoint?
+    private var observationDefilement: NSKeyValueObservation?
+    private var enCorrection = false
+
+    private func surveillerDefilement() {
+        observationDefilement = webView?.scrollView.observe(\.contentOffset, options: [.new]) { [weak self] vue, _ in
+            self?.corrigerDefilement(vue)
+        }
+    }
+
+    func gelerDefilement(_ actif: Bool) {
+        positionGelee = actif ? webView?.scrollView.contentOffset : nil
+    }
+
+    private func corrigerDefilement(_ vue: UIScrollView) {
+        guard let cible = positionGelee, !enCorrection, !vue.isTracking, !vue.isDragging, !vue.isDecelerating else { return }
+        let decalage = vue.contentOffset
+        guard abs(decalage.y - cible.y) > 0.5 || abs(decalage.x - cible.x) > 0.5 else { return }
+        enCorrection = true
+        vue.contentOffset = cible
+        enCorrection = false
     }
 
     // MARK: - Gardien : la page qui ne répond plus est rechargée
@@ -401,7 +434,8 @@ public class OngletsNatifs: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "plus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "accessoire", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "apparence", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "simulerToucher", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "simulerToucher", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "gelerDefilement", returnType: CAPPluginReturnPromise)
     ]
 
     /// L'instance chargée par le pont (voir PontAskesis.capacitorDidLoad).
@@ -430,6 +464,16 @@ public class OngletsNatifs: CAPPlugin, CAPBridgedPlugin {
         let nom = call.getString("nom") ?? ""
         DispatchQueue.main.async {
             if #available(iOS 26.0, *) { OngletsControleur.courant?.selectionner(nom) }
+            call.resolve()
+        }
+    }
+
+    /// Fenêtre ouverte dans la page : la page derrière ne doit plus bouger
+    /// (voir PontAskesis.gelerDefilement).
+    @objc func gelerDefilement(_ call: CAPPluginCall) {
+        let actif = call.getBool("actif") ?? false
+        DispatchQueue.main.async {
+            PontAskesis.courant?.gelerDefilement(actif)
             call.resolve()
         }
     }
