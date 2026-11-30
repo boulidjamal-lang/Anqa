@@ -59,16 +59,13 @@ public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-/// iOS 27.2 bêta 24B5084k : quand le serveur d'Apple (Private Cloud Compute) renvoie une erreur,
-/// FoundationModels lui-même s'arrête sur une assertion (AppleGMSExecutor.publicError) et ferme l'app
-/// (build 118, bouton « Comparer »). Rien ne peut l'intercepter depuis l'app : le modèle serveur
-/// est coupé sur cette version, le modèle de l'iPhone reste.
+/// Modèle serveur d'Apple (Private Cloud Compute) coupé : quand le serveur renvoie une erreur,
+/// FoundationModels s'arrête lui-même sur une assertion (AppleGMSExecutor.publicError) et ferme l'app.
+/// Vu sur iOS 27.2 (24B5084k, build 118) puis sur iOS 27.2.1 (24B156) : rien ne peut l'intercepter
+/// depuis l'app. Le modèle de l'iPhone reste.
 enum IAAppleBeta {
-    static let versionsFautives = ["24B5084k"]
     static func serveurBloque() -> String? {
-        let v = ProcessInfo.processInfo.operatingSystemVersionString
-        guard let b = versionsFautives.first(where: { v.contains($0) }) else { return nil }
-        return "Modèle serveur d'Apple coupé sur iOS \(b) : cette bêta ferme l'app sur une erreur du serveur"
+        "Modèle serveur d'Apple coupé : sur cette version d'iOS, une erreur du serveur ferme l'app"
     }
 }
 
