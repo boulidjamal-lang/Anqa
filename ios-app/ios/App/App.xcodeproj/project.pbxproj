@@ -24,6 +24,7 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		A5C1E0012FF0000100A1B2C3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A5C1E0022FF0000100A1B2C3 /* PrivacyInfo.xcprivacy */; };
 		A5E5100000000000000000A1 /* OngletsNatifs.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E5100000000000000000A2 /* OngletsNatifs.swift */; };
+		A5E5200000000000000000B1 /* IAApple.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E5200000000000000000B2 /* IAApple.swift */; };
 		A63C5A4F36D05A80BCCED28F /* ActiviteSeance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61CC3D56FFA355F5DD1474D4 /* ActiviteSeance.swift */; };
 		BB5E535055941A87301D057D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0C8DE64EC60995DD7F09E24D /* Foundation.framework */; };
 		DA109675DA5575AEEC369F8B /* SeanceEnDirect.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 222C8F418DC2EBDBCB3CE538 /* SeanceEnDirect.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -81,6 +82,7 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A5C1E0022FF0000100A1B2C3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A5E5100000000000000000A2 /* OngletsNatifs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OngletsNatifs.swift; sourceTree = "<group>"; };
+		A5E5200000000000000000B2 /* IAApple.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IAApple.swift; sourceTree = "<group>"; };
 		D86A08B3154ED9BB53FD8E00 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		FCE3FCD5A99F515CD5E1E9B2 /* SeanceEnDirect.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SeanceEnDirect.swift; sourceTree = "<group>"; };
 		2B1D4818F328015968A46575 /* ResumeAskesis.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ResumeAskesis.swift; sourceTree = "<group>"; };
@@ -150,6 +152,7 @@
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				A5E5100000000000000000A2 /* OngletsNatifs.swift */,
+				A5E5200000000000000000B2 /* IAApple.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -322,6 +325,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				A5E5100000000000000000A1 /* OngletsNatifs.swift in Sources */,
+				A5E5200000000000000000B1 /* IAApple.swift in Sources */,
 				7CAC6F53FE68C89CFAE7B91F /* SeanceAttributs.swift in Sources */,
 				A63C5A4F36D05A80BCCED28F /* ActiviteSeance.swift in Sources */,
 				2690447465C90167ECE499D1 /* ScannerCodes.swift in Sources */,

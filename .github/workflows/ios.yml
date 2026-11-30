@@ -92,6 +92,15 @@ jobs:
       - name: Xcode stable le plus récent (hors bêta)
         run: bash scripts/xcode-stable.sh
 
+      - name: Apple Intelligence dans le SDK (Xcode 27)
+        if: ${{ inputs.image == 'xcode-27' }}
+        continue-on-error: true
+        run: |
+          xcodebuild -version; swift --version
+          F=$(find "$(xcode-select -p)/Platforms/iPhoneOS.platform" -path '*/Frameworks/FoundationModels.framework/Modules/*' -name 'arm64e-apple-ios.swiftinterface' 2>/dev/null | head -1)
+          grep -n -E 'class SystemLanguageModel|class PrivateCloudComputeLanguageModel|public static let default|public static var default|public convenience init|public init\(model|func respond\(' "$F" | cut -c1-240 | head -80
+          sed -n '/final public class PrivateCloudComputeLanguageModel/,/^}/p' "$F" | cut -c1-200 | head -60
+
       - name: Préparer l'appli (version capture) et le projet iOS
         run: |
           node scripts/preparer-www.mjs --capture
