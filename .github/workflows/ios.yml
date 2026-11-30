@@ -25,7 +25,7 @@ on:
         type: boolean
         default: false
       sonde_ia:
-        description: "Seulement lire, dans le SDK iOS 27, comment le modèle d'Apple Intelligence reçoit une image (rien n'est compilé)"
+        description: "Sonde Xcode 27 : compiler pour le simulateur et lister les fonctions système liées « faibles » (rien n'est envoyé)"
         type: boolean
         default: false
       direct:
@@ -213,23 +213,57 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
           rm -f "$RUNNER_TEMP/AuthKey.p8"
 
-  # Lit l'interface publique de FoundationModels (Apple Intelligence) dans le SDK iOS 27 : ce qu'il faut
-  # pour lui passer une photo. Rien n'est compilé ni envoyé.
+  # Sonde Xcode 27 (rien n'est envoyé) : compile l'app pour le simulateur et liste les fonctions système
+  # liées « faibles » (adresse nulle si l'iOS du téléphone ne les a pas : plantage des builds 81 et 115,
+  # Date.>= dans le module Santé), avec les déclarations de Date dans le SDK.
   sonde-ia:
-    name: SDK iOS 27 — Apple Intelligence et images
+    name: Sonde Xcode 27 (liens faibles, Date)
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.sonde_ia }}
     runs-on: xcode-27
-    timeout-minutes: 15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios-app
     steps:
-      - name: Interface de FoundationModels
+      - uses: actions/checkout@v4
+      - name: Appli web (dépôt mon-coach)
         run: |
-          X=/Applications/Xcode.app
+          git clone --quiet --filter=blob:none https://github.com/boulidjamal-lang/mon-coach.git .source
+          git -C .source checkout --quiet "$WEB_REF"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ios-app/package-lock.json
+      - run: npm ci
+      - name: Xcode stable le plus récent (hors bêta)
+        run: bash scripts/xcode-stable.sh
+      - name: Date dans le SDK
+        continue-on-error: true
+        run: |
           xcodebuild -version
-          F=$(find "$X/Contents/Developer/Platforms/iPhoneOS.platform" -path '*/Frameworks/FoundationModels.framework/Modules/*' -name 'arm64e-apple-ios.swiftinterface' 2>/dev/null | head -1)
-          echo "=== $F"
-          swift --version
-          grep -n -E 'class SystemLanguageModel|class PrivateCloudComputeLanguageModel|public static let default|public static var default|public convenience init|public init\(model|func respond\(|struct Prompt|PromptBuilder|buildExpression|@available\(iOS 2[67]' "$F" | head -120
-          echo ---; sed -n '/final public class PrivateCloudComputeLanguageModel/,/^}/p' "$F" | head -80
+          P="$(xcode-select -p)/Platforms/iPhoneOS.platform"
+          for m in Foundation FoundationEssentials; do
+            F=$(find "$P" -path "*/$m.swiftmodule/*" -name 'arm64e-apple-ios.swiftinterface' 2>/dev/null | head -1)
+            echo "=== $m : $F"
+            [ -n "$F" ] && grep -n -B3 -E 'struct Date[ :]|extension Foundation(Essentials)?::Date|func [<>=]=? *\(.*Date' "$F" | cut -c1-220 | head -120
+          done
+      - name: Compiler pour le simulateur et lister les liens faibles
+        run: |
+          node scripts/preparer-www.mjs
+          npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { tail -80 build.log; exit 1; }
+          B=build/Build/Products/Release-iphonesimulator/App.app/App
+          echo "=== liens faibles (non définis) de l'app"
+          nm -m "$B" | grep -E 'weak external' | grep undefined | sed 's/^ *//' | swift demangle --simplified | cut -c1-240 | head -200
+          for f in build/Build/Products/Release-iphonesimulator/App.app/Frameworks/*.framework; do
+            n=$(basename "$f" .framework); echo "=== $n"
+            nm -m "$f/$n" | grep -E 'weak external' | grep undefined | sed 's/^ *//' | swift demangle --simplified | cut -c1-240 | head -60
+          done
+          echo "=== appels de Date.< / Date.== dans l'app"
+          nm -m "$B" | grep undefined | swift demangle --simplified | grep -E 'Date' | cut -c1-240 | head -80
 
   # Quand l'app se ferme d'un coup, iOS propose au testeur TestFlight de partager le rapport : ce job les lit
   # (cause de l'arrêt, pile du fil qui a planté) sans rien compiler. Rapports complets dans l'artefact « plantages ».
