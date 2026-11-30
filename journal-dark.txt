@@ -1,0 +1,175 @@
+2026-11-30 16:57:11.449 App[11937:43013] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2E87A852-7C24-466D-96AE-9F1A90009DE4/data/Containers/Data/Application/02A2CD26-FC3A-4C22-B64C-36717C4CE78A/Library/Cookies/com.jambou.askesis.binarycookies
+2026-11-30 16:57:11.552 App[11937:43013] KeyboardPlugin: no resize
+⚡️  Loading app at capacitor://localhost...
+⚡️  To Native ->  App addListener 70965379
+⚡️  To Native ->  App addListener 70965380
+⚡️  To Native ->  App getLaunchUrl 70965381
+⚡️  To Native ->  Resume intention 70965382
+⚡️  To Native ->  LocalNotifications addListener 70965383
+⚡️  To Native ->  ScreenOrientation lock 70965384
+⚡️  To Native ->  NativePurchases addListener 70965385
+⚡️  TO JS undefined
+⚡️  TO JS {"url":""}
+⚡️  TO JS undefined
+⚡️  WebView loaded
+⚡️  To Native ->  StatusBar setStyle 70965386
+⚡️  To Native ->  Onglets apparence 70965387
+⚡️  To Native ->  Onglets etat 70965388
+⚡️  TO JS {}
+⚡️  TO JS undefined
+⚡️  TO JS {"onglet":"repas","page":"repas","actif":true}
+⚡️  To Native ->  KeepAwake keepAwake 70965389
+⚡️  To Native ->  ActiviteSeance demarrer 70965390
+⚡️  TO JS undefined
+⚡️  TO JS {"actif":true}
+⚡️  To Native ->  Onglets gelerDefilement 70965391
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets addListener 70965392
+⚡️  To Native ->  Onglets addListener 70965393
+⚡️  To Native ->  Onglets addListener 70965394
+⚡️  To Native ->  Onglets addListener 70965395
+⚡️  To Native ->  Onglets selectionner 70965396
+⚡️  To Native ->  Onglets afficher 70965397
+⚡️  To Native ->  Onglets plus 70965398
+⚡️  To Native ->  Onglets accessoire 70965399
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  SplashScreen hide 70965400
+⚡️  TO JS undefined
+⚡️  To Native ->  SplashScreen hide 70965401
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 70965402
+⚡️  TO JS {"publie":true}
+⚡️  To Native ->  ActiviteSeance terminer 70965403
+⚡️  To Native ->  StatusBar setStyle 70965404
+⚡️  To Native ->  Onglets selectionner 70965405
+⚡️  To Native ->  Onglets afficher 70965406
+⚡️  To Native ->  Onglets plus 70965407
+⚡️  To Native ->  KeepAwake allowSleep 70965408
+⚡️  To Native ->  Onglets accessoire 70965409
+⚡️  To Native ->  Onglets simulerToucher 70965410
+⚡️  To Native ->  Onglets gelerDefilement 70965411
+⚡️  TO JS {}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"nom":"stats"}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets selectionner 70965412
+⚡️  To Native ->  Onglets plus 70965413
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 70965414
+⚡️  TO JS {"publie":true}
+⚡️  [log] - CAPTURE:onglets-ok
+⚡️  To Native ->  Onglets selectionner 70965415
+⚡️  To Native ->  Onglets plus 70965416
+⚡️  To Native ->  Onglets selectionner 70965417
+⚡️  To Native ->  Onglets plus 70965418
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets etat 70965419
+⚡️  TO JS {"page":"repas","actif":true,"onglet":"repas"}
+⚡️  To Native ->  Onglets selectionner 70965420
+⚡️  To Native ->  Scanner etat 70965421
+⚡️  [log] - CAPTURE:onglets-sans-boucle
+⚡️  TO JS undefined
+⚡️  TO JS {"camera":false}
+⚡️  [log] - CAPTURE:scanner-ok (caméra : false)
+⚡️  To Native ->  Onglets selectionner 70965422
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:repas
+⚡️  To Native ->  Onglets selectionner 70965423
+⚡️  To Native ->  Onglets plus 70965424
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:seance
+⚡️  To Native ->  Onglets selectionner 70965425
+⚡️  To Native ->  Onglets plus 70965426
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:stats
+⚡️  To Native ->  Onglets selectionner 70965427
+⚡️  To Native ->  Onglets plus 70965428
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:reglages
+⚡️  To Native ->  Onglets selectionner 70965429
+⚡️  To Native ->  Onglets plus 70965430
+⚡️  To Native ->  Onglets gelerDefilement 70965431
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets afficher 70965432
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:feuille
+⚡️  To Native ->  Onglets selectionner 70965433
+⚡️  To Native ->  Onglets afficher 70965434
+⚡️  To Native ->  Onglets plus 70965435
+⚡️  To Native ->  ActiviteSeance demarrer 70965436
+⚡️  To Native ->  KeepAwake keepAwake 70965437
+⚡️  To Native ->  Onglets selectionner 70965438
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets afficher 70965439
+⚡️  To Native ->  Onglets gelerDefilement 70965440
+⚡️  To Native ->  Onglets selectionner 70965441
+⚡️  To Native ->  Onglets afficher 70965442
+⚡️  To Native ->  Onglets plus 70965443
+⚡️  To Native ->  Onglets accessoire 70965444
+⚡️  TO JS {"actif":true}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 70965445
+⚡️  TO JS {"publie":true}
+⚡️  [log] - CAPTURE:accessoire
+⚡️  To Native ->  Onglets selectionner 70965446
+⚡️  To Native ->  Onglets afficher 70965447
+⚡️  To Native ->  Onglets plus 70965448
+⚡️  To Native ->  Onglets accessoire 70965449
+⚡️  To Native ->  Onglets gelerDefilement 70965450
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets gelerDefilement 70965451
+⚡️  To Native ->  Onglets selectionner 70965452
+⚡️  To Native ->  Onglets afficher 70965453
+⚡️  To Native ->  Onglets plus 70965454
+⚡️  To Native ->  Onglets accessoire 70965455
+⚡️  [log] - CAPTURE:miniatures-fixes {"apres_ms":422,"images":40,"images_chargees":14,"sources":["assets/videos-sw/ceb84676-82fe-4281-81b2-8aef624c83ba.jpg","assets/videos-sw/30f3160a-3a57-426a-a3b9-4eed573310f8.jpg"],"mouvements_3d":false}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  ConnexionWeb ouvrir 70965456
+⚡️  TO JS {"url":"https:\/\/boulidjamal-lang.github.io\/mon-coach\/?code=essai-direct&state=s1"}
+⚡️  To Native ->  ConnexionWeb ouvrir 70965457
+⚡️  TO JS {"url":"https:\/\/boulidjamal-lang.github.io\/mon-coach\/?code=essai-direct&state=s1"}
+⚡️  To Native ->  ConnexionWeb ouvrir 70965458
+⚡️  TO JS {"url":"https:\/\/boulidjamal-lang.github.io\/mon-coach\/?code=essai-redirige&state=s2"}
+⚡️  To Native ->  ConnexionWeb ouvrir 70965459
+⚡️  [log] - CAPTURE:withings-feuille
+⚡️  To Native ->  ConnexionWeb fermer 70965460
+⚡️  TO JS {"annule":true}
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:connexion-web-ok {"chauffe":"ok","directe":"https://boulidjamal-lang.github.io/mon-coach/?code=essai-direct&state=s1","redirection":"ok","fermee":true}
+⚡️  [log] - CAPTURE:fin
+com.jambou.askesis: 11937
