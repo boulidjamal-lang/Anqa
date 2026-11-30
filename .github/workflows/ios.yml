@@ -209,14 +209,11 @@ jobs:
     steps:
       - name: Interface de FoundationModels
         run: |
-          ls -d /Applications/Xcode*.app
-          for X in /Applications/Xcode*.app; do
-            F=$(find "$X/Contents/Developer/Platforms/iPhoneOS.platform" -path '*FoundationModels.framework*' -name '*.swiftinterface' 2>/dev/null | grep -i 'arm64e-apple-ios\.' | head -1)
-            [ -z "$F" ] && F=$(find "$X/Contents/Developer/Platforms/iPhoneOS.platform" -path '*FoundationModels.framework*' -name '*.swiftinterface' 2>/dev/null | head -1)
-            echo "=== $X : $F"
-            [ -n "$F" ] || continue
-            grep -n -i -E 'attachment|image|CGImage|UIImage|CVPixelBuffer|supportsImage|capabilit|contextSize|struct Prompt|PromptRepresentable|class LanguageModelSession|init\(.*model' "$F" | head -150
-          done
+          X=/Applications/Xcode.app
+          xcodebuild -version
+          F=$(find "$X/Contents/Developer/Platforms/iPhoneOS.platform" -path '*/Frameworks/FoundationModels.framework/Modules/*' -name 'arm64e-apple-ios.swiftinterface' 2>/dev/null | head -1)
+          echo "=== $F"
+          grep -n -i -E 'attachment|image|CGImage|UIImage|CVPixelBuffer|supportsImage|capabilit|contextSize|availability|isAvailable' "$F" | head -160
 
   # Quand l'app se ferme d'un coup, iOS propose au testeur TestFlight de partager le rapport : ce job les lit
   # (cause de l'arrêt, pile du fil qui a planté) sans rien compiler. Rapports complets dans l'artefact « plantages ».
