@@ -217,6 +217,14 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
           rm -f "$RUNNER_TEMP/AuthKey.p8"
 
+      # Les testeurs ne reçoivent plus d'e-mail à chaque nouveau build (le build reste dans leur app TestFlight).
+      - name: TestFlight sans e-mail aux testeurs
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          BUILD: ${{ github.run_number }}
+        run: node scripts/testflight-silencieux.mjs
+
   # Sonde Xcode 27 (rien n'est envoyé) : compile l'app pour le simulateur et liste les fonctions système
   # liées « faibles » (adresse nulle si l'iOS du téléphone ne les a pas : plantage des builds 81 et 115,
   # Date.>= dans le module Santé), avec les déclarations de Date dans le SDK.
