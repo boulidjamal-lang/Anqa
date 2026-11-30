@@ -28,6 +28,10 @@ on:
         description: "Seulement lire, dans le SDK iOS 27, comment le modèle d'Apple Intelligence reçoit une image (rien n'est compilé)"
         type: boolean
         default: false
+      direct:
+        description: "Avec app_store : envoyer sur TestFlight sans la compilation de vérification au simulateur (un seul Mac à attendre)"
+        type: boolean
+        default: false
       image:
         description: "Mac de compilation : macos-latest (Xcode 26) ou xcode-27 (Xcode 27)"
         type: choice
@@ -64,7 +68,7 @@ env:
 jobs:
   verifier:
     name: Compiler et photographier dans le simulateur
-    if: ${{ !inputs.plantages && !inputs.sonde_ia }}
+    if: ${{ !inputs.plantages && !inputs.sonde_ia && !(inputs.direct && inputs.app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
     timeout-minutes: 60
     permissions:
@@ -144,7 +148,8 @@ jobs:
   app-store:
     name: Envoyer sur App Store Connect
     needs: verifier
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.app_store }}
+    # Après la vérification réussie, ou directement (entrée « direct ») quand elle est sautée.
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.app_store && (needs.verifier.result == 'success' || (inputs.direct && needs.verifier.result == 'skipped')) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
     timeout-minutes: 60
     defaults:
