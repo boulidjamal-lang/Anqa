@@ -213,7 +213,9 @@ jobs:
           xcodebuild -version
           F=$(find "$X/Contents/Developer/Platforms/iPhoneOS.platform" -path '*/Frameworks/FoundationModels.framework/Modules/*' -name 'arm64e-apple-ios.swiftinterface' 2>/dev/null | head -1)
           echo "=== $F"
-          grep -n -i -E 'attachment|image|CGImage|UIImage|CVPixelBuffer|supportsImage|capabilit|contextSize|availability|isAvailable' "$F" | head -160
+          swift --version
+          grep -n -E 'class SystemLanguageModel|class PrivateCloudComputeLanguageModel|public static let default|public static var default|public convenience init|public init\(model|func respond\(|struct Prompt|PromptBuilder|buildExpression|@available\(iOS 2[67]' "$F" | head -120
+          echo ---; sed -n '/final public class PrivateCloudComputeLanguageModel/,/^}/p' "$F" | head -80
 
   # Quand l'app se ferme d'un coup, iOS propose au testeur TestFlight de partager le rapport : ce job les lit
   # (cause de l'arrêt, pile du fil qui a planté) sans rien compiler. Rapports complets dans l'artefact « plantages ».
