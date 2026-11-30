@@ -9,7 +9,7 @@ import FoundationModels
 /// (bouton « Comparer » de l'analyse IA). Deux modèles d'Apple :
 /// - « appareil » : le modèle du téléphone (SystemLanguageModel), hors ligne ;
 /// - « serveur » : le modèle des serveurs privés d'Apple (Private Cloud Compute).
-/// La photo leur est jointe comme image (API d'iOS 27). Compilé avec un SDK plus
+/// La photo leur est jointe comme image (API d'iOS 27, Swift 6.4 / Xcode 27). Compilé avec un SDK plus
 /// ancien, ou sur un iPhone sans Apple Intelligence, le module répond « indisponible »
 /// et l'appli ne montre pas le bouton.
 public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -21,7 +21,7 @@ public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     @objc func etat(_ call: CAPPluginCall) {
-        #if compiler(>=6.3) && canImport(FoundationModels)
+        #if compiler(>=6.4) && canImport(FoundationModels)
         if #available(iOS 27.0, *) {
             call.resolve(IAAppleModeles.etat())
             return
@@ -41,7 +41,7 @@ public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
         if let b64 = call.getString("image"), !b64.isEmpty, let donnees = Data(base64Encoded: b64), let ui = UIImage(data: donnees) {
             image = ui.cgImage
         }
-        #if compiler(>=6.3) && canImport(FoundationModels)
+        #if compiler(>=6.4) && canImport(FoundationModels)
         if #available(iOS 27.0, *) {
             Task {
                 do {
@@ -69,7 +69,7 @@ enum IAAppleBeta {
     }
 }
 
-#if compiler(>=6.3) && canImport(FoundationModels)
+#if compiler(>=6.4) && canImport(FoundationModels)
 @available(iOS 27.0, *)
 enum IAAppleModeles {
     static func etat() -> [String: Any] {
