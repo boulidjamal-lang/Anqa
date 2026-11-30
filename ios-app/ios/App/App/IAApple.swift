@@ -33,6 +33,10 @@ public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func analyser(_ call: CAPPluginCall) {
         let consigne = call.getString("prompt") ?? ""
         let modele = call.getString("modele") ?? "appareil"
+        if modele == "serveur", let raison = IAAppleBeta.serveurBloque() {
+            call.reject(raison)
+            return
+        }
         var image: CGImage?
         if let b64 = call.getString("image"), !b64.isEmpty, let donnees = Data(base64Encoded: b64), let ui = UIImage(data: donnees) {
             image = ui.cgImage
@@ -55,6 +59,19 @@ public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+/// iOS 27.2 bêta 24B5084k : quand le serveur d'Apple (Private Cloud Compute) renvoie une erreur,
+/// FoundationModels lui-même s'arrête sur une assertion (AppleGMSExecutor.publicError) et ferme l'app
+/// (build 118, bouton « Comparer »). Rien ne peut l'intercepter depuis l'app : le modèle serveur
+/// est coupé sur cette version, le modèle de l'iPhone reste.
+enum IAAppleBeta {
+    static let versionsFautives = ["24B5084k"]
+    static func serveurBloque() -> String? {
+        let v = ProcessInfo.processInfo.operatingSystemVersionString
+        guard let b = versionsFautives.first(where: { v.contains($0) }) else { return nil }
+        return "Modèle serveur d'Apple coupé sur iOS \(b) : cette bêta ferme l'app sur une erreur du serveur"
+    }
+}
+
 #if compiler(>=6.3) && canImport(FoundationModels)
 @available(iOS 27.0, *)
 enum IAAppleModeles {
@@ -63,7 +80,8 @@ enum IAAppleModeles {
         let serveur = PrivateCloudComputeLanguageModel()
         return [
             "appareil": appareil.isAvailable && appareil.capabilities.contains(.vision),
-            "serveur": serveur.isAvailable && serveur.capabilities.contains(.vision),
+            "serveur": IAAppleBeta.serveurBloque() == nil && serveur.isAvailable && serveur.capabilities.contains(.vision),
+            "raisonServeur": IAAppleBeta.serveurBloque() ?? "",
             "appareilDispo": appareil.isAvailable,
             "serveurDispo": serveur.isAvailable
         ]
