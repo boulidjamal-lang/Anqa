@@ -266,6 +266,8 @@ jobs:
             n=$(basename "$f" .framework); echo "=== $n"
             nm -m "$f/$n" | grep -E 'weak external' | grep undefined | sed 's/^ *//' | swift demangle --simplified | cut -c1-240 | head -60
           done
+          echo "=== liens faibles bruts (FoundationModels, StoreKit)"
+          nm -m "$B" | grep 'weak external' | grep undefined | grep -E 'from (FoundationModels|StoreKit)' | awk '{print $(NF-2)}' | sort -u
           echo "=== appels de Date.< / Date.== dans l'app"
           nm -m "$B" | grep undefined | swift demangle --simplified | grep -E 'Date' | cut -c1-240 | head -80
 
