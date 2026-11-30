@@ -24,6 +24,10 @@ on:
         description: "Seulement lire les plantages partagés depuis TestFlight (rien n'est compilé)"
         type: boolean
         default: false
+      sonde_ia:
+        description: "Seulement lire, dans le SDK iOS 27, comment le modèle d'Apple Intelligence reçoit une image (rien n'est compilé)"
+        type: boolean
+        default: false
       image:
         description: "Mac de compilation : macos-latest (Xcode 26) ou xcode-27 (Xcode 27)"
         type: choice
@@ -60,7 +64,7 @@ env:
 jobs:
   verifier:
     name: Compiler et photographier dans le simulateur
-    if: ${{ !inputs.plantages }}
+    if: ${{ !inputs.plantages && !inputs.sonde_ia }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
     timeout-minutes: 60
     permissions:
@@ -194,6 +198,25 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
           rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+  # Lit l'interface publique de FoundationModels (Apple Intelligence) dans le SDK iOS 27 : ce qu'il faut
+  # pour lui passer une photo. Rien n'est compilé ni envoyé.
+  sonde-ia:
+    name: SDK iOS 27 — Apple Intelligence et images
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.sonde_ia }}
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - name: Interface de FoundationModels
+        run: |
+          ls -d /Applications/Xcode*.app
+          for X in /Applications/Xcode*.app; do
+            F=$(find "$X/Contents/Developer/Platforms/iPhoneOS.platform" -path '*FoundationModels.framework*' -name '*.swiftinterface' 2>/dev/null | grep -i 'arm64e-apple-ios\.' | head -1)
+            [ -z "$F" ] && F=$(find "$X/Contents/Developer/Platforms/iPhoneOS.platform" -path '*FoundationModels.framework*' -name '*.swiftinterface' 2>/dev/null | head -1)
+            echo "=== $X : $F"
+            [ -n "$F" ] || continue
+            grep -n -i -E 'attachment|image|CGImage|UIImage|CVPixelBuffer|supportsImage|capabilit|contextSize|struct Prompt|PromptRepresentable|class LanguageModelSession|init\(.*model' "$F" | head -150
+          done
 
   # Quand l'app se ferme d'un coup, iOS propose au testeur TestFlight de partager le rapport : ce job les lit
   # (cause de l'arrêt, pile du fil qui a planté) sans rien compiler. Rapports complets dans l'artefact « plantages ».
