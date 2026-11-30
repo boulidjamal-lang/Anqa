@@ -14,6 +14,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFil
 import { dirname, join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { corrigerNatif } from './corriger-natif.mjs';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -45,6 +46,9 @@ function versionPaquet(nom) { return JSON.parse(readFileSync(join(dossierPaquet(
 function commitSource() {
   try { return execFileSync('git', ['-C', SOURCE, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch (e) { return 'inconnu'; }
 }
+
+// 0) Code natif des modules npm (voir corriger-natif.mjs)
+try { console.log('✓ ' + corrigerNatif(RACINE)); } catch (e) { echec(e.message); }
 
 rmSync(WWW, { recursive: true, force: true });
 mkdirSync(join(WWW, 'lib'), { recursive: true });

@@ -208,6 +208,10 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
             MARKETING_VERSION="$(node -p "require('./package.json').version")" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" "${AUTH[@]}" archive
+          # Une comparaison de dates liée « faible » (nouvelle dans le SDK) fermait l'app au lancement
+          # sur iOS 27.2 bêta (builds 81 et 115) : on refuse d'envoyer un build qui en contient encore.
+          FAIBLES=$(nm -m "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app/App" | grep 'weak external' | grep undefined | swift demangle --simplified | grep -E ' static Date\.' || true)
+          if [ -n "$FAIBLES" ]; then echo "::error::Comparaison de dates liée faible : $FAIBLES"; exit 1; fi
           sed "s/EQUIPE/$APPLE_TEAM_ID/" scripts/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
