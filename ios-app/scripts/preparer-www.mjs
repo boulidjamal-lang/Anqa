@@ -66,7 +66,9 @@ if (existsSync(join(SOURCE, 'assets', 'styles.css'))) cpSync(join(SOURCE, 'asset
 // Tout est local : l'atlas s'ouvre sans réseau.
 // 3D coupée dans la version embarquée (« let ATLAS_3D = false » dans index.html) : l'atlas n'est pas copié (app plus
 // légère, et les captures du simulateur sautent alors les écrans 3D).
-const sansAtlas = /^let ATLAS_3D = false;/m.test(readFileSync(join(SOURCE, 'index.html'), 'utf8'));
+// Exception : la « Nouvelle 3D » d'Administration (corps détaillé, atlas-detail.bin) a besoin de l'atlas même 3D coupée.
+const pageWeb = readFileSync(join(SOURCE, 'index.html'), 'utf8');
+const sansAtlas = /^let ATLAS_3D = false;/m.test(pageWeb) && !pageWeb.includes('atlas-detail.bin');
 if (!sansAtlas && existsSync(join(SOURCE, 'assets', 'atlas'))) cpSync(join(SOURCE, 'assets', 'atlas'), join(WWW, 'assets', 'atlas'), { recursive: true });
 // Les vidéos d'exercice filmées avec le corps 3D (crédit CC BY affiché sous chaque vidéo) : copiées quand la version
 // embarquée les a, pour qu'elles se lisent sans réseau.
