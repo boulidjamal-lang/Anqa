@@ -14,8 +14,35 @@ public enum IALocale {
     public static let depot = "mlx-community/gemma-4-e2b-it-4bit"
     public static let revision = "238767527555cb75a05732a84dff5d6ba0dd6809"
     public static let tailleApprox: Int64 = 3_600_000_000
-    /// Mémoire libre qu'il faut à l'app pour charger le modèle et une photo.
-    static let memoireNecessaire = 4_000_000_000
+    /// Mémoire libre qu'il faut à l'app pour charger le modèle (3,6 Go) avec
+    /// de la marge pour la photo et la génération ; puis, modèle chargé, pour
+    /// lancer une analyse.
+    static let memoireNecessaire = 5_000_000_000
+    static let memoireAnalyse = 800_000_000
+
+    // MARK: - Journal
+
+    /// Le journal de l'IA locale : chaque étape, avec la mémoire libre, écrite
+    /// tout de suite sur le disque. Si iOS ferme l'app (mémoire), la dernière
+    /// ligne dit où, et la page l'affiche au retour.
+    static var fichierJournal: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("IALocale/journal.txt")
+    }
+    public static func noter(_ etape: String) {
+        let libre = os_proc_available_memory()
+        let heure = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withTime, .withColonSeparatorInTime])
+        let ligne = "\(heure) · \(etape) · \(libre / 1_000_000) Mo libres"
+        var lignes = journal()
+        lignes.append(ligne)
+        let texte = lignes.suffix(30).joined(separator: "\n")
+        try? FileManager.default.createDirectory(at: fichierJournal.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? texte.data(using: .utf8)?.write(to: fichierJournal, options: .atomic)
+    }
+    public static func journal() -> [String] {
+        guard let texte = try? String(contentsOf: fichierJournal, encoding: .utf8) else { return [] }
+        return texte.split(separator: "\n").map(String.init)
+    }
 
     /// Dans « Application Support » (qu'iOS ne vide pas, contrairement aux
     /// caches), exclu de la sauvegarde iCloud.
@@ -107,13 +134,23 @@ public enum IALocale {
 
     /// Une réponse du modèle à une consigne, avec ou sans photo.
     public static func repondre(consigne: String, image: CGImage?, maxTokens: Int = 1200) async throws -> String {
-        try await Moteur.partage.repondre(consigne: consigne, image: image, maxTokens: maxTokens)
+        noter("Réponse demandée (texte libre\(image == nil ? "" : ", avec photo"))")
+        do {
+            let texte = try await Moteur.partage.repondre(consigne: consigne, image: image, maxTokens: maxTokens)
+            noter("Terminé (\(texte.count) caractères)")
+            return texte
+        } catch { noter("Erreur : \(error.localizedDescription)"); throw error }
     }
 
     /// Une réponse dont la forme est imposée par un schéma JSON (génération
     /// guidée) : toujours un JSON valide, jamais de texte autour.
     public static func repondreJSON(consigne: String, schema: String, image: CGImage?, maxTokens: Int = 900) async throws -> String {
-        try await Moteur.partage.repondreJSON(consigne: consigne, schema: schema, image: image, maxTokens: maxTokens)
+        noter("Analyse demandée (format imposé\(image == nil ? "" : ", avec photo"))")
+        do {
+            let json = try await Moteur.partage.repondreJSON(consigne: consigne, schema: schema, image: image, maxTokens: maxTokens)
+            noter("Terminé (\(json.count) caractères)")
+            return json
+        } catch { noter("Erreur : \(error.localizedDescription)"); throw error }
     }
 
     /// Mémoire basse, ou plus d'usage : le modèle est déchargé (rechargé à la demande).
@@ -179,15 +216,29 @@ actor Moteur {
         }
         // Peu de cache GPU : la mémoire va au modèle et à la photo.
         MLX.Memory.cacheLimit = 64 * 1024 * 1024
+        IALocale.noter("Chargement du modèle…")
         let configuration = ModelConfiguration(directory: IALocale.dossier, extraEOSTokens: ["<turn|>"])
         let c = try await VLMModelFactory.shared.loadContainer(
             from: SansTelechargement(), using: ChargeurTokenizer(), configuration: configuration)
+        IALocale.noter("Modèle chargé")
         conteneur = c
         return c
     }
 
+    /// Modèle chargé : reste-t-il de quoi analyser ? Sinon il est déchargé et
+    /// la page reçoit un message, plutôt qu'iOS ne ferme l'app.
+    func verifierMarge() throws {
+        let libre = os_proc_available_memory()
+        if libre > 0 && libre < IALocale.memoireAnalyse {
+            liberer()
+            throw NSError(domain: "IALocale", code: 4, userInfo: [NSLocalizedDescriptionKey:
+                "Mémoire trop juste pour analyser (\(libre / 1_000_000) Mo libres). Ferme d'autres applis puis réessaie."])
+        }
+    }
+
     func repondre(consigne: String, image: CGImage?, maxTokens: Int) async throws -> String {
         let modele = try await charger()
+        try verifierMarge()
         let session = ChatSession(
             modele,
             generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: 0.2),
@@ -202,6 +253,7 @@ actor Moteur {
 
     func repondreJSON(consigne: String, schema: String, image: CGImage?, maxTokens: Int) async throws -> String {
         let modele = try await charger()
+        try verifierMarge()
         let images = image.map { [UserInput.Image.ciImage(CIImage(cgImage: $0))] } ?? []
         let entree = UserInput(chat: [.user(consigne, images: images)], processing: .init(resize: CGSize(width: 768, height: 768)))
         let grammaire = self.grammaire
@@ -209,12 +261,15 @@ actor Moteur {
             let tokenizer = context.tokenizer
             let gt: GrammarTokenizer
             if let deja = grammaire.tokenizer { gt = deja } else {
+                IALocale.noter("Préparation du format imposé…")
                 let vocab = TokenizerVocabExtractor.extractForGrammar(from: tokenizer)
                 gt = try GrammarTokenizer(vocab: vocab.vocab, vocabType: vocab.vocabType, eosTokenId: Int32(tokenizer.eosTokenId ?? 0))
                 grammaire.tokenizer = gt
             }
             let contrainte = try GrammarConstraint(tokenizer: gt, jsonSchema: schema, fastForward: true, hostTokenizer: tokenizer)
+            IALocale.noter("Format prêt, lecture de la photo…")
             let preparee = try await context.processor.prepare(input: entree)
+            IALocale.noter("Génération…")
             var sortie = ""
             _ = try GuidedGenerationLoop.run(input: preparee, context: context, constraint: contrainte,
                                              maxTokens: maxTokens, vocabSize: gt.vocabSize) { morceau in

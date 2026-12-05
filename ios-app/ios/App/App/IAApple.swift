@@ -321,6 +321,7 @@ public class IALocalePlugin: CAPPlugin, CAPBridgedPlugin {
             "progression": progression,
             "taille": IALocale.tailleApprox,
             "modele": "Gemma 4 E2B",
+            "journal": IALocale.journal(),
             "raison": IALocale.memoireSuffisante ? "" : "Cet iPhone n'a pas assez de mémoire pour l'IA locale (6 Go nécessaires)."
         ])
         #else
