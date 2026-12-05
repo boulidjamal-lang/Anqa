@@ -136,6 +136,11 @@ final class OngletsControleur: UITabBarController, UITabBarControllerDelegate {
     private var conteneurs: [String: ConteneurOnglet] = [:]
     private var ongletsEcrans: [UITab] = []
     private var ongletPlus: UISearchTab?
+    /// Sur Progrès et Profil, le « + » n'a rien à faire : sa place reste dans la
+    /// barre (même taille partout, la bulle ne saute plus), mais vide et inerte.
+    private var plusMasque = false
+    private let imagePlus = UIImage(systemName: "plus")
+    private let imageVide = UIGraphicsImageRenderer(size: CGSize(width: 24, height: 24)).image { _ in }
     private var accessoireVue: AccessoireSeance?
 
     init(pont: PontAskesis) {
@@ -165,7 +170,7 @@ final class OngletsControleur: UITabBarController, UITabBarControllerDelegate {
         }
         let plus = UISearchTab { [weak self] _ in self?.conteneur("plus") ?? UIViewController() }
         plus.title = "Ajouter"
-        plus.image = UIImage(systemName: "plus")
+        plus.image = imagePlus
         ongletPlus = plus
         tabs = ongletsEcrans + [plus]
         // Toujours dépliée : elle ne se replie plus en bouton au défilement.
@@ -230,13 +235,17 @@ final class OngletsControleur: UITabBarController, UITabBarControllerDelegate {
         suivreSelection()
     }
 
-    /// Le « + » reste dans la barre (la page ne le cache plus : recomposer la
-    /// barre à chaque écran la rendait instable) ; seul son nom suit l'écran.
+    /// Le « + » garde toujours sa place : retirer l'onglet recomposait la barre
+    /// (autre largeur, bulle qui sautait en allant sur Progrès ou Profil). Là
+    /// où il n'a pas d'usage, il est seulement vidé (ni icône, ni nom, ni action).
     func montrerPlus(_ visible: Bool, libelle: String?) {
         guard let plus = ongletPlus else { return }
-        if let libelle = libelle, !libelle.isEmpty, plus.title != libelle { plus.title = libelle }
-        let voulus: [UITab] = visible ? ongletsEcrans + [plus] : ongletsEcrans
-        if tabs.count != voulus.count { setTabs(voulus, animated: false) }
+        // La barre n'est jamais recomposée : le « + » se vide au lieu de partir.
+        plusMasque = !visible
+        let titre = visible ? (libelle?.isEmpty == false ? libelle! : "Ajouter") : ""
+        if plus.title != titre { plus.title = titre }
+        let image = visible ? imagePlus : imageVide
+        if plus.image !== image { plus.image = image }
     }
 
     /// L'onglet où se trouve la page en ce moment (celui de son conteneur).
@@ -246,7 +255,7 @@ final class OngletsControleur: UITabBarController, UITabBarControllerDelegate {
 
     func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
         if tab is UISearchTab {
-            module?.signaler("plus")
+            if !plusMasque { module?.signaler("plus") }
             return false
         }
         // Un onglet d'écran est toujours accepté. (Sur iOS 26, la barre a déjà
