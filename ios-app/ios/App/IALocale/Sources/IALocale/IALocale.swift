@@ -1,7 +1,6 @@
 import CoreImage
 import Foundation
 import MLX
-import MLXHuggingFace
 import MLXLMCommon
 import MLXVLM
 import Tokenizers
@@ -101,6 +100,40 @@ public enum IALocale {
     public static func liberer() { Task { await Moteur.partage.liberer() } }
 }
 
+/// Le tokenizer du modèle (swift-transformers), adapté au protocole de MLX.
+/// Écrit à la main plutôt que par les macros de MLXHuggingFace, qui ne se
+/// compilent pas sur les Mac de GitHub.
+struct ChargeurTokenizer: MLXLMCommon.TokenizerLoader {
+    func load(from directory: URL) async throws -> any MLXLMCommon.Tokenizer {
+        PontTokenizer(try await Tokenizers.AutoTokenizer.from(modelFolder: directory))
+    }
+}
+
+struct PontTokenizer: MLXLMCommon.Tokenizer {
+    private let amont: any Tokenizers.Tokenizer
+    init(_ amont: any Tokenizers.Tokenizer) { self.amont = amont }
+
+    func encode(text: String, addSpecialTokens: Bool) -> [Int] {
+        amont.encode(text: text, addSpecialTokens: addSpecialTokens)
+    }
+    func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String {
+        amont.decode(tokens: tokenIds, skipSpecialTokens: skipSpecialTokens)
+    }
+    func convertTokenToId(_ token: String) -> Int? { amont.convertTokenToId(token) }
+    func convertIdToToken(_ id: Int) -> String? { amont.convertIdToToken(id) }
+    var bosToken: String? { amont.bosToken }
+    var eosToken: String? { amont.eosToken }
+    var unknownToken: String? { amont.unknownToken }
+    func applyChatTemplate(messages: [[String: any Sendable]], tools: [[String: any Sendable]]?,
+                           additionalContext: [String: any Sendable]?) throws -> [Int] {
+        do {
+            return try amont.applyChatTemplate(messages: messages, tools: tools, additionalContext: additionalContext)
+        } catch Tokenizers.TokenizerError.missingChatTemplate {
+            throw MLXLMCommon.TokenizerError.missingChatTemplate
+        }
+    }
+}
+
 /// Le modèle chargé, une seule fois, et une seule réponse à la fois.
 actor Moteur {
     static let partage = Moteur()
@@ -122,7 +155,7 @@ actor Moteur {
         MLX.Memory.cacheLimit = 64 * 1024 * 1024
         let configuration = ModelConfiguration(directory: IALocale.dossier, extraEOSTokens: ["<|im_end|>"])
         let c = try await VLMModelFactory.shared.loadContainer(
-            from: SansTelechargement(), using: #huggingFaceTokenizerLoader(), configuration: configuration)
+            from: SansTelechargement(), using: ChargeurTokenizer(), configuration: configuration)
         conteneur = c
         return c
     }
