@@ -226,9 +226,9 @@ actor Moteur {
         return c
     }
 
-    /// Moins de morceaux d'image pour le modèle (70 au lieu de 280) :
+    /// Moins de morceaux d'image pour le modèle (140 au lieu de 280) :
     /// la photo est lue en plus petit, la mémoire tient.
-    static let jetonsImage = 70
+    static let jetonsImage = 140
     static func alleger() {
         let url = IALocale.dossier.appendingPathComponent("processor_config.json")
         guard let data = try? Data(contentsOf: url),
