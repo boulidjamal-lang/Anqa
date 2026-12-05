@@ -217,12 +217,33 @@ actor Moteur {
         // Peu de cache GPU : la mémoire va au modèle et à la photo.
         MLX.Memory.cacheLimit = 64 * 1024 * 1024
         IALocale.noter("Chargement du modèle…")
+        Moteur.alleger()
         let configuration = ModelConfiguration(directory: IALocale.dossier, extraEOSTokens: ["<turn|>"])
         let c = try await VLMModelFactory.shared.loadContainer(
             from: SansTelechargement(), using: ChargeurTokenizer(), configuration: configuration)
         IALocale.noter("Modèle chargé")
         conteneur = c
         return c
+    }
+
+    /// Moins de morceaux d'image pour le modèle (70 au lieu de 280) :
+    /// la photo est lue en plus petit, la mémoire tient.
+    static let jetonsImage = 70
+    static func alleger() {
+        let url = IALocale.dossier.appendingPathComponent("processor_config.json")
+        guard let data = try? Data(contentsOf: url),
+              var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
+        json["image_seq_length"] = jetonsImage
+        json["max_soft_tokens"] = jetonsImage
+        if var image = json["image_processor"] as? [String: Any] {
+            image["image_seq_length"] = jetonsImage
+            image["max_soft_tokens"] = jetonsImage
+            json["image_processor"] = image
+        }
+        if let sortie = try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted]) {
+            try? sortie.write(to: url, options: .atomic)
+            IALocale.noter("Photo limitée à \(jetonsImage) jetons")
+        }
     }
 
     /// Modèle chargé : reste-t-il de quoi analyser ? Sinon il est déchargé et
