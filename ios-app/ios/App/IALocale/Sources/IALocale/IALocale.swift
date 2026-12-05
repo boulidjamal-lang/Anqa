@@ -236,9 +236,46 @@ actor Moteur {
         }
     }
 
+    /// La photo ramenée à 512 px de côté au plus, avant d'aller au modèle.
+    static func reduire(_ image: CGImage, cote: Int = 512) -> CGImage {
+        let k = min(1, Double(cote) / Double(max(image.width, image.height)))
+        if k >= 1 { return image }
+        let l = max(1, Int(Double(image.width) * k)), h = max(1, Int(Double(image.height) * k))
+        guard let ctx = CGContext(data: nil, width: l, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return image }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: l, height: h))
+        return ctx.makeImage() ?? image
+    }
+
     func repondre(consigne: String, image: CGImage?, maxTokens: Int) async throws -> String {
         let modele = try await charger()
         try verifierMarge()
+        if let image {
+            // Avec une photo : chaque étape préparée ici et notée dans le journal,
+            // pour savoir où ça casse si l'app tombe.
+            let petite = Moteur.reduire(image)
+            IALocale.noter("Photo réduite à \(petite.width)×\(petite.height)")
+            let entree = UserInput(chat: [.user(consigne, images: [.ciImage(CIImage(cgImage: petite))])],
+                                   processing: .init(resize: CGSize(width: 512, height: 512)))
+            return try await modele.perform { context in
+                IALocale.noter("Lecture de la photo par le modèle…")
+                let preparee = try await context.processor.prepare(input: entree)
+                let forme = preparee.image.map { "\($0.pixels.shape)" } ?? "aucune"
+                IALocale.noter("Photo lue · \(preparee.text.tokens.size) jetons · image \(forme)")
+                var sortie = ""
+                var premier = true
+                let flux = try generate(input: preparee, parameters: GenerateParameters(maxTokens: maxTokens, temperature: 0.2), context: context)
+                for await evenement in flux {
+                    if case .chunk(let morceau) = evenement {
+                        if premier { IALocale.noter("Génération commencée"); premier = false }
+                        sortie += morceau
+                    }
+                }
+                return sortie
+            }
+        }
         let session = ChatSession(
             modele,
             generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: 0.2),
