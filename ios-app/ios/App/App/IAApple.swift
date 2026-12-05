@@ -4,6 +4,9 @@ import Capacitor
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
+#if canImport(IALocale)
+import IALocale
+#endif
 
 /// Apple Intelligence, le modèle du téléphone (SystemLanguageModel) : hors
 /// ligne, gratuit, rien ne sort de l'iPhone. Il remplace Gemini dans l'app.
@@ -280,3 +283,100 @@ enum IAAppleVision {
     #endif
 }
 #endif
+
+// MARK: - IA locale (Qwen3-VL 2B par MLX)
+
+
+/// L'IA locale vue de la page : son état, son téléchargement (1,8 Go, une
+/// fois, avec sa progression), sa suppression, et une réponse à une consigne
+/// (avec ou sans photo). Pour les iPhone sans Apple Intelligence.
+public class IALocalePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "IALocalePlugin"
+    public let jsName = "IALocale"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "etat", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "telecharger", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "supprimer", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "analyser", returnType: CAPPluginReturnPromise)
+    ]
+    private var enCours = false
+    private var progression = 0.0
+
+    override public func load() {
+        #if canImport(IALocale)
+        // Mémoire basse : le modèle est déchargé, il sera rechargé à la demande.
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
+            IALocale.liberer()
+        }
+        #endif
+    }
+
+    @objc func etat(_ call: CAPPluginCall) {
+        #if canImport(IALocale)
+        call.resolve([
+            "compatible": IALocale.memoireSuffisante,
+            "telecharge": IALocale.telecharge,
+            "enCours": enCours,
+            "progression": progression,
+            "taille": IALocale.tailleApprox,
+            "modele": "Qwen3-VL 2B",
+            "raison": IALocale.memoireSuffisante ? "" : "Cet iPhone n'a pas assez de mémoire pour l'IA locale (6 Go nécessaires)."
+        ])
+        #else
+        call.resolve(["compatible": false, "telecharge": false, "enCours": false, "progression": 0, "raison": "IA locale absente de cette version"])
+        #endif
+    }
+
+    @objc func telecharger(_ call: CAPPluginCall) {
+        #if canImport(IALocale)
+        guard IALocale.memoireSuffisante else { call.reject("Cet iPhone n'a pas assez de mémoire pour l'IA locale (6 Go nécessaires)."); return }
+        if enCours { call.resolve(["enCours": true]); return }
+        enCours = true
+        Task {
+            do {
+                try await IALocale.telecharger { valeur in
+                    DispatchQueue.main.async {
+                        // Au plus un évènement par pour cent.
+                        if Int(valeur * 100) != Int(self.progression * 100) || valeur >= 1 {
+                            self.progression = valeur
+                            self.notifyListeners("progression", data: ["valeur": valeur])
+                        }
+                    }
+                }
+                DispatchQueue.main.async { self.enCours = false; call.resolve(["telecharge": true]) }
+            } catch {
+                DispatchQueue.main.async { self.enCours = false; call.reject("Téléchargement interrompu : \(error.localizedDescription)") }
+            }
+        }
+        #else
+        call.reject("IA locale absente de cette version")
+        #endif
+    }
+
+    @objc func supprimer(_ call: CAPPluginCall) {
+        #if canImport(IALocale)
+        do { try IALocale.supprimer(); progression = 0; call.resolve() } catch { call.reject(error.localizedDescription) }
+        #else
+        call.resolve()
+        #endif
+    }
+
+    @objc func analyser(_ call: CAPPluginCall) {
+        let consigne = call.getString("prompt") ?? ""
+        let image = IAApplePlugin.imageDepuis(call.getString("image"))
+        let maxTokens = call.getInt("maxTokens") ?? 1200
+        #if canImport(IALocale)
+        Task {
+            do {
+                let debut = Date()
+                let texte = try await IALocale.repondre(consigne: consigne, image: image, maxTokens: maxTokens)
+                call.resolve(["texte": texte, "ms": Int(Date().timeIntervalSince(debut) * 1000)])
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
+        #else
+        call.reject("IA locale absente de cette version")
+        #endif
+    }
+}

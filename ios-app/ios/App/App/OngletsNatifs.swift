@@ -41,6 +41,7 @@ class PontAskesis: CAPBridgeViewController {
         bridge?.registerPluginInstance(EntrainementsPlugin())
         bridge?.registerPluginInstance(ConnexionWebPlugin())
         bridge?.registerPluginInstance(IAApplePlugin())
+        bridge?.registerPluginInstance(IALocalePlugin())
         demarrerGardien()
         surveillerDefilement()
     }
