@@ -59,13 +59,14 @@ public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
     /// à démêler).
     @objc func analyserRepas(_ call: CAPPluginCall) {
         let texte = call.getString("texte") ?? ""
+        let connus = call.getString("connus") ?? ""
         let image = IAApplePlugin.imageDepuis(call.getString("image"))
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             Task {
                 do {
                     let debut = Date()
-                    let json = try await IAAppleTexte.repas(texte: texte, image: image)
+                    let json = try await IAAppleTexte.repas(texte: texte, image: image, connus: connus)
                     call.resolve(["json": json, "ms": Int(Date().timeIntervalSince(debut) * 1000)])
                 } catch {
                     call.reject(IAApplePlugin.message(error))
@@ -166,19 +167,24 @@ enum IAAppleTexte {
         return try await session.respond(to: consigne).content
     }
 
-    static func repas(texte: String, image: CGImage?) async throws -> String {
+    /// Les aliments de l'utilisateur : le modèle reprend leur nom exact quand il en reconnaît un.
+    static func consignes(connus: String) -> String {
+        connus.isEmpty ? consignesRepas : consignesRepas + " Aliments que l'utilisateur mange souvent : quand c'est le même aliment, reprends exactement son nom. " + String(connus.prefix(2500)) + "."
+    }
+
+    static func repas(texte: String, image: CGImage?, connus: String = "") async throws -> String {
         let demande = texte.isEmpty
             ? "Analyse ce repas d'après la photo."
             : (image == nil ? "Repas décrit par l'utilisateur (pas de photo) : « \(texte) »." : "Analyse ce repas d'après la photo. L'utilisateur précise : « \(texte) ».")
         var resultat: RepasIA
         #if compiler(>=6.4)
         if let image, #available(iOS 27.0, *) {
-            resultat = try await IAAppleVision.repas(demande: demande, image: image)
+            resultat = try await IAAppleVision.repas(demande: demande, image: image, instructions: consignes(connus: connus))
         } else {
-            resultat = try await repasTexte(demande: demande)
+            resultat = try await repasTexte(demande: demande, instructions: consignes(connus: connus))
         }
         #else
-        resultat = try await repasTexte(demande: demande)
+        resultat = try await repasTexte(demande: demande, instructions: consignes(connus: connus))
         #endif
         let aliments: [[String: Any]] = resultat.aliments.map { a in
             [
@@ -192,8 +198,8 @@ enum IAAppleTexte {
         return String(data: donnees, encoding: .utf8) ?? "{}"
     }
 
-    private static func repasTexte(demande: String) async throws -> RepasIA {
-        let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: consignesRepas)
+    private static func repasTexte(demande: String, instructions: String) async throws -> RepasIA {
+        let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: instructions)
         return try await session.respond(to: demande, generating: RepasIA.self).content
     }
 }
@@ -218,8 +224,8 @@ enum IAAppleVision {
     }
 
     @available(iOS 27.0, *)
-    static func repas(demande: String, image: CGImage) async throws -> RepasIA {
-        let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: IAAppleTexte.consignesRepas)
+    static func repas(demande: String, image: CGImage, instructions: String) async throws -> RepasIA {
+        let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: instructions)
         return try await session.respond(generating: RepasIA.self) {
             demande
             Attachment(image)
