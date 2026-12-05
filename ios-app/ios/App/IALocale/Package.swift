@@ -1,9 +1,10 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// IA locale de l'app : Qwen3-VL 2B (licence Apache 2.0) sur la puce de
-// l'iPhone, par MLX. Le modèle n'est pas dans l'app : il est téléchargé une
-// fois (1,8 Go) depuis Hugging Face, sans compte, à une révision figée.
+// IA locale de l'app : Gemma 4 E2B (Google, licence Apache 2.0) sur la puce
+// de l'iPhone, par MLX. Le modèle n'est pas dans l'app : il est téléchargé une
+// fois (3,6 Go) depuis Hugging Face, sans compte, à une révision figée.
+// MLXGuidedGeneration impose la forme des réponses (schéma JSON).
 let package = Package(
     name: "IALocale",
     platforms: [.iOS(.v17)],
@@ -20,6 +21,7 @@ let package = Package(
             dependencies: [
                 .product(name: "MLXVLM", package: "mlx-swift-lm"),
                 .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
+                .product(name: "MLXGuidedGeneration", package: "mlx-swift-lm"),
                 .product(name: "Tokenizers", package: "swift-transformers"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]

@@ -284,10 +284,10 @@ enum IAAppleVision {
 }
 #endif
 
-// MARK: - IA locale (Qwen3-VL 2B par MLX)
+// MARK: - IA locale (Gemma 4 E2B par MLX)
 
 
-/// L'IA locale vue de la page : son état, son téléchargement (1,8 Go, une
+/// L'IA locale (Gemma 4 E2B) vue de la page : son état, son téléchargement (3,6 Go, une
 /// fois, avec sa progression), sa suppression, et une réponse à une consigne
 /// (avec ou sans photo). Pour les iPhone sans Apple Intelligence.
 public class IALocalePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -297,7 +297,8 @@ public class IALocalePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "etat", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "telecharger", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "supprimer", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "analyser", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "analyser", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "analyserJSON", returnType: CAPPluginReturnPromise)
     ]
     private var enCours = false
     private var progression = 0.0
@@ -319,7 +320,7 @@ public class IALocalePlugin: CAPPlugin, CAPBridgedPlugin {
             "enCours": enCours,
             "progression": progression,
             "taille": IALocale.tailleApprox,
-            "modele": "Qwen3-VL 2B",
+            "modele": "Gemma 4 E2B",
             "raison": IALocale.memoireSuffisante ? "" : "Cet iPhone n'a pas assez de mémoire pour l'IA locale (6 Go nécessaires)."
         ])
         #else
@@ -358,6 +359,27 @@ public class IALocalePlugin: CAPPlugin, CAPBridgedPlugin {
         do { try IALocale.supprimer(); progression = 0; call.resolve() } catch { call.reject(error.localizedDescription) }
         #else
         call.resolve()
+        #endif
+    }
+
+    /// Une réponse au format imposé par un schéma JSON (analyse d'un repas, choix des entrées).
+    @objc func analyserJSON(_ call: CAPPluginCall) {
+        let consigne = call.getString("prompt") ?? ""
+        let schema = call.getString("schema") ?? "{}"
+        let image = IAApplePlugin.imageDepuis(call.getString("image"))
+        let maxTokens = call.getInt("maxTokens") ?? 900
+        #if canImport(IALocale)
+        Task {
+            do {
+                let debut = Date()
+                let json = try await IALocale.repondreJSON(consigne: consigne, schema: schema, image: image, maxTokens: maxTokens)
+                call.resolve(["json": json, "ms": Int(Date().timeIntervalSince(debut) * 1000)])
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
+        #else
+        call.reject("IA locale absente de cette version")
         #endif
     }
 

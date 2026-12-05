@@ -1,23 +1,35 @@
 import CoreImage
 import Foundation
 import MLX
+import MLXGuidedGeneration
 import MLXLMCommon
+import os
 import MLXVLM
 import Tokenizers
 
-/// L'IA locale : Qwen3-VL 2B Instruct (4 bits) tourne sur l'iPhone, sans
-/// réseau une fois téléchargée. Pour les iPhone sans Apple Intelligence.
+/// L'IA locale : Gemma 4 E2B (4 bits) tourne sur l'iPhone, sans réseau une
+/// fois téléchargée. Pour les iPhone sans Apple Intelligence.
 public enum IALocale {
     /// Le modèle, à une révision figée : les fichiers ne changent jamais sous l'app.
-    public static let depot = "mlx-community/Qwen3-VL-2B-Instruct-4bit"
-    public static let revision = "9c4f5209e57b31f4b9dfba735de3fb983739c9cc"
-    public static let tailleApprox: Int64 = 1_800_000_000
+    public static let depot = "mlx-community/gemma-4-e2b-it-4bit"
+    public static let revision = "238767527555cb75a05732a84dff5d6ba0dd6809"
+    public static let tailleApprox: Int64 = 3_600_000_000
+    /// Mémoire libre qu'il faut à l'app pour charger le modèle et une photo.
+    static let memoireNecessaire = 4_000_000_000
 
     /// Dans « Application Support » (qu'iOS ne vide pas, contrairement aux
     /// caches), exclu de la sauvegarde iCloud.
     static var dossier: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("IALocale/gemma-4-e2b-it-4bit", isDirectory: true)
+    }
+    /// Le premier modèle essayé (Qwen3-VL 2B) : effacé, ses 1,8 Go rendus.
+    static var ancienModele: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("IALocale/Qwen3-VL-2B-Instruct-4bit", isDirectory: true)
+    }
+    static func effacerAncienModele() {
+        if FileManager.default.fileExists(atPath: ancienModele.path) { try? FileManager.default.removeItem(at: ancienModele) }
     }
     static var marqueComplet: URL { dossier.appendingPathComponent(".complet-\(revision)") }
 
@@ -33,6 +45,7 @@ public enum IALocale {
     /// Télécharge les fichiers du modèle (reprend ceux déjà là). `progression`
     /// reçoit une valeur de 0 à 1.
     public static func telecharger(progression: @escaping @Sendable (Double) -> Void) async throws {
+        effacerAncienModele()
         if telecharge { progression(1); return }
         try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
         var valeurs = URLResourceValues(); valeurs.isExcludedFromBackup = true
@@ -85,6 +98,7 @@ public enum IALocale {
     }
 
     public static func supprimer() throws {
+        effacerAncienModele()
         Task { await Moteur.partage.liberer() }
         if FileManager.default.fileExists(atPath: dossier.path) { try FileManager.default.removeItem(at: dossier) }
     }
@@ -94,6 +108,12 @@ public enum IALocale {
     /// Une réponse du modèle à une consigne, avec ou sans photo.
     public static func repondre(consigne: String, image: CGImage?, maxTokens: Int = 1200) async throws -> String {
         try await Moteur.partage.repondre(consigne: consigne, image: image, maxTokens: maxTokens)
+    }
+
+    /// Une réponse dont la forme est imposée par un schéma JSON (génération
+    /// guidée) : toujours un JSON valide, jamais de texte autour.
+    public static func repondreJSON(consigne: String, schema: String, image: CGImage?, maxTokens: Int = 900) async throws -> String {
+        try await Moteur.partage.repondreJSON(consigne: consigne, schema: schema, image: image, maxTokens: maxTokens)
     }
 
     /// Mémoire basse, ou plus d'usage : le modèle est déchargé (rechargé à la demande).
@@ -151,9 +171,15 @@ actor Moteur {
         guard IALocale.telecharge else {
             throw NSError(domain: "IALocale", code: 2, userInfo: [NSLocalizedDescriptionKey: "Télécharge d'abord l'IA locale (Profil › Intelligence artificielle)."])
         }
+        // Assez de mémoire libre ? Sinon iOS fermerait l'app en plein chargement.
+        let libre = os_proc_available_memory()
+        if libre > 0 && libre < IALocale.memoireNecessaire {
+            throw NSError(domain: "IALocale", code: 3, userInfo: [NSLocalizedDescriptionKey:
+                "Pas assez de mémoire libre pour l'IA locale (\(libre / 1_000_000) Mo). Ferme d'autres applis puis réessaie."])
+        }
         // Peu de cache GPU : la mémoire va au modèle et à la photo.
         MLX.Memory.cacheLimit = 64 * 1024 * 1024
-        let configuration = ModelConfiguration(directory: IALocale.dossier, extraEOSTokens: ["<|im_end|>"])
+        let configuration = ModelConfiguration(directory: IALocale.dossier, extraEOSTokens: ["<turn|>"])
         let c = try await VLMModelFactory.shared.loadContainer(
             from: SansTelechargement(), using: ChargeurTokenizer(), configuration: configuration)
         conteneur = c
@@ -170,8 +196,38 @@ actor Moteur {
         return try await session.respond(to: consigne, images: images, videos: [], audios: [])
     }
 
+    /// Le tokenizer de grammaire (vocabulaire du modèle) : construit une fois.
+    final class Grammaire: @unchecked Sendable { var tokenizer: GrammarTokenizer? }
+    private let grammaire = Grammaire()
+
+    func repondreJSON(consigne: String, schema: String, image: CGImage?, maxTokens: Int) async throws -> String {
+        let modele = try await charger()
+        let images = image.map { [UserInput.Image.ciImage(CIImage(cgImage: $0))] } ?? []
+        let entree = UserInput(chat: [.user(consigne, images: images)], processing: .init(resize: CGSize(width: 768, height: 768)))
+        let grammaire = self.grammaire
+        return try await modele.perform { context in
+            let tokenizer = context.tokenizer
+            let gt: GrammarTokenizer
+            if let deja = grammaire.tokenizer { gt = deja } else {
+                let vocab = TokenizerVocabExtractor.extractForGrammar(from: tokenizer)
+                gt = try GrammarTokenizer(vocab: vocab.vocab, vocabType: vocab.vocabType, eosTokenId: Int32(tokenizer.eosTokenId ?? 0))
+                grammaire.tokenizer = gt
+            }
+            let contrainte = try GrammarConstraint(tokenizer: gt, jsonSchema: schema, fastForward: true, hostTokenizer: tokenizer)
+            let preparee = try await context.processor.prepare(input: entree)
+            var sortie = ""
+            _ = try GuidedGenerationLoop.run(input: preparee, context: context, constraint: contrainte,
+                                             maxTokens: maxTokens, vocabSize: gt.vocabSize) { morceau in
+                sortie += morceau
+                return true
+            }
+            return sortie
+        }
+    }
+
     func liberer() {
         conteneur = nil
+        grammaire.tokenizer = nil
         MLX.Memory.clearCache()
     }
 }
