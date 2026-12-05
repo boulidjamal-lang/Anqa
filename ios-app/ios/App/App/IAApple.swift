@@ -20,7 +20,8 @@ public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "etat", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "analyser", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "analyserRepas", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "analyserRepas", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "choisir", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func etat(_ call: CAPPluginCall) {
@@ -68,6 +69,27 @@ public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
                     let debut = Date()
                     let json = try await IAAppleTexte.repas(texte: texte, image: image, connus: connus)
                     call.resolve(["json": json, "ms": Int(Date().timeIntervalSince(debut) * 1000)])
+                } catch {
+                    call.reject(IAApplePlugin.message(error))
+                }
+            }
+            return
+        }
+        #endif
+        call.reject("Apple Intelligence indisponible (iOS 26 nécessaire)")
+    }
+
+    /// Pour chaque aliment reconnu, le numéro de l'entrée de la base qui lui
+    /// correspond le mieux (0 : aucune). La consigne, avec les listes, vient
+    /// de la page ; la réponse est imposée au modèle (génération guidée).
+    @objc func choisir(_ call: CAPPluginCall) {
+        let consigne = call.getString("consigne") ?? ""
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            Task {
+                do {
+                    let json = try await IAAppleTexte.choisir(consigne: consigne)
+                    call.resolve(["json": json])
                 } catch {
                     call.reject(IAApplePlugin.message(error))
                 }
@@ -126,6 +148,22 @@ struct AlimentIA {
     var x: Int
     @Guide(description: "Sur la photo : position verticale de l'aliment, de 0 (haut) à 100 (bas) ; -1 sans photo", .range(-1...100))
     var y: Int
+}
+
+@available(iOS 26.0, *)
+@Generable(description: "Le choix d'une entrée de la base pour chaque aliment")
+struct ChoixIA {
+    @Guide(description: "Un choix par aliment, dans l'ordre des aliments")
+    var choix: [ChoixAlimentIA]
+}
+
+@available(iOS 26.0, *)
+@Generable(description: "L'entrée choisie pour un aliment")
+struct ChoixAlimentIA {
+    @Guide(description: "Numéro de l'aliment (1 pour le premier)", .range(1...30))
+    var aliment: Int
+    @Guide(description: "Numéro de l'entrée choisie dans la liste de cet aliment, 0 si aucune ne convient", .range(0...20))
+    var entree: Int
 }
 
 @available(iOS 26.0, *)
@@ -195,6 +233,14 @@ enum IAAppleTexte {
         }
         let objet: [String: Any] = ["type": resultat.type == "recette" ? "recette" : "aliment", "nom": resultat.nom, "aliments": aliments]
         let donnees = try JSONSerialization.data(withJSONObject: objet)
+        return String(data: donnees, encoding: .utf8) ?? "{}"
+    }
+
+    static func choisir(consigne: String) async throws -> String {
+        let session = LanguageModelSession(model: SystemLanguageModel.default)
+        let resultat = try await session.respond(to: consigne, generating: ChoixIA.self).content
+        let choix: [[String: Any]] = resultat.choix.map { ["aliment": $0.aliment, "entree": $0.entree] }
+        let donnees = try JSONSerialization.data(withJSONObject: ["choix": choix])
         return String(data: donnees, encoding: .utf8) ?? "{}"
     }
 
