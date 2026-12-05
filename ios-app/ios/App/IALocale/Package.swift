@@ -1,0 +1,29 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+// IA locale de l'app : Qwen3-VL 2B (licence Apache 2.0) sur la puce de
+// l'iPhone, par MLX. Le modèle n'est pas dans l'app : il est téléchargé une
+// fois (1,8 Go) depuis Hugging Face, sans compte, à une révision figée.
+let package = Package(
+    name: "IALocale",
+    platforms: [.iOS(.v17)],
+    products: [
+        .library(name: "IALocale", targets: ["IALocale"])
+    ],
+    dependencies: [
+        .package(url: "https://github.com/ml-explore/mlx-swift-lm", .upToNextMinor(from: "3.33.0")),
+        .package(url: "https://github.com/huggingface/swift-transformers", .upToNextMinor(from: "1.4.0")),
+    ],
+    targets: [
+        .target(
+            name: "IALocale",
+            dependencies: [
+                .product(name: "MLXVLM", package: "mlx-swift-lm"),
+                .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
+                .product(name: "MLXHuggingFace", package: "mlx-swift-lm"),
+                .product(name: "Tokenizers", package: "swift-transformers"),
+            ],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        )
+    ]
+)
