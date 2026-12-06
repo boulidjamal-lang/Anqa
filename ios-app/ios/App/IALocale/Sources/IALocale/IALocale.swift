@@ -281,23 +281,38 @@ actor Moteur {
         }
     }
 
-    /// La photo lue en 140 morceaux d'image : à 280 (le réglage d'origine),
-    /// la lecture d'une photo fait tomber l'app, même avec 4,5 Go libres.
+    /// La photo lue en 200 morceaux d'image (à 280, le réglage d'origine, la
+    /// lecture fait tomber l'app, même avec 4,5 Go libres ; à 140, elle passe).
+    /// Si l'app tombe pendant une lecture, elle repasse à 140 au lancement suivant.
+    static let cleJetons = "IALocale.jetonsImage", cleLecture = "IALocale.lectureEnCours"
+    static var jetonsImage: Int {
+        let v = UserDefaults.standard.integer(forKey: cleJetons)
+        return v > 0 ? v : 200
+    }
+    /// Une photo est en cours de lecture : si l'app tombe, le drapeau reste levé.
+    static func lecture(_ enCours: Bool) { UserDefaults.standard.set(enCours, forKey: cleLecture) }
     static func alleger(_ dossier: URL) {
-        let jetonsImage = 140
+        if UserDefaults.standard.bool(forKey: cleLecture) {
+            lecture(false)
+            if jetonsImage > 140 {
+                IALocale.noter("L'app est tombée en lisant une photo à \(jetonsImage) : retour à 140")
+                UserDefaults.standard.set(140, forKey: cleJetons)
+            }
+        }
+        let budget = Self.jetonsImage
         let url = dossier.appendingPathComponent("processor_config.json")
         guard let data = try? Data(contentsOf: url),
               var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
-        json["image_seq_length"] = jetonsImage
-        json["max_soft_tokens"] = jetonsImage
+        json["image_seq_length"] = budget
+        json["max_soft_tokens"] = budget
         if var image = json["image_processor"] as? [String: Any] {
-            image["image_seq_length"] = jetonsImage
-            image["max_soft_tokens"] = jetonsImage
+            image["image_seq_length"] = budget
+            image["max_soft_tokens"] = budget
             json["image_processor"] = image
         }
         if let sortie = try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted]) {
             try? sortie.write(to: url, options: .atomic)
-            IALocale.noter("Photo lue en \(jetonsImage) morceaux d'image")
+            IALocale.noter("Photo lue en \(budget) morceaux d'image")
         }
     }
 
@@ -336,6 +351,8 @@ actor Moteur {
             let entree = UserInput(chat: [.user(consigne, images: [.ciImage(CIImage(cgImage: petite))])],
                                    processing: .init(resize: CGSize(width: 512, height: 512)))
             return try await modele.perform { context in
+                Moteur.lecture(true)
+                defer { Moteur.lecture(false) }
                 IALocale.noter("Lecture de la photo par le modèle…")
                 let preparee = try await context.processor.prepare(input: entree)
                 let forme = preparee.image.map { "\($0.pixels.shape)" } ?? "aucune"
@@ -381,6 +398,8 @@ actor Moteur {
             }
             let contrainte = try GrammarConstraint(tokenizer: gt, jsonSchema: schema, fastForward: true, hostTokenizer: tokenizer)
             IALocale.noter("Format prêt, lecture de la photo…")
+            if image != nil { Moteur.lecture(true) }
+            defer { if image != nil { Moteur.lecture(false) } }
             let preparee = try await context.processor.prepare(input: entree)
             IALocale.noter("Génération…")
             var sortie = ""
