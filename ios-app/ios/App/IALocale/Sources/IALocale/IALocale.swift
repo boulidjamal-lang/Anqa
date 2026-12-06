@@ -279,11 +279,10 @@ actor Moteur {
         }
     }
 
-    /// La photo lue en 280 morceaux d'image (le réglage d'origine de Gemma)
-    /// quand sa table PLE peut rester sur le disque ; sinon en 140, pour que
-    /// la mémoire tienne.
+    /// La photo lue en 140 morceaux d'image : à 280 (le réglage d'origine),
+    /// la lecture d'une photo fait tomber l'app, même avec 4,5 Go libres.
     static func alleger(_ dossier: URL) {
-        let jetonsImage = (try? TablePLESurDisque(dossier: dossier)) != nil ? 280 : 140
+        let jetonsImage = 140
         let url = dossier.appendingPathComponent("processor_config.json")
         guard let data = try? Data(contentsOf: url),
               var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
