@@ -279,10 +279,11 @@ actor Moteur {
         }
     }
 
-    /// Moins de morceaux d'image pour le modèle (140 au lieu de 280) :
-    /// la photo est lue en plus petit, la mémoire tient.
-    static let jetonsImage = 140
+    /// La photo lue en 280 morceaux d'image (le réglage d'origine de Gemma)
+    /// quand sa table PLE peut rester sur le disque ; sinon en 140, pour que
+    /// la mémoire tienne.
     static func alleger(_ dossier: URL) {
+        let jetonsImage = (try? TablePLESurDisque(dossier: dossier)) != nil ? 280 : 140
         let url = dossier.appendingPathComponent("processor_config.json")
         guard let data = try? Data(contentsOf: url),
               var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
@@ -295,7 +296,7 @@ actor Moteur {
         }
         if let sortie = try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted]) {
             try? sortie.write(to: url, options: .atomic)
-            IALocale.noter("Photo limitée à \(jetonsImage) jetons")
+            IALocale.noter("Photo lue en \(jetonsImage) morceaux d'image")
         }
     }
 
