@@ -177,6 +177,7 @@ enum IAAppleTexte {
     Sépare chaque élément de l'assiette, même petit ou en partie caché : le pain ou la tartine sous une garniture, \
     le fromage frais, les sauces, les condiments, les pickles, les crudités, les herbes ou graines en quantité. \
     Précise la préparation dans le nom (fumé, grillé, cru, frit, en conserve). \
+    Un plat assemblé se décompose : une tartine, un sandwich, un burger ou un wrap donne le pain d'un côté et chaque garniture de l'autre. \
     La description de l'utilisateur passe avant ce que tu crois voir (quantités, cuisson, marque, matières grasses). \
     Estime les poids d'après les objets de taille connue (assiette ~26 cm, couverts, verre). \
     Sans indication de quantité, prends une portion habituelle en France. \
@@ -219,7 +220,8 @@ enum IAAppleTexte {
     static func repas(texte: String, image: CGImage?, connus: String = "") async throws -> String {
         let demande = texte.isEmpty
             ? "Analyse ce repas d'après la photo."
-            : (image == nil ? "Repas décrit par l'utilisateur (pas de photo) : « \(texte) »." : "Analyse ce repas d'après la photo. L'utilisateur précise : « \(texte) ».")
+            : (image == nil ? "Repas décrit par l'utilisateur (pas de photo) : « \(texte) »."
+               : "Analyse ce repas d'après la photo. L'utilisateur précise : « \(texte) ». Chaque aliment qu'il nomme doit figurer dans ta liste, en plus de ce que tu vois.")
         var resultat: RepasIA
         #if compiler(>=6.4)
         if let image, #available(iOS 27.0, *) {
