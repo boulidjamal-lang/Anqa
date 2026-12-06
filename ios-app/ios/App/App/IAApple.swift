@@ -287,14 +287,16 @@ enum IAAppleVision {
 // MARK: - IA locale (Gemma 4 E2B par MLX)
 
 
-/// L'IA locale (Gemma 4 E2B) vue de la page : son état, son téléchargement (3,6 Go, une
-/// fois, avec sa progression), sa suppression, et une réponse à une consigne
-/// (avec ou sans photo). Pour les iPhone sans Apple Intelligence.
+/// L'IA locale (Gemma 4 E2B ou Qwen3-VL 4B) vue de la page : son état, le choix du
+/// modèle, son téléchargement (3,1 à 3,6 Go, une fois, avec sa progression), sa
+/// suppression, et une réponse à une consigne (avec ou sans photo). Pour les iPhone
+/// sans Apple Intelligence.
 public class IALocalePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "IALocalePlugin"
     public let jsName = "IALocale"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "etat", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "choisirModele", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "telecharger", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "supprimer", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "analyser", returnType: CAPPluginReturnPromise),
@@ -314,18 +316,35 @@ public class IALocalePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func etat(_ call: CAPPluginCall) {
         #if canImport(IALocale)
+        let choisi = IALocale.choisi
         call.resolve([
             "compatible": IALocale.memoireSuffisante,
-            "telecharge": IALocale.telecharge,
+            "telecharge": IALocale.telecharge(choisi),
             "enCours": enCours,
             "progression": progression,
-            "taille": IALocale.tailleApprox,
-            "modele": "Gemma 4 E2B",
+            "taille": choisi.taille,
+            "modele": choisi.nom,
+            "modeleId": choisi.id,
+            "modeles": IALocale.modeles.map { m -> [String: Any] in
+                ["id": m.id, "nom": m.nom, "taille": m.taille, "telecharge": IALocale.telecharge(m)]
+            },
             "journal": IALocale.journal(),
             "raison": IALocale.memoireSuffisante ? "" : "Cet iPhone n'a pas assez de mémoire pour l'IA locale (6 Go nécessaires)."
         ])
         #else
         call.resolve(["compatible": false, "telecharge": false, "enCours": false, "progression": 0, "raison": "IA locale absente de cette version"])
+        #endif
+    }
+
+    /// Le modèle utilisé (et téléchargé, supprimé) : « gemma » ou « qwen4b ».
+    @objc func choisirModele(_ call: CAPPluginCall) {
+        #if canImport(IALocale)
+        if enCours { call.reject("Attends la fin du téléchargement en cours."); return }
+        IALocale.choisir(call.getString("id") ?? "")
+        progression = 0
+        call.resolve(["modeleId": IALocale.choisi.id, "telecharge": IALocale.telecharge()])
+        #else
+        call.reject("IA locale absente de cette version")
         #endif
     }
 

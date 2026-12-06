@@ -1,19 +1,47 @@
 import CoreImage
 import Foundation
 import MLX
+import MLXNN
 import MLXGuidedGeneration
 import MLXLMCommon
 import os
 import MLXVLM
 import Tokenizers
 
-/// L'IA locale : Gemma 4 E2B (4 bits) tourne sur l'iPhone, sans réseau une
-/// fois téléchargée. Pour les iPhone sans Apple Intelligence.
+/// Un modèle de l'IA locale, à une révision figée : ses fichiers ne changent
+/// jamais sous l'app.
+public struct ModeleLocal: Sendable {
+    public let id: String
+    public let nom: String
+    public let depot: String
+    public let revision: String
+    public let taille: Int64
+    /// Les jetons de fin de tour en plus de celui du tokenizer.
+    let finsDeTour: Set<String>
+    var dossierNom: String { String(depot.split(separator: "/").last ?? "") }
+}
+
+/// L'IA locale : un modèle (Gemma 4 E2B ou Qwen3-VL 4B, en 4 bits) tourne sur
+/// l'iPhone, sans réseau une fois téléchargé. Pour les iPhone sans Apple Intelligence.
 public enum IALocale {
-    /// Le modèle, à une révision figée : les fichiers ne changent jamais sous l'app.
-    public static let depot = "mlx-community/gemma-4-e2b-it-4bit"
-    public static let revision = "238767527555cb75a05732a84dff5d6ba0dd6809"
-    public static let tailleApprox: Int64 = 3_600_000_000
+    public static let modeles: [ModeleLocal] = [
+        ModeleLocal(id: "gemma", nom: "Gemma 4 E2B", depot: "mlx-community/gemma-4-e2b-it-4bit",
+                    revision: "238767527555cb75a05732a84dff5d6ba0dd6809", taille: 3_600_000_000, finsDeTour: ["<turn|>"]),
+        ModeleLocal(id: "qwen4b", nom: "Qwen3-VL 4B", depot: "mlx-community/Qwen3-VL-4B-Instruct-4bit",
+                    revision: "2fd8dacbdb8f1e54b8c005f081ec5bf79c56376b", taille: 3_110_000_000, finsDeTour: [])
+    ]
+    static let cleChoix = "IALocale.modele"
+    /// Le modèle choisi (Gemma par défaut).
+    public static var choisi: ModeleLocal {
+        let id = UserDefaults.standard.string(forKey: cleChoix)
+        return modeles.first { $0.id == id } ?? modeles[0]
+    }
+    public static func choisir(_ id: String) {
+        guard modeles.contains(where: { $0.id == id }), id != choisi.id else { return }
+        UserDefaults.standard.set(id, forKey: cleChoix)
+        noter("Modèle choisi : \(choisi.nom)")
+        liberer()
+    }
     /// Mémoire libre qu'il faut à l'app pour charger le modèle (3,6 Go) avec
     /// de la marge pour la photo et la génération ; puis, modèle chargé, pour
     /// lancer une analyse.
@@ -46,9 +74,9 @@ public enum IALocale {
 
     /// Dans « Application Support » (qu'iOS ne vide pas, contrairement aux
     /// caches), exclu de la sauvegarde iCloud.
-    static var dossier: URL {
+    static func dossier(_ m: ModeleLocal) -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("IALocale/gemma-4-e2b-it-4bit", isDirectory: true)
+        return base.appendingPathComponent("IALocale/\(m.dossierNom)", isDirectory: true)
     }
     /// Le premier modèle essayé (Qwen3-VL 2B) : effacé, ses 1,8 Go rendus.
     static var ancienModele: URL {
@@ -58,12 +86,12 @@ public enum IALocale {
     static func effacerAncienModele() {
         if FileManager.default.fileExists(atPath: ancienModele.path) { try? FileManager.default.removeItem(at: ancienModele) }
     }
-    static var marqueComplet: URL { dossier.appendingPathComponent(".complet-\(revision)") }
+    static func marqueComplet(_ m: ModeleLocal) -> URL { dossier(m).appendingPathComponent(".complet-\(m.revision)") }
 
     /// 6 Go de mémoire au moins (iPhone 12 Pro et suivants) : en dessous, le
     /// modèle et la photo ne tiennent pas.
     public static var memoireSuffisante: Bool { ProcessInfo.processInfo.physicalMemory >= 5_500_000_000 }
-    public static var telecharge: Bool { FileManager.default.fileExists(atPath: marqueComplet.path) }
+    public static func telecharge(_ m: ModeleLocal = choisi) -> Bool { FileManager.default.fileExists(atPath: marqueComplet(m).path) }
 
     // MARK: - Téléchargement
 
@@ -71,12 +99,13 @@ public enum IALocale {
 
     /// Télécharge les fichiers du modèle (reprend ceux déjà là). `progression`
     /// reçoit une valeur de 0 à 1.
-    public static func telecharger(progression: @escaping @Sendable (Double) -> Void) async throws {
+    public static func telecharger(_ m: ModeleLocal = choisi, progression: @escaping @Sendable (Double) -> Void) async throws {
         effacerAncienModele()
-        if telecharge { progression(1); return }
-        try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        if telecharge(m) { progression(1); return }
+        let rep = Self.dossier(m), depot = m.depot, revision = m.revision
+        try FileManager.default.createDirectory(at: rep, withIntermediateDirectories: true)
         var valeurs = URLResourceValues(); valeurs.isExcludedFromBackup = true
-        var d = dossier; try? d.setResourceValues(valeurs)
+        var d = rep; try? d.setResourceValues(valeurs)
 
         let liste = URL(string: "https://huggingface.co/api/models/\(depot)/tree/\(revision)")!
         let (donnees, _) = try await URLSession.shared.data(from: liste)
@@ -85,7 +114,7 @@ public enum IALocale {
         let total = max(1, fichiers.reduce(Int64(0)) { $0 + ($1.size ?? 0) })
         var faits: Int64 = 0
         for f in fichiers {
-            let cible = dossier.appendingPathComponent(f.path)
+            let cible = rep.appendingPathComponent(f.path)
             if let taille = f.size, let attributs = try? FileManager.default.attributesOfItem(atPath: cible.path),
                (attributs[.size] as? NSNumber)?.int64Value == taille {
                 faits += taille; progression(Double(faits) / Double(total)); continue
@@ -97,7 +126,7 @@ public enum IALocale {
             }
             faits += f.size ?? 0
         }
-        FileManager.default.createFile(atPath: marqueComplet.path, contents: Data())
+        FileManager.default.createFile(atPath: marqueComplet(m).path, contents: Data())
         progression(1)
     }
 
@@ -124,10 +153,11 @@ public enum IALocale {
         }
     }
 
-    public static func supprimer() throws {
+    public static func supprimer(_ m: ModeleLocal = choisi) throws {
         effacerAncienModele()
         Task { await Moteur.partage.liberer() }
-        if FileManager.default.fileExists(atPath: dossier.path) { try FileManager.default.removeItem(at: dossier) }
+        let rep = Self.dossier(m)
+        if FileManager.default.fileExists(atPath: rep.path) { try FileManager.default.removeItem(at: rep) }
     }
 
     // MARK: - Réponse
@@ -195,6 +225,7 @@ struct PontTokenizer: MLXLMCommon.Tokenizer {
 actor Moteur {
     static let partage = Moteur()
     private var conteneur: ModelContainer?
+    private var conteneurId: String?
 
     struct SansTelechargement: Downloader {
         func download(id: String, revision: String?, matching patterns: [String], useLatest: Bool,
@@ -204,8 +235,10 @@ actor Moteur {
     }
 
     func charger() async throws -> ModelContainer {
-        if let conteneur { return conteneur }
-        guard IALocale.telecharge else {
+        let m = IALocale.choisi
+        if let conteneur, conteneurId == m.id { return conteneur }
+        if conteneur != nil { liberer() }
+        guard IALocale.telecharge(m) else {
             throw NSError(domain: "IALocale", code: 2, userInfo: [NSLocalizedDescriptionKey: "Télécharge d'abord l'IA locale (Profil › Intelligence artificielle)."])
         }
         // Assez de mémoire libre ? Sinon iOS fermerait l'app en plein chargement.
@@ -216,21 +249,41 @@ actor Moteur {
         }
         // Peu de cache GPU : la mémoire va au modèle et à la photo.
         MLX.Memory.cacheLimit = 64 * 1024 * 1024
-        IALocale.noter("Chargement du modèle…")
-        Moteur.alleger()
-        let configuration = ModelConfiguration(directory: IALocale.dossier, extraEOSTokens: ["<turn|>"])
+        IALocale.noter("Chargement de \(m.nom)…")
+        let dossier = IALocale.dossier(m)
+        if m.id == "gemma" { Moteur.alleger(dossier) }
+        let configuration = ModelConfiguration(directory: dossier, extraEOSTokens: m.finsDeTour)
         let c = try await VLMModelFactory.shared.loadContainer(
             from: SansTelechargement(), using: ChargeurTokenizer(), configuration: configuration)
         IALocale.noter("Modèle chargé")
+        if m.id == "gemma" { await Moteur.laisserPLESurDisque(c, dossier: dossier) }
         conteneur = c
+        conteneurId = m.id
         return c
+    }
+
+    /// Gemma : sa table par couche (PLE, 1,3 Go) reste sur le disque. Le
+    /// modèle n'en lit que les lignes des jetons en cours ; la mémoire est rendue.
+    static func laisserPLESurDisque(_ c: ModelContainer, dossier: URL) async {
+        do {
+            try await c.perform { context in
+                let table = try TablePLESurDisque(dossier: dossier)
+                try context.model.update(
+                    modules: ModuleChildren.unflattened([("language_model.model.embed_tokens_per_layer", table as Module)]),
+                    verify: .none)
+            }
+            MLX.Memory.clearCache()
+            IALocale.noter("Table PLE laissée sur le disque")
+        } catch {
+            IALocale.noter("Table PLE gardée en mémoire : \(error.localizedDescription)")
+        }
     }
 
     /// Moins de morceaux d'image pour le modèle (140 au lieu de 280) :
     /// la photo est lue en plus petit, la mémoire tient.
     static let jetonsImage = 140
-    static func alleger() {
-        let url = IALocale.dossier.appendingPathComponent("processor_config.json")
+    static func alleger(_ dossier: URL) {
+        let url = dossier.appendingPathComponent("processor_config.json")
         guard let data = try? Data(contentsOf: url),
               var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
         json["image_seq_length"] = jetonsImage
@@ -340,7 +393,92 @@ actor Moteur {
 
     func liberer() {
         conteneur = nil
+        conteneurId = nil
         grammaire.tokenizer = nil
         MLX.Memory.clearCache()
+    }
+}
+
+/// La table par couche de Gemma (PLE) lue sur le disque : 262 144 lignes de
+/// 4,5 Ko (4 bits), dont seules celles des jetons en cours sont lues, puis
+/// décodées comme le ferait QuantizedEmbedding.
+final class TablePLESurDisque: Embedding, @unchecked Sendable {
+    struct Morceau { let debut: UInt64; let octetsLigne: Int; let colonnes: Int; let type: DType }
+    let fd: Int32
+    let w: Morceau, s: Morceau, b: Morceau
+    let lignes: Int, groupe: Int, bits: Int
+
+    init(dossier: URL) throws {
+        let echec = { (m: String) in NSError(domain: "IALocale", code: 10, userInfo: [NSLocalizedDescriptionKey: m]) }
+        let nom = "language_model.model.embed_tokens_per_layer"
+        // Le fichier qui contient la table, d'après l'index (sinon model.safetensors).
+        var fichier = "model.safetensors"
+        if let d = try? Data(contentsOf: dossier.appendingPathComponent("model.safetensors.index.json")),
+           let index = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+           let carte = index["weight_map"] as? [String: String], let f = carte["\(nom).weight"] { fichier = f }
+        let url = dossier.appendingPathComponent(fichier)
+        let fd = open(url.path, O_RDONLY)
+        guard fd >= 0 else { throw echec("Fichier du modèle illisible") }
+        // L'en-tête safetensors : 8 octets de longueur, puis le JSON des tenseurs.
+        var n: UInt64 = 0
+        guard pread(fd, &n, 8, 0) == 8, n > 0, n < 50_000_000 else { close(fd); throw echec("En-tête illisible") }
+        var entete = Data(count: Int(n))
+        let lus = entete.withUnsafeMutableBytes { pread(fd, $0.baseAddress, Int(n), 8) }
+        guard lus == Int(n), let json = try? JSONSerialization.jsonObject(with: entete) as? [String: Any] else { close(fd); throw echec("En-tête illisible") }
+        func morceau(_ cle: String) throws -> (Morceau, Int) {
+            guard let t = json["\(nom).\(cle)"] as? [String: Any], let forme = t["shape"] as? [Int], forme.count == 2,
+                  let offs = t["data_offsets"] as? [Int], offs.count == 2, let type = t["dtype"] as? String
+            else { throw echec("Table PLE absente (\(cle))") }
+            let dtype: DType, taille: Int
+            switch type {
+            case "U32": dtype = .uint32; taille = 4
+            case "BF16": dtype = .bfloat16; taille = 2
+            case "F16": dtype = .float16; taille = 2
+            case "F32": dtype = .float32; taille = 4
+            default: throw echec("Type inattendu \(type)")
+            }
+            guard offs[1] - offs[0] == forme[0] * forme[1] * taille else { throw echec("Taille inattendue (\(cle))") }
+            return (Morceau(debut: 8 + n + UInt64(offs[0]), octetsLigne: forme[1] * taille, colonnes: forme[1], type: dtype), forme[0])
+        }
+        do {
+            let (w, lw) = try morceau("weight"), (s, ls) = try morceau("scales"), (b, lb) = try morceau("biases")
+            guard lw == ls, ls == lb, w.type == .uint32 else { throw echec("Table PLE incohérente") }
+            // Le format de quantification, d'après config.json (64 et 4 par défaut).
+            var groupe = 64, bits = 4
+            if let d = try? Data(contentsOf: dossier.appendingPathComponent("config.json")),
+               let c = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+               let q = (c["quantization"] ?? c["quantization_config"]) as? [String: Any] {
+                if let parCouche = q[nom] as? [String: Any] {
+                    groupe = parCouche["group_size"] as? Int ?? groupe; bits = parCouche["bits"] as? Int ?? bits
+                } else {
+                    groupe = q["group_size"] as? Int ?? groupe; bits = q["bits"] as? Int ?? bits
+                }
+            }
+            guard w.colonnes * 32 / bits == s.colonnes * groupe else { throw echec("Quantification inattendue") }
+            self.fd = fd; self.w = w; self.s = s; self.b = b
+            self.lignes = lw; self.groupe = groupe; self.bits = bits
+        } catch { close(fd); throw error }
+        super.init(weight: MLXArray.zeros([1, 1]))
+    }
+
+    deinit { close(fd) }
+
+    private func lire(_ m: Morceau, _ ids: [Int32]) -> MLXArray {
+        var donnees = Data(count: ids.count * m.octetsLigne)
+        donnees.withUnsafeMutableBytes { tampon in
+            guard let base = tampon.baseAddress else { return }
+            for (i, id) in ids.enumerated() {
+                let ligne = UInt64(max(0, min(Int(id), lignes - 1)))
+                _ = pread(fd, base + i * m.octetsLigne, m.octetsLigne, off_t(m.debut + ligne * UInt64(m.octetsLigne)))
+            }
+        }
+        return MLXArray(donnees, [ids.count, m.colonnes], dtype: m.type)
+    }
+
+    override func callAsFunction(_ x: MLXArray) -> MLXArray {
+        let forme = x.shape
+        let ids = x.flattened().asType(.int32).asArray(Int32.self)
+        let sortie = dequantized(lire(w, ids), scales: lire(s, ids), biases: lire(b, ids), groupSize: groupe, bits: bits)
+        return sortie.reshaped(forme + [-1])
     }
 }
