@@ -281,13 +281,14 @@ actor Moteur {
         }
     }
 
-    /// La photo lue en 200 morceaux d'image (à 280, le réglage d'origine, la
-    /// lecture fait tomber l'app, même avec 4,5 Go libres ; à 140, elle passe).
-    /// Si l'app tombe pendant une lecture, elle repasse à 140 au lancement suivant.
-    static let cleJetons = "IALocale.jetonsImage", cleLecture = "IALocale.lectureEnCours"
+    /// La photo lue en 180 morceaux d'image (à 280, le réglage d'origine, et à
+    /// 200, la lecture fait tomber l'app, même avec 4,5 Go libres ; à 140, elle
+    /// passe). Si l'app tombe pendant une lecture, elle repasse à 140 au lancement
+    /// suivant. (Clé propre à cet essai : le retour à 140 après 200 ne compte pas.)
+    static let cleJetons = "IALocale.jetonsImage180", cleLecture = "IALocale.lectureEnCours"
     static var jetonsImage: Int {
         let v = UserDefaults.standard.integer(forKey: cleJetons)
-        return v > 0 ? v : 200
+        return v > 0 ? v : 180
     }
     /// Une photo est en cours de lecture : si l'app tombe, le drapeau reste levé.
     static func lecture(_ enCours: Bool) { UserDefaults.standard.set(enCours, forKey: cleLecture) }
