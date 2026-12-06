@@ -1,0 +1,151 @@
+2026-12-06 11:31:17.579 App[34564:96456] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2E87A852-7C24-466D-96AE-9F1A90009DE4/data/Containers/Data/Application/BBAFD48E-97C7-4526-A599-CC95962F1FA0/Library/Cookies/com.jambou.askesis.binarycookies
+2026-12-06 11:31:17.712 App[34564:96456] KeyboardPlugin: no resize
+⚡️  Loading app at capacitor://localhost...
+⚡️  To Native ->  App addListener 6835285
+⚡️  To Native ->  App addListener 6835286
+⚡️  To Native ->  App getLaunchUrl 6835287
+⚡️  To Native ->  Resume intention 6835288
+⚡️  To Native ->  LocalNotifications addListener 6835289
+⚡️  To Native ->  ScreenOrientation lock 6835290
+⚡️  To Native ->  IAApple etat 6835291
+⚡️  To Native ->  NativePurchases addListener 6835292
+⚡️  WebView loaded
+⚡️  TO JS undefined
+⚡️  TO JS {"url":""}
+⚡️  TO JS undefined
+⚡️  TO JS {"serveur":false,"appareil":false,"raison":"Apple Intelligence se télécharge encore","vision":false}
+⚡️  To Native ->  IALocale etat 6835293
+⚡️  TO JS {"modeleId":"gemma","telecharge":false,"journal":[],"raison":"","taille":3600000000,"modeles":[{"id":"gemma","taille":3600000000,"nom":"Gemma 4 E2B","telecharge":false}],"compatible":true,"enCours":false,"progression":0,"modele":"Gemma 4 E2B"}
+⚡️  To Native ->  StatusBar setStyle 6835294
+⚡️  To Native ->  Onglets apparence 6835295
+⚡️  To Native ->  Onglets etat 6835296
+⚡️  TO JS {}
+⚡️  TO JS undefined
+⚡️  TO JS {"actif":true,"onglet":"repas","page":"repas"}
+⚡️  To Native ->  Onglets gelerDefilement 6835297
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets addListener 6835298
+⚡️  To Native ->  Onglets addListener 6835299
+⚡️  To Native ->  Onglets addListener 6835300
+⚡️  To Native ->  Onglets addListener 6835301
+⚡️  To Native ->  Onglets selectionner 6835302
+⚡️  To Native ->  Onglets afficher 6835303
+⚡️  To Native ->  Onglets plus 6835304
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  SplashScreen hide 6835305
+⚡️  To Native ->  SplashScreen hide 6835306
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 6835307
+⚡️  TO JS {"publie":true}
+⚡️  To Native ->  StatusBar setStyle 6835308
+⚡️  To Native ->  Onglets selectionner 6835309
+⚡️  To Native ->  Onglets afficher 6835310
+⚡️  To Native ->  Onglets simulerToucher 6835311
+⚡️  TO JS {}
+⚡️  To Native ->  Onglets gelerDefilement 6835312
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"nom":"stats"}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 6835313
+⚡️  TO JS {"publie":true}
+⚡️  To Native ->  Onglets selectionner 6835314
+⚡️  To Native ->  Onglets plus 6835315
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:onglets-ok
+⚡️  To Native ->  Onglets selectionner 6835316
+⚡️  To Native ->  Onglets plus 6835317
+⚡️  To Native ->  Haptics notification 6835318
+⚡️  To Native ->  Onglets selectionner 6835319
+⚡️  To Native ->  Onglets plus 6835320
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets etat 6835321
+⚡️  TO JS {"page":"repas","onglet":"repas","actif":true}
+⚡️  [log] - CAPTURE:onglets-sans-boucle
+⚡️  To Native ->  Onglets selectionner 6835322
+⚡️  To Native ->  Scanner etat 6835323
+⚡️  TO JS undefined
+⚡️  TO JS {"camera":false}
+⚡️  [log] - CAPTURE:scanner-ok (caméra : false)
+⚡️  To Native ->  Onglets selectionner 6835324
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:repas
+⚡️  To Native ->  Onglets selectionner 6835325
+⚡️  To Native ->  Onglets plus 6835326
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:seance
+⚡️  To Native ->  Onglets selectionner 6835327
+⚡️  To Native ->  Onglets plus 6835328
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:stats
+⚡️  To Native ->  Onglets selectionner 6835329
+⚡️  To Native ->  Onglets plus 6835330
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:reglages
+⚡️  To Native ->  Onglets selectionner 6835331
+⚡️  To Native ->  Onglets plus 6835332
+⚡️  To Native ->  Onglets gelerDefilement 6835333
+⚡️  To Native ->  Onglets afficher 6835334
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:feuille
+⚡️  To Native ->  Onglets selectionner 6835335
+⚡️  To Native ->  Onglets afficher 6835336
+⚡️  To Native ->  Onglets plus 6835337
+⚡️  To Native ->  ActiviteSeance demarrer 6835338
+⚡️  To Native ->  KeepAwake keepAwake 6835339
+⚡️  To Native ->  Onglets selectionner 6835340
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets afficher 6835341
+⚡️  To Native ->  Onglets gelerDefilement 6835342
+⚡️  To Native ->  Onglets selectionner 6835343
+⚡️  To Native ->  Onglets afficher 6835344
+⚡️  To Native ->  Onglets plus 6835345
+⚡️  To Native ->  Onglets accessoire 6835346
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"actif":true}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 6835347
+⚡️  TO JS {"publie":true}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:accessoire
+⚡️  [log] - CAPTURE:miniatures-absentes (version sans miniatures animées)
+⚡️  To Native ->  Onglets selectionner 6835348
+⚡️  To Native ->  Onglets plus 6835349
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  ConnexionWeb ouvrir 6835350
+⚡️  TO JS {"url":"https:\/\/boulidjamal-lang.github.io\/mon-coach\/?code=essai-direct&state=s1"}
+⚡️  To Native ->  ConnexionWeb ouvrir 6835351
+⚡️  TO JS {"url":"https:\/\/boulidjamal-lang.github.io\/mon-coach\/?code=essai-direct&state=s1"}
+⚡️  To Native ->  ConnexionWeb ouvrir 6835352
+⚡️  TO JS {"url":"https:\/\/boulidjamal-lang.github.io\/mon-coach\/?code=essai-redirige&state=s2"}
+⚡️  To Native ->  ConnexionWeb ouvrir 6835353
+⚡️  [log] - CAPTURE:withings-feuille
+⚡️  To Native ->  ConnexionWeb fermer 6835354
+⚡️  TO JS {"annule":true}
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:connexion-web-ok {"chauffe":"ok","directe":"https://boulidjamal-lang.github.io/mon-coach/?code=essai-direct&state=s1","redirection":"ok","fermee":true}
+⚡️  [log] - CAPTURE:fin
+com.jambou.askesis: 34564

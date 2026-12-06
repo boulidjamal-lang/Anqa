@@ -1,0 +1,163 @@
+2026-12-06 11:35:28.596 App[43062:118963] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2E87A852-7C24-466D-96AE-9F1A90009DE4/data/Containers/Data/Application/BBAFD48E-97C7-4526-A599-CC95962F1FA0/Library/Cookies/com.jambou.askesis.binarycookies
+2026-12-06 11:35:28.729 App[43062:118963] KeyboardPlugin: no resize
+⚡️  Loading app at capacitor://localhost...
+⚡️  To Native ->  App addListener 42520455
+⚡️  To Native ->  App addListener 42520456
+⚡️  To Native ->  App getLaunchUrl 42520457
+⚡️  To Native ->  Resume intention 42520458
+⚡️  To Native ->  LocalNotifications addListener 42520459
+⚡️  To Native ->  ScreenOrientation lock 42520460
+⚡️  To Native ->  IAApple etat 42520461
+⚡️  To Native ->  NativePurchases addListener 42520462
+⚡️  TO JS undefined
+⚡️  WebView loaded
+⚡️  TO JS {"url":""}
+⚡️  TO JS undefined
+⚡️  TO JS {"serveur":false,"vision":true,"raison":"","appareil":true}
+⚡️  To Native ->  StatusBar setStyle 42520463
+⚡️  To Native ->  Onglets apparence 42520464
+⚡️  To Native ->  Onglets etat 42520465
+⚡️  TO JS {}
+⚡️  TO JS undefined
+⚡️  TO JS {"onglet":"repas","page":"repas","actif":true}
+⚡️  To Native ->  KeepAwake keepAwake 42520466
+⚡️  To Native ->  ActiviteSeance demarrer 42520467
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets gelerDefilement 42520468
+⚡️  TO JS undefined
+⚡️  To Native ->  IALocale etat 42520469
+⚡️  To Native ->  Onglets addListener 42520470
+⚡️  To Native ->  Onglets addListener 42520471
+⚡️  To Native ->  Onglets addListener 42520472
+⚡️  To Native ->  Onglets addListener 42520473
+⚡️  To Native ->  Onglets selectionner 42520474
+⚡️  To Native ->  Onglets afficher 42520475
+⚡️  To Native ->  Onglets plus 42520476
+⚡️  To Native ->  Onglets accessoire 42520477
+⚡️  TO JS {"modeleId":"gemma","journal":[],"compatible":true,"telecharge":false,"raison":"","modeles":[{"taille":3600000000,"id":"gemma","nom":"Gemma 4 E2B","telecharge":false}],"taille":3600000000,"enCours":false,"progression":0,"modele":"Gemma 4 E2B"}
+⚡️  TO JS {"actif":true}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  SplashScreen hide 42520478
+⚡️  To Native ->  SplashScreen hide 42520479
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 42520480
+⚡️  TO JS {"publie":true}
+⚡️  To Native ->  ActiviteSeance terminer 42520481
+⚡️  To Native ->  StatusBar setStyle 42520482
+⚡️  To Native ->  Onglets selectionner 42520483
+⚡️  To Native ->  Onglets afficher 42520484
+⚡️  To Native ->  Onglets plus 42520485
+⚡️  To Native ->  KeepAwake allowSleep 42520486
+⚡️  To Native ->  Onglets accessoire 42520487
+⚡️  To Native ->  Onglets simulerToucher 42520488
+⚡️  TO JS {}
+⚡️  To Native ->  Onglets gelerDefilement 42520489
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"nom":"stats"}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 42520490
+⚡️  To Native ->  Onglets selectionner 42520491
+⚡️  To Native ->  Onglets plus 42520492
+⚡️  TO JS {"publie":true}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:onglets-ok
+⚡️  To Native ->  Onglets selectionner 42520493
+⚡️  To Native ->  Onglets plus 42520494
+⚡️  To Native ->  Onglets selectionner 42520495
+⚡️  To Native ->  Onglets plus 42520496
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets etat 42520497
+⚡️  TO JS {"actif":true,"page":"repas","onglet":"repas"}
+⚡️  [log] - CAPTURE:onglets-sans-boucle
+⚡️  To Native ->  Onglets selectionner 42520498
+⚡️  To Native ->  Scanner etat 42520499
+⚡️  TO JS undefined
+⚡️  TO JS {"camera":false}
+⚡️  [log] - CAPTURE:scanner-ok (caméra : false)
+⚡️  To Native ->  Onglets selectionner 42520500
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:repas
+⚡️  To Native ->  Onglets selectionner 42520501
+⚡️  To Native ->  Onglets plus 42520502
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:seance
+⚡️  To Native ->  Onglets selectionner 42520503
+⚡️  To Native ->  Onglets plus 42520504
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:stats
+⚡️  To Native ->  Onglets selectionner 42520505
+⚡️  To Native ->  Onglets plus 42520506
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:reglages
+⚡️  To Native ->  Onglets selectionner 42520507
+⚡️  To Native ->  Onglets plus 42520508
+⚡️  To Native ->  Onglets gelerDefilement 42520509
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets afficher 42520510
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:feuille
+⚡️  To Native ->  Onglets selectionner 42520511
+⚡️  To Native ->  Onglets afficher 42520512
+⚡️  To Native ->  Onglets plus 42520513
+⚡️  To Native ->  ActiviteSeance demarrer 42520514
+⚡️  To Native ->  KeepAwake keepAwake 42520515
+⚡️  To Native ->  Onglets selectionner 42520516
+⚡️  To Native ->  Onglets afficher 42520517
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets gelerDefilement 42520518
+⚡️  To Native ->  Onglets selectionner 42520519
+⚡️  To Native ->  Onglets afficher 42520520
+⚡️  To Native ->  Onglets plus 42520521
+⚡️  To Native ->  Onglets accessoire 42520522
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"actif":true}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 42520523
+⚡️  TO JS {"publie":true}
+⚡️  [log] - CAPTURE:accessoire
+⚡️  [log] - CAPTURE:miniatures-absentes (version sans miniatures animées)
+⚡️  To Native ->  Onglets selectionner 42520524
+⚡️  To Native ->  Onglets plus 42520525
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  ConnexionWeb ouvrir 42520526
+⚡️  TO JS {"url":"https:\/\/boulidjamal-lang.github.io\/mon-coach\/?code=essai-direct&state=s1"}
+⚡️  To Native ->  ConnexionWeb ouvrir 42520527
+⚡️  TO JS {"url":"https:\/\/boulidjamal-lang.github.io\/mon-coach\/?code=essai-direct&state=s1"}
+⚡️  To Native ->  ConnexionWeb ouvrir 42520528
+⚡️  TO JS {"url":"https:\/\/boulidjamal-lang.github.io\/mon-coach\/?code=essai-redirige&state=s2"}
+⚡️  To Native ->  ConnexionWeb ouvrir 42520529
+⚡️  [log] - CAPTURE:withings-feuille
+⚡️  To Native ->  ConnexionWeb fermer 42520530
+⚡️  TO JS {"annule":true}
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:connexion-web-ok {"chauffe":"ok","directe":"https://boulidjamal-lang.github.io/mon-coach/?code=essai-direct&state=s1","redirection":"ok","fermee":true}
+⚡️  [log] - CAPTURE:fin
+com.jambou.askesis: 43062
