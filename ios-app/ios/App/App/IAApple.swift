@@ -126,7 +126,7 @@ struct RepasIA {
     var type: String
     @Guide(description: "Nom du plat si c'est une recette, sinon vide")
     var nom: String
-    @Guide(description: "Chaque aliment ou ingrédient séparément", .maximumCount(12))
+    @Guide(description: "Chaque aliment ou ingrédient séparément, y compris le pain, les sauces et les accompagnements", .maximumCount(12))
     var aliments: [AlimentIA]
 }
 
@@ -174,6 +174,9 @@ enum IAAppleTexte {
     static let consignesRepas = """
     Tu es un nutritionniste. On te donne un repas : une photo, une description, ou les deux. \
     Liste chaque aliment visible ou décrit, avec le poids réellement mangé. \
+    Sépare chaque élément de l'assiette, même petit ou en partie caché : le pain ou la tartine sous une garniture, \
+    le fromage frais, les sauces, les condiments, les pickles, les crudités, les herbes ou graines en quantité. \
+    Précise la préparation dans le nom (fumé, grillé, cru, frit, en conserve). \
     La description de l'utilisateur passe avant ce que tu crois voir (quantités, cuisson, marque, matières grasses). \
     Estime les poids d'après les objets de taille connue (assiette ~26 cm, couverts, verre). \
     Sans indication de quantité, prends une portion habituelle en France. \
