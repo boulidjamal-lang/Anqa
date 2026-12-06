@@ -328,8 +328,9 @@ actor Moteur {
         }
     }
 
-    /// La photo ramenée à 512 px de côté au plus, avant d'aller au modèle.
-    static func reduire(_ image: CGImage, cote: Int = 512) -> CGImage {
+    /// La photo ramenée à 1024 px de côté au plus : le modèle la remet lui-même
+    /// à sa taille (768 × 480 à 180 morceaux) ; plus petite, elle était agrandie, donc floue.
+    static func reduire(_ image: CGImage, cote: Int = 1024) -> CGImage {
         let k = min(1, Double(cote) / Double(max(image.width, image.height)))
         if k >= 1 { return image }
         let l = max(1, Int(Double(image.width) * k)), h = max(1, Int(Double(image.height) * k))
@@ -350,7 +351,7 @@ actor Moteur {
             let petite = Moteur.reduire(image)
             IALocale.noter("Photo réduite à \(petite.width)×\(petite.height)")
             let entree = UserInput(chat: [.user(consigne, images: [.ciImage(CIImage(cgImage: petite))])],
-                                   processing: .init(resize: CGSize(width: 512, height: 512)))
+                                   processing: .init(resize: CGSize(width: 1024, height: 1024)))
             return try await modele.perform { context in
                 Moteur.lecture(true)
                 defer { Moteur.lecture(false) }
