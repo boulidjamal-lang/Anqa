@@ -76,6 +76,20 @@ class PontAskesis: CAPBridgeViewController {
         enCorrection = true
         vue.contentOffset = cible
         enCorrection = false
+        recalerCurseurBientot()
+    }
+
+    /// Le défilement annulé, l'iPhone laisse son curseur là où le champ aurait
+    /// été (au-dessus de lui). La page le remet dans son champ, une fois les
+    /// corrections de ce geste passées.
+    private var curseurPrevu = false
+    private func recalerCurseurBientot() {
+        guard !curseurPrevu else { return }
+        curseurPrevu = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            self?.curseurPrevu = false
+            self?.webView?.evaluateJavaScript("typeof recalerCurseurActif === 'function' && recalerCurseurActif()", completionHandler: nil)
+        }
     }
 
     // MARK: - Gardien : la page qui ne répond plus est rechargée
