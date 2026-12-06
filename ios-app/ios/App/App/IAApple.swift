@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import Capacitor
+import Vision
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
@@ -24,7 +25,8 @@ public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "etat", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "analyser", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "analyserRepas", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "choisir", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "choisir", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "etiquettes", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func etat(_ call: CAPPluginCall) {
@@ -61,16 +63,37 @@ public class IAApplePlugin: CAPPlugin, CAPBridgedPlugin {
     /// Un repas (photo et / ou texte) : la liste des aliments, en JSON, par
     /// génération guidée (la structure est imposée au modèle, pas de texte
     /// à démêler).
+    /// Ce que le détecteur d'images de l'iPhone (Vision, sur tous les iPhone,
+    /// hors ligne) voit sur la photo : des étiquettes en anglais avec leur
+    /// confiance (« salmon » 0,8…). Données ensuite à l'IA comme indices.
+    @objc func etiquettes(_ call: CAPPluginCall) {
+        guard let image = IAApplePlugin.imageDepuis(call.getString("image")) else { call.resolve(["etiquettes": []]); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let requete = VNClassifyImageRequest()
+            let gestion = VNImageRequestHandler(cgImage: image, options: [:])
+            var liste: [[String: Any]] = []
+            if (try? gestion.perform([requete])) != nil {
+                liste = (requete.results ?? [])
+                    .filter { $0.confidence >= 0.08 }
+                    .sorted { $0.confidence > $1.confidence }
+                    .prefix(20)
+                    .map { ["nom": $0.identifier, "confiance": Double($0.confidence)] }
+            }
+            call.resolve(["etiquettes": liste])
+        }
+    }
+
     @objc func analyserRepas(_ call: CAPPluginCall) {
         let texte = call.getString("texte") ?? ""
         let connus = call.getString("connus") ?? ""
+        let indices = call.getString("indices") ?? ""
         let image = IAApplePlugin.imageDepuis(call.getString("image"))
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             Task {
                 do {
                     let debut = Date()
-                    let json = try await IAAppleTexte.repas(texte: texte, image: image, connus: connus)
+                    let json = try await IAAppleTexte.repas(texte: texte, image: image, connus: connus, indices: indices)
                     call.resolve(["json": json, "ms": Int(Date().timeIntervalSince(debut) * 1000)])
                 } catch {
                     call.reject(IAApplePlugin.message(error))
@@ -217,11 +240,14 @@ enum IAAppleTexte {
         connus.isEmpty ? consignesRepas : consignesRepas + " Aliments que l'utilisateur mange souvent : quand c'est le même aliment, reprends exactement son nom. " + String(connus.prefix(2500)) + "."
     }
 
-    static func repas(texte: String, image: CGImage?, connus: String = "") async throws -> String {
-        let demande = texte.isEmpty
+    static func repas(texte: String, image: CGImage?, connus: String = "", indices: String = "") async throws -> String {
+        var demande = texte.isEmpty
             ? "Analyse ce repas d'après la photo."
             : (image == nil ? "Repas décrit par l'utilisateur (pas de photo) : « \(texte) »."
                : "Analyse ce repas d'après la photo. L'utilisateur précise : « \(texte) ». Chaque aliment qu'il nomme doit figurer dans ta liste, en plus de ce que tu vois.")
+        if image != nil && !indices.isEmpty {
+            demande += " Indices d'un détecteur d'images (en anglais, il peut se tromper : garde seulement ce que tu vois vraiment sur la photo) : \(indices)."
+        }
         var resultat: RepasIA
         #if compiler(>=6.4)
         if let image, #available(iOS 27.0, *) {
