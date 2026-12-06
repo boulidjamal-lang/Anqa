@@ -281,14 +281,17 @@ actor Moteur {
         }
     }
 
-    /// La photo lue en 180 morceaux d'image (à 280, le réglage d'origine, et à
-    /// 200, la lecture fait tomber l'app, même avec 4,5 Go libres ; à 140, elle
-    /// passe). Si l'app tombe pendant une lecture, elle repasse à 140 au lancement
-    /// suivant. (Clé propre à cet essai : le retour à 140 après 200 ne compte pas.)
-    static let cleJetons = "IALocale.jetonsImage180", cleLecture = "IALocale.lectureEnCours"
+    /// La photo lue en 280 morceaux d'image, le réglage d'origine de Gemma. Les
+    /// plantages venaient de la longueur totale (texte et image) : au-delà
+    /// d'environ 1 000 jetons, la lecture d'une photo fait tomber l'app (1 003
+    /// passent, 1 080 et 1 103 tombent), quelle que soit la mémoire libre. La
+    /// consigne est donc courte, et bornée plus bas. Si l'app tombe quand même
+    /// pendant une lecture, elle repasse à 140 au lancement suivant.
+    static let cleJetons = "IALocale.jetonsImage280", cleLecture = "IALocale.lectureEnCours"
+    static let jetonsMaxAvecPhoto = 1000
     static var jetonsImage: Int {
         let v = UserDefaults.standard.integer(forKey: cleJetons)
-        return v > 0 ? v : 180
+        return v > 0 ? v : 280
     }
     /// Une photo est en cours de lecture : si l'app tombe, le drapeau reste levé.
     static func lecture(_ enCours: Bool) { UserDefaults.standard.set(enCours, forKey: cleLecture) }
@@ -359,6 +362,11 @@ actor Moteur {
                 let preparee = try await context.processor.prepare(input: entree)
                 let forme = preparee.image.map { "\($0.pixels.shape)" } ?? "aucune"
                 IALocale.noter("Photo lue · \(preparee.text.tokens.size) jetons · image \(forme)")
+                // Trop long : une erreur claire plutôt que l'app qui tombe.
+                if preparee.text.tokens.size > Moteur.jetonsMaxAvecPhoto {
+                    throw NSError(domain: "IALocale", code: 5, userInfo: [NSLocalizedDescriptionKey:
+                        "Consigne trop longue pour l'IA locale avec une photo (\(preparee.text.tokens.size) jetons, \(Moteur.jetonsMaxAvecPhoto) au plus). Raccourcis ta description."])
+                }
                 var sortie = ""
                 var premier = true
                 let flux = try generate(input: preparee, parameters: GenerateParameters(maxTokens: maxTokens, temperature: 0.2), context: context)
@@ -403,6 +411,10 @@ actor Moteur {
             if image != nil { Moteur.lecture(true) }
             defer { if image != nil { Moteur.lecture(false) } }
             let preparee = try await context.processor.prepare(input: entree)
+            if image != nil && preparee.text.tokens.size > Moteur.jetonsMaxAvecPhoto {
+                throw NSError(domain: "IALocale", code: 5, userInfo: [NSLocalizedDescriptionKey:
+                    "Consigne trop longue pour l'IA locale avec une photo (\(preparee.text.tokens.size) jetons, \(Moteur.jetonsMaxAvecPhoto) au plus)."])
+            }
             IALocale.noter("Génération…")
             var sortie = ""
             _ = try GuidedGenerationLoop.run(input: preparee, context: context, constraint: contrainte,
