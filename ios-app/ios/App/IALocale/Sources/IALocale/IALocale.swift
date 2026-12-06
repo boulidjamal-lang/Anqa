@@ -21,14 +21,13 @@ public struct ModeleLocal: Sendable {
     var dossierNom: String { String(depot.split(separator: "/").last ?? "") }
 }
 
-/// L'IA locale : un modèle (Gemma 4 E2B ou Qwen3-VL 4B, en 4 bits) tourne sur
-/// l'iPhone, sans réseau une fois téléchargé. Pour les iPhone sans Apple Intelligence.
+/// L'IA locale : Gemma 4 E2B (4 bits) tourne sur l'iPhone, sans réseau une fois
+/// téléchargé. Pour les iPhone sans Apple Intelligence. (Qwen3-VL 4B, essayé,
+/// voyait moins bien et bouclait : retiré.)
 public enum IALocale {
     public static let modeles: [ModeleLocal] = [
         ModeleLocal(id: "gemma", nom: "Gemma 4 E2B", depot: "mlx-community/gemma-4-e2b-it-4bit",
-                    revision: "238767527555cb75a05732a84dff5d6ba0dd6809", taille: 3_600_000_000, finsDeTour: ["<turn|>"]),
-        ModeleLocal(id: "qwen4b", nom: "Qwen3-VL 4B", depot: "mlx-community/Qwen3-VL-4B-Instruct-4bit",
-                    revision: "2fd8dacbdb8f1e54b8c005f081ec5bf79c56376b", taille: 3_110_000_000, finsDeTour: [])
+                    revision: "238767527555cb75a05732a84dff5d6ba0dd6809", taille: 3_600_000_000, finsDeTour: ["<turn|>"])
     ]
     static let cleChoix = "IALocale.modele"
     /// Le modèle choisi (Gemma par défaut).
@@ -78,13 +77,16 @@ public enum IALocale {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("IALocale/\(m.dossierNom)", isDirectory: true)
     }
-    /// Le premier modèle essayé (Qwen3-VL 2B) : effacé, ses 1,8 Go rendus.
-    static var ancienModele: URL {
+    /// Les modèles essayés puis retirés (Qwen3-VL 2B et 4B) : effacés, leurs 1,8
+    /// et 3,1 Go rendus.
+    static var anciensModeles: [URL] {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("IALocale/Qwen3-VL-2B-Instruct-4bit", isDirectory: true)
+        return ["Qwen3-VL-2B-Instruct-4bit", "Qwen3-VL-4B-Instruct-4bit"].map {
+            base.appendingPathComponent("IALocale/\($0)", isDirectory: true)
+        }
     }
-    static func effacerAncienModele() {
-        if FileManager.default.fileExists(atPath: ancienModele.path) { try? FileManager.default.removeItem(at: ancienModele) }
+    public static func effacerAncienModele() {
+        for d in anciensModeles where FileManager.default.fileExists(atPath: d.path) { try? FileManager.default.removeItem(at: d) }
     }
     static func marqueComplet(_ m: ModeleLocal) -> URL { dossier(m).appendingPathComponent(".complet-\(m.revision)") }
 

@@ -290,10 +290,9 @@ enum IAAppleVision {
 // MARK: - IA locale (Gemma 4 E2B par MLX)
 
 
-/// L'IA locale (Gemma 4 E2B ou Qwen3-VL 4B) vue de la page : son état, le choix du
-/// modèle, son téléchargement (3,1 à 3,6 Go, une fois, avec sa progression), sa
-/// suppression, et une réponse à une consigne (avec ou sans photo). Pour les iPhone
-/// sans Apple Intelligence.
+/// L'IA locale (Gemma 4 E2B) vue de la page : son état, son téléchargement (3,6 Go,
+/// une fois, avec sa progression), sa suppression, et une réponse à une consigne
+/// (avec ou sans photo). Pour les iPhone sans Apple Intelligence.
 public class IALocalePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "IALocalePlugin"
     public let jsName = "IALocale"
@@ -314,6 +313,8 @@ public class IALocalePlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
             IALocale.liberer()
         }
+        // Les modèles retirés (Qwen) sont effacés du téléphone dès l'ouverture.
+        DispatchQueue.global(qos: .utility).async { IALocale.effacerAncienModele() }
         #endif
     }
 
