@@ -201,6 +201,7 @@ enum IAAppleTexte {
     le fromage frais, les sauces, les condiments, les pickles, les crudités, les herbes ou graines en quantité. \
     Précise la préparation dans le nom (fumé, grillé, cru, frit, en conserve). \
     Un plat assemblé se décompose : une tartine, un sandwich, un burger ou un wrap donne le pain d'un côté et chaque garniture de l'autre. \
+    Les boissons comptent aussi (soda, jus, boisson sportive, lait), chacune avec son volume en grammes. N'ajoute jamais un aliment qui n'est ni vu ni cité. \
     La description de l'utilisateur passe avant ce que tu crois voir (quantités, cuisson, marque, matières grasses). \
     Estime les poids d'après les objets de taille connue (assiette ~26 cm, couverts, verre). \
     Sans indication de quantité, prends une portion habituelle en France. \
@@ -243,7 +244,7 @@ enum IAAppleTexte {
     static func repas(texte: String, image: CGImage?, connus: String = "", indices: String = "") async throws -> String {
         var demande = texte.isEmpty
             ? "Analyse ce repas d'après la photo."
-            : (image == nil ? "Repas décrit par l'utilisateur (pas de photo) : « \(texte) »."
+            : (image == nil ? "Repas décrit par l'utilisateur (pas de photo) : « \(texte) ». Liste chaque aliment et chaque boisson qu'il cite, sans en oublier ni en ajouter : un plat assemblé se décompose (sandwich, burger, wrap : le pain, puis chaque garniture et chaque sauce)."
                : "Analyse ce repas d'après la photo. L'utilisateur précise : « \(texte) ». Chaque aliment qu'il nomme doit figurer dans ta liste, en plus de ce que tu vois.")
         if image != nil && !indices.isEmpty {
             demande += " Indices d'un détecteur d'images (en anglais, il peut se tromper : garde seulement ce que tu vois vraiment sur la photo) : \(indices)."
