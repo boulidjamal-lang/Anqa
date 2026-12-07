@@ -65,8 +65,15 @@ class PontAskesis: CAPBridgeViewController {
         }
     }
 
-    func gelerDefilement(_ actif: Bool) {
-        positionGelee = actif ? webView?.scrollView.contentOffset : nil
+    /// `enHaut` : la page s'est figée elle-même (corps fixe) et a remis la vue
+    /// tout en haut ; c'est là qu'elle doit rester. La position n'est alors pas
+    /// lue dans la vue : ce message arrive souvent avant que la vue web n'ait
+    /// appliqué ce retour en haut, et l'ancienne position (page défilée) était
+    /// retenue puis imposée, la fenêtre partant hors de l'écran.
+    func gelerDefilement(_ actif: Bool, enHaut: Bool = false) {
+        guard actif, let vue = webView?.scrollView else { positionGelee = nil; return }
+        let marges = vue.adjustedContentInset
+        positionGelee = enHaut ? CGPoint(x: -marges.left, y: -marges.top) : vue.contentOffset
     }
 
     private func corrigerDefilement(_ vue: UIScrollView) {
@@ -497,8 +504,9 @@ public class OngletsNatifs: CAPPlugin, CAPBridgedPlugin {
     /// (voir PontAskesis.gelerDefilement).
     @objc func gelerDefilement(_ call: CAPPluginCall) {
         let actif = call.getBool("actif") ?? false
+        let enHaut = call.getBool("haut") ?? false
         DispatchQueue.main.async {
-            PontAskesis.courant?.gelerDefilement(actif)
+            PontAskesis.courant?.gelerDefilement(actif, enHaut: enHaut)
             call.resolve()
         }
     }
