@@ -33,7 +33,7 @@ on:
         type: boolean
         default: false
       coeur_natif:
-        description: "Seulement tester le cœur de l'app iPhone pure (ios-natif/Coeur) sur un Mac : rien d'autre n'est compilé ni envoyé"
+        description: "Tester aussi le cœur de l'app iPhone pure (ios-natif/Coeur) sur un Mac, à côté de la vérification"
         type: boolean
         default: false
       image:
@@ -72,9 +72,9 @@ env:
 jobs:
   verifier:
     name: Compiler et photographier dans le simulateur
-    if: ${{ !inputs.plantages && !inputs.sonde_ia && !inputs.coeur_natif && !(inputs.direct && inputs.app_store) }}
+    if: ${{ !inputs.plantages && !inputs.sonde_ia && !(inputs.direct && inputs.app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     permissions:
       contents: write   # publier les captures sur la branche captures-ios
     defaults:

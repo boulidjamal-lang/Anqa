@@ -133,7 +133,7 @@ sleep 2
 # démarrer à CHAQUE lancement (mesuré : premier écran annoncé à 93 s), et le minutage d'avant — premier écran à 26 s,
 # verdict attendu à 5 minutes du lancement — refermait l'app une vingtaine de secondes avant qu'elle ait fini sa
 # tournée. L'app reste 24 s sur chaque écran après l'avoir annoncé : la capture prise à l'annonce tombe juste, quel que
-# soit le retard pris au démarrage. Une passe dure 9 minutes au plus ; au-delà, ce sont les verdicts qui tranchent.
+# soit le retard pris au démarrage. Une passe dure 12 minutes au plus ; au-delà, ce sont les verdicts qui tranchent.
 attendre() { # $1 : ce que le journal doit dire (grep -E) ; $2 : secondes au plus, sans dépasser la fin de la passe
   local limite=$(( $(date +%s) + $2 ))
   [ "$limite" -gt "$fin_passe" ] && limite=$fin_passe
@@ -148,38 +148,37 @@ attendre() { # $1 : ce que le journal doit dire (grep -E) ; $2 : secondes au plu
 # écrit « Loading app at capacitor://localhost » puis plus rien pendant neuf minutes — sa page ne démarre jamais (pas
 # un seul appel au pont) — alors que le lancement d'avant et celui d'après tournent normalement. Pour savoir ce qui se
 # passe à ce moment-là, on relève ce qui occupe la machine, où en sont l'app et son moteur web, et ce que dit le
-# journal du simulateur ; puis l'app est refermée et relancée (trois lancements au plus par passe).
+# journal du simulateur ; puis l'app est refermée et relancée une fois (deux lancements au plus par passe).
 diagnostic() { # $1 : étiquette
   echo "::group::Diagnostic — $1"
   echo "--- processus les plus occupés"
-  perl -e 'alarm shift @ARGV; exec @ARGV' 20 ps -Ao pid,pcpu,pmem,etime,comm -r 2>/dev/null | head -22 | cut -c1-200 || true
-  local app web
-  app=$(pgrep -f "/App.app/App" | head -1 || true)
-  web=$(pgrep -f "com.apple.WebKit.WebContent" | tail -1 || true)
-  echo "--- app : ${app:-introuvable} ; moteur web : ${web:-introuvable} ; moteurs web en tout : $(pgrep -f "com.apple.WebKit.WebContent" | wc -l | tr -d ' ')"
-  if [ -n "$app" ]; then
-    echo "--- où en est l'app (fil principal)"
-    perl -e 'alarm shift @ARGV; exec @ARGV' 40 sample "$app" 2 -mayDie 2>/dev/null | sed -n '/Call graph:/,/Total number in stack/p' | head -70 | cut -c1-220 || true
-  fi
-  if [ -n "$web" ]; then
-    echo "--- où en est le moteur web (fil principal)"
-    perl -e 'alarm shift @ARGV; exec @ARGV' 40 sample "$web" 2 -mayDie 2>/dev/null | sed -n '/Call graph:/,/Total number in stack/p' | head -50 | cut -c1-220 || true
-  fi
-  echo "--- journal du simulateur (3 dernières minutes : l'app, WebKit, les rapports de plantage)"
-  perl -e 'alarm shift @ARGV; exec @ARGV' 90 xcrun simctl spawn "$UDID" log show --last 3m --style compact \
-    --predicate '(process == "App") OR (process CONTAINS "WebKit") OR (process == "ReportCrash") OR (process == "runningboardd" AND eventMessage CONTAINS "askesis")' 2>/dev/null \
-    | grep -v "^Timestamp" | tail -120 | cut -c1-260 || true
+  perl -e 'alarm shift @ARGV; exec @ARGV' 20 ps -Aco pid,pcpu,pmem,etime,comm -r 2>/dev/null | head -22 || true
+  echo "--- app : $(pgrep -f "/App.app/App" | head -1 || true) ; moteurs web : $(pgrep -f "com.apple.WebKit.WebContent" | wc -l | tr -d ' ')"
+  # Les messages du journal du simulateur ne sont pas lisibles sur ces machines (« compose failure ») : on compte donc
+  # qui y écrit, et dans quelle rubrique, pendant les 3 dernières minutes — c'est ce qui occupe le simulateur.
+  echo "--- journal du simulateur, 3 dernières minutes : qui écrit le plus (processus, puis rubriques de l'app)"
+  perl -e 'alarm shift @ARGV; exec @ARGV' 90 xcrun simctl spawn "$UDID" log show --last 3m --style compact 2>/dev/null > "$SORTIE/journal-simulateur.tmp" || true
+  awk 'NR > 1 { p = $4; sub(/\[.*/, "", p); n[p]++ } END { for (p in n) print n[p], p }' "$SORTIE/journal-simulateur.tmp" 2>/dev/null | sort -rn | head -14 || true
+  grep " App\[" "$SORTIE/journal-simulateur.tmp" 2>/dev/null | awk '{ print $5 }' | sort | uniq -c | sort -rn | head -14 || true
+  echo "--- l'app dans ce journal : première et dernière ligne"
+  grep " App\[" "$SORTIE/journal-simulateur.tmp" 2>/dev/null | sed -n '1p;$p' | cut -c1-200 || true
+  : > "$SORTIE/journal-simulateur.tmp"
   echo "::endgroup::"
 }
 
 for apparence in light dark; do
+  # L'apparence change pour de bon avant chaque passe, même la claire (le simulateur y est déjà) : sur six
+  # vérifications, la passe lancée après un vrai changement d'apparence (la sombre) est toujours partie en trente
+  # secondes, celle lancée sans (la claire) a toujours traîné ou n'a pas démarré.
+  if [ "$apparence" = light ]; then xcrun simctl ui "$UDID" appearance dark; sleep 3; fi
   xcrun simctl ui "$UDID" appearance "$apparence"
+  sleep 3
   journal="$SORTIE/journal-$apparence.txt"
-  for lancement in 1 2 3; do
+  for lancement in 1 2; do
     xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
     # Pseudo-terminal et sortie sans tampon : le journal arrive ligne à ligne.
     debut=$(date +%s)
-    fin_passe=$((debut + 540))
+    fin_passe=$((debut + 720))
     SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > "$journal" 2>&1 &
     PID=$!
     sleep 4
@@ -191,12 +190,12 @@ for apparence in light dark; do
     cp "$journal" "$SORTIE/muet-$apparence-$lancement.txt"
     kill "$PID" 2>/dev/null || true
     xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
-    [ "$lancement" -lt 3 ] && sleep 20
+    [ "$lancement" -lt 2 ] && sleep 20
   done
   k=0
-  # Le premier écran : le temps que l'app démarre. Les suivants : 24 s d'écart quand tout va bien, jusqu'à 90 s
-  # quand l'atlas refait sa mesure.
-  patience=180
+  # Le premier écran : le temps que l'app démarre (mesuré jusqu'à 342 s sur une machine lente). Les suivants : 24 s
+  # d'écart quand tout va bien, jusqu'à 90 s quand l'atlas refait sa mesure.
+  patience=360
   for ecran in $ECRANS; do
     if attendre "CAPTURE:$ecran" "$patience"; then
       [ "$k" -eq 0 ] && echo "Passe $apparence : premier écran annoncé $(( $(date +%s) - debut )) s après le lancement."
