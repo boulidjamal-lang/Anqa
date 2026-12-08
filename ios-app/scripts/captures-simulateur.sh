@@ -88,8 +88,29 @@ photographier() {
 # met plus longtemps à se peindre et l'image rendue peut rester blanche ou
 # figée (la première passe sortait une page blanche et deux images
 # identiques). On ouvre l'app une fois, on attend, on la ferme.
-xcrun simctl launch "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-sleep 12
+# Combien attendre ? Sur une machine rapide la page de ce premier lancement tourne au bout d'une minute et demie ;
+# sur une machine qui cale elle n'avait toujours rien fait après cinq minutes, la passe en clair restait blanche
+# jusqu'au bout et la vérification échouait sans que l'appli y soit pour rien (le lancement suivant, lui, partait en
+# moins d'une minute). On attend donc la preuve que la page a tourné une fois en entier : elle annonce son premier
+# écran dans le journal. Un lancement resté muet est refermé et relancé (150 s, 150 s, puis 300 s : dix minutes au
+# plus). Sans preuve au bout du compte, les passes se font quand même, et ce sont leurs verdicts qui tranchent.
+echauffement="$SORTIE/echauffement.txt"
+: > "$echauffement"
+debut_chauffe=$(date +%s)
+essai_chauffe=0
+for patience in 150 150 300; do
+  essai_chauffe=$((essai_chauffe + 1))
+  xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+  SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --console-pty "$UDID" "$BUNDLE" >> "$echauffement" 2>&1 &
+  PID_CHAUFFE=$!
+  limite=$(( $(date +%s) + patience ))
+  while [ "$(date +%s)" -lt "$limite" ] && ! grep -q "CAPTURE:repas" "$echauffement"; do sleep 1; done
+  kill "$PID_CHAUFFE" 2>/dev/null || true
+  if grep -q "CAPTURE:repas" "$echauffement"; then break; fi
+  echo "::notice::premier lancement : rien au bout de $patience s (essai $essai_chauffe), l'app est relancée"
+done
+if grep -q "CAPTURE:repas" "$echauffement"; then echo "Premier lancement : page prête en $(( $(date +%s) - debut_chauffe )) s (essai $essai_chauffe)."
+else echo "::warning::premier lancement : la page n'a rien annoncé en $(( $(date +%s) - debut_chauffe )) s, les passes se font quand même"; fi
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
 sleep 2
 
