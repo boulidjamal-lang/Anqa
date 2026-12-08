@@ -1,0 +1,115 @@
+import Foundation
+
+/// Le serveur d'Askēsis (les tables du compte), tel que la synchronisation le demande.
+///
+/// Mêmes demandes que l'appli web : lecture par pages de 1 000 lignes dans l'ordre de la clé (le serveur n'en rend
+/// pas plus par demande, sans le dire), chaque page reprenant après la dernière clé de la précédente ; lecture des
+/// journées par « ce qui a changé OU ces journées-là » ; envoi par lots qui remplacent la ligne de même clé.
+public struct ServeurSupabase: ServeurSynchro {
+    public static let page = 1000
+
+    public let base: URL
+    /// La clé publique du projet (celle de l'appli web : elle ne donne accès à rien sans un compte).
+    public let cle: String
+    public let utilisateur: String
+    public let transport: any Transport
+    /// Le jeton d'accès du compte. `refuse` : celui que le serveur vient de refuser, s'il y en a un — il en faut un
+    /// autre (le compte en demande un neuf, ou rend celui qu'une autre demande vient d'obtenir).
+    public let jeton: @Sendable (_ refuse: String?) async throws -> String
+
+    public init(base: URL, cle: String, utilisateur: String, transport: any Transport, jeton: @escaping @Sendable (_ refuse: String?) async throws -> String) {
+        self.base = base
+        self.cle = cle
+        self.utilisateur = utilisateur
+        self.transport = transport
+        self.jeton = jeton
+    }
+
+    // MARK: Ce que demande la synchronisation
+
+    public func lireProfil() async throws -> Ligne? {
+        let r = try await demander("GET", "/rest/v1/profil", [("select", "donnees,maj"), ("utilisateur", "eq." + utilisateur)])
+        guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible("profil") }
+        guard let l = lignes.first else { return nil }
+        return Ligne(cle: utilisateur, donnees: l["donnees"] ?? .nul, maj: l["maj"]?.nombreOuZero ?? 0)
+    }
+
+    public func ecrireProfil(_ donnees: JSONValeur, maj: Double) async throws {
+        try await ecrire("profil", conflit: ["utilisateur"], [["utilisateur": .texte(utilisateur), "donnees": donnees, "maj": .nombre(maj)]])
+    }
+
+    public func lireJournees(apres: Double?, jours: [String]) async throws -> [Ligne] {
+        var filtres = [("utilisateur", "eq." + utilisateur)]
+        if let a = apres {
+            let depuis = "maj.gt." + JSONValeur.texteJS(a)
+            if jours.isEmpty { filtres.append(("maj", "gt." + JSONValeur.texteJS(a))) } else { filtres.append(("or", "(" + depuis + ",jour.in.(" + jours.joined(separator: ",") + "))")) }
+        }
+        return try await lire("journees", cle: "jour", filtres)
+    }
+
+    public func ecrireJournees(_ lignes: [Ligne]) async throws {
+        try await ecrire("journees", conflit: ["utilisateur", "jour"], lignes.map { ["utilisateur": .texte(utilisateur), "jour": .texte($0.cle), "donnees": $0.donnees, "maj": .nombre($0.maj)] })
+    }
+
+    public func lireCollection(_ table: String, apres: Double?) async throws -> [Ligne] {
+        var filtres = [("utilisateur", "eq." + utilisateur)]
+        if let a = apres { filtres.append(("maj", "gt." + JSONValeur.texteJS(a))) }
+        return try await lire(table, cle: "id", filtres)
+    }
+
+    public func ecrireCollection(_ table: String, _ lignes: [Ligne]) async throws {
+        try await ecrire(table, conflit: ["utilisateur", "id"], lignes.map { ["utilisateur": .texte(utilisateur), "id": .texte($0.cle), "donnees": $0.donnees, "maj": .nombre($0.maj)] })
+    }
+
+    // MARK: Les demandes
+
+    /// Toutes les lignes d'une lecture, par pages : chacune reprend après la dernière clé de la précédente (une ligne
+    /// ajoutée entre deux pages ne décale rien). Une page qui reprend la précédente au lieu de la suivre (un
+    /// intermédiaire qui ressert la même réponse…) arrête la lecture par une erreur : elle ne tourne jamais en rond.
+    private func lire(_ table: String, cle: String, _ filtres: [(String, String)]) async throws -> [Ligne] {
+        var lignes: [Ligne] = []
+        var apres: String?
+        while true {
+            var parametres = [("select", cle + ",donnees,maj")] + filtres + [("order", cle + ".asc"), ("limit", String(Self.page))]
+            if let a = apres { parametres.append((cle, "gt." + a)) }
+            let r = try await demander("GET", "/rest/v1/" + table, parametres)
+            guard let page = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible(table) }
+            if let a = apres, page.contains(where: { $0[cle]?.texte == a }) { throw ErreurServeur.illisible(table + " : la page suivante reprend la précédente") }
+            for l in page {
+                // Une clé qui n'est pas du texte ne désigne rien : la ligne est ignorée, comme une ligne illisible.
+                guard let c = l[cle]?.texte else { continue }
+                lignes.append(Ligne(cle: c, donnees: l["donnees"] ?? .nul, maj: l["maj"]?.nombreOuZero ?? 0))
+            }
+            guard page.count >= Self.page, let derniere = page.last?[cle]?.texte else { return lignes }
+            apres = derniere
+        }
+    }
+
+    /// Envoie des lignes : celle qui existe déjà sous la même clé est remplacée. La demande est celle de l'appli web,
+    /// au paramètre près : les colonnes envoyées sont nommées (`columns`), le serveur ne rend pas les lignes.
+    private func ecrire(_ table: String, conflit: [String], _ lignes: [JSONValeur]) async throws {
+        if lignes.isEmpty { return }
+        let colonnes = (conflit + ["donnees", "maj"]).map { "\"" + $0 + "\"" }.joined(separator: ",")
+        _ = try await demander("POST", "/rest/v1/" + table, [("on_conflict", conflit.joined(separator: ",")), ("columns", colonnes)],
+                               corps: Data(JSONValeur.liste(lignes).json.utf8), plus: ["Prefer": "resolution=merge-duplicates"])
+    }
+
+    /// Une demande avec le jeton du compte. Jeton refusé (périmé entre-temps) : un autre est demandé, une seule fois.
+    private func demander(_ methode: String, _ chemin: String, _ parametres: [(String, String)], corps: Data? = nil, plus: [String: String] = [:]) async throws -> Reponse {
+        let url = try Adresse.url(base, chemin, parametres)
+        var refuse: String?
+        while true {
+            let acces = try await jeton(refuse)
+            var entetes = ["apikey": cle, "Authorization": "Bearer " + acces, "Accept": "application/json"]
+            if corps != nil { entetes["Content-Type"] = "application/json" }
+            for (nom, valeur) in plus { entetes[nom] = valeur }
+            let r = try await transport.envoyer(Demande(methode: methode, url: url, entetes: entetes, corps: corps))
+            if r.statut == 401 && refuse == nil {
+                refuse = acces
+                continue
+            }
+            guard (200..<300).contains(r.statut) else { throw ErreurServeur.deReponse(r) }
+            return r
+        }
+    }
+}

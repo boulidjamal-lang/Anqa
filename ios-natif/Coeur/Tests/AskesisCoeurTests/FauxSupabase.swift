@@ -1,0 +1,188 @@
+import Foundation
+@testable import AskesisCoeur
+
+/// Un faux serveur au niveau des demandes HTTP (ce que fait tests/faux-supabase.js pour l'appli web) : comptes
+/// (connexion, renouvellement, déconnexion) et tables (lecture filtrée, ordonnée, plafonnée ; envoi sur conflit).
+/// Comme le vrai serveur, il ne rend pas plus de 1 000 lignes par demande, sans le dire.
+actor FauxSupabase: Transport {
+    struct Entree { var motDePasse: String; var id: String; var confirme = true }
+
+    var comptes: [String: Entree] = [:]            // adresse → compte
+    private var acces: [String: String] = [:]      // jeton d'accès → identifiant du compte
+    private var renouvellements: [String: String] = [:]
+    private var tables: [String: [[String: JSONValeur]]] = [:]
+    private var numero = 0
+    /// Les demandes reçues : « GET /rest/v1/journees?… ».
+    private(set) var journal: [String] = []
+    /// Réseau coupé : aucune demande n'arrive.
+    var panne = false
+    /// L'heure du serveur (secondes) : sert à dater l'expiration des jetons.
+    var maintenant: Double = 1_796_724_000
+    var dureeJeton: Double = 3600
+    static let maxLignes = 1000
+
+    /// Les tables répondent par cette erreur (serveur en panne, base indisponible…).
+    var erreurTables: (statut: Int, code: String)?
+    /// Les tables refusent tous les jetons, même neufs.
+    var toujours401 = false
+    /// Le renouvellement du jeton est refusé par ce statut (429 : trop de demandes…).
+    var refusRenouvellement: (statut: Int, code: String)?
+    /// Les demandes dont l'écriture contient ce texte restent sans réponse jusqu'à `relacher()`.
+    private var retenu: String?
+    private var enAttente: [CheckedContinuation<Void, Never>] = []
+
+    func ajouterCompte(_ email: String, _ motDePasse: String, id: String, confirme: Bool = true) { comptes[email.lowercased()] = Entree(motDePasse: motDePasse, id: id, confirme: confirme) }
+    func tablesEnErreur(_ statut: Int?, _ code: String = "") { erreurTables = statut.map { ($0, code) } }
+    func refuserTout(_ oui: Bool) { toujours401 = oui }
+    func refuserLeRenouvellement(_ statut: Int?, _ code: String = "") { refusRenouvellement = statut.map { ($0, code) } }
+    func retenir(_ texte: String?) { retenu = texte }
+    var retenues: Int { enAttente.count }
+    func relacher() {
+        retenu = nil
+        let suites = enAttente
+        enAttente = []
+        for s in suites { s.resume() }
+    }
+    /// Le nombre de demandes reçues dont l'écriture contient ce texte.
+    func compter(_ texte: String) -> Int { journal.filter { $0.contains(texte) }.count }
+    func couper(_ oui: Bool) { panne = oui }
+    func avancer(_ secondes: Double) { maintenant += secondes }
+    /// Tous les jetons d'accès cessent de valoir (comme au bout d'une heure) ; les jetons de renouvellement restent.
+    func perimerLesJetons() { acces = [:] }
+    /// La session est révoquée : plus aucun jeton ne vaut.
+    func revoquer() { acces = [:]; renouvellements = [:] }
+    func lignes(_ table: String) -> [[String: JSONValeur]] { tables[table] ?? [] }
+    func poser(_ table: String, _ lignes: [[String: JSONValeur]]) { tables[table] = lignes }
+    func viderJournal() { journal = [] }
+
+    private func session(_ id: String, _ email: String) -> JSONValeur {
+        numero += 1
+        let a = "acces-\(numero)-\(id)", r = "renouvellement-\(numero)-\(id)"
+        acces[a] = id
+        renouvellements[r] = id
+        return ["access_token": .texte(a), "token_type": "bearer", "expires_in": .nombre(dureeJeton), "expires_at": .nombre(maintenant + dureeJeton), "refresh_token": .texte(r),
+                "user": ["id": .texte(id), "email": .texte(email), "user_metadata": [:]]]
+    }
+
+    private func json(_ statut: Int, _ v: JSONValeur) -> Reponse { Reponse(statut: statut, corps: Data(v.json.utf8)) }
+
+    func envoyer(_ d: Demande) async throws -> Reponse {
+        if panne { throw ErreurServeur.reseau("réseau coupé") }
+        let composants = URLComponents(url: d.url, resolvingAgainstBaseURL: false)
+        let chemin = composants?.path ?? ""
+        let parametres: [(String, String)] = (composants?.queryItems ?? []).map { ($0.name, $0.value ?? "") }
+        journal.append(d.methode + " " + chemin + (d.url.query.map { "?" + ($0.removingPercentEncoding ?? $0) } ?? ""))
+        let corps = d.corps.flatMap { try? JSONValeur(donnees: $0) }
+        let jeton = (d.entetes["Authorization"] ?? "").replacingOccurrences(of: "Bearer ", with: "")
+        if let r = retenu, (journal.last ?? "").contains(r) { await withCheckedContinuation { enAttente.append($0) } }
+        if panne { throw ErreurServeur.reseau("réseau coupé") }
+        let uid = acces[jeton]
+
+        if chemin == "/auth/v1/token" {
+            switch parametres.first(where: { $0.0 == "grant_type" })?.1 {
+            case "password":
+                let email = (corps?["email"]?.texte ?? "").lowercased()
+                guard let c = comptes[email], c.motDePasse == corps?["password"]?.texte else { return json(400, ["code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials"]) }
+                if !c.confirme { return json(400, ["code": 400, "error_code": "email_not_confirmed", "msg": "Email not confirmed"]) }
+                return json(200, session(c.id, email))
+            case "refresh_token":
+                if let refus = refusRenouvellement { return json(refus.statut, ["code": .nombre(Double(refus.statut)), "error_code": .texte(refus.code), "msg": "refus du faux serveur"]) }
+                guard let r = corps?["refresh_token"]?.texte, let id = renouvellements[r] else { return json(400, ["code": 400, "error_code": "refresh_token_not_found", "msg": "Invalid Refresh Token: Refresh Token Not Found"]) }
+                renouvellements[r] = nil   // un jeton de renouvellement ne sert qu'une fois
+                let email = comptes.first { $0.value.id == id }?.key ?? ""
+                return json(200, session(id, email))
+            default: return json(400, ["msg": "grant_type inconnu"])
+            }
+        }
+        if chemin == "/auth/v1/logout" {
+            acces[jeton] = nil
+            return Reponse(statut: 204)
+        }
+
+        guard chemin.hasPrefix("/rest/v1/") else { return json(404, ["message": .texte("route inconnue du faux serveur : " + chemin)]) }
+        guard uid != nil, !toujours401 else { return json(401, ["code": "PGRST301", "message": "JWT expired"]) }
+        if let e = erreurTables { return json(e.statut, ["code": .texte(e.code), "message": "erreur du faux serveur"]) }
+        let table = String(chemin.dropFirst("/rest/v1/".count))
+        if d.methode == "GET" {
+            var lignes = tables[table] ?? []
+            var limite = FauxSupabase.maxLignes
+            // Comme le vrai serveur, un filtre qu'il ne comprend pas est refusé, pas ignoré.
+            for (nom, valeur) in parametres where !["select", "order", "limit"].contains(nom) {
+                let filtres = nom == "or" ? FauxSupabase.termes(String(valeur.dropFirst().dropLast())).map(\.1) : [valeur]
+                if nom == "or" && !(valeur.hasPrefix("(") && valeur.hasSuffix(")")) || filtres.isEmpty
+                    || filtres.contains(where: { f in !["eq.", "gt.", "in."].contains { f.hasPrefix($0) } }) {
+                    return json(400, ["code": "PGRST100", "message": .texte("filtre inconnu du faux serveur : " + nom + "=" + valeur)])
+                }
+            }
+            for (nom, valeur) in parametres {
+                switch nom {
+                case "select": continue
+                case "order":
+                    let col = String(valeur.split(separator: ".").first ?? "")
+                    lignes.sort { ($0[col]?.chaineJS ?? "").utf16.lexicographicallyPrecedes(($1[col]?.chaineJS ?? "").utf16) }
+                case "limit": limite = min(limite, Int(valeur) ?? limite)
+                case "or":
+                    let termes = FauxSupabase.termes(String(valeur.dropFirst().dropLast()))
+                    lignes = lignes.filter { l in termes.contains { FauxSupabase.vrai(l, $0.0, $0.1) } }
+                default: lignes = lignes.filter { FauxSupabase.vrai($0, nom, valeur) }
+                }
+            }
+            return json(200, .liste(lignes.prefix(limite).map { .objet($0) }))
+        }
+        if d.methode == "POST" {
+            let conflit = (parametres.first { $0.0 == "on_conflict" }?.1 ?? "id").split(separator: ",").map(String.init)
+            guard (d.entetes["Prefer"] ?? "").contains("resolution=merge-duplicates") else { return json(400, ["message": "envoi sans « merge-duplicates »"]) }
+            var t = tables[table] ?? []
+            for l in corps?.liste ?? [] {
+                guard let o = l.objet else { continue }
+                if let i = t.firstIndex(where: { x in conflit.allSatisfy { x[$0] == o[$0] } }) { t[i] = o } else { t.append(o) }
+            }
+            tables[table] = t
+            return Reponse(statut: 201)
+        }
+        return json(405, ["message": "méthode inconnue du faux serveur"])
+    }
+
+    /// « maj.gt.5,jour.in.(a,b) » → [(maj, gt.5), (jour, in.(a,b))] : les virgules entre parenthèses ne séparent pas.
+    private static func termes(_ s: String) -> [(String, String)] {
+        var sortie: [String] = [], courant = "", niveau = 0
+        for c in s {
+            if c == "(" { niveau += 1 }
+            if c == ")" { niveau -= 1 }
+            if c == "," && niveau == 0 { sortie.append(courant); courant = "" } else { courant.append(c) }
+        }
+        if !courant.isEmpty { sortie.append(courant) }
+        return sortie.compactMap { t in
+            guard let p = t.firstIndex(of: ".") else { return nil }
+            return (String(t[t.startIndex..<p]), String(t[t.index(after: p)...]))
+        }
+    }
+
+    /// Une ligne passe-t-elle le filtre « colonne = opérateur.valeur » (eq, gt, in) ?
+    private static func vrai(_ l: [String: JSONValeur], _ colonne: String, _ filtre: String) -> Bool {
+        guard let p = filtre.firstIndex(of: ".") else { return true }
+        let op = String(filtre[filtre.startIndex..<p]), brut = String(filtre[filtre.index(after: p)...])
+        let v = l[colonne]
+        switch op {
+        case "eq": return (v?.chaineJS ?? "") == brut
+        case "gt":
+            if let n = Double(brut), let x = v?.nombre, v?.texte == nil { return x > n }
+            return brut.utf16.lexicographicallyPrecedes((v?.chaineJS ?? "").utf16)
+        case "in": return brut.dropFirst().dropLast().split(separator: ",").map(String.init).contains(v?.chaineJS ?? "")
+        default: return true
+        }
+    }
+
+    /// Les lignes d'un compte, dans la forme que note le banc de l'appli web (`etatServeur`).
+    func etat(_ utilisateur: String) -> JSONValeur {
+        func lignes(_ table: String, _ cle: String) -> JSONValeur {
+            .liste((tables[table] ?? []).filter { $0["utilisateur"] == .texte(utilisateur) }
+                .sorted { ($0[cle]?.texte ?? "").utf16.lexicographicallyPrecedes(($1[cle]?.texte ?? "").utf16) }
+                .map { ["cle": $0[cle] ?? .nul, "donnees": $0["donnees"] ?? .nul, "maj": $0["maj"] ?? .nul] })
+        }
+        let profil = (tables["profil"] ?? []).first { $0["utilisateur"] == .texte(utilisateur) }
+        var o: [String: JSONValeur] = ["profil": profil.map { ["donnees": $0["donnees"] ?? .nul, "maj": $0["maj"] ?? .nul] } ?? .nul, "journees": lignes("journees", "jour")]
+        for t in ["programmes_musculation", "seances_musculation", "exercices_perso_musculation"] { o[t] = lignes(t, "id") }
+        return .objet(o)
+    }
+}

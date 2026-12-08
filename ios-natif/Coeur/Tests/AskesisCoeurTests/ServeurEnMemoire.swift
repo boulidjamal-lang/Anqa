@@ -4,7 +4,7 @@ import Foundation
 struct PanneServeur: Error {}
 
 /// Le faux serveur des scénarios (celui de l'appli web : tests/serveur.js) : les lignes d'un compte, en mémoire.
-actor ServeurEnMemoire {
+actor ServeurEnMemoire: ServeurSynchro {
     var profil: Ligne?
     var journees: [String: Ligne] = [:]
     var collections: [String: [String: Ligne]] = [:]
@@ -46,13 +46,13 @@ actor ServeurEnMemoire {
 /// Le guichet d'un appareil devant le serveur commun : une panne (la n-ième demande de cette sorte échoue) et un
 /// geste « pendant » (fait au moment où la n-ième demande de cette sorte arrive, avant la réponse).
 actor Guichet: ServeurSynchro {
-    let serveur: ServeurEnMemoire
+    let serveur: any ServeurSynchro
     private var panne: (table: String, op: String, rang: Int)?
     private var pendant: (table: String, op: String, rang: Int, geste: @Sendable () async -> Void)?
     private(set) var panneFaite = false
     private(set) var pendantFait = false
 
-    init(_ serveur: ServeurEnMemoire) { self.serveur = serveur }
+    init(_ serveur: any ServeurSynchro) { self.serveur = serveur }
 
     func armer(panne: (table: String, op: String, rang: Int)?, pendant: (table: String, op: String, geste: @Sendable () async -> Void)?) {
         self.panne = panne
@@ -82,32 +82,32 @@ actor Guichet: ServeurSynchro {
 
     func lireProfil() async throws -> Ligne? {
         try await passer("profil", "select")
-        return await serveur.lireProfil()
+        return try await serveur.lireProfil()
     }
 
     func ecrireProfil(_ donnees: JSONValeur, maj: Double) async throws {
         try await passer("profil", "upsert")
-        await serveur.ecrireProfil(donnees, maj: maj)
+        try await serveur.ecrireProfil(donnees, maj: maj)
     }
 
     func lireJournees(apres: Double?, jours: [String]) async throws -> [Ligne] {
         try await passer("journees", "select")
-        return await serveur.lireJournees(apres: apres, jours: jours)
+        return try await serveur.lireJournees(apres: apres, jours: jours)
     }
 
     func ecrireJournees(_ lignes: [Ligne]) async throws {
         try await passer("journees", "upsert")
-        await serveur.ecrireJournees(lignes)
+        try await serveur.ecrireJournees(lignes)
     }
 
     func lireCollection(_ table: String, apres: Double?) async throws -> [Ligne] {
         try await passer(table, "select")
-        return await serveur.lireCollection(table, apres: apres)
+        return try await serveur.lireCollection(table, apres: apres)
     }
 
     func ecrireCollection(_ table: String, _ lignes: [Ligne]) async throws {
         try await passer(table, "upsert")
-        await serveur.ecrireCollection(table, lignes)
+        try await serveur.ecrireCollection(table, lignes)
     }
 }
 

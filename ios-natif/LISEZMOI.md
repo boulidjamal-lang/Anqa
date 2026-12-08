@@ -9,7 +9,8 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Pièce | État |
 |---|---|
 | `Coeur/` — données, réparation, fusion, synchronisation | fait, vérifié contre l'appli web |
-| Connexion au serveur (comptes, lectures, envois) | à faire |
+| Connexion au serveur (compte, lectures par pages, envois) | fait, vérifié contre les demandes de l'appli web |
+| Session gardée dans le trousseau de l'iPhone, création de compte, mot de passe oublié | à faire (avec les écrans) |
 | Calculs (objectifs, totaux, tendance du poids…) | à faire |
 | Écrans (SwiftUI) : Repas, Séance, Progrès, Profil | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
@@ -26,6 +27,13 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
 - `Synchro.swift` — le dépôt d'un compte sur l'appareil et sa synchronisation (journées, profil, programmes,
   séances, exercices personnalisés).
 - `Jours.swift` — les jours du calendrier (AAAA-MM-JJ).
+- `Reseau.swift` — une demande au serveur et sa réponse, sans rien de plus ; le transport de l'app (URLSession,
+  20 s de délai) et les adresses (chaque valeur codée sans caractère à double sens).
+- `Compte.swift` — le compte connecté : connexion, jeton renouvelé avant d'expirer (une seule demande à la fois),
+  session gardée même hors ligne, fermée seulement quand le serveur dit non, déconnexion de cet appareil seulement.
+- `ServeurSupabase.swift` — les tables du compte telles que la synchronisation les demande : lecture par pages de
+  1 000 lignes, « ce qui a changé OU ces journées-là », envois qui remplacent la ligne de même clé, jeton périmé
+  renouvelé en route.
 
 ### La règle : rendre exactement ce que rend l'appli web
 
@@ -40,13 +48,25 @@ d'après » l'appli web : il est vérifié contre elle.
   (`ScenariosTests`). Le banc est celui de l'appli web (`mon-coach/tests/scenarios-synchro.js`), qui y vérifie
   aussi que tout finit d'accord, sans doublon ni perte.
 
+- `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
+  bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
+  jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
+  (`DemandesTests`). C'est ce que le serveur de production comprend aujourd'hui.
+- Les 170 scénarios sont aussi rejoués à travers le client du serveur, face à un faux serveur au niveau des
+  demandes (`FauxSupabase`), un jeton périmé une synchro sur trois : mêmes états à l'arrivée. Et le transport est
+  essayé sur de vraies connexions, contre un petit serveur local (`TransportTests`).
+
 Quand une règle de l'appli web change, les vecteurs se régénèrent depuis elle, et les tests disent ce qui ne suit
 plus :
 
 ```
 node ios-natif/Coeur/Tests/generer-vecteurs.js  <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-scenarios.js <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-demandes.js  <dossier du dépôt mon-coach>
 swift test --package-path ios-natif/Coeur
 ```
+
+Une différence voulue avec l'appli web : se déconnecter de l'app iPhone ferme la session de cet appareil seulement
+(l'appli web ferme celle de tous les appareils du compte).
 
 Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester le cœur de l'app iPhone pure ».

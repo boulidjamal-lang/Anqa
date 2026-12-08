@@ -8,7 +8,7 @@ final class Appareil {
     let guichet: Guichet
     var horloge: Double
 
-    init(depart: JSONValeur, serveur: ServeurEnMemoire, horloge: Double) {
+    init(depart: JSONValeur, serveur: any ServeurSynchro, horloge: Double) {
         depot = Depot(coffre: FormeWeb.coffre(depart))
         guichet = Guichet(serveur)
         self.horloge = horloge
@@ -89,6 +89,37 @@ final class Appareil {
     }
 }
 
+/// Le serveur d'un scénario : ce que chaque appareil a devant lui, et les lignes du compte telles qu'il les garde.
+struct Monde: Sendable {
+    var serveur: @Sendable (_ appareil: String) async throws -> any ServeurSynchro
+    var etat: @Sendable () async -> JSONValeur
+    /// Juste avant la n-ième synchro du scénario (pour y glisser un jeton périmé, par exemple).
+    var avantSynchro: @Sendable (_ rang: Int) async -> Void = { _ in }
+    /// Ce que le serveur a vu passer : toutes les demandes, et les renouvellements de jeton parmi elles.
+    var bilan: @Sendable () async -> (demandes: Int, renouvellements: Int) = { (0, 0) }
+
+    /// Les lignes du compte en mémoire, sans réseau : le faux serveur de l'appli web.
+    static func enMemoire() -> Monde {
+        let serveur = ServeurEnMemoire()
+        return Monde(serveur: { _ in serveur }, etat: { await serveur.etat() })
+    }
+
+    /// Le même compte derrière de vraies demandes HTTP : chaque appareil s'y connecte et parle au serveur par le
+    /// client de l'app (`Compte`, `ServeurSupabase`). Une synchro sur trois trouve son jeton d'accès périmé.
+    static func parLeClient() async throws -> Monde {
+        let faux = FauxSupabase()
+        await faux.ajouterCompte("moi@exemple.test", "un-mot-de-passe", id: "u1")
+        let base = URL(string: "https://serveur.test")!, heure = await faux.maintenant
+        return Monde(serveur: { _ in
+            let compte = Compte(base: base, cle: "cle-publique", transport: faux, maintenant: { heure })
+            try await compte.connecter(email: "moi@exemple.test", motDePasse: "un-mot-de-passe")
+            return try await compte.serveur()
+        }, etat: { await faux.etat("u1") }, avantSynchro: { rang in
+            if rang % 3 == 0 { await faux.perimerLesJetons() }
+        }, bilan: { (await faux.journal.count, await faux.compter("grant_type=refresh_token")) })
+    }
+}
+
 /// Les scénarios joués par l'appli web (Tests/generer-scenarios.js) : deux appareils, des gestes, des synchros, des
 /// pannes, des gestes faits pendant une demande. Après chaque synchro, l'appareil et le serveur doivent être
 /// exactement dans l'état où l'appli web les a laissés.
@@ -96,12 +127,32 @@ final class ScenariosTests: XCTestCase {
 
     @MainActor
     func testScenariosDeLAppliWeb() async throws {
+        try await rejouerTout { Monde.enMemoire() }
+    }
+
+    /// Les mêmes scénarios, cette fois à travers le client du serveur : adresses, filtres, pages, envois, jetons.
+    /// L'appareil et le serveur doivent finir dans les mêmes états, à chaque synchro.
+    @MainActor
+    func testScenariosParLeClientDuServeur() async throws {
+        let vu = try await rejouerTout { try await Monde.parLeClient() }
+        // Tout est bien passé par des demandes au serveur, et des jetons périmés ont été renouvelés en route.
+        XCTAssertGreaterThan(vu.demandes, 15_000)
+        XCTAssertGreaterThan(vu.renouvellements, 500)
+    }
+
+    @MainActor
+    @discardableResult
+    private func rejouerTout(_ monde: () async throws -> Monde) async throws -> (demandes: Int, renouvellements: Int) {
         let url = try XCTUnwrap(Bundle.module.url(forResource: "scenarios", withExtension: "json", subdirectory: "Vecteurs"))
         let scenarios = try XCTUnwrap(JSONValeur(donnees: Data(contentsOf: url)).liste)
         XCTAssertGreaterThanOrEqual(scenarios.count, 100)
         var synchros = 0, mauvais = 0
+        var vu = (demandes: 0, renouvellements: 0)
         for sc in scenarios {
-            let ecart = try await rejouer(sc, synchros: &synchros)
+            let m = try await monde()
+            let ecart = try await rejouer(sc, dans: m, synchros: &synchros)
+            let b = await m.bilan()
+            vu = (vu.demandes + b.demandes, vu.renouvellements + b.renouvellements)
             if let e = ecart {
                 mauvais += 1
                 if mauvais <= 3 { XCTFail("scénario \(sc["graine"]?.canonique ?? "?") \(sc["nom"]?.texte ?? "") : \(e)") }
@@ -109,16 +160,16 @@ final class ScenariosTests: XCTestCase {
         }
         XCTAssertEqual(mauvais, 0, "\(mauvais) scénarios sur \(scenarios.count) s'écartent de l'appli web")
         XCTAssertGreaterThan(synchros, 1000)
+        return vu
     }
 
     /// Rejoue un scénario ; rend le premier écart avec l'appli web, ou `nil`.
     @MainActor
-    private func rejouer(_ sc: JSONValeur, synchros: inout Int) async throws -> String? {
-        let serveur = ServeurEnMemoire()
+    private func rejouer(_ sc: JSONValeur, dans monde: Monde, synchros: inout Int) async throws -> String? {
         let t0 = sc["t0"]?.nombre ?? 0, decalage = sc["decalage"]?.nombre ?? 0
         let appareils: [String: Appareil] = [
-            "tel": Appareil(depart: sc["depart"]?["tel"] ?? .nul, serveur: serveur, horloge: t0),
-            "tab": Appareil(depart: sc["depart"]?["tab"] ?? .nul, serveur: serveur, horloge: t0 + decalage)
+            "tel": Appareil(depart: sc["depart"]?["tel"] ?? .nul, serveur: try await monde.serveur("tel"), horloge: t0),
+            "tab": Appareil(depart: sc["depart"]?["tab"] ?? .nul, serveur: try await monde.serveur("tab"), horloge: t0 + decalage)
         ]
         for (rang, e) in (sc["etapes"]?.liste ?? []).enumerated() {
             let t = e["t"]?.texte ?? ""
@@ -139,6 +190,7 @@ final class ScenariosTests: XCTestCase {
                 (table: p["table"]?.texte ?? "", op: p["op"]?.texte ?? "", geste: { @Sendable in await MainActor.run { a.geste(p["geste"] ?? .nul) } } as @Sendable () async -> Void)
             }
             await a.guichet.armer(panne: panne, pendant: pendant)
+            await monde.avantSynchro(synchros)
             var erreur = false
             do { _ = try await a.depot.synchroniser(serveur: a.guichet, raison: RaisonSynchro(rawValue: e["raison"]?.texte ?? "auto") ?? .auto) } catch { erreur = true }
             synchros += 1
@@ -148,7 +200,7 @@ final class ScenariosTests: XCTestCase {
             let panneFaite = await a.guichet.panneFaite, pendantFait = await a.guichet.pendantFait
             if erreur != (apres["erreur"]?.bool ?? false) { return "\(lieu) : \(erreur ? "échoue ici, pas" : "réussit ici, échoue") dans l'appli web" }
             if panneFaite != (apres["panne"]?.bool ?? false) || pendantFait != (apres["pendant"]?.bool ?? false) { return "\(lieu) : les demandes au serveur ne sont pas les mêmes (panne \(panneFaite), geste pendant \(pendantFait))" }
-            let etat: JSONValeur = ["local": FormeWeb.etat(a.depot.coffre), "serveur": await serveur.etat()]
+            let etat: JSONValeur = ["local": FormeWeb.etat(a.depot.coffre), "serveur": await monde.etat()]
             if FormeWeb.empreinte(etat.canonique) != apres["empreinte"]?.texte {
                 guard let attendu = apres["etat"] else { return "\(lieu) : l'état diffère de celui de l'appli web (empreinte)" }
                 // Où est l'écart ? La première pièce qui diffère, côté appareil puis côté serveur.
