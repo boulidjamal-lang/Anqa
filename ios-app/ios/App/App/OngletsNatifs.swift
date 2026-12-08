@@ -487,6 +487,11 @@ public class OngletsNatifs: CAPPlugin, CAPBridgedPlugin {
             if #available(iOS 26.0, *), let barre = OngletsControleur.courant {
                 reponse = barre.etatPourVerification
                 reponse["actif"] = true
+                // La marge sûre du bas de l'écran lui-même, sans la barre d'onglets : les fenêtres de la page s'en
+                // servent (la barre se cache quand elles s'ouvrent, et la marge de la vue change alors en route).
+                if let fenetre = barre.view.window {
+                    reponse["basFenetre"] = Double(fenetre.safeAreaInsets.bottom)
+                }
             }
             call.resolve(reponse)
         }
