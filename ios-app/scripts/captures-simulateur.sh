@@ -84,33 +84,48 @@ photographier() {
   DERNIERE_EMPREINTE="$empreinte"
 }
 
-# Premier lancement à vide : juste après le démarrage du simulateur, la page
-# met plus longtemps à se peindre et l'image rendue peut rester blanche ou
-# figée (la première passe sortait une page blanche et deux images
-# identiques). On ouvre l'app une fois, on attend, on la ferme.
-# Combien attendre ? Sur une machine rapide la page de ce premier lancement tourne au bout d'une minute et demie ;
-# sur une machine qui cale elle n'avait toujours rien fait après cinq minutes, la passe en clair restait blanche
-# jusqu'au bout et la vérification échouait sans que l'appli y soit pour rien (le lancement suivant, lui, partait en
-# moins d'une minute). On attend donc la preuve que la page a tourné une fois en entier : elle annonce son premier
-# écran dans le journal. Un lancement resté muet est refermé et relancé (150 s, 150 s, puis 300 s : dix minutes au
-# plus). Sans preuve au bout du compte, les passes se font quand même, et ce sont leurs verdicts qui tranchent.
+# Premier lancement à vide. Pendant plusieurs minutes après son démarrage, le simulateur cale (il s'installe
+# encore : index, modèles d'Apple Intelligence…). L'app y démarre en une minute et demie au lieu de quelques
+# secondes, puis son écran ne se redessine que de loin en loin : un écran toutes les 70 s au lieu de 24. La passe en
+# clair, faite dans cet état, sortait des images toutes identiques et n'arrivait pas au bout dans le temps prévu ; la
+# vérification échouait sans que l'appli y soit pour rien, pendant que la passe suivante tournait, elle, à son rythme
+# (mesuré : dix minutes de simulateur qui cale sur une machine lente, puis tout rentre dans l'ordre).
+# On laisse donc tourner l'app à vide jusqu'à ce qu'elle tienne son rythme : deux écrans annoncés à moins de 32 s
+# d'intervalle (24 s quand tout va bien). Une tournée finie, ou muette depuis 5 minutes, est relancée ; 12 minutes au
+# plus en tout. Sans rythme au bout du compte, les passes se font quand même, et ce sont leurs verdicts qui tranchent.
 echauffement="$SORTIE/echauffement.txt"
 : > "$echauffement"
 debut_chauffe=$(date +%s)
-essai_chauffe=0
-for patience in 150 150 300; do
-  essai_chauffe=$((essai_chauffe + 1))
+fin_chauffe=$((debut_chauffe + 720))
+rythme=""
+tournee=0
+while [ -z "$rythme" ] && [ "$(date +%s)" -lt "$fin_chauffe" ]; do
+  tournee=$((tournee + 1))
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+  deja=$(wc -l < "$echauffement" | tr -d ' ')
   SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --console-pty "$UDID" "$BUNDLE" >> "$echauffement" 2>&1 &
   PID_CHAUFFE=$!
-  limite=$(( $(date +%s) + patience ))
-  while [ "$(date +%s)" -lt "$limite" ] && ! grep -q "CAPTURE:repas" "$echauffement"; do sleep 1; done
+  vus=0
+  dernier=$(date +%s)
+  while [ "$(date +%s)" -lt "$fin_chauffe" ]; do
+    n=$(tail -n "+$((deja + 1))" "$echauffement" | grep -cE "CAPTURE:(repas|seance|stats|reglages|feuille|accessoire)[[:space:]]*$" || true)
+    maintenant=$(date +%s)
+    if [ "${n:-0}" -gt "$vus" ]; then
+      ecart=$((maintenant - dernier))
+      echo "Échauffement, tournée $tournee : écran $n annoncé à $((maintenant - debut_chauffe)) s"
+      if [ "$vus" -ge 1 ] && [ "$ecart" -le 32 ]; then rythme=oui; break; fi
+      vus=$n
+      dernier=$maintenant
+    fi
+    # Tournée finie (dernier écran passé), ou muette depuis 5 minutes : on relance.
+    if [ "$vus" -ge 6 ] || [ $((maintenant - dernier)) -ge 300 ]; then break; fi
+    sleep 1
+  done
   kill "$PID_CHAUFFE" 2>/dev/null || true
-  if grep -q "CAPTURE:repas" "$echauffement"; then break; fi
-  echo "::notice::premier lancement : rien au bout de $patience s (essai $essai_chauffe), l'app est relancée"
 done
-if grep -q "CAPTURE:repas" "$echauffement"; then echo "Premier lancement : page prête en $(( $(date +%s) - debut_chauffe )) s (essai $essai_chauffe)."
-else echo "::warning::premier lancement : la page n'a rien annoncé en $(( $(date +%s) - debut_chauffe )) s, les passes se font quand même"; fi
+duree_chauffe=$(( $(date +%s) - debut_chauffe ))
+if [ -n "$rythme" ]; then echo "Premier lancement : l'app tient son rythme au bout de $duree_chauffe s (tournée $tournee)."
+else echo "::warning::premier lancement : l'app ne tient toujours pas son rythme après $duree_chauffe s, les passes se font quand même"; fi
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
 sleep 2
 
