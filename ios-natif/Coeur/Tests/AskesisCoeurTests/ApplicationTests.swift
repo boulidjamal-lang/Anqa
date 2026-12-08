@@ -1,0 +1,299 @@
+import XCTest
+@testable import AskesisCoeur
+
+/// L'app sans ses écrans, de bout en bout : compte, données sur le disque, synchronisation, écran Repas.
+final class ApplicationTests: XCTestCase {
+    private var racine: URL!
+    private let jour = "2026-12-08"
+
+    override func setUp() async throws {
+        racine = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-app-\(UUID().uuidString)")
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: racine)
+    }
+
+    /// Une app neuve sur l'appareil (même dossier, même trousseau d'un lancement à l'autre).
+    @MainActor
+    private func app(_ faux: FauxSupabase, _ garde: GardeEnMemoire) -> Application {
+        var r = Reglages(serveur: Banc.base, clePublique: "cle-publique", dossier: racine)
+        r.delaiEnvoi = .milliseconds(15)
+        let a = Application(reglages: r, transport: faux, garde: garde, maintenant: { 1_796_724_000 })
+        a.aujourdHui = { "2026-12-08" }
+        return a
+    }
+
+    private func serveurPret() async -> FauxSupabase {
+        let faux = FauxSupabase()
+        await faux.ajouterCompte(Banc.email, Banc.motDePasse, id: "u1")
+        await faux.ajouterCompte("autre@exemple.test", "autre-mot-de-passe", id: "u2")
+        await faux.poser("journees", [["utilisateur": "u1", "jour": "2026-12-08", "donnees": ["meals": ["breakfast": [["name": "Skyr", "grams": 150, "unite": "g", "kcal": 96, "p": 16.5, "c": 6, "f": 0.3]], "lunch": [], "snack": [], "dinner": []], "weight": 72, "maj": 50], "maj": 50]])
+        await faux.poser("profil", [["utilisateur": "u1", "donnees": ["height": 180, "age": 30, "gender": "m", "weight": 72, "maj": 40], "maj": 40]])
+        return faux
+    }
+
+    private func riz() -> Repas.Saisie {
+        var s = Repas.Saisie()
+        s.nom = "Riz basmati"
+        s.quantite = "150"
+        s.kcal100 = "352"
+        s.proteines100 = "7,2"
+        s.glucides100 = "78"
+        s.lipides100 = "0,9"
+        return s
+    }
+
+    private func dejeunerServeur(_ faux: FauxSupabase, _ utilisateur: String = "u1") async -> [String] {
+        let ligne = await faux.lignes("journees").first { $0["utilisateur"] == .texte(utilisateur) && $0["jour"] == "2026-12-08" }
+        return (ligne?["donnees"]?["meals"]?["lunch"]?.liste ?? []).compactMap { $0["name"]?.texte }
+    }
+
+    @MainActor
+    func testDeLaConnexionAuRepasNote() async throws {
+        let faux = await serveurPret(), garde = GardeEnMemoire()
+        let a = app(faux, garde)
+        XCTAssertEqual(a.etat, .demarrage)
+        await a.demarrer()
+        XCTAssertEqual(a.etat, .deconnectee)
+        XCTAssertNil(a.depot)
+
+        let vide = await a.connecter(email: " ", motDePasse: "")
+        XCTAssertEqual(vide, "Renseigne ton adresse email et ton mot de passe.")
+        let refus = await a.connecter(email: Banc.email, motDePasse: "pas-le-bon")
+        XCTAssertEqual(refus, "Email ou mot de passe incorrect.")
+        XCTAssertEqual(a.etat, .deconnectee)
+        let ok = await a.connecter(email: "  " + Banc.email + " ", motDePasse: Banc.motDePasse)
+        XCTAssertNil(ok)
+        XCTAssertEqual(a.etat, .connectee)
+        XCTAssertEqual(a.email, Banc.email)
+        XCTAssertEqual(a.synchro, .aJour)
+
+        // L'écran montre ce que le serveur avait : le petit-déjeuner, et l'objectif calculé sur le profil du compte.
+        let ecran = ModeleRepas(application: a)
+        XCTAssertEqual(ecran.titre, "Aujourd'hui")
+        XCTAssertEqual(ecran.sousTitre, "mardi 8 décembre")
+        XCTAssertEqual(ecran.sections.map(\.titre), ["Petit-déjeuner", "Déjeuner", "Collation", "Dîner"])
+        XCTAssertEqual(ecran.sections[0].aliments.map(\.nom), ["Skyr"])
+        XCTAssertEqual(ecran.sections[0].aliments.first?.quantite, "150\u{a0}g")
+        XCTAssertEqual(ecran.totaux.kcal, 96)
+        let mifflin = 720.0 + 1125.0 - 150.0 + 5.0   // 10 × 72 kg + 6,25 × 180 cm − 5 × 30 ans + 5
+        XCTAssertEqual(ecran.cibles.cible, MathJS.arrondi(mifflin * 1.2))
+        XCTAssertEqual(ecran.reste, ecran.cibles.cible - 96)
+
+        // Noter un déjeuner : il s'affiche tout de suite, il est gardé sur l'appareil, puis il part au serveur.
+        let version = a.version
+        XCTAssertEqual(ecran.noter(Repas.Saisie(), repas: "lunch"), "Renseigne un nom et une quantité.")
+        XCTAssertNil(ecran.noter(riz(), repas: "lunch"))
+        XCTAssertGreaterThan(a.version, version)
+        XCTAssertEqual(ecran.sections[1].aliments.map(\.nom), ["Riz basmati"])
+        XCTAssertEqual(ecran.sections[1].kcal, 528)
+        XCTAssertEqual(ecran.totaux.kcal, 624)
+        XCTAssertEqual(ecran.totaux.proteines, 27)   // 16,5 + 10,8
+        let dossier = racine.appendingPathComponent("comptes/u1")
+        XCTAssertEqual(Stockage.relire(dossier: dossier).journees[jour]?["meals"]?["lunch"]?.liste?.count, 1)
+        try await Banc.jusqua("l'envoi du déjeuner") { await self.dejeunerServeur(faux) == ["Riz basmati"] }
+        try await Banc.jusqua("la fin de la synchro") { await MainActor.run { a.synchro == .aJour && a.depot?.coffre.marques.isEmpty == true } }
+
+        // Retirer, puis annuler.
+        ecran.retirer(repas: "lunch", rang: 0)
+        XCTAssertEqual(ecran.sections[1].aliments, [])
+        XCTAssertEqual(ecran.retrait?.texte, "« Riz basmati » retiré")
+        ecran.annulerRetrait()
+        XCTAssertEqual(ecran.sections[1].aliments.map(\.nom), ["Riz basmati"])
+        XCTAssertNil(ecran.retrait)
+
+        // Un autre jour : rien n'y est créé tant qu'on n'y note rien.
+        ecran.reculer()
+        XCTAssertEqual(ecran.titre, "Hier")
+        XCTAssertEqual(ecran.totaux.aliments, 0)
+        XCTAssertNil(a.depot?.coffre.journees["2026-12-07"], "afficher une journée ne la crée pas")
+        ecran.avancer()
+        ecran.avancer()
+        XCTAssertEqual(ecran.titre, "Demain")
+        ecran.revenirAujourdHui()
+        XCTAssertTrue(ecran.estAujourdHui)
+    }
+
+    /// L'app rouverte sans réseau : le compte est là, les repas aussi ; ce qui est noté part au retour du réseau.
+    @MainActor
+    func testLAppRouverteSansReseau() async throws {
+        let faux = await serveurPret(), garde = GardeEnMemoire()
+        let premiere = app(faux, garde)
+        _ = await premiere.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        await premiere.enArrierePlan()
+
+        await faux.couper(true)
+        let a = app(faux, garde)
+        await a.demarrer()
+        XCTAssertEqual(a.etat, .connectee)
+        XCTAssertEqual(a.synchro, .enAttente)
+        let ecran = ModeleRepas(application: a)
+        XCTAssertEqual(ecran.sections[0].aliments.map(\.nom), ["Skyr"])
+        XCTAssertNil(ecran.noter(riz(), repas: "lunch"))
+        try await Task.sleep(nanoseconds: 80_000_000)   // l'envoi prévu échoue : pas de réseau
+        XCTAssertEqual(a.synchro, .enAttente)
+        XCTAssertEqual(a.etat, .connectee, "hors ligne, on reste connecté")
+        let auServeur = await dejeunerServeur(faux)
+        XCTAssertEqual(auServeur, [])
+
+        await faux.couper(false)
+        await a.auPremierPlan()
+        XCTAssertEqual(a.synchro, .aJour)
+        let envoye = await dejeunerServeur(faux)
+        XCTAssertEqual(envoye, ["Riz basmati"])
+    }
+
+    /// Passer en arrière-plan envoie tout de suite ce qui attendait encore son délai.
+    @MainActor
+    func testLArrierePlanEnvoieToutDeSuite() async throws {
+        let faux = await serveurPret(), garde = GardeEnMemoire()
+        var r = Reglages(serveur: Banc.base, clePublique: "cle-publique", dossier: racine)
+        r.delaiEnvoi = .seconds(30)
+        let a = Application(reglages: r, transport: faux, garde: garde, maintenant: { 1_796_724_000 })
+        a.aujourdHui = { "2026-12-08" }
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        XCTAssertNil(ModeleRepas(application: a).noter(riz(), repas: "lunch"))
+        let avant = await dejeunerServeur(faux)
+        XCTAssertEqual(avant, [])
+
+        await a.enArrierePlan()
+
+        let apres = await dejeunerServeur(faux)
+        XCTAssertEqual(apres, ["Riz basmati"])
+    }
+
+    /// Le serveur a fermé la session (mot de passe changé ailleurs) : retour à la connexion, en le disant. Ce qui
+    /// était noté et pas encore parti reste sur l'appareil et part à la reconnexion.
+    @MainActor
+    func testUneSessionFermeeParLeServeurNePerdRien() async throws {
+        let faux = await serveurPret(), garde = GardeEnMemoire()
+        let a = app(faux, garde)
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        await faux.revoquer()
+        XCTAssertNil(ModeleRepas(application: a).noter(riz(), repas: "lunch"))
+        try await Banc.jusqua("le retour à la connexion") { await MainActor.run { a.etat == .deconnectee } }
+
+        XCTAssertEqual(a.avis, "Ta session a expiré : reconnecte-toi. Ce que tu avais noté est gardé sur cet appareil.")
+        XCTAssertNil(a.depot)
+        XCTAssertNil(garde.lire())
+        let garde1 = Stockage.relire(dossier: racine.appendingPathComponent("comptes/u1"))
+        XCTAssertEqual(garde1.journees[jour]?["meals"]?["lunch"]?.liste?.count, 1)
+        XCTAssertNotNil(garde1.marques[jour], "la journée attend toujours son envoi")
+
+        let ok = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        XCTAssertNil(ok)
+        XCTAssertNil(a.avis)
+        XCTAssertEqual(ModeleRepas(application: a).sections[1].aliments.map(\.nom), ["Riz basmati"])
+        let envoye = await dejeunerServeur(faux)
+        XCTAssertEqual(envoye, ["Riz basmati"])
+    }
+
+    /// Sans l'accord donné pour ce compte (conditions, données de santé), rien n'est lu ni envoyé.
+    @MainActor
+    func testSansAccordRienNEstLu() async throws {
+        let faux = await serveurPret(), garde = GardeEnMemoire()
+        await faux.ajouterCompte("nouveau@exemple.test", "un-mot-de-passe", id: "u3", accord: false)
+        let a = app(faux, garde)
+        let rendu = await a.connecter(email: "nouveau@exemple.test", motDePasse: "un-mot-de-passe")
+        XCTAssertNil(rendu)
+        XCTAssertEqual(a.etat, .accordRequis)
+        XCTAssertNil(a.depot)
+        let tables = await faux.compter("/rest/v1/")
+        XCTAssertEqual(tables, 0, "aucune table n'est demandée sans l'accord")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: racine.appendingPathComponent("comptes/u3").path))
+        let encore = await a.reverifierAccord()
+        XCTAssertEqual(encore, "Les conditions ne sont pas encore acceptées pour ce compte.")
+
+        await faux.donnerAccord("nouveau@exemple.test")
+        let apres = await a.reverifierAccord()
+        XCTAssertNil(apres)
+        XCTAssertEqual(a.etat, .connectee)
+        XCTAssertNotNil(a.depot)
+        // L'app relancée avec un compte sans accord revient à la même porte.
+        XCTAssertTrue(Application.accordValide(["user_metadata": ["consentement": ["conditions": 1, "sante": true]]]))
+        XCTAssertTrue(Application.accordValide(["user_metadata": ["consentement": ["conditions": 2, "sante": true]]]))
+        XCTAssertFalse(Application.accordValide(["user_metadata": ["consentement": ["conditions": 1, "sante": false]]]))
+        XCTAssertFalse(Application.accordValide(["user_metadata": ["consentement": ["conditions": 0, "sante": true]]]))
+        XCTAssertFalse(Application.accordValide(["user_metadata": [:]]))
+        XCTAssertFalse(Application.accordValide(["id": "u1"]))
+    }
+
+    /// Se déconnecter ne perd rien et ne montre rien d'un compte à l'autre.
+    @MainActor
+    func testDeuxComptesSurLeMemeAppareil() async throws {
+        let faux = await serveurPret(), garde = GardeEnMemoire()
+        await faux.couper(false)
+        let a = app(faux, garde)
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        // Noté hors ligne, puis déconnexion avant que ce soit parti.
+        await faux.couper(true)
+        XCTAssertNil(ModeleRepas(application: a).noter(riz(), repas: "lunch"))
+        await a.deconnecter()
+        XCTAssertEqual(a.etat, .deconnectee)
+        XCTAssertNil(a.depot)
+        XCTAssertNil(garde.lire())
+        XCTAssertEqual(ModeleRepas(application: a).totaux.aliments, 0, "plus rien n'est montré")
+        await faux.couper(false)
+
+        let autre = await a.connecter(email: "autre@exemple.test", motDePasse: "autre-mot-de-passe")
+        XCTAssertNil(autre)
+        XCTAssertEqual(a.email, "autre@exemple.test")
+        XCTAssertEqual(ModeleRepas(application: a).totaux.aliments, 0, "l'autre compte ne voit rien du premier")
+        XCTAssertNil(ModeleRepas(application: a).noter(riz(), repas: "dinner"))
+        await a.enArrierePlan()
+        let chezLAutre = await faux.lignes("journees").filter { $0["utilisateur"] == "u2" }
+        XCTAssertEqual(chezLAutre.count, 1)
+        await a.deconnecter()
+
+        // De retour sur le premier compte : le déjeuner noté hors ligne est toujours là, et il part.
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        XCTAssertEqual(ModeleRepas(application: a).sections.map { $0.aliments.map(\.nom) }, [["Skyr"], ["Riz basmati"], [], []])
+        let envoye = await dejeunerServeur(faux)
+        XCTAssertEqual(envoye, ["Riz basmati"])
+        let u2 = await faux.lignes("journees").filter { $0["utilisateur"] == "u2" }
+        XCTAssertEqual(u2.count, 1, "rien du premier compte n'est parti chez l'autre")
+    }
+
+    /// Un repas noté pendant qu'une synchronisation tourne part à la suivante, sans attendre un autre geste.
+    @MainActor
+    func testUnRepasNotePendantUneSynchro() async throws {
+        let faux = await serveurPret(), garde = GardeEnMemoire()
+        let a = app(faux, garde)
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        await faux.retenir("GET /rest/v1/seances_musculation")
+        let synchro = Task { await a.synchroniser(.manuel) }
+        try await Banc.jusqua("la synchro en cours") { await faux.retenues == 1 }
+        XCTAssertEqual(a.synchro, .enCours)
+
+        XCTAssertNil(ModeleRepas(application: a).noter(riz(), repas: "lunch"))
+        try await Task.sleep(nanoseconds: 60_000_000)   // l'envoi prévu tombe pendant la synchro : noté « à refaire »
+        await faux.relacher()
+        await synchro.value
+
+        try await Banc.jusqua("l'envoi du déjeuner") { await self.dejeunerServeur(faux) == ["Riz basmati"] }
+    }
+
+    func testLesNombresEtLesJoursALaFrancaise() async {
+        await MainActor.run {
+            XCTAssertEqual(ModeleRepas.nombre(1234.5, decimales: 1), "1\u{a0}234,5")
+            XCTAssertEqual(ModeleRepas.nombre(1234.56), "1\u{a0}235")
+            XCTAssertEqual(ModeleRepas.nombre(82.5, decimales: 1), "82,5")
+            XCTAssertEqual(ModeleRepas.nombre(150, decimales: 1), "150")
+            XCTAssertEqual(ModeleRepas.nombre(0.04, decimales: 1), "0")
+            XCTAssertEqual(ModeleRepas.nombre(-320), "−320")
+            XCTAssertEqual(ModeleRepas.nombre(1_000_000), "1\u{a0}000\u{a0}000")
+            XCTAssertEqual(ModeleRepas.nombre(9.96, decimales: 1), "10")
+            XCTAssertEqual(ModeleRepas.nombre(.nan), "–")
+            XCTAssertTrue(ModeleRepas.titres("2026-12-08", aujourdHui: "2026-12-08") == ("Aujourd'hui", "mardi 8 décembre"))
+            XCTAssertTrue(ModeleRepas.titres("2026-12-07", aujourdHui: "2026-12-08") == ("Hier", "lundi 7 décembre"))
+            XCTAssertTrue(ModeleRepas.titres("2026-12-09", aujourdHui: "2026-12-08") == ("Demain", "mercredi 9 décembre"))
+            XCTAssertTrue(ModeleRepas.titres("2026-12-01", aujourdHui: "2026-12-08") == ("Mardi 1er décembre", ""))
+            XCTAssertTrue(ModeleRepas.titres("2027-02-28", aujourdHui: "2026-12-08") == ("Dimanche 28 février", ""))
+            XCTAssertEqual(ModeleRepas.quantite(["grams": 82.5, "unite": "g"]), "82,5\u{a0}g")
+            XCTAssertEqual(ModeleRepas.quantite(["grams": 250, "unite": "ml"]), "250\u{a0}ml")
+            XCTAssertEqual(ModeleRepas.quantite(["name": "sans quantité"]), "")
+            XCTAssertEqual(Application.nomDeDossier("3f2c-AB_9/../x"), "3f2c-AB_9____x")
+        }
+    }
+}

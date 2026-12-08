@@ -129,6 +129,9 @@ public final class Depot {
     public var aujourdHui: @MainActor () -> String = { Jours.jour() }
     /// Appelé chaque fois que le coffre doit être gardé sur l'appareil (et l'affichage rafraîchi).
     public var garder: (@MainActor (Coffre) -> Void)?
+    /// Appelé quand la personne vient de changer quelque chose sur cet appareil (pas quand une synchronisation
+    /// apporte du nouveau) : c'est le moment de prévoir un envoi.
+    public var auChangementLocal: (@MainActor () -> Void)?
 
     public private(set) var syncEnCours = false
     /// Une synchronisation a été demandée pendant qu'une autre tournait : à relancer après.
@@ -165,6 +168,9 @@ public final class Depot {
     /// L'app vient d'être rouverte : sa première synchronisation sera complète (le serveur fait foi).
     public func rouvrir() { syncCompleteFaite = false }
 
+    /// Une synchronisation est demandée pendant qu'une autre tourne : elle sera refaite à la fin de celle-ci.
+    public func redemanderSynchro() { if syncEnCours { syncRedemandee = true } }
+
     /// Modifie une journée (`saveData(jour)`) : elle prend la version de maintenant et sera envoyée.
     public func modifierJournee(_ jour: String, _ changer: (inout [String: JSONValeur]) -> Void) {
         var j = journeeOuverte(jour)
@@ -173,6 +179,7 @@ public final class Depot {
         coffre.journees[jour] = .objet(j)
         marquer(jour)
         garder?(coffre)
+        auChangementLocal?()
     }
 
     /// Modifie le profil (`saveData()`).
@@ -180,6 +187,7 @@ public final class Depot {
         changer(&coffre.profil)
         coffre.profil["maj"] = .nombre(maintenant())
         garder?(coffre)
+        auChangementLocal?()
     }
 
     /// Modifie une collection de musculation (programmes, séances, exercices perso) sans passer par la synchro.
@@ -188,6 +196,7 @@ public final class Depot {
         changer(&l)
         poser(table, l)
         garder?(coffre)
+        auChangementLocal?()
     }
 
     /// Supprime un élément de musculation : il est retiré ici, et une marque datée partira au serveur.
@@ -197,6 +206,7 @@ public final class Depot {
         poser(table, l)
         coffre.tombes[table, default: [:]][id] = maintenant()
         garder?(coffre)
+        auChangementLocal?()
     }
 
     @discardableResult

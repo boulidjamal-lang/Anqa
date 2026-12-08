@@ -5,7 +5,9 @@ import Foundation
 /// (connexion, renouvellement, déconnexion) et tables (lecture filtrée, ordonnée, plafonnée ; envoi sur conflit).
 /// Comme le vrai serveur, il ne rend pas plus de 1 000 lignes par demande, sans le dire.
 actor FauxSupabase: Transport {
-    struct Entree { var motDePasse: String; var id: String; var confirme = true }
+    struct Entree { var motDePasse: String; var id: String; var confirme = true; var meta: JSONValeur = FauxSupabase.accord }
+    /// Les conditions et le traitement des données de santé acceptés (ce que l'appli web note dans le compte).
+    static let accord: JSONValeur = ["consentement": ["conditions": 1, "sante": true, "le": "2026-01-01T00:00:00.000Z"]]
 
     var comptes: [String: Entree] = [:]            // adresse → compte
     private var acces: [String: String] = [:]      // jeton d'accès → identifiant du compte
@@ -31,7 +33,11 @@ actor FauxSupabase: Transport {
     private var retenu: String?
     private var enAttente: [CheckedContinuation<Void, Never>] = []
 
-    func ajouterCompte(_ email: String, _ motDePasse: String, id: String, confirme: Bool = true) { comptes[email.lowercased()] = Entree(motDePasse: motDePasse, id: id, confirme: confirme) }
+    func ajouterCompte(_ email: String, _ motDePasse: String, id: String, confirme: Bool = true, accord: Bool = true) {
+        comptes[email.lowercased()] = Entree(motDePasse: motDePasse, id: id, confirme: confirme, meta: accord ? FauxSupabase.accord : [:])
+    }
+    /// Le compte accepte les conditions (ailleurs : sur le site).
+    func donnerAccord(_ email: String) { comptes[email.lowercased()]?.meta = FauxSupabase.accord }
     func tablesEnErreur(_ statut: Int?, _ code: String = "") { erreurTables = statut.map { ($0, code) } }
     func refuserTout(_ oui: Bool) { toujours401 = oui }
     func refuserLeRenouvellement(_ statut: Int?, _ code: String = "") { refusRenouvellement = statut.map { ($0, code) } }
@@ -61,7 +67,7 @@ actor FauxSupabase: Transport {
         acces[a] = id
         renouvellements[r] = id
         return ["access_token": .texte(a), "token_type": "bearer", "expires_in": .nombre(dureeJeton), "expires_at": .nombre(maintenant + dureeJeton), "refresh_token": .texte(r),
-                "user": ["id": .texte(id), "email": .texte(email), "user_metadata": [:]]]
+                "user": ["id": .texte(id), "email": .texte(email), "user_metadata": comptes[email.lowercased()]?.meta ?? [:]]]
     }
 
     private func json(_ statut: Int, _ v: JSONValeur) -> Reponse { Reponse(statut: statut, corps: Data(v.json.utf8)) }
