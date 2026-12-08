@@ -61,7 +61,7 @@ public enum Repas {
         return n.isFinite ? n : 0
     }
 
-    private static func rogner(_ t: String) -> String {
+    static func rogner(_ t: String) -> String {
         String(String.UnicodeScalarView(t.unicodeScalars.drop(while: JSONValeur.estBlancJS).reversed().drop(while: JSONValeur.estBlancJS).reversed()))
     }
 
@@ -74,7 +74,28 @@ public enum Repas {
         public var unite = "g"
         public var kcal100 = "", proteines100 = "", glucides100 = "", lipides100 = ""
         public var fibres100 = "", sucres100 = "", sel100 = "", grasSatures100 = ""
+        /// Le code-barres du produit, quand la saisie part d'un aliment qui en a un : il suit l'aliment noté.
+        public var code = ""
         public init() {}
+    }
+
+    /// Une saisie sans calories est presque toujours une saisie ratée : l'écran demande confirmation avant de noter.
+    public static func sansCalories(_ s: Saisie) -> Bool { nombreSaisi(s.kcal100) <= 0 }
+
+    /// Une valeur hors de l'ordinaire pour un seul aliment (`alimentInhabituel`) — plus de 1 500 kcal, plus de 1,5 kg
+    /// ou de 3 l : la valeur à montrer (« 2 400 kcal »), ou `nil`. L'aliment est noté quand même ; l'écran propose de
+    /// le garder ou de le retirer.
+    public static func inhabituel(_ aliment: JSONValeur) -> String? {
+        let kcal = MathJS.nombre(aliment["kcal"], ou: 0), q = MathJS.nombre(aliment["grams"], ou: 0)
+        let ml = aliment["unite"] == .texte("ml")
+        if kcal > 1500 { return ModeleRepas.nombre(kcal) + " kcal" }
+        if q > (ml ? 3000 : 1500) { return ModeleRepas.nombre(q) + (ml ? " ml" : " g") }
+        return nil
+    }
+
+    /// La question posée pour une valeur hors de l'ordinaire (`questionAliment`).
+    public static func question(_ aliment: JSONValeur, _ valeur: String) -> String {
+        valeur + " pour « " + (aliment["name"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? "cet aliment") + " » : c'est beaucoup pour un seul aliment. Faute de frappe ?"
     }
 
     /// L'aliment d'une saisie à la main (`validerAjoutManuel`), ou `nil` s'il manque le nom ou la quantité.
@@ -94,6 +115,8 @@ public enum Repas {
             let v = nombreSaisi(texte)
             if v >= 0 { a[cle] = .nombre(MathJS.arrondi(v * f * 100) / 100) }
         }
+        // Le code-barres suit l'aliment : c'est ce qui permet de retrouver le produit exact plus tard.
+        if !s.code.isEmpty { a["code"] = .texte(s.code) }
         if ml && !estAlcool(nom) { a["eauMl"] = .nombre(MathJS.arrondi(g)) }
         return .objet(a)
     }
@@ -130,6 +153,35 @@ extension Depot {
             if eau != 0 { j["eauMl"] = .nombre(MathJS.max(0, MathJS.nombre(j["eauMl"], ou: 0) - eau)) }
         }
         return retire
+    }
+
+    /// Recopie les aliments d'un repas déjà pris à la fin d'un repas (`reprendreRepas`) ; l'eau de leurs boissons
+    /// s'ajoute à l'eau du jour. Rend cette eau : il la faut pour annuler.
+    @discardableResult
+    public func reprendreRepas(_ aliments: [JSONValeur], jour: String, repas: String) -> Double {
+        let eau = aliments.reduce(0) { $0 + Repas.eauDeLaBoisson($1) }
+        modifierJournee(jour) { j in
+            var m = j["meals"]?.objet ?? [:]
+            m[repas] = .liste((m[repas]?.liste ?? []) + aliments)
+            j["meals"] = .objet(m)
+            if eau != 0 && !eau.isNaN { j["eauMl"] = .nombre(MathJS.max(0, MathJS.nombre(j["eauMl"], ou: 0) + eau)) }
+        }
+        return eau
+    }
+
+    /// Annule une reprise : les aliments recopiés sont retirés (les derniers de ce nom et de ces valeurs), leur eau
+    /// avec eux.
+    public func annulerReprise(_ aliments: [JSONValeur], jour: String, repas: String, eau: Double) {
+        modifierJournee(jour) { j in
+            var m = j["meals"]?.objet ?? [:]
+            var l = m[repas]?.liste ?? []
+            for a in aliments.reversed() {
+                if let i = l.lastIndex(of: a) { l.remove(at: i) }
+            }
+            m[repas] = .liste(l)
+            j["meals"] = .objet(m)
+            if eau != 0 && !eau.isNaN { j["eauMl"] = .nombre(MathJS.max(0, MathJS.nombre(j["eauMl"], ou: 0) - eau)) }
+        }
     }
 
     /// Remet à sa place un aliment qu'on vient de retirer (le bouton « Annuler »).

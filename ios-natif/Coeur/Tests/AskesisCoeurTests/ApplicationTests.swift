@@ -98,10 +98,10 @@ final class ApplicationTests: XCTestCase {
         // Retirer, puis annuler.
         ecran.retirer(repas: "lunch", rang: 0)
         XCTAssertEqual(ecran.sections[1].aliments, [])
-        XCTAssertEqual(ecran.retrait?.texte, "« Riz basmati » retiré")
-        ecran.annulerRetrait()
+        XCTAssertEqual(ecran.annulation?.texte, "« Riz basmati » retiré")
+        ecran.annuler()
         XCTAssertEqual(ecran.sections[1].aliments.map(\.nom), ["Riz basmati"])
-        XCTAssertNil(ecran.retrait)
+        XCTAssertNil(ecran.annulation)
 
         // Un autre jour : rien n'y est créé tant qu'on n'y note rien.
         ecran.reculer()

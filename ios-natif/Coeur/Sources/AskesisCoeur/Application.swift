@@ -59,6 +59,9 @@ public final class Application {
     public private(set) var depot: Depot?
     /// Le jour de l'appareil (les tests le fixent).
     public var aujourdHui: @MainActor () -> String = { Jours.jour() }
+    /// Le nom actuel d'un produit, par code-barres (`nomsParCode` de l'appli web, gardé sur l'appareil) : un aliment
+    /// renommé dans la base s'affiche sous son nouveau nom dans « Déjà mangé ». Rempli par la recherche en ligne.
+    public var nomsParCode: [(code: String, nom: String)] = []
 
     @ObservationIgnored private var stockage: Stockage?
     @ObservationIgnored private var envoiPrevu: Task<Void, Never>?

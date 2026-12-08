@@ -49,13 +49,15 @@ async function dansLaPage() {
       quantite: choix(['150', '82.5', '250', '33', '1000', '0.5', '500', '120', '0', '-20', '']), kcal100: choix(['352', '89.5', '0', '12.25', '', '900', '41']),
       p100: choix(['7.2', '0', '', '21', '3.4']), c100: choix(['78', '0', '', '4.8', '55.5']), f100: choix(['0.9', '0', '', '100', '12.5']),
       fib100: choix(['', '', '2.4', '0']), suc100: choix(['', '', '5.5', '0']), sel100: choix(['', '', '0.03', '1.2']), ags100: choix(['', '', '0.4', '14']),
-      repas: choix(['breakfast', 'lunch', 'snack', 'dinner']), eauAvant: choix([null, 0, 250, 1500, '500']) };
+      repas: choix(['breakfast', 'lunch', 'snack', 'dinner']), eauAvant: choix([null, 0, 250, 1500, '500']),
+      // Le code-barres du produit choisi dans la recherche ou scanné : il suit l'aliment noté.
+      code: choix(['', '', '', '3017620422003', '12345678']) };
     // Une journée neuve, avec l'eau déjà bue.
     appData[jour] = { weight: null, goal: null, steps: 0, workouts: [], meals: { breakfast: [], lunch: [], snack: [], dinner: [] } };
     if (cas.eauAvant !== null) appData[jour].eauMl = cas.eauAvant;
     poser('man-name', cas.nom); poser('man-grams', cas.quantite); poser('man-kcal100', cas.kcal100); poser('man-p100', cas.p100); poser('man-c100', cas.c100); poser('man-f100', cas.f100);
     poser('man-fib100', cas.fib100); poser('man-suc100', cas.suc100); poser('man-sel100', cas.sel100); poser('man-ags100', cas.ags100);
-    uniteCourante = cas.unite; activeMealId = cas.repas; codeCourant = ''; sourceCourante = ''; nomSourceCourant = ''; manConversionCuit = null;
+    uniteCourante = cas.unite; activeMealId = cas.repas; codeCourant = cas.code; sourceCourante = ''; nomSourceCourant = ''; manConversionCuit = null;
     await validerAjoutManuel();
     const apres = copie(appData[jour]);
     const note = (apres.meals[cas.repas] || [])[0];

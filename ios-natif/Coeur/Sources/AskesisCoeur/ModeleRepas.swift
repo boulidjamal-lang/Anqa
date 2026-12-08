@@ -26,22 +26,15 @@ public final class ModeleRepas {
         public let aliments: [Aliment]
     }
 
-    /// Un aliment qu'on vient de retirer, tant qu'on peut encore annuler.
-    public struct Retrait: Equatable, Sendable {
-        public let jour: String
-        public let repas: String
-        public let rang: Int
-        public let aliment: JSONValeur
-        public var texte: String { "« " + (aliment["name"]?.texte.flatMap { $0.isEmpty ? nil : $0 } ?? "Aliment") + " » retiré" }
-    }
-
     public private(set) var jour: String
     public private(set) var titre = ""
     public private(set) var sousTitre = ""
     public private(set) var cibles: Cibles
     public private(set) var totaux = Totaux()
     public private(set) var sections: [Section] = []
-    public private(set) var retrait: Retrait?
+    /// Ce qu'on vient de faire et qu'on peut encore annuler : un aliment retiré, un repas repris.
+    public private(set) var annulation: Annulation?
+    public private(set) var question: QuestionAliment?
 
     @ObservationIgnored private let application: Application
 
@@ -78,14 +71,14 @@ public final class ModeleRepas {
     }
 
     /// La quantité d'un aliment telle qu'on la lit : « 150 g », « 82,5 g », « 250 ml ».
-    static func quantite(_ aliment: JSONValeur) -> String {
+    nonisolated static func quantite(_ aliment: JSONValeur) -> String {
         let g = MathJS.nombre(aliment["grams"], ou: 0)
         if g <= 0 { return "" }
         return nombre(g, decimales: 1) + "\u{a0}" + (aliment["unite"] == .texte("ml") ? "ml" : "g")
     }
 
     /// Un nombre écrit à la française : virgule, espace entre les milliers, pas de décimales inutiles.
-    public static func nombre(_ x: Double, decimales: Int = 0) -> String {
+    nonisolated public static func nombre(_ x: Double, decimales: Int = 0) -> String {
         guard x.isFinite else { return "–" }
         let p = pow(10, Double(decimales))
         let arrondi = MathJS.arrondi(abs(x) * p) / p
@@ -107,11 +100,11 @@ public final class ModeleRepas {
         return (x < 0 && arrondi != 0 ? "−" : "") + s
     }
 
-    private static let jours = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]
-    private static let mois = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+    nonisolated private static let jours = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]
+    nonisolated private static let mois = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 
     /// Le jour en toutes lettres : « Aujourd'hui » et, dessous, « mardi 8 décembre ».
-    static func titres(_ jour: String, aujourdHui: String) -> (String, String) {
+    nonisolated static func titres(_ jour: String, aujourdHui: String) -> (String, String) {
         guard let n = Jours.numero(jour), let w = Calculs.jourSemaine(jour) else { return (jour, "") }
         let (_, m, j) = Jours.civil(n)
         let date = "\(jours[w]) \(j == 1 ? "1er" : String(j)) \(mois[m - 1])"
@@ -132,7 +125,7 @@ public final class ModeleRepas {
     public func aller(_ nouveau: String) {
         guard Jours.numero(nouveau) != nil else { return }
         jour = nouveau
-        retrait = nil
+        annulation = nil
         rafraichir()
     }
 
@@ -140,26 +133,52 @@ public final class ModeleRepas {
     public func noter(_ saisie: Repas.Saisie, repas: String) -> String? {
         guard let depot = application.depot else { return "Connecte-toi pour noter un repas." }
         guard let aliment = Repas.alimentManuel(saisie) else { return "Renseigne un nom et une quantité." }
-        depot.ajouterAliment(aliment, jour: jour, repas: Repas.ordre.contains(repas) ? repas : "lunch")
-        retrait = nil
+        let ou = Repas.ordre.contains(repas) ? repas : "lunch"
+        depot.ajouterAliment(aliment, jour: jour, repas: ou)
+        annulation = nil
+        if let valeur = Repas.inhabituel(aliment) {
+            question = QuestionAliment(texte: Repas.question(aliment, valeur), jour: jour, repas: ou, aliment: aliment)
+        }
         rafraichir()
         return nil
     }
 
-    /// Retire un aliment ; il reste annulable jusqu'au geste suivant.
+    /// Retire un aliment ; il reste annulable quelques secondes.
     public func retirer(repas: String, rang: Int) {
         guard let depot = application.depot, let aliment = depot.retirerAliment(jour: jour, repas: repas, rang: rang) else { return }
-        retrait = Retrait(jour: jour, repas: repas, rang: rang, aliment: aliment)
+        let nom = aliment["name"]?.texte.flatMap { $0.isEmpty ? nil : $0 } ?? "Aliment"
+        annulation = Annulation(jour: jour, quoi: .retrait(repas: repas, rang: rang, aliment: aliment), texte: "« " + nom + " » retiré")
         rafraichir()
     }
 
-    /// Remet l'aliment qu'on vient de retirer.
-    public func annulerRetrait() {
-        guard let r = retrait, let depot = application.depot else { return }
-        depot.remettreAliment(r.aliment, jour: r.jour, repas: r.repas, rang: r.rang)
-        retrait = nil
+    /// Propose d'annuler ce que la feuille d'ajout vient de faire (un repas repris).
+    public func proposer(_ a: Annulation?) {
+        annulation = a
         rafraichir()
     }
 
-    public func oublierRetrait() { retrait = nil }
+    /// Défait ce qu'on vient de faire : remet l'aliment retiré, ou retire le repas repris.
+    public func annuler() {
+        guard let a = annulation, let depot = application.depot else { return }
+        switch a.quoi {
+        case .retrait(let repas, let rang, let aliment): depot.remettreAliment(aliment, jour: a.jour, repas: repas, rang: rang)
+        case .reprise(let repas, let aliments, let eau): depot.annulerReprise(aliments, jour: a.jour, repas: repas, eau: eau)
+        }
+        annulation = nil
+        rafraichir()
+    }
+
+    public func oublierAnnulation() { annulation = nil }
+
+    /// La réponse à la question d'une valeur hors de l'ordinaire : on garde l'aliment, ou on le retire.
+    public func repondre(garder: Bool) {
+        guard let q = question else { return }
+        question = nil
+        if garder { return }
+        guard let depot = application.depot else { return }
+        if let rang = (depot.coffre.journees[q.jour]?["meals"]?[q.repas]?.liste ?? []).lastIndex(of: q.aliment) {
+            depot.retirerAliment(jour: q.jour, repas: q.repas, rang: rang)
+        }
+        rafraichir()
+    }
 }
