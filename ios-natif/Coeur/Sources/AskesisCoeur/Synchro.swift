@@ -17,6 +17,10 @@ public struct Ligne: Equatable, Sendable {
 /// Ce que la synchronisation demande au serveur, pour le compte connecté. `apres` : seulement les lignes dont la
 /// version dépasse cette valeur (`nil` : toutes). Pour les journées, `jours` : celles-là aussi, quelle que soit leur
 /// version (`or=(maj.gt.…,jour.in.(…))`).
+///
+/// Les lectures rendent TOUTES les lignes demandées, dans l'ordre de leur clé (le jour, l'identifiant) : le serveur
+/// n'en rend que 1 000 par demande, c'est à celui qui parle au serveur de lire par pages, chacune reprenant après la
+/// dernière clé de la précédente (comme `lirePages` dans l'appli web).
 public protocol ServeurSynchro: Sendable {
     func lireProfil() async throws -> Ligne?
     func ecrireProfil(_ donnees: JSONValeur, maj: Double) async throws

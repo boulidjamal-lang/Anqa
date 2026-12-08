@@ -8,16 +8,11 @@ actor ServeurEnMemoire {
     var profil: Ligne?
     var journees: [String: Ligne] = [:]
     var collections: [String: [String: Ligne]] = [:]
-    /// L'ordre dans lequel les lignes sont arrivées la première fois : c'est dans cet ordre que le faux serveur de
-    /// l'appli web les rend (un vrai serveur ne promet aucun ordre), et un appareil range ce qu'il reçoit comme ça vient.
-    private var ordre: [String: [String]] = [:]
-
-    private func noter(_ table: String, _ cle: String, nouvelle: Bool) {
-        if nouvelle { ordre[table, default: []].append(cle) }
-    }
-
+    /// Les lignes sont rendues dans l'ordre de leur clé (le jour, l'identifiant) : c'est l'ordre que demande la lecture
+    /// par pages de l'appli web, et un appareil range ce qu'il reçoit comme ça vient.
     private func rangees(_ table: String, _ lignes: [String: Ligne], apres: Double?, cles: [String] = []) -> [Ligne] {
-        (ordre[table] ?? []).compactMap { lignes[$0] }.filter { l in apres.map { l.maj > $0 || cles.contains(l.cle) } ?? true }
+        lignes.values.filter { l in apres.map { l.maj > $0 || cles.contains(l.cle) } ?? true }
+            .sorted { $0.cle.utf16.lexicographicallyPrecedes($1.cle.utf16) }
     }
 
     func lireProfil() -> Ligne? { profil }
@@ -26,21 +21,11 @@ actor ServeurEnMemoire {
 
     func lireJournees(apres: Double?, jours: [String]) -> [Ligne] { rangees("journees", journees, apres: apres, cles: jours) }
 
-    func ecrireJournees(_ lignes: [Ligne]) {
-        for l in lignes {
-            noter("journees", l.cle, nouvelle: journees[l.cle] == nil)
-            journees[l.cle] = l
-        }
-    }
+    func ecrireJournees(_ lignes: [Ligne]) { for l in lignes { journees[l.cle] = l } }
 
     func lireCollection(_ table: String, apres: Double?) -> [Ligne] { rangees(table, collections[table] ?? [:], apres: apres) }
 
-    func ecrireCollection(_ table: String, _ lignes: [Ligne]) {
-        for l in lignes {
-            noter(table, l.cle, nouvelle: collections[table]?[l.cle] == nil)
-            collections[table, default: [:]][l.cle] = l
-        }
-    }
+    func ecrireCollection(_ table: String, _ lignes: [Ligne]) { for l in lignes { collections[table, default: [:]][l.cle] = l } }
 
     func poser(profil: Ligne?) { self.profil = profil }
 
