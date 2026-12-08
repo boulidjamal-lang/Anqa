@@ -1,0 +1,130 @@
+import SwiftUI
+import UIKit
+import AskesisCoeur
+
+@main
+struct AskesisApp: App {
+    @State private var demarrage = Demarrage()
+    @Environment(\.scenePhase) private var phase
+
+    var body: some Scene {
+        WindowGroup {
+            Group {
+                if let application = demarrage.application {
+                    Racine()
+                        .environment(application)
+                        .environment(\.ecranDeDemonstration, demarrage.ecranDeDemonstration)
+                } else {
+                    EcranDeLancement()
+                }
+            }
+            .tint(Theme.accent)
+            .task { await demarrage.preparer() }
+        }
+        .onChange(of: phase) { _, nouvelle in demarrage.phase(nouvelle) }
+    }
+}
+
+/// L'ouverture de l'app : le compte gardé sur l'iPhone est retrouvé sans attendre le réseau.
+@MainActor
+@Observable
+final class Demarrage {
+    private(set) var application: Application?
+    private(set) var ecranDeDemonstration: String?
+
+    func preparer() async {
+        guard application == nil else { return }
+        #if DEBUG
+        if let demo = Demo.demandee() {
+            ecranDeDemonstration = demo.ecran
+            application = await demo.application()
+            return
+        }
+        #endif
+        let a = Application(reglages: .production, garde: TrousseauSession())
+        application = a
+        await a.demarrer()
+    }
+
+    func phase(_ nouvelle: ScenePhase) {
+        guard let application else { return }
+        switch nouvelle {
+        case .active:
+            Task { await application.auPremierPlan() }
+        case .background:
+            // Le temps d'envoyer ce qui attend, avant que l'iPhone ne mette l'app en pause.
+            let tache = UIApplication.shared.beginBackgroundTask(withName: "envoi")
+            Task {
+                await application.enArrierePlan()
+                UIApplication.shared.endBackgroundTask(tache)
+            }
+        default:
+            break
+        }
+    }
+}
+
+extension Reglages {
+    /// Le vrai serveur (son adresse et sa clé publique sont dans le fichier d'informations de l'app) et le dossier
+    /// des données sur l'iPhone.
+    static var production: Reglages {
+        let infos = Bundle.main.infoDictionary ?? [:]
+        let serveur = (infos["AskesisServeur"] as? String).flatMap { URL(string: $0) } ?? URL(string: "https://serveur.invalid")!
+        let dossier = (FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory)
+            .appendingPathComponent("Askesis", isDirectory: true)
+        return Reglages(serveur: serveur, clePublique: infos["AskesisCle"] as? String ?? "", dossier: dossier)
+    }
+}
+
+struct EcranDeLancement: View {
+    var body: some View {
+        ZStack {
+            Theme.fond.ignoresSafeArea()
+            VStack(spacing: 18) {
+                Text("Askēsis").font(.system(size: 40, weight: .heavy, design: .rounded))
+                ProgressView()
+            }
+        }
+    }
+}
+
+/// L'écran qui convient à l'état de l'app : connexion, accord à donner, ou l'app elle-même.
+struct Racine: View {
+    @Environment(Application.self) private var application
+    @Environment(\.ecranDeDemonstration) private var demonstration
+
+    var body: some View {
+        Group {
+            switch application.etat {
+            case .demarrage: EcranDeLancement()
+            case .deconnectee: EcranConnexion()
+            case .accordRequis: EcranAccord()
+            case .connectee: Onglets()
+            }
+        }
+        .animation(.default, value: application.etat)
+        .task {
+            // La chaîne de compilation attend cette ligne pour photographier l'écran.
+            guard let demonstration else { return }
+            try? await Task.sleep(for: .seconds(2))
+            print("CAPTURE:\(demonstration)")
+        }
+    }
+}
+
+struct Onglets: View {
+    @Environment(\.ecranDeDemonstration) private var demonstration
+    @State private var onglet = "repas"
+
+    var body: some View {
+        TabView(selection: $onglet) {
+            EcranRepas()
+                .tabItem { Label("Repas", systemImage: "fork.knife") }
+                .tag("repas")
+            EcranProfil()
+                .tabItem { Label("Profil", systemImage: "person.crop.circle") }
+                .tag("profil")
+        }
+        .onAppear { if demonstration == "profil" { onglet = "profil" } }
+    }
+}

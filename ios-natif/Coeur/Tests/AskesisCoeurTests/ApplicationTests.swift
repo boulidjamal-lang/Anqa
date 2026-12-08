@@ -297,3 +297,37 @@ final class ApplicationTests: XCTestCase {
         }
     }
 }
+
+/// Le compte de démonstration (celui des captures d'écran) : ce que les écrans doivent montrer.
+final class DemonstrationTests: XCTestCase {
+    @MainActor
+    func testLeCompteDeDemonstration() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        XCTAssertEqual(a.etat, .connectee)
+        XCTAssertEqual(a.synchro, .aJour)
+        let ecran = ModeleRepas(application: a)
+        XCTAssertEqual(ecran.titre, "Aujourd'hui")
+        XCTAssertEqual(ecran.sousTitre, "mardi 8 décembre")
+        XCTAssertEqual(ecran.sections.map { $0.aliments.count }, [3, 3, 1, 0])
+        XCTAssertEqual(ecran.sections[0].aliments.map(\.nom), ["Skyr nature", "Flocons d'avoine", "Banane"])
+        XCTAssertEqual(ecran.totaux.kcal, 1068)
+        XCTAssertEqual(ecran.cibles.objectif, "seche")
+        XCTAssertEqual(ecran.cibles.cible, 1782)   // en sèche : la dépense du jour (séance prévue comprise) moins 20 %
+        XCTAssertEqual(ecran.reste, 714)
+        // Un mardi, après six semaines de séances le mardi : une séance est prévue ce soir, et elle compte déjà.
+        let prevue = try XCTUnwrap(ecran.cibles.seancePrevue)
+        XCTAssertEqual(prevue.programmeNom, "Haut du corps")
+        XCTAssertEqual(prevue.source, "habitude")
+        XCTAssertEqual(prevue.heure, 18.5)
+        XCTAssertGreaterThan(ecran.cibles.prevueObjectif, 100)
+        XCTAssertEqual(ecran.cibles.poids, 74.1)
+
+        // Sans accord, la porte ; sans compte, l'écran de connexion.
+        let sansAccord = await Demonstration.application(dossier: dossier.appendingPathComponent("b"), accord: false)
+        XCTAssertEqual(sansAccord.etat, .accordRequis)
+        let deconnectee = await Demonstration.application(dossier: dossier.appendingPathComponent("c"), connectee: false)
+        XCTAssertEqual(deconnectee.etat, .deconnectee)
+    }
+}

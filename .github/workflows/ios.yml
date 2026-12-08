@@ -32,6 +32,10 @@ on:
         description: "Avec app_store : envoyer sur TestFlight sans la compilation de vérification au simulateur (un seul Mac à attendre)"
         type: boolean
         default: false
+      app_native:
+        description: "Seulement l'app iPhone pure (ios-natif/App) : la compiler pour le simulateur et photographier ses écrans (rien n'est envoyé)"
+        type: boolean
+        default: false
       coeur_natif:
         description: "Seulement tester le cœur de l'app iPhone pure (ios-natif/Coeur) sur un Mac, sans la vérification au simulateur"
         type: boolean
@@ -53,7 +57,7 @@ permissions:
 # Les tests du cœur de l'app iPhone pure ont leur propre file : ils ne coupent pas une compilation de l'app en
 # cours, et une compilation ne les coupe pas.
 concurrency:
-  group: ios-${{ github.ref }}${{ inputs.coeur_natif && '-coeur' || '' }}
+  group: ios-${{ github.ref }}${{ inputs.coeur_natif && '-coeur' || '' }}${{ inputs.app_native && '-natif' || '' }}
   cancel-in-progress: true
 
 env:
@@ -74,7 +78,7 @@ env:
 jobs:
   verifier:
     name: Compiler et photographier dans le simulateur
-    if: ${{ !inputs.plantages && !inputs.sonde_ia && !inputs.coeur_natif && !(inputs.direct && inputs.app_store) }}
+    if: ${{ !inputs.plantages && !inputs.sonde_ia && !inputs.coeur_natif && !inputs.app_native && !(inputs.direct && inputs.app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
     timeout-minutes: 100
     permissions:
@@ -249,6 +253,51 @@ jobs:
         run: |
           swift --version
           swift test --package-path ios-natif/Coeur
+
+  # L'app iPhone pure (ios-natif/App) : son projet Xcode est fabriqué par XcodeGen, elle est compilée pour le simulateur
+  # (sans signature) puis lancée sur son compte de démonstration — sans réseau ni vrai compte — et chaque écran est
+  # photographié, en clair et en sombre. Rien n'est envoyé nulle part : c'est pour voir les écrans.
+  app-native:
+    name: App iPhone pure (compiler et photographier)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.app_native }}
+    runs-on: ${{ inputs.image || 'macos-latest' }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios-natif/App
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode stable le plus récent (hors bêta)
+        run: bash ../../ios-app/scripts/xcode-stable.sh
+
+      - name: Projet Xcode (XcodeGen)
+        run: |
+          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          xcodegen --version
+          xcodegen generate
+
+      - name: Compiler pour le simulateur (sans signature)
+        run: |
+          set +e
+          xcodebuild -skipMacroValidation -skipPackagePluginValidation -project AskesisNatif.xcodeproj -scheme AskesisNatif -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1
+          code=$?
+          grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" build.log | sort -u | head -80
+          if [ $code -ne 0 ]; then tail -60 build.log; exit $code; fi
+
+      - name: Lancer l'app et photographier chaque écran
+        run: bash scripts/captures.sh build/Build/Products/Debug-iphonesimulator/Askesis.app captures
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-natif
+          path: |
+            ios-natif/App/captures
+            ios-natif/App/build.log
+          if-no-files-found: ignore
 
   sonde-ia:
     name: Sonde Xcode 27 (liens faibles, Date)

@@ -1,0 +1,90 @@
+import Foundation
+
+#if DEBUG
+/// L'app sur un compte de démonstration, sans réseau ni vrai compte : c'est ce que la chaîne de compilation lance
+/// pour photographier les écrans. Le jour est fixé (mardi 8 décembre 2026) : les captures sont les mêmes d'une fois
+/// sur l'autre. N'existe pas dans l'app distribuée.
+public enum Demonstration {
+    public static let email = "demo@askesis.app"
+    public static let motDePasse = "demonstration"
+    public static let aujourdHui = "2026-12-08"
+    static let utilisateur = "demo-0000-4000-8000-000000000000"
+
+    private static func aliment(_ nom: String, _ grammes: Double, _ kcal100: Double, _ p: Double, _ c: Double, _ f: Double, unite: String = "g") -> JSONValeur {
+        var s = Repas.Saisie()
+        s.nom = nom
+        s.quantite = JSONValeur.texteJS(grammes)
+        s.unite = unite
+        s.kcal100 = JSONValeur.texteJS(kcal100)
+        s.proteines100 = JSONValeur.texteJS(p)
+        s.glucides100 = JSONValeur.texteJS(c)
+        s.lipides100 = JSONValeur.texteJS(f)
+        return Repas.alimentManuel(s) ?? .nul
+    }
+
+    /// Les journées du compte : trois semaines de repas, des pesées qui descendent doucement, des pas.
+    static func journees() -> [String: JSONValeur] {
+        let matin = [aliment("Skyr nature", 150, 64, 11, 4, 0.2), aliment("Flocons d'avoine", 60, 370, 13.5, 59, 7), aliment("Banane", 120, 89, 1.1, 20, 0.3)]
+        let midi = [aliment("Riz basmati cuit", 180, 130, 2.7, 28, 0.3), aliment("Blanc de poulet", 160, 110, 23, 0, 1.8), aliment("Huile d'olive", 10, 884, 0, 0, 100)]
+        let gouter = [aliment("Amandes", 25, 579, 21, 9, 50)]
+        let soir = [aliment("Pâtes complètes cuites", 220, 124, 5, 25, 0.9), aliment("Saumon", 130, 208, 20, 0, 13), aliment("Courgettes", 200, 17, 1.2, 3.1, 0.3)]
+        var j: [String: JSONValeur] = [:]
+        for k in 0...21 {
+            let jour = Jours.decaler(aujourdHui, -k)
+            var o: [String: JSONValeur] = ["goal": .nul, "steps": .nombre(Double(6200 + (k * 977) % 5200)), "workouts": [], "maj": .nombre(Double(1_796_000_000_000 - k * 86_400_000))]
+            // Aujourd'hui, la journée est en cours : le dîner n'est pas encore noté.
+            o["meals"] = ["breakfast": .liste(matin), "lunch": .liste(k % 5 == 3 ? Array(midi.prefix(2)) : midi), "snack": .liste(k % 2 == 0 ? gouter : []), "dinner": .liste(k == 0 ? [] : soir)]
+            o["weight"] = k % 3 == 0 ? .nombre(MathJS.arrondi((74.1 + Double(k) * 0.05) * 10) / 10) : .nul
+            if k == 21 { o["goal"] = "seche" }
+            j[jour] = .objet(o)
+        }
+        return j
+    }
+
+    /// Deux programmes, et six semaines de séances le mardi, le jeudi et le samedi : aujourd'hui (un mardi), une
+    /// séance est prévue.
+    static func musculation() -> (programmes: [JSONValeur], seances: [JSONValeur]) {
+        func programme(_ id: String, _ nom: String, _ exercices: [String]) -> JSONValeur {
+            ["id": .texte(id), "nom": .texte(nom), "maj": 1_790_000_000_000,
+             "exercices": .liste(exercices.map { ["exerciceId": .texte($0), "series": [["poids": 40, "reps": 10], ["poids": 40, "reps": 10], ["poids": 40, "reps": 8]]] })]
+        }
+        let programmes = [programme("p-haut", "Haut du corps", ["developpe-couche", "tirage-vertical", "developpe-militaire", "curl-barre", "extension-triceps"]),
+                          programme("p-jambes", "Jambes", ["squat", "presse", "fentes", "leg-curl", "mollets"])]
+        var seances: [JSONValeur] = []
+        for k in 1...42 {
+            let jour = Jours.decaler(aujourdHui, -k)
+            guard let w = Calculs.jourSemaine(jour), [2, 4, 6].contains(w) else { continue }
+            let p = programmes[w == 4 ? 1 : 0]
+            let debut = (Double(Jours.numero(jour) ?? 0) * 86_400 + 18.5 * 3600) * 1000
+            seances.append(["id": .texte("s-\(k)"), "date": .texte(jour), "programmeId": p["id"] ?? .nul, "programmeNom": p["nom"] ?? .nul, "debut": .nombre(debut), "fin": .nombre(debut + 62 * 60_000),
+                            "dureeMin": 62, "maj": .nombre(debut),
+                            "exercices": .liste((p["exercices"]?.liste ?? []).map { ["exerciceId": $0["exerciceId"] ?? .nul, "series": [["poids": 40, "reps": 10, "fait": true], ["poids": 40, "reps": 10, "fait": true], ["poids": 40, "reps": 8, "fait": true]]] })])
+        }
+        return (programmes, seances)
+    }
+
+    /// Le serveur de démonstration, rempli. `accord` : le compte a accepté les conditions.
+    static func serveur(accord: Bool = true) async -> FauxSupabase {
+        let faux = FauxSupabase()
+        await faux.ajouterCompte(email, motDePasse, id: utilisateur, accord: accord)
+        await faux.poser("profil", [["utilisateur": .texte(utilisateur), "donnees": ["height": 178, "age": 29, "gender": "m", "weight": 75, "pasHabituels": 8000, "maj": 1_790_000_000_000], "maj": 1_790_000_000_000]])
+        await faux.poser("journees", journees().map { ["utilisateur": .texte(utilisateur), "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
+        let m = musculation()
+        await faux.poser("programmes_musculation", m.programmes.map { ["utilisateur": .texte(utilisateur), "id": $0["id"] ?? .nul, "donnees": $0, "maj": $0["maj"] ?? 1] })
+        await faux.poser("seances_musculation", m.seances.map { ["utilisateur": .texte(utilisateur), "id": $0["id"] ?? .nul, "donnees": $0, "maj": $0["maj"] ?? 1] })
+        return faux
+    }
+
+    /// L'app branchée sur le serveur de démonstration. `connectee` : le compte est déjà connecté à l'ouverture.
+    @MainActor
+    public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true) async -> Application {
+        let faux = await serveur(accord: accord)
+        let heure = await faux.maintenant
+        let a = Application(reglages: Reglages(serveur: URL(string: "https://demonstration.invalid")!, clePublique: "demonstration", dossier: dossier),
+                            transport: faux, garde: nil, maintenant: { heure })
+        a.aujourdHui = { aujourdHui }
+        if connectee { _ = await a.connecter(email: email, motDePasse: motDePasse) } else { await a.demarrer() }
+        return a
+    }
+}
+#endif

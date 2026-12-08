@@ -1,0 +1,266 @@
+import SwiftUI
+import AskesisCoeur
+
+/// Le repas qu'on est en train de compléter (la feuille d'ajout s'ouvre dessus).
+struct RepasChoisi: Identifiable {
+    let id: String
+}
+
+/// « Repas du jour » : l'objectif, ce qui a été mangé, les quatre repas.
+struct EcranRepas: View {
+    @Environment(Application.self) private var application
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.ecranDeDemonstration) private var demonstration
+    @State private var modele: ModeleRepas?
+    @State private var ajout: RepasChoisi?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let modele {
+                    contenu(modele)
+                } else {
+                    ProgressView()
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .task {
+            if modele == nil {
+                modele = ModeleRepas(application: application)
+                if demonstration == "ajout" { ajout = RepasChoisi(id: "dinner") }
+            }
+        }
+        .onChange(of: application.version) { _, _ in modele?.rafraichir() }
+        .onChange(of: phase) { _, nouvelle in
+            if nouvelle == .active { modele?.rafraichir() }
+        }
+    }
+
+    @ViewBuilder
+    private func contenu(_ modele: ModeleRepas) -> some View {
+        List {
+            Section {
+                Resume(modele: modele)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+            ForEach(modele.sections) { section in
+                Section {
+                    ForEach(section.aliments) { aliment in
+                        LigneAliment(aliment: aliment)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    withAnimation { modele.retirer(repas: aliment.repas, rang: aliment.rang) }
+                                } label: {
+                                    Label("Retirer", systemImage: "trash")
+                                }
+                            }
+                    }
+                    Button {
+                        ajout = RepasChoisi(id: section.id)
+                    } label: {
+                        Label("Ajouter", systemImage: "plus")
+                    }
+                } header: {
+                    HStack {
+                        Text(section.titre)
+                        Spacer()
+                        if section.kcal > 0 {
+                            Text("\(ModeleRepas.nombre(section.kcal)) kcal").monospacedDigit()
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 14) {
+                    Button { modele.reculer() } label: { Image(systemName: "chevron.left") }
+                        .accessibilityLabel("Jour précédent")
+                    VStack(spacing: 1) {
+                        Text(modele.titre).font(.headline)
+                        if !modele.sousTitre.isEmpty {
+                            Text(modele.sousTitre).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(minWidth: 150)
+                    .accessibilityElement(children: .combine)
+                    Button { modele.avancer() } label: { Image(systemName: "chevron.right") }
+                        .accessibilityLabel("Jour suivant")
+                }
+            }
+            ToolbarItem(placement: .topBarLeading) {
+                if !modele.estAujourdHui {
+                    Button("Aujourd'hui") { modele.revenirAujourdHui() }
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                TemoinSynchro(synchro: application.synchro)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let retrait = modele.retrait {
+                HStack(spacing: 12) {
+                    Text(retrait.texte).font(.subheadline).lineLimit(1)
+                    Spacer()
+                    Button("Annuler") {
+                        withAnimation { modele.annulerRetrait() }
+                    }
+                    .fontWeight(.semibold)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: retrait) {
+                    // L'annulation reste proposée quelques secondes, puis s'efface.
+                    try? await Task.sleep(for: .seconds(6))
+                    if !Task.isCancelled { withAnimation { modele.oublierRetrait() } }
+                }
+            }
+        }
+        .sheet(item: $ajout) { repas in
+            AjoutManuel(modele: modele, repas: repas.id)
+        }
+    }
+}
+
+/// L'état de la synchronisation, en un symbole.
+struct TemoinSynchro: View {
+    let synchro: Application.Synchro
+
+    var body: some View {
+        switch synchro {
+        case .aJour:
+            Image(systemName: "checkmark.icloud").foregroundStyle(.secondary).accessibilityLabel("Tout est enregistré")
+        case .enCours:
+            ProgressView().accessibilityLabel("Synchronisation en cours")
+        case .enAttente:
+            Image(systemName: "icloud.slash").foregroundStyle(.secondary).accessibilityLabel("Hors ligne : en attente d'envoi")
+        case .erreur:
+            Image(systemName: "exclamationmark.icloud").foregroundStyle(Theme.alerte).accessibilityLabel("La synchronisation a échoué")
+        }
+    }
+}
+
+/// Ce qu'il reste à manger, ce qui a été mangé, et les protéines, glucides et lipides face à leur objectif.
+struct Resume: View {
+    let modele: ModeleRepas
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(modele.reste >= 0 ? "Reste" : "Dépassé de")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(ModeleRepas.nombre(abs(modele.reste)))
+                            .font(.system(size: 46, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .foregroundStyle(modele.reste >= 0 ? Color.primary : Theme.alerte)
+                        Text("kcal")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    Text("\(ModeleRepas.nombre(modele.totaux.kcal)) mangées sur \(ModeleRepas.nombre(modele.cibles.cible))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                Spacer(minLength: 12)
+                Anneau(avancement: modele.avancement, depasse: modele.reste < 0)
+                    .frame(width: 72, height: 72)
+            }
+            .accessibilityElement(children: .combine)
+
+            HStack(spacing: 14) {
+                Macro(nom: "Protéines", mange: modele.totaux.proteines, objectif: modele.cibles.proteines, couleur: Theme.proteines)
+                Macro(nom: "Glucides", mange: modele.totaux.glucides, objectif: modele.cibles.glucides, couleur: Theme.glucides)
+                Macro(nom: "Lipides", mange: modele.totaux.lipides, objectif: modele.cibles.lipides, couleur: Theme.lipides)
+            }
+
+            if let prevue = modele.cibles.seancePrevue, modele.cibles.prevueObjectif > 0 {
+                Label("Séance prévue\(prevue.programmeNom?.texte.map { " (\($0))" } ?? "") : \(ModeleRepas.nombre(modele.cibles.prevueObjectif)) kcal déjà comptées dans l'objectif.", systemImage: "dumbbell.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(18)
+        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+struct Anneau: View {
+    let avancement: Double
+    let depasse: Bool
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.primary.opacity(0.08), lineWidth: 9)
+            Circle()
+                .trim(from: 0, to: max(0.001, avancement))
+                .stroke(depasse ? Theme.alerte : Theme.accent, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.easeOut(duration: 0.5), value: avancement)
+            Text("\(Int((avancement * 100).rounded()))\u{a0}%")
+                .font(.caption.weight(.semibold))
+                .monospacedDigit()
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct Macro: View {
+    let nom: String
+    let mange: Double
+    let objectif: Double
+    let couleur: Color
+
+    private var part: Double { objectif > 0 ? min(1, max(0, mange / objectif)) : 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(nom).font(.caption).foregroundStyle(.secondary)
+            GeometryReader { geometrie in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.08))
+                    Capsule().fill(couleur).frame(width: max(4, geometrie.size.width * part))
+                }
+            }
+            .frame(height: 6)
+            Text("\(ModeleRepas.nombre(mange)) / \(ModeleRepas.nombre(objectif))\u{a0}g")
+                .font(.caption.weight(.semibold))
+                .monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(nom) : \(ModeleRepas.nombre(mange)) grammes sur \(ModeleRepas.nombre(objectif))")
+    }
+}
+
+struct LigneAliment: View {
+    let aliment: ModeleRepas.Aliment
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(aliment.nom)
+                if !aliment.quantite.isEmpty {
+                    Text(aliment.quantite).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 12)
+            Text("\(ModeleRepas.nombre(aliment.kcal)) kcal")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

@@ -1,9 +1,12 @@
 import Foundation
-@testable import AskesisCoeur
 
+#if DEBUG
 /// Un faux serveur au niveau des demandes HTTP (ce que fait tests/faux-supabase.js pour l'appli web) : comptes
 /// (connexion, renouvellement, déconnexion) et tables (lecture filtrée, ordonnée, plafonnée ; envoi sur conflit).
 /// Comme le vrai serveur, il ne rend pas plus de 1 000 lignes par demande, sans le dire.
+///
+/// Il sert aux tests, et à montrer l'app sur un compte de démonstration sans réseau (`Demonstration`). Il n'existe
+/// pas dans l'app distribuée (compilation « release »).
 actor FauxSupabase: Transport {
     struct Entree { var motDePasse: String; var id: String; var confirme = true; var meta: JSONValeur = FauxSupabase.accord }
     /// Les conditions et le traitement des données de santé acceptés (ce que l'appli web note dans le compte).
@@ -192,3 +195,4 @@ actor FauxSupabase: Transport {
         return .objet(o)
     }
 }
+#endif

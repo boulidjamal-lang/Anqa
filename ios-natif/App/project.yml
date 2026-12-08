@@ -1,0 +1,43 @@
+# Le projet Xcode de l'app iPhone pure, fabriqué par XcodeGen (« xcodegen generate ») : il n'est pas gardé dans le
+# dépôt. Le cœur (données, calculs, synchronisation) est le paquet ../Coeur ; ici, seulement les écrans.
+name: AskesisNatif
+options:
+  bundleIdPrefix: com.jambou
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: fr
+packages:
+  AskesisCoeur:
+    path: ../Coeur
+targets:
+  AskesisNatif:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    dependencies:
+      - package: AskesisCoeur
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Askēsis
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        # Le serveur d'Askēsis et sa clé publique : ceux de l'appli web (ils sont dans la page du site, et ne donnent
+        # accès à rien sans un compte).
+        AskesisServeur: https://nhbvmqubwbzrddndisfr.supabase.co
+        AskesisCle: sb_publishable_giF6iGxgrL9b3Ks9sAmtcw_qzONC3XE
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jambou.askesis.natif
+        PRODUCT_NAME: Askesis
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_PREVIEWS: NO
+    scheme:
+      testTargets: []
