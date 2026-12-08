@@ -11,7 +11,8 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | `Coeur/` — données, réparation, fusion, synchronisation | fait, vérifié contre l'appli web |
 | Connexion au serveur (compte, lectures par pages, envois) | fait, vérifié contre les demandes de l'appli web |
 | Session gardée dans le trousseau de l'iPhone, création de compte, mot de passe oublié | à faire (avec les écrans) |
-| Calculs (objectifs, totaux, tendance du poids…) | à faire |
+| Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
+| Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |
 | Écrans (SwiftUI) : Repas, Séance, Progrès, Profil | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
@@ -27,6 +28,9 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
 - `Synchro.swift` — le dépôt d'un compte sur l'appareil et sa synchronisation (journées, profil, programmes,
   séances, exercices personnalisés).
 - `Jours.swift` — les jours du calendrier (AAAA-MM-JJ).
+- `Calculs.swift` — l'objectif du jour et tout ce dont il dépend, opération pour opération comme l'appli web :
+  totaux des repas, métabolisme de base, pas, dépense des séances, séance prévue d'après les habitudes, ajustement
+  d'après la balance, reprise de la semaine.
 - `Reseau.swift` — une demande au serveur et sa réponse, sans rien de plus ; le transport de l'app (URLSession,
   20 s de délai) et les adresses (chaque valeur codée sans caractère à double sens).
 - `Compte.swift` — le compte connecté : connexion, jeton renouvelé avant d'expirer (une seule demande à la fois),
@@ -48,6 +52,9 @@ d'après » l'appli web : il est vérifié contre elle.
   (`ScenariosTests`). Le banc est celui de l'appli web (`mon-coach/tests/scenarios-synchro.js`), qui y vérifie
   aussi que tout finit d'accord, sans doublon ni perte.
 
+- `Tests/generer-calculs.js` fabrique près de 200 comptes au hasard (débutants, réguliers, en pause, programme
+  changé en route, balance connectée, trois fuseaux), les donne à l'appli web et note ce que ses calculs rendent ;
+  le cœur Swift doit rendre les mêmes nombres, jusqu'au dernier chiffre (`CalculsTests`).
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
   jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
@@ -62,6 +69,7 @@ plus :
 ```
 node ios-natif/Coeur/Tests/generer-vecteurs.js  <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-scenarios.js <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-calculs.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-demandes.js  <dossier du dépôt mon-coach>
 swift test --package-path ios-natif/Coeur
 ```
