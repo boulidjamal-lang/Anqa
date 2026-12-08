@@ -2,8 +2,8 @@
 # Lance l'app (version « capture », voir preparer-www.mjs --capture) dans le
 # plus grand simulateur iPhone disponible et photographie chaque écran, en
 # clair puis en sombre. L'app reste 24 s sur chaque écran et l'annonce dans
-# son journal (« CAPTURE:repas »…) : la capture se fait à l'annonce, ou au
-# minutage si le journal reste muet. Quand l'app embarque l'atlas musculaire
+# son journal (« CAPTURE:repas »…) : la capture se fait à l'annonce (ou, si
+# rien n'est annoncé à temps, quand même). Quand l'app embarque l'atlas musculaire
 # 3D, des écrans de plus : l'atlas sur une carte, sur un exercice animé, puis
 # la fiche d'un exercice, qui doit montrer son mouvement d'elle-même (l'app
 # vérifie que tout se monte et dessine ; sinon elle annonce une erreur).
@@ -129,45 +129,65 @@ else echo "::warning::premier lancement : l'app ne tient toujours pas son rythme
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
 sleep 2
 
+# Chaque passe suit ce que l'app annonce, pas un minutage fixe : sur une machine lente l'app met une minute et demie à
+# démarrer à CHAQUE lancement (mesuré : premier écran annoncé à 93 s), et le minutage d'avant — premier écran à 26 s,
+# verdict attendu à 5 minutes du lancement — refermait l'app une vingtaine de secondes avant qu'elle ait fini sa
+# tournée. L'app reste 24 s sur chaque écran après l'avoir annoncé : la capture prise à l'annonce tombe juste, quel que
+# soit le retard pris au démarrage. Une passe dure 9 minutes au plus ; au-delà, ce sont les verdicts qui tranchent.
+attendre() { # $1 : ce que le journal doit dire (grep -E) ; $2 : secondes au plus, sans dépasser la fin de la passe
+  local limite=$(( $(date +%s) + $2 ))
+  [ "$limite" -gt "$fin_passe" ] && limite=$fin_passe
+  while [ "$(date +%s)" -lt "$limite" ]; do
+    if grep -Eq "$1" "$journal"; then return 0; fi
+    sleep 1
+  done
+  grep -Eq "$1" "$journal"
+}
+
 for apparence in light dark; do
   xcrun simctl ui "$UDID" appearance "$apparence"
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   journal="$SORTIE/journal-$apparence.txt"
   # Pseudo-terminal et sortie sans tampon : le journal arrive ligne à ligne.
   debut=$(date +%s)
+  fin_passe=$((debut + 540))
   SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > "$journal" 2>&1 &
   PID=$!
   sleep 4
   photographier "$SORTIE/$apparence-0-lancement.png"
   k=0
+  # Le premier écran : le temps que l'app démarre. Les suivants : 24 s d'écart quand tout va bien, jusqu'à 90 s
+  # quand l'atlas refait sa mesure.
+  patience=180
   for ecran in $ECRANS; do
-    limite=$((debut + 26 + 24 * k))
-    while [ "$(date +%s)" -lt "$limite" ] && ! grep -q "CAPTURE:$ecran" "$journal"; do sleep 1; done
-    grep -q "CAPTURE:$ecran" "$journal" || echo "::notice::$apparence / $ecran : capture au minutage (journal muet)"
+    if attendre "CAPTURE:$ecran" "$patience"; then
+      [ "$k" -eq 0 ] && echo "Passe $apparence : premier écran annoncé $(( $(date +%s) - debut )) s après le lancement."
+    else
+      echo "::notice::$apparence / $ecran : pas annoncé à temps, capture quand même"
+    fi
     photographier "$SORTIE/$apparence-$((k + 1))-$ecran.png"
     k=$((k + 1))
+    patience=120
   done
   # L'atlas rend son verdict une fois dessiné : on le lui laisse rendre avant de fermer l'app. D'ordinaire il est déjà
   # là ; sur une machine qui cale, la mesure du mouvement est refaite (capture-demo.js, cadenceDuMouvement) et le
   # verdict peut venir bien après la dernière capture : 150 s au plus, sans attendre une seconde de trop s'il est là.
   if [ -n "$ATLAS" ]; then
-    fin=$(( $(date +%s) + 150 ))
-    while [ "$(date +%s)" -lt "$fin" ] && ! grep -Eq "CAPTURE:$DERNIER_ATLAS-(ok|sans-webgl2)|CAPTURE:erreur" "$journal"; do sleep 1; done
+    attendre "CAPTURE:$DERNIER_ATLAS-(ok|sans-webgl2)|CAPTURE:erreur" 150 || true
   fi
   # Puis le verdict des miniatures (l'app les vérifie 24 s au plus après la dernière capture, en 20 s au plus).
   if [ -n "$MINIATURES" ]; then
-    fin=$(( $(date +%s) + 90 ))
-    while [ "$(date +%s)" -lt "$fin" ] && ! grep -Eq "CAPTURE:miniatures-(ok|fixes|absentes)|CAPTURE:erreur" "$journal"; do sleep 1; done
+    attendre "CAPTURE:miniatures-(ok|fixes|absentes)|CAPTURE:erreur" 120 || true
   fi
   # Puis la feuille de connexion Withings : photographiée ouverte sur la page Withings (l'app la garde 15 s), et son verdict.
-  # Elle s'ouvre au plus 75 s après le verdict des miniatures (premier essai refait, redirection lente) : 100 s ici.
+  # Elle s'ouvre au plus 75 s après le verdict des miniatures (premier essai refait, redirection lente), lui-même 24 s
+  # après le dernier écran.
   if [ -n "$CONNEXION_WEB" ]; then
-    fin=$(( $(date +%s) + 100 ))
-    while [ "$(date +%s)" -lt "$fin" ] && ! grep -Eq "CAPTURE:withings-feuille|CAPTURE:connexion-web|CAPTURE:erreur" "$journal"; do sleep 1; done
+    attendre "CAPTURE:withings-feuille|CAPTURE:connexion-web|CAPTURE:erreur" 180 || true
     if grep -q "CAPTURE:withings-feuille" "$journal"; then photographier "$SORTIE/$apparence-$((k + 1))-withings.png"; fi
-    fin=$(( $(date +%s) + 40 ))
-    while [ "$(date +%s)" -lt "$fin" ] && ! grep -Eq "CAPTURE:connexion-web-(ok|absente)|CAPTURE:erreur" "$journal"; do sleep 1; done
+    attendre "CAPTURE:connexion-web-(ok|absente)|CAPTURE:erreur" 90 || true
   fi
+  echo "Passe $apparence : $(( $(date +%s) - debut )) s."
   sleep 3
   kill "$PID" 2>/dev/null || true
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true

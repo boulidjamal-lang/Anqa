@@ -32,6 +32,10 @@ on:
         description: "Avec app_store : envoyer sur TestFlight sans la compilation de vérification au simulateur (un seul Mac à attendre)"
         type: boolean
         default: false
+      coeur_natif:
+        description: "Seulement tester le cœur de l'app iPhone pure (ios-natif/Coeur) sur un Mac : rien d'autre n'est compilé ni envoyé"
+        type: boolean
+        default: false
       image:
         description: "Mac de compilation : macos-latest (Xcode 26) ou xcode-27 (Xcode 27)"
         type: choice
@@ -68,7 +72,7 @@ env:
 jobs:
   verifier:
     name: Compiler et photographier dans le simulateur
-    if: ${{ !inputs.plantages && !inputs.sonde_ia && !(inputs.direct && inputs.app_store) }}
+    if: ${{ !inputs.plantages && !inputs.sonde_ia && !inputs.coeur_natif && !(inputs.direct && inputs.app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
     timeout-minutes: 60
     permissions:
@@ -228,6 +232,22 @@ jobs:
   # Sonde Xcode 27 (rien n'est envoyé) : compile l'app pour le simulateur et liste les fonctions système
   # liées « faibles » (adresse nulle si l'iOS du téléphone ne les a pas : plantage des builds 81 et 115,
   # Date.>= dans le module Santé), avec les déclarations de Date dans le SDK.
+  # L'app iPhone pure (Swift), en chantier à côté de l'app actuelle : son cœur (données, fusion, synchronisation)
+  # doit rendre exactement ce que rend l'appli web. Ses tests rejouent des milliers de cas et des centaines de
+  # synchronisations tirés de l'appli web elle-même (ios-natif/Coeur/Tests) ; ils tournent aussi hors d'un Mac,
+  # ce passage-ci les refait avec le compilateur et les bibliothèques d'Apple.
+  coeur-natif:
+    name: Cœur de l'app iPhone pure (tests sur Mac)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.coeur_natif }}
+    runs-on: ${{ inputs.image || 'macos-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests du cœur
+        run: |
+          swift --version
+          swift test --package-path ios-natif/Coeur
+
   sonde-ia:
     name: Sonde Xcode 27 (liens faibles, Date)
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.sonde_ia }}
