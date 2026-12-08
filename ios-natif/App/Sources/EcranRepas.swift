@@ -26,7 +26,7 @@ struct EcranRepas: View {
                 let ecran = ModeleRepas(application: application)
                 modele = ecran
                 // Pour les captures : la feuille d'ajout ouverte sur le dîner.
-                if ["ajout", "portion", "manuel"].contains(demonstration ?? "") {
+                if ["ajout", "portion", "manuel", "recherche", "trouve"].contains(demonstration ?? "") {
                     ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
                 }
             }

@@ -63,12 +63,31 @@ public enum Demonstration {
         return (programmes, seances)
     }
 
+    /// Une petite base d'aliments (valeurs pour 100 g), pour la recherche.
+    static func base() -> [[String: JSONValeur]] {
+        let aliments: [(String, Double, Double, Double, Double, Double?)] = [
+            ("Riz basmati, cru", 352, 7.2, 78, 0.9, 1.4), ("Riz complet, cru", 353, 7.5, 72.8, 2.8, 3.5), ("Riz thaï, cru", 348, 7, 77, 0.6, nil), ("Riz au lait", 118, 3.2, 20, 2.6, nil),
+            ("Pâtes sèches, crues", 359, 12.5, 71, 1.7, 3), ("Poulet, blanc, cru", 110, 23.3, 0, 1.8, nil), ("Bœuf haché 5 %, cru", 125, 21, 0, 4.5, nil), ("Saumon, cru", 208, 20, 0, 13, nil),
+            ("Lentilles vertes, sèches", 332, 25, 48, 1.5, 11), ("Quinoa, cru", 368, 14, 64, 6, 7), ("Œuf, entier, cru", 140, 12.7, 0.3, 9.8, nil), ("Lait demi-écrémé", 46, 3.3, 4.8, 1.5, nil),
+            ("Yaourt nature", 61, 4, 5.3, 2.7, nil), ("Fromage blanc 0 %", 48, 8, 4, 0.2, nil), ("Pomme", 54, 0.3, 11.7, 0.2, 2.4), ("Banane", 89, 1.1, 20, 0.3, 2.6),
+            ("Avocat", 160, 2, 1.8, 14.7, 6.7), ("Huile d'olive", 884, 0, 0, 100, nil), ("Pain complet", 247, 9, 41, 3.4, 6.8), ("Amandes", 579, 21, 9, 50, 12.5)
+        ]
+        return aliments.enumerated().map { rang, a in
+            var l: [String: JSONValeur] = ["id": .nombre(Double(rang + 1)), "nom": .texte(a.0), "kcal": .nombre(a.1), "proteines": .nombre(a.2), "glucides": .nombre(a.3), "lipides": .nombre(a.4),
+                                           "recherche": .texte(Calculs.normaliserRecherche(.texte(a.0))), "source": "ciqual"]
+            if let fibres = a.5 { l["fibres"] = .nombre(fibres) }
+            return l
+        }
+    }
+
     /// Le serveur de démonstration, rempli. `accord` : le compte a accepté les conditions.
     static func serveur(accord: Bool = true) async -> FauxSupabase {
         let faux = FauxSupabase()
         await faux.ajouterCompte(email, motDePasse, id: utilisateur, accord: accord)
         await faux.poser("profil", [["utilisateur": .texte(utilisateur), "donnees": ["height": 178, "age": 29, "gender": "m", "weight": 75, "pasHabituels": 8000, "maj": 1_790_000_000_000], "maj": 1_790_000_000_000]])
         await faux.poser("journees", journees().map { ["utilisateur": .texte(utilisateur), "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
+        await faux.poser("aliments_base", base())
+        await faux.repondre("chercher_aliments", [["id": "d1", "nom": "Riz sauté aux légumes", "kcal100": 142, "p100": 3.4, "c100": 24, "f100": 3.6, "code_barre": "", "est_mien": false, "valide": true]])
         let m = musculation()
         await faux.poser("programmes_musculation", m.programmes.map { ["utilisateur": .texte(utilisateur), "id": $0["id"] ?? .nul, "donnees": $0, "maj": $0["maj"] ?? 1] })
         await faux.poser("seances_musculation", m.seances.map { ["utilisateur": .texte(utilisateur), "id": $0["id"] ?? .nul, "donnees": $0, "maj": $0["maj"] ?? 1] })

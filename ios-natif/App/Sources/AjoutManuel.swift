@@ -67,9 +67,9 @@ struct AjoutManuel: View {
                     Text(apercu).font(.subheadline).monospacedDigit()
                 }
             }
-            if !saisie.code.isEmpty {
+            if saisie.code.estVraiJS {
                 Section {
-                    LabeledContent("Code-barres", value: saisie.code)
+                    LabeledContent("Code-barres", value: saisie.code.chaineJS)
                     Button("Détacher le code-barres") { saisie.code = "" }
                 }
             }

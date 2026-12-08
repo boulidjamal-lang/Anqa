@@ -60,6 +60,9 @@ actor FauxSupabase: Transport {
     func perimerLesJetons() { acces = [:] }
     /// La session est révoquée : plus aucun jeton ne vaut.
     func revoquer() { acces = [:]; renouvellements = [:] }
+    /// Ce que répondent les fonctions du serveur (`rpc`), par nom.
+    var fonctions: [String: JSONValeur] = [:]
+    func repondre(_ fonction: String, _ reponse: JSONValeur) { fonctions[fonction] = reponse }
     func lignes(_ table: String) -> [[String: JSONValeur]] { tables[table] ?? [] }
     func poser(_ table: String, _ lignes: [[String: JSONValeur]]) { tables[table] = lignes }
     func viderJournal() { journal = [] }
@@ -112,6 +115,8 @@ actor FauxSupabase: Transport {
         guard uid != nil, !toujours401 else { return json(401, ["code": "PGRST301", "message": "JWT expired"]) }
         if let e = erreurTables { return json(e.statut, ["code": .texte(e.code), "message": "erreur du faux serveur"]) }
         let table = String(chemin.dropFirst("/rest/v1/".count))
+        // Une fonction du serveur : ce que le banc lui fait répondre, sinon une liste vide.
+        if table.hasPrefix("rpc/") { return json(200, fonctions[String(table.dropFirst(4))] ?? []) }
         if d.methode == "GET" {
             var lignes = tables[table] ?? []
             var limite = FauxSupabase.maxLignes
@@ -119,7 +124,7 @@ actor FauxSupabase: Transport {
             for (nom, valeur) in parametres where !["select", "order", "limit"].contains(nom) {
                 let filtres = nom == "or" ? FauxSupabase.termes(String(valeur.dropFirst().dropLast())).map(\.1) : [valeur]
                 if nom == "or" && !(valeur.hasPrefix("(") && valeur.hasSuffix(")")) || filtres.isEmpty
-                    || filtres.contains(where: { f in !["eq.", "gt.", "in."].contains { f.hasPrefix($0) } }) {
+                    || filtres.contains(where: { f in !["eq.", "gt.", "in.", "ilike."].contains { f.hasPrefix($0) } }) {
                     return json(400, ["code": "PGRST100", "message": .texte("filtre inconnu du faux serveur : " + nom + "=" + valeur)])
                 }
             }
@@ -178,6 +183,11 @@ actor FauxSupabase: Transport {
             if let n = Double(brut), let x = v?.nombre, v?.texte == nil { return x > n }
             return brut.utf16.lexicographicallyPrecedes((v?.chaineJS ?? "").utf16)
         case "in": return brut.dropFirst().dropLast().split(separator: ",").map(String.init).contains(v?.chaineJS ?? "")
+        case "ilike":
+            // « %mot% » : le mot se retrouve dans la valeur, sans tenir compte des majuscules.
+            let valeur = (v?.chaineJS ?? "").lowercased(), motif = brut.lowercased()
+            if motif.hasPrefix("%") && motif.hasSuffix("%") && motif.count >= 2 { return valeur.contains(motif.dropFirst().dropLast()) }
+            return valeur == motif
         default: return true
         }
     }

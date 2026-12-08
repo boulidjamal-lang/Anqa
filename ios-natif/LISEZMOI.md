@@ -18,7 +18,9 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Création de compte, accord donné dans l'app, mot de passe oublié | à faire |
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |
-| Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), code-barres, recettes | à faire |
+| Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), aide « pesé cuit ? » | fait, mêmes demandes et mêmes règles que l'appli web |
+| Code-barres, recettes, photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
+| Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
 | Autres écrans : eau, pesée, Séance, Progrès | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
@@ -58,6 +60,10 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   mangé », les habitués de chaque repas, les repas à reprendre, un aliment à une autre quantité.
   `ModeleAjout.swift` — la feuille « Ajouter » : « + » et sa coche, portion réglée, saisie détaillée remplie, repas
   repris, favoris, et le pied (où en est le repas, ce qu'il reste pour la journée).
+- `RechercheAliments.swift` — les règles de la recherche : reconnaître les colonnes de la base d'aliments à leur
+  nom (celles de la table CIQUAL comprises), lire ses lignes, celles des aliments d'utilisateurs et d'USDA, réunir
+  le tout sans doublon, renommer dans les repas passés un produit que la base connaît sous un autre nom.
+  `RechercheEnLigne.swift` — les trois demandes, en même temps, et ce qui est gardé pour ne pas redemander.
 - `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
   geste, au retour au premier plan, tout de suite en arrière-plan). `ModeleRepas.swift` — l'écran Repas du jour.
 - `Demonstration.swift`, `FauxSupabase.swift` — un compte de démonstration et son faux serveur, pour les tests et
@@ -91,6 +97,11 @@ d'après » l'appli web : il est vérifié contre elle.
   doigt : « + », coche, portion réglée, repas repris puis annulé, favori, recherche… Le cœur Swift refait les mêmes
   gestes et doit arriver aux mêmes données et à la même feuille (`HabitudesTests`). `Tests/generer-saisies.js` fait
   de même pour la fenêtre « Ajouter à la main » (`SaisiesTests`).
+- `Tests/generer-recherches.js` fait chercher l'appli web (sa vraie bibliothèque) face au faux serveur de ses
+  tests, garni d'une base aux colonnes de la table CIQUAL, d'aliments d'utilisateurs et d'un faux USDA : les
+  demandes parties, les réponses reçues, la liste rendue, les repas renommés ; puis sa feuille d'ajout sur ces
+  résultats (aliments trouvés réglés, « pesé cuit », saisie détaillée). Le cœur Swift doit envoyer les mêmes
+  demandes et, aux mêmes réponses, rendre la même chose (`RecherchesTests`).
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
   jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
@@ -109,6 +120,7 @@ node ios-natif/Coeur/Tests/generer-calculs.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-demandes.js  <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-saisies.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-habitudes.js <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-recherches.js <dossier du dépôt mon-coach>
 swift test --package-path ios-natif/Coeur
 ```
 

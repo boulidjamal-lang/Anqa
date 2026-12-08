@@ -44,7 +44,7 @@ struct FeuilleAjout: View {
             liste
                 .navigationTitle("Ajouter")
                 .navigationBarTitleDisplayMode(.inline)
-                .searchable(text: recherche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chercher dans ce que tu as déjà mangé")
+                .searchable(text: recherche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chercher un aliment")
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Terminé") { fermer() }.fontWeight(.semibold)
@@ -76,9 +76,17 @@ struct FeuilleAjout: View {
         } message: {
             Text(modele.question?.texte ?? "")
         }
+        .onChange(of: modele.enLigne) { _, etat in
+            // Pour les captures : la portion du premier aliment trouvé, avec l'aide « pesé cuit ? ».
+            if demonstration == "trouve", etat == .faite, portion == nil, let premier = modele.groupes.last?.lignes.first {
+                portion = modele.portion(premier.id)
+            }
+        }
         .onAppear {
-            // Pour les captures : la portion du premier aliment ouverte, ou la saisie à la main remplie.
+            // Pour les captures : la portion du premier aliment ouverte, une recherche, ou la saisie à la main remplie.
             switch demonstration {
+            case "recherche", "trouve":
+                modele.chercher("riz")
             case "portion":
                 if let premiere = modele.lignes.first { portion = modele.portion(premiere.id) }
             case "manuel":
@@ -175,11 +183,53 @@ struct FeuilleAjout: View {
                         }
                     }
                 }
-            } else if modele.enRecherche {
-                Section {
-                    Text("Rien de ce nom dans ce que tu as déjà mangé.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+            }
+
+            // Ce que la recherche en ligne a trouvé de plus : les aliments des utilisateurs, la base, USDA.
+            ForEach(modele.groupes) { groupe in
+                Section(groupe.titre) {
+                    ForEach(groupe.lignes) { ligne in
+                        LigneTrouvee(ligne: ligne, ouverte: portion?.cle == ligne.id) {
+                            quantiteActive = false
+                            withAnimation { portion = portion?.cle == ligne.id ? nil : modele.portion(ligne.id) }
+                        }
+                        if portion?.cle == ligne.id, let reglage = Binding($portion) {
+                            PanneauPortion(portion: reglage, actif: $quantiteActive) {
+                                ajouter(reglage.wrappedValue)
+                            } modifier: {
+                                quantiteActive = false
+                                saisie = SaisieOuverte(saisie: reglage.wrappedValue.saisie)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if modele.enRecherche {
+                switch modele.enLigne {
+                case .enCours:
+                    Section {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text("Recherche dans la base d'aliments…").font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                case .faite:
+                    if let probleme = modele.probleme {
+                        Section {
+                            Text(probleme).font(.callout).foregroundStyle(.secondary)
+                        }
+                    } else if modele.titre == nil && modele.groupes.isEmpty {
+                        Section {
+                            Text("Aucun aliment trouvé. Tu peux le saisir à la main, ci-dessous.").font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                case .rien:
+                    if modele.titre == nil {
+                        Section {
+                            Text("Rien de ce nom dans ce que tu as déjà mangé.").font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }
 
@@ -198,6 +248,7 @@ struct FeuilleAjout: View {
             }
         }
         .listStyle(.insetGrouped)
+        .contentMargins(.top, 4, for: .scrollContent)
         .scrollDismissesKeyboard(.immediately)
     }
 
@@ -261,6 +312,32 @@ struct CarteReprise: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Reprendre le repas : \(reprise.titre), \(reprise.meta)")
+    }
+}
+
+/// Un aliment trouvé en ligne : le toucher ouvre le réglage de la portion (100 g proposés).
+struct LigneTrouvee: View {
+    let ligne: ModeleAjout.LigneProduit
+    let ouverte: Bool
+    let ouvrir: () -> Void
+
+    var body: some View {
+        Button(action: ouvrir) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ligne.nom).foregroundStyle(Color.primary)
+                    Text(ligne.meta).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .rotationEffect(.degrees(ouverte ? 90 : 0))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(ouverte ? "Referme le réglage de la portion" : "Ouvre le réglage de la portion")
     }
 }
 
@@ -375,6 +452,18 @@ struct PanneauPortion: View {
                 }
             }
             Text(portion.macros).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+            // Les valeurs des tables valent le plus souvent pour l'aliment cru : l'aide propose, la personne choisit.
+            if let note = portion.noteCuit {
+                HStack(alignment: .center, spacing: 8) {
+                    Text(note.texte).font(.footnote).foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                    Button(note.bouton) { portion.basculerCuit() }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.small)
+                        .tint(portion.peseCuit ? Theme.accent : Color.secondary)
+                }
+            }
             HStack {
                 Button("Modifier les valeurs", action: modifier)
                     .buttonStyle(.borderless)

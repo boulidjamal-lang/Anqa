@@ -324,6 +324,37 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertGreaterThan(ecran.cibles.prevueObjectif, 100)
         XCTAssertEqual(ecran.cibles.poids, 74.1)
 
+        // La feuille d'ajout du dîner : le repas d'hier à reprendre, les habitués, et une recherche en ligne.
+        let feuille = ModeleAjout(application: a, jour: ecran.jour, repas: "dinner")
+        feuille.rechercheAutomatique = false
+        XCTAssertEqual(feuille.titre, "Souvent au dîner")
+        XCTAssertEqual(feuille.reprises.map(\.titre), ["Hier"])
+        XCTAssertEqual(Set(feuille.lignes.map(\.nom)), ["Pâtes complètes cuites", "Saumon", "Courgettes"])
+        feuille.chercher("riz")
+        XCTAssertEqual(feuille.lignes.map(\.nom), ["Riz basmati cuit"])
+        XCTAssertEqual(feuille.enLigne, .enCours)
+        await feuille.chercherEnLigne()
+        XCTAssertEqual(feuille.enLigne, .faite)
+        XCTAssertNil(feuille.probleme)
+        XCTAssertEqual(feuille.groupes.map(\.titre), ["Créés par les utilisateurs", "Base d’aliments"])
+        XCTAssertEqual(feuille.groupes[0].lignes.map(\.meta), ["142 kcal/100 g · créé par un utilisateur"])
+        XCTAssertEqual(feuille.groupes[1].lignes.map(\.nom), ["Riz basmati, cru", "Riz complet, cru", "Riz thaï, cru", "Riz au lait"])
+        // Un aliment trouvé, pesé cuit : 150 g de riz cuit comptés comme 54 g de riz cru.
+        var riz = try XCTUnwrap(feuille.portion(feuille.groupes[1].lignes[0].id))
+        XCTAssertEqual(riz.noteCuit?.texte, "Valeurs pour le riz cru. Pesé cuit ?")
+        riz.choisir(150)
+        riz.basculerCuit()
+        XCTAssertEqual(riz.noteCuit?.texte, "150 g cuit comptés comme 54 g cru.")
+        XCTAssertEqual(riz.kcal, "190")
+        feuille.ajouter(riz)
+        XCTAssertEqual(feuille.pied.titre, "Dîner · 190 kcal")
+        let note = try XCTUnwrap(a.depot?.coffre.journees[ecran.jour]?["meals"]?["dinner"]?.liste?.first)
+        XCTAssertEqual(note["grams"], 54)
+        XCTAssertEqual(note["cuit"], 150)
+        XCTAssertEqual(note["fib"], 0.76)
+        feuille.annulerDernier()
+        XCTAssertEqual(feuille.pied.titre, "Dîner · 0 kcal")
+
         // Sans accord, la porte ; sans compte, l'écran de connexion.
         let sansAccord = await Demonstration.application(dossier: dossier.appendingPathComponent("b"), accord: false)
         XCTAssertEqual(sansAccord.etat, .accordRequis)
