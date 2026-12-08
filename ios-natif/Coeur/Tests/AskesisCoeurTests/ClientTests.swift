@@ -617,3 +617,31 @@ final class CompteTests: XCTestCase {
         XCTAssertEqual(try Adresse.url(URL(string: "https://serveur.test")!, "/auth/v1/logout").absoluteString, "https://serveur.test/auth/v1/logout")
     }
 }
+
+#if canImport(Security)
+import Security
+
+/// Le trousseau de l'appareil (seulement là où il existe : pas sous Linux).
+final class TrousseauTests: XCTestCase {
+    func testLaSessionVaEtVientDuTrousseau() throws {
+        let trousseau = TrousseauSession(service: "app.askesis.tests-\(UUID().uuidString)")
+        defer { trousseau.poser(nil) }
+        let session = Session(acces: "a", renouvellement: "r", expireLe: 1_796_727_600, utilisateur: ["id": "u1", "email": "moi@exemple.test", "user_metadata": ["prenom": "Zoé"]])
+        let statut = trousseau.poser(session.json)
+        // Une machine de tests peut ne pas donner de trousseau à un programme sans signature : le test le dit, il ne
+        // fait pas semblant de passer.
+        if [errSecInteractionNotAllowed, errSecNotAvailable, errSecMissingEntitlement, errSecAuthFailed].contains(statut) {
+            throw XCTSkip("pas de trousseau utilisable sur cette machine (statut \(statut))")
+        }
+        XCTAssertEqual(statut, errSecSuccess)
+        XCTAssertEqual(Session(json: trousseau.lire()), session)
+        // Remplacée sur place, puis oubliée.
+        let neuve = Session(acces: "a2", renouvellement: "r2", expireLe: 1_796_731_200, utilisateur: session.utilisateur)
+        XCTAssertEqual(trousseau.poser(neuve.json), errSecSuccess)
+        XCTAssertEqual(Session(json: trousseau.lire()), neuve)
+        XCTAssertEqual(trousseau.poser(nil), errSecSuccess)
+        XCTAssertNil(trousseau.lire())
+        XCTAssertEqual(trousseau.poser(nil), errSecSuccess, "oublier une session déjà oubliée n'est pas une erreur")
+    }
+}
+#endif

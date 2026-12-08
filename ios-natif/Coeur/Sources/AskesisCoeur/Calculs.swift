@@ -814,7 +814,7 @@ public struct Calculs {
 
     /// L'objectif de la journée gardée à cette date (`computeTargets(getDay(jour), jour)`).
     public func cibles(jour: String) -> Cibles {
-        cibles(journee: journees[jour] ?? .objet(Coffre.journeeVide), jour: jour, gardee: true)
+        cibles(journee: .objet(Coffre.journeeOuverte(journees[jour])), jour: jour, gardee: true)
     }
 
     /// L'objectif d'une journée (`computeTargets`). `jour` absent : un calcul hors calendrier (bilan de départ), sans
@@ -874,7 +874,8 @@ public struct Calculs {
         while MathJS.avant(d, jour) && garde < 7 {
             garde += 1
             defer { d = Jours.decaler(d, 1) }
-            guard let j = journees[d], j.estVraiJS else { continue }
+            guard let brute = journees[d], brute.estVraiJS else { continue }
+            let j = JSONValeur.objet(Coffre.journeeOuverte(brute))
             let mange = Calculs.totaux(j).kcal, base = cibles(journee: j, jour: d, gardee: true, sansSemaine: true).cible
             if !(base > 0) || mange < base * 0.6 { continue }
             surplus += mange - base

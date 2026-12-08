@@ -61,6 +61,20 @@ public struct Coffre: Equatable, Sendable {
 
     public static let profilDeDepart: [String: JSONValeur] = ["height": 175, "age": 25, "gender": "m", "weight": 70]
 
+    /// Une journée telle qu'on l'ouvre pour la lire ou y noter (`getDay`) : neuve si elle n'existe pas, ses quatre
+    /// repas et son sport toujours là — y compris quand le sport est écrit à l'ancienne (un seul par jour, à plat).
+    public static func journeeOuverte(_ journee: JSONValeur?) -> [String: JSONValeur] {
+        guard var j = Assainir.journee(journee)?.objet else { return journeeVide }
+        if j["workouts"]?.liste == nil {
+            var sport: [JSONValeur] = []
+            if j["hasWorkout"] == .texte("oui"), let type = j["workoutType"], type.estVraiJS {
+                sport.append(["type": type, "time": .nombre(j["workoutTime"]?.nombreOuZero ?? 0)])
+            }
+            j["workouts"] = .liste(sport)
+        }
+        return j
+    }
+
     /// Une journée neuve (`getDay`).
     public static let journeeVide: [String: JSONValeur] = [
         "weight": .nul, "goal": .nul, "steps": 0, "workouts": [],
@@ -139,18 +153,7 @@ public final class Depot {
 
     /// La journée telle qu'on l'ouvre pour y noter (`getDay`) : neuve si elle n'existe pas, ses quatre repas et son
     /// sport toujours là.
-    private func journeeOuverte(_ jour: String) -> [String: JSONValeur] {
-        guard var j = Assainir.journee(coffre.journees[jour])?.objet else { return Coffre.journeeVide }
-        if j["workouts"]?.liste == nil {
-            var sport: [JSONValeur] = []
-            // Ancien format : un seul sport par jour, écrit à plat.
-            if j["hasWorkout"] == .texte("oui"), let type = j["workoutType"], type.estVraiJS {
-                sport.append(["type": type, "time": .nombre(j["workoutTime"]?.nombreOuZero ?? 0)])
-            }
-            j["workouts"] = .liste(sport)
-        }
-        return j
-    }
+    private func journeeOuverte(_ jour: String) -> [String: JSONValeur] { Coffre.journeeOuverte(coffre.journees[jour]) }
 
     /// Ouvre une journée sans rien y changer. L'appli web la crée (vide) dès qu'on l'affiche, sans la marquer : elle
     /// partira au serveur comme une journée qu'il n'a pas encore.
@@ -237,7 +240,12 @@ public final class Depot {
         }
         syncEnCours = true
         syncRedemandee = false
-        defer { syncEnCours = false }
+        // Quoi qu'il arrive (réussite, panne en route), ce que la synchronisation a changé en mémoire est gardé sur
+        // l'appareil : le disque et la mémoire ne restent jamais désaccordés jusqu'au prochain geste.
+        defer {
+            syncEnCours = false
+            garder?(coffre)
+        }
         let jeton = compte
         func exiger() throws { if compte != jeton { throw ErreurSynchro.interrompue } }
         var bilan = BilanSynchro()

@@ -8,10 +8,20 @@ final class Appareil {
     let guichet: Guichet
     var horloge: Double
 
-    init(depart: JSONValeur, serveur: any ServeurSynchro, horloge: Double) {
+    /// Le stockage de l'appareil, quand le scénario garde ses données sur le disque.
+    let stockage: Stockage?
+
+    init(depart: JSONValeur, serveur: any ServeurSynchro, horloge: Double, dossier: URL? = nil) throws {
         depot = Depot(coffre: FormeWeb.coffre(depart))
         guichet = Guichet(serveur)
         self.horloge = horloge
+        if let d = dossier {
+            let s = try Stockage(dossier: d)
+            s.seuil = 2500   // des photos souvent : un scénario en prend plusieurs
+            s.garder(depot.coffre)
+            depot.garder = { coffre in s.garder(coffre) }
+            stockage = s
+        } else { stockage = nil }
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC")!
         depot.maintenant = { [unowned self] in self.horloge }
@@ -95,6 +105,8 @@ struct Monde: Sendable {
     var etat: @Sendable () async -> JSONValeur
     /// Juste avant la n-ième synchro du scénario (pour y glisser un jeton périmé, par exemple).
     var avantSynchro: @Sendable (_ rang: Int) async -> Void = { _ in }
+    /// Le dossier où un appareil garde ses données, si le scénario les écrit sur le disque.
+    var dossier: @Sendable (_ appareil: String) -> URL? = { _ in nil }
     /// Ce que le serveur a vu passer : toutes les demandes, et les renouvellements de jeton parmi elles.
     var bilan: @Sendable () async -> (demandes: Int, renouvellements: Int) = { (0, 0) }
 
@@ -140,6 +152,28 @@ final class ScenariosTests: XCTestCase {
         XCTAssertGreaterThan(vu.renouvellements, 500)
     }
 
+    /// Les mêmes scénarios, chaque appareil gardant ses données sur le disque : après chaque synchro, ce que le disque
+    /// rendrait à la réouverture est exactement ce que l'appareil a en mémoire.
+    @MainActor
+    func testScenariosGardesSurLeDisque() async throws {
+        let racine = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-scenarios-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: racine) }
+        var numero = 0
+        try await rejouerTout {
+            numero += 1
+            let n = numero
+            var m = Monde.enMemoire()
+            m.dossier = { appareil in racine.appendingPathComponent("\(n)-\(appareil)") }
+            return m
+        }
+        // Les appareils ont bien écrit, et pris des photos en route.
+        let dossiers = try FileManager.default.contentsOfDirectory(atPath: racine.path)
+        XCTAssertGreaterThan(dossiers.count, 300)
+        let generations = dossiers.compactMap { d in (try? FileManager.default.contentsOfDirectory(atPath: racine.appendingPathComponent(d).path))?.first { $0.hasPrefix("instantane-") } }
+            .compactMap { Int($0.dropFirst("instantane-".count).dropLast(".json".count)) }
+        XCTAssertGreaterThan(generations.filter { $0 > 2 }.count, 50, "des photos prises en cours de scénario")
+    }
+
     @MainActor
     @discardableResult
     private func rejouerTout(_ monde: () async throws -> Monde) async throws -> (demandes: Int, renouvellements: Int) {
@@ -168,8 +202,8 @@ final class ScenariosTests: XCTestCase {
     private func rejouer(_ sc: JSONValeur, dans monde: Monde, synchros: inout Int) async throws -> String? {
         let t0 = sc["t0"]?.nombre ?? 0, decalage = sc["decalage"]?.nombre ?? 0
         let appareils: [String: Appareil] = [
-            "tel": Appareil(depart: sc["depart"]?["tel"] ?? .nul, serveur: try await monde.serveur("tel"), horloge: t0),
-            "tab": Appareil(depart: sc["depart"]?["tab"] ?? .nul, serveur: try await monde.serveur("tab"), horloge: t0 + decalage)
+            "tel": try Appareil(depart: sc["depart"]?["tel"] ?? .nul, serveur: try await monde.serveur("tel"), horloge: t0, dossier: monde.dossier("tel")),
+            "tab": try Appareil(depart: sc["depart"]?["tab"] ?? .nul, serveur: try await monde.serveur("tab"), horloge: t0 + decalage, dossier: monde.dossier("tab"))
         ]
         for (rang, e) in (sc["etapes"]?.liste ?? []).enumerated() {
             let t = e["t"]?.texte ?? ""
@@ -200,6 +234,19 @@ final class ScenariosTests: XCTestCase {
             let panneFaite = await a.guichet.panneFaite, pendantFait = await a.guichet.pendantFait
             if erreur != (apres["erreur"]?.bool ?? false) { return "\(lieu) : \(erreur ? "échoue ici, pas" : "réussit ici, échoue") dans l'appli web" }
             if panneFaite != (apres["panne"]?.bool ?? false) || pendantFait != (apres["pendant"]?.bool ?? false) { return "\(lieu) : les demandes au serveur ne sont pas les mêmes (panne \(panneFaite), geste pendant \(pendantFait))" }
+            // Ce qui est sur le disque est, à chaque instant, exactement ce que l'appareil a en mémoire : l'app tuée ici
+            // et rouverte retrouverait tout, marques et bases comprises.
+            if let s = a.stockage {
+                if let e = s.erreur { return "\(lieu) : l'écriture sur le disque a échoué (\(e))" }
+                let relu = Stockage.relire(dossier: s.dossier)
+                if relu != a.depot.coffre {
+                    let x = relu.json.objet ?? [:], y = a.depot.coffre.json.objet ?? [:]
+                    let pieces = JSONValeur.clesTriees(y).filter { x[$0] != y[$0] }
+                    let gardeAJour = s.coffre == a.depot.coffre
+                    return "\(lieu) : ce qui est gardé sur le disque n'est pas ce que l'appareil a en mémoire — pièces : \(pieces) ; le stockage \(gardeAJour ? "croit avoir tout écrit" : "n'a pas reçu le dernier état")"
+                        + "\n  disque  : \((x[pieces.first ?? ""]?.canonique ?? "").prefix(700))\n  mémoire : \((y[pieces.first ?? ""]?.canonique ?? "").prefix(700))"
+                }
+            }
             let etat: JSONValeur = ["local": FormeWeb.etat(a.depot.coffre), "serveur": await monde.etat()]
             if FormeWeb.empreinte(etat.canonique) != apres["empreinte"]?.texte {
                 guard let attendu = apres["etat"] else { return "\(lieu) : l'état diffère de celui de l'appli web (empreinte)" }

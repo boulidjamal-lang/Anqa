@@ -10,7 +10,9 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 |---|---|
 | `Coeur/` — données, réparation, fusion, synchronisation | fait, vérifié contre l'appli web |
 | Connexion au serveur (compte, lectures par pages, envois) | fait, vérifié contre les demandes de l'appli web |
-| Session gardée dans le trousseau de l'iPhone, création de compte, mot de passe oublié | à faire (avec les écrans) |
+| Données gardées sur l'appareil (journal d'écritures, photo du compte) | fait : une écriture coupée ne perd ni n'abîme rien |
+| Session gardée dans le trousseau de l'iPhone | écrit, à essayer sur un Mac puis sur un iPhone |
+| Création de compte, mot de passe oublié | à faire (avec les écrans) |
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |
 | Écrans (SwiftUI) : Repas, Séance, Progrès, Profil | à faire |
@@ -31,6 +33,10 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
 - `Calculs.swift` — l'objectif du jour et tout ce dont il dépend, opération pour opération comme l'appli web :
   totaux des repas, métabolisme de base, pas, dépense des séances, séance prévue d'après les habitudes, ajustement
   d'après la balance, reprise de la semaine.
+- `Stockage.swift` — les données d'un compte sur l'appareil, dans un dossier à lui : une photo du compte entier
+  (écrite d'un seul coup) et un journal où chaque enregistrement ajoute une ligne — seulement ce qui a changé. L'app
+  tuée en pleine écriture retrouve l'état d'avant, entier ; une photo illisible est mise de côté, jamais effacée.
+- `Trousseau.swift` — la session du compte dans le trousseau de l'appareil (jamais dans un fichier).
 - `Reseau.swift` — une demande au serveur et sa réponse, sans rien de plus ; le transport de l'app (URLSession,
   20 s de délai) et les adresses (chaque valeur codée sans caractère à double sens).
 - `Compte.swift` — le compte connecté : connexion, jeton renouvelé avant d'expirer (une seule demande à la fois),
@@ -73,6 +79,10 @@ node ios-natif/Coeur/Tests/generer-calculs.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-demandes.js  <dossier du dépôt mon-coach>
 swift test --package-path ios-natif/Coeur
 ```
+
+Le stockage est essayé de trois façons (`StockageTests`, `ScenariosTests`) : les 170 scénarios rejoués avec chaque
+appareil sur le disque (après chaque synchro, réussie ou non, le disque rend exactement ce que l'appareil a en
+mémoire) ; le journal coupé à tous les octets possibles ; l'écriture qui échoue faute de place.
 
 Une différence voulue avec l'appli web : se déconnecter de l'app iPhone ferme la session de cet appareil seulement
 (l'appli web ferme celle de tous les appareils du compte).

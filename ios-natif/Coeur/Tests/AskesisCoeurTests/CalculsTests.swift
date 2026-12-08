@@ -179,6 +179,24 @@ final class CalculsTests: XCTestCase {
         XCTAssertGreaterThan(comptes, 5, "des cas où la masse grasse est suivie")
     }
 
+    /// Une très vieille journée, où le sport est écrit à plat (un seul par jour) : il compte dans l'objectif comme
+    /// dans l'appli web, qui la remet en forme en l'ouvrant.
+    func testLeSportALAncienneCompte() {
+        let ancienne: JSONValeur = ["hasWorkout": "oui", "workoutType": "course", "workoutTime": "40", "weight": 70, "meals": ["lunch": []]]
+        let moderne: JSONValeur = ["workouts": [["type": "course", "time": 40]], "weight": 70, "meals": ["lunch": []]]
+        let profil: [String: JSONValeur] = ["height": 175, "age": 30, "gender": "m", "weight": 70]
+        let a = Calculs(journees: ["2026-12-01": ancienne], profil: profil, aujourdHui: "2026-12-08").cibles(jour: "2026-12-01")
+        let m = Calculs(journees: ["2026-12-01": moderne], profil: profil, aujourdHui: "2026-12-08").cibles(jour: "2026-12-01")
+        XCTAssertGreaterThan(a.depenseSeances, 300)
+        XCTAssertEqual(a, m)
+        // Une journée qui n'existe pas encore : l'objectif d'une journée vide, sans rien créer.
+        let vide = Calculs(journees: [:], profil: profil, aujourdHui: "2026-12-08").cibles(jour: "2026-12-08")
+        XCTAssertEqual(vide.depenseSeances, 0)
+        let mifflin = 700.0 + 1093.75 - 150.0 + 5.0   // 10 × 70 kg + 6,25 × 175 cm − 5 × 30 ans + 5
+        XCTAssertEqual(vide.cible, MathJS.arrondi(mifflin * 1.2))
+        XCTAssertTrue(vide.poidsEstime)
+    }
+
     /// `Math.round` de JavaScript : la moitié vers le haut, y compris pour les négatifs.
     func testLArrondiDeJavaScript() {
         XCTAssertEqual(MathJS.arrondi(2.5), 3)
