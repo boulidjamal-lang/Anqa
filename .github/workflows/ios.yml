@@ -50,8 +50,10 @@ on:
 permissions:
   contents: read
 
+# Les tests du cœur de l'app iPhone pure ont leur propre file : ils ne coupent pas une compilation de l'app en
+# cours, et une compilation ne les coupe pas.
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}${{ inputs.coeur_natif && '-coeur' || '' }}
   cancel-in-progress: true
 
 env:
