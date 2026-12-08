@@ -144,17 +144,55 @@ attendre() { # $1 : ce que le journal doit dire (grep -E) ; $2 : secondes au plu
   grep -Eq "$1" "$journal"
 }
 
+# Un lancement qui ne donne pas signe de vie. Vu trois fois de suite : l'app relancée juste après le lancement à vide
+# écrit « Loading app at capacitor://localhost » puis plus rien pendant neuf minutes — sa page ne démarre jamais (pas
+# un seul appel au pont) — alors que le lancement d'avant et celui d'après tournent normalement. Pour savoir ce qui se
+# passe à ce moment-là, on relève ce qui occupe la machine, où en sont l'app et son moteur web, et ce que dit le
+# journal du simulateur ; puis l'app est refermée et relancée (trois lancements au plus par passe).
+diagnostic() { # $1 : étiquette
+  echo "::group::Diagnostic — $1"
+  echo "--- processus les plus occupés"
+  perl -e 'alarm shift @ARGV; exec @ARGV' 20 ps -Ao pid,pcpu,pmem,etime,comm -r 2>/dev/null | head -22 | cut -c1-200 || true
+  local app web
+  app=$(pgrep -f "/App.app/App" | head -1 || true)
+  web=$(pgrep -f "com.apple.WebKit.WebContent" | tail -1 || true)
+  echo "--- app : ${app:-introuvable} ; moteur web : ${web:-introuvable} ; moteurs web en tout : $(pgrep -f "com.apple.WebKit.WebContent" | wc -l | tr -d ' ')"
+  if [ -n "$app" ]; then
+    echo "--- où en est l'app (fil principal)"
+    perl -e 'alarm shift @ARGV; exec @ARGV' 40 sample "$app" 2 -mayDie 2>/dev/null | sed -n '/Call graph:/,/Total number in stack/p' | head -70 | cut -c1-220 || true
+  fi
+  if [ -n "$web" ]; then
+    echo "--- où en est le moteur web (fil principal)"
+    perl -e 'alarm shift @ARGV; exec @ARGV' 40 sample "$web" 2 -mayDie 2>/dev/null | sed -n '/Call graph:/,/Total number in stack/p' | head -50 | cut -c1-220 || true
+  fi
+  echo "--- journal du simulateur (3 dernières minutes : l'app, WebKit, les rapports de plantage)"
+  perl -e 'alarm shift @ARGV; exec @ARGV' 90 xcrun simctl spawn "$UDID" log show --last 3m --style compact \
+    --predicate '(process == "App") OR (process CONTAINS "WebKit") OR (process == "ReportCrash") OR (process == "runningboardd" AND eventMessage CONTAINS "askesis")' 2>/dev/null \
+    | grep -v "^Timestamp" | tail -120 | cut -c1-260 || true
+  echo "::endgroup::"
+}
+
 for apparence in light dark; do
   xcrun simctl ui "$UDID" appearance "$apparence"
-  xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   journal="$SORTIE/journal-$apparence.txt"
-  # Pseudo-terminal et sortie sans tampon : le journal arrive ligne à ligne.
-  debut=$(date +%s)
-  fin_passe=$((debut + 540))
-  SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > "$journal" 2>&1 &
-  PID=$!
-  sleep 4
-  photographier "$SORTIE/$apparence-0-lancement.png"
+  for lancement in 1 2 3; do
+    xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+    # Pseudo-terminal et sortie sans tampon : le journal arrive ligne à ligne.
+    debut=$(date +%s)
+    fin_passe=$((debut + 540))
+    SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > "$journal" 2>&1 &
+    PID=$!
+    sleep 4
+    photographier "$SORTIE/$apparence-0-lancement.png"
+    # Signe de vie : le premier appel de la page au pont natif (dès ses premières lignes).
+    if attendre "To Native" 150; then break; fi
+    echo "::warning::passe $apparence : l'app ne donne pas signe de vie $(( $(date +%s) - debut )) s après son lancement (lancement $lancement)"
+    diagnostic "passe $apparence, lancement $lancement sans signe de vie"
+    cp "$journal" "$SORTIE/muet-$apparence-$lancement.txt"
+    kill "$PID" 2>/dev/null || true
+    xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+    [ "$lancement" -lt 3 ] && sleep 20
+  done
   k=0
   # Le premier écran : le temps que l'app démarre. Les suivants : 24 s d'écart quand tout va bien, jusqu'à 90 s
   # quand l'atlas refait sa mesure.
