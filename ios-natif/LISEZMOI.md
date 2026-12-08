@@ -16,13 +16,14 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Écrans : connexion, accord à donner, Repas du jour, ajout à la main, profil | écrits, compilés et photographiés sur un Mac de GitHub |
 | Feuille « Ajouter » : habitués du repas, repas à reprendre, « Déjà mangé », portion à régler, favoris | fait, mêmes règles et mêmes données que l'appli web |
 | Un aliment noté : toucher pour modifier sa quantité ou son unité, glisser pour le dupliquer ou le retirer | fait, mêmes règles que l'appli web (fibres, sel, poids cuit et eau bue suivent) |
+| Eau bue (besoin du jour, +250 ml, +500 ml, +1 L, autre quantité), pas du jour, pesée du jour | fait, mêmes règles, mêmes garde-fous et mêmes phrases que l'appli web |
 | Création de compte, accord donné dans l'app, mot de passe oublié | à faire |
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |
 | Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), aide « pesé cuit ? » | fait, mêmes demandes et mêmes règles que l'appli web |
 | Code-barres, recettes, photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
 | Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
-| Autres écrans : eau, pesée, Séance, Progrès | à faire |
+| Autres écrans : Séance, Progrès | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
 ## L'app (`App/`)
@@ -58,6 +59,10 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
 - `Repas.swift` — noter et retirer un aliment comme l'appli web (quantité en g ou en ml, densité des liquides, eau
   comptée pour une boisson), modifier la quantité ou l'unité d'un aliment noté, le dupliquer ; `Messages.swift` —
   les erreurs du compte dites en français, avec ses phrases.
+- `SaisieRapide.swift` — l'eau bue (les boutons de la carte, le message des 6 litres), la pesée d'aujourd'hui et les
+  pas du jour affiché : « − » et « + », ce qui est refusé (20 kg, 250 000 pas), ce qui demande confirmation (une
+  pesée à plus de 3 kg de la précédente, plus de 2 l d'un coup), ce qui est noté ; la jauge des pas. Le besoin en
+  eau du jour est dans `Calculs.swift`, les nombres écrits à la française dans `JSON.swift` (`nombreFr`).
 - `Habitudes.swift` — ce qu'on a l'habitude de manger, tiré des repas notés (jamais gardé à part) : « Déjà
   mangé », les habitués de chaque repas, les repas à reprendre, un aliment à une autre quantité.
   `ModeleAjout.swift` — la feuille « Ajouter » : « + » et sa coche, portion réglée, saisie détaillée remplie, repas
@@ -99,8 +104,9 @@ d'après » l'appli web : il est vérifié contre elle.
   doigt : « + », coche, portion réglée, repas repris puis annulé, favori, recherche… Le cœur Swift refait les mêmes
   gestes et doit arriver aux mêmes données et à la même feuille (`HabitudesTests`). `Tests/generer-saisies.js` fait
   de même pour la fenêtre « Ajouter à la main » et pour la fiche d'un aliment noté — 220 quantités modifiées,
-  unités changées, copies, avec la question d'une quantité hors de l'ordinaire et ce que donne « Annuler »
-  (`SaisiesTests`).
+  unités changées, copies, avec la question d'une quantité hors de l'ordinaire et ce que donne « Annuler » — et
+  pour l'eau, la pesée et les pas : 420 comptes au hasard passés par la carte « Hydratation » et la feuille de
+  saisie rapide de l'appli web (`SaisiesTests`).
 - `Tests/generer-recherches.js` fait chercher l'appli web (sa vraie bibliothèque) face au faux serveur de ses
   tests, garni d'une base aux colonnes de la table CIQUAL, d'aliments d'utilisateurs et d'un faux USDA : les
   demandes parties, les réponses reçues, la liste rendue, les repas renommés ; puis sa feuille d'ajout sur ces

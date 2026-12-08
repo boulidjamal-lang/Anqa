@@ -321,15 +321,11 @@ public enum JSONValeur: Equatable, Hashable, Sendable {
         s += "\""
     }
 
-    /// Un nombre écrit comme JavaScript l'écrit (`String(n)`, donc `JSON.stringify`) : `1` et non `1.0`,
-    /// `1e+21`, `1e-7`. NaN et l'infini s'écrivent `null`.
-    public static func texteJS(_ x: Double) -> String {
-        if x.isNaN || x.isInfinite { return "null" }
-        if x == 0 { return "0" }
-        let negatif = x < 0
-        // Les chiffres significatifs les plus courts qui redonnent ce nombre (même règle que JavaScript), tirés de
-        // l'écriture de Swift : « 123.456 », « 1e-05 », « 1.2345e+20 », « 100.0 ».
-        let brut = "\(abs(x))"
+    /// Les chiffres significatifs les plus courts qui redonnent ce nombre (même règle que JavaScript), tirés de
+    /// l'écriture de Swift (« 123.456 », « 1e-05 », « 1.2345e+20 », « 100.0 »), et `n`, la position de la virgule
+    /// comptée depuis le début des chiffres : valeur = 0,chiffres × 10^n. Pour un nombre fini, positif ou nul.
+    static func chiffresLesPlusCourts(_ x: Double) -> (chiffres: String, n: Int) {
+        let brut = "\(x)"
         var mantisse = brut
         var exposant = 0
         if let e = brut.firstIndex(where: { $0 == "e" || $0 == "E" }) {
@@ -343,10 +339,50 @@ public enum JSONValeur: Equatable, Hashable, Sendable {
             fraction = String(mantisse[mantisse.index(after: p)...])
         }
         var chiffres = entier + fraction
-        // n : la position de la virgule, comptée depuis le début des chiffres (valeur = 0,chiffres × 10^n).
         var n = entier.count + exposant
         while chiffres.hasPrefix("0") && chiffres.count > 1 { chiffres.removeFirst(); n -= 1 }
         while chiffres.hasSuffix("0") && chiffres.count > 1 { chiffres.removeLast() }
+        return (chiffres, n)
+    }
+
+    /// Un nombre écrit à la française, comme `toLocaleString('fr-FR', { maximumFractionDigits })` : virgule, milliers
+    /// séparés par une espace insécable, pas de zéros inutiles. L'arrondi se fait sur l'écriture décimale du nombre
+    /// (1,005 donne 1,01 à deux décimales, là où un calcul en binaire donnerait 1), la moitié vers le haut.
+    public static func nombreFr(_ x: Double, decimales: Int = 1) -> String {
+        if x.isNaN { return "NaN" }
+        if x.isInfinite { return x < 0 ? "-∞" : "∞" }
+        let negatif = x.sign == .minus
+        let (chiffres, n) = chiffresLesPlusCourts(abs(x))
+        let d = Array(chiffres.utf8).map { Int($0) - 48 }
+        // Le nombre compté en unités de 10^-decimales : les `e` premiers chiffres, arrondis d'après le suivant.
+        let e = n + max(0, decimales)
+        var unites: [Int] = e <= 0 ? [0] : (0..<e).map { $0 < d.count ? d[$0] : 0 }
+        if e >= 0 && e < d.count && d[e] >= 5 {
+            var i = unites.count - 1
+            while i >= 0 && unites[i] == 9 { unites[i] = 0; i -= 1 }
+            if i >= 0 { unites[i] += 1 } else { unites.insert(1, at: 0) }
+        }
+        while unites.count <= max(0, decimales) { unites.insert(0, at: 0) }
+        var entier = unites.prefix(unites.count - max(0, decimales)).map(String.init).joined()
+        var fraction = unites.suffix(max(0, decimales)).map(String.init).joined()
+        while fraction.hasSuffix("0") { fraction.removeLast() }
+        while entier.count > 1 && entier.hasPrefix("0") { entier.removeFirst() }
+        var groupes: [String] = []
+        while entier.count > 3 {
+            groupes.insert(String(entier.suffix(3)), at: 0)
+            entier.removeLast(3)
+        }
+        groupes.insert(entier, at: 0)
+        return (negatif ? "-" : "") + groupes.joined(separator: "\u{a0}") + (fraction.isEmpty ? "" : "," + fraction)
+    }
+
+    /// Un nombre écrit comme JavaScript l'écrit (`String(n)`, donc `JSON.stringify`) : `1` et non `1.0`,
+    /// `1e+21`, `1e-7`. NaN et l'infini s'écrivent `null`.
+    public static func texteJS(_ x: Double) -> String {
+        if x.isNaN || x.isInfinite { return "null" }
+        if x == 0 { return "0" }
+        let negatif = x < 0
+        let (chiffres, n) = chiffresLesPlusCourts(abs(x))
         let k = chiffres.count
         var s: String
         if k <= n && n <= 21 {

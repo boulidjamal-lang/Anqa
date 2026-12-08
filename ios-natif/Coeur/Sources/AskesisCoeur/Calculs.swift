@@ -256,6 +256,30 @@ public struct Calculs {
         return MathJS.nombre(profil["weight"], ou: 70)
     }
 
+    /// La dernière pesée d'avant ce jour (`dernierePeseeAvant`) : son jour et son poids.
+    public func dernierePeseeAvant(_ jour: String) -> (jour: String, poids: Double)? {
+        var i = Calculs.dernierIndexAvant(jours, Jours.decaler(jour, -1))
+        while i >= 0 {
+            let w = MathJS.nombre(journees[jours[i]]?["weight"])
+            if w.isFinite && w > 0 { return (jours[i], w) }
+            i -= 1
+        }
+        return nil
+    }
+
+    /// L'eau à boire dans la journée (`quotaEauSuggere`), en ml — calculée, jamais réglée : tant de ml par kg selon
+    /// l'âge (35 avant 30 ans, 33 jusqu'à 55, 30 jusqu'à 65, 28 après), 5 % de moins pour une femme, 10 ml par
+    /// minute de sport notée ce jour-là ; arrondie à 100 ml, jamais sous 1,2 l.
+    public func quotaEau(_ jour: String) -> Double {
+        let poids = dernierPoidsConnu(jour)
+        let age = MathJS.nombre(profil["age"], ou: 25)
+        let minutes = (journees[jour]?["workouts"]?.liste ?? []).reduce(0.0) { $0 + MathJS.nombre($1["time"], ou: 0) }
+        var mlParKg = 35.0
+        if age >= 65 { mlParKg = 28 } else if age >= 55 { mlParKg = 30 } else if age >= 30 { mlParKg = 33 }
+        if profil["gender"] == .texte("f") { mlParKg *= 0.95 }
+        return MathJS.max(1200, MathJS.arrondi((poids * mlParKg + minutes * 10) / 100) * 100)
+    }
+
     /// Le dernier pourcentage de masse grasse mesuré à cette date (`derniereGrassePctConnue`).
     public func derniereGrassePctConnue(_ avant: String) -> Double? {
         var i = Calculs.dernierIndexAvant(joursMesures, avant)

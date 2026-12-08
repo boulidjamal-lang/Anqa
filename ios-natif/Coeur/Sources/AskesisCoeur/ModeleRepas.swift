@@ -26,6 +26,37 @@ public final class ModeleRepas {
         public let aliments: [Aliment]
     }
 
+    /// L'eau bue dans la journée affichée, face au besoin du jour.
+    public struct Eau: Equatable, Sendable {
+        public let bu: Double
+        public let besoin: Double
+        /// « 1,25 / 2,6 L ».
+        public let texte: String
+        /// La part du besoin déjà bue, de 0 à 1.
+        public let part: Double
+        public let atteint: Bool
+
+        init(bu: Double, besoin: Double) {
+            self.bu = bu
+            self.besoin = besoin
+            texte = Repas.texteLitres(bu) + " / " + Repas.texteLitres(besoin) + "\u{a0}L"
+            part = besoin > 0 ? min(1, max(0, bu / besoin)) : 0
+            atteint = bu >= besoin
+        }
+    }
+
+    /// Les pas de la journée affichée : leur nombre, où ils mènent, et la zone (« Actif »).
+    public struct Pas: Equatable, Sendable {
+        public let nombre: Double
+        public let phrase: String
+        public let zone: String
+
+        init(_ valeur: Double) {
+            nombre = MathJS.max(0, MathJS.arrondi(valeur.isNaN ? 0 : valeur))
+            (phrase, zone) = Repas.jaugePas(valeur)
+        }
+    }
+
     public private(set) var jour: String
     public private(set) var titre = ""
     public private(set) var sousTitre = ""
@@ -35,6 +66,12 @@ public final class ModeleRepas {
     /// Ce qu'on vient de faire et qu'on peut encore annuler : un aliment retiré, un repas repris.
     public private(set) var annulation: Annulation?
     public private(set) var question: QuestionAliment?
+    public private(set) var eau = Eau(bu: 0, besoin: 0)
+    public private(set) var pas = Pas(0)
+    /// La pesée d'aujourd'hui, si elle est notée.
+    public private(set) var pesee: Double?
+    /// Ce qu'il faut dire après un geste (« Plus de 6 L d'eau aujourd'hui… »).
+    public private(set) var message: String?
 
     @ObservationIgnored private let application: Application
 
@@ -68,6 +105,10 @@ public final class ModeleRepas {
             })
         }
         (titre, sousTitre) = ModeleRepas.titres(jour, aujourdHui: aujourdHui)
+        eau = Eau(bu: MathJS.max(0, MathJS.nombre(journee["eauMl"], ou: 0)), besoin: calculs.quotaEau(jour))
+        pas = Pas(MathJS.nombre(journee["steps"], ou: 0))
+        let poids = MathJS.nombre(coffre.journees[aujourdHui]?["weight"])
+        pesee = poids.isFinite && poids > 0 ? poids : nil
     }
 
     /// La quantité d'un aliment telle qu'on la lit : « 150 g », « 82,5 g », « 250 ml ».
@@ -77,27 +118,12 @@ public final class ModeleRepas {
         return nombre(g, decimales: 1) + "\u{a0}" + (aliment["unite"] == .texte("ml") ? "ml" : "g")
     }
 
-    /// Un nombre écrit à la française : virgule, espace entre les milliers, pas de décimales inutiles.
+    /// Un nombre écrit à la française, comme l'appli web l'écrit (`nombreFr`) : virgule, espace entre les milliers, pas
+    /// de décimales inutiles. Un nombre négatif porte un vrai signe moins.
     nonisolated public static func nombre(_ x: Double, decimales: Int = 0) -> String {
         guard x.isFinite else { return "–" }
-        let p = pow(10, Double(decimales))
-        let arrondi = MathJS.arrondi(abs(x) * p) / p
-        let entier = arrondi.rounded(.down)
-        var chiffres = String(format: "%.0f", entier)
-        var groupes: [String] = []
-        while chiffres.count > 3 {
-            groupes.insert(String(chiffres.suffix(3)), at: 0)
-            chiffres.removeLast(3)
-        }
-        groupes.insert(chiffres, at: 0)
-        var s = groupes.joined(separator: "\u{a0}")
-        if decimales > 0 {
-            var fraction = String(format: "%.0f", MathJS.arrondi((arrondi - entier) * p))
-            while fraction.count < decimales { fraction = "0" + fraction }
-            while fraction.hasSuffix("0") { fraction.removeLast() }
-            if !fraction.isEmpty { s += "," + fraction }
-        }
-        return (x < 0 && arrondi != 0 ? "−" : "") + s
+        let s = JSONValeur.nombreFr(abs(x), decimales: decimales)
+        return (x < 0 && s != "0" ? "−" : "") + s
     }
 
     nonisolated private static let jours = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]
@@ -175,6 +201,33 @@ public final class ModeleRepas {
     public func dupliquer(repas: String, rang: Int) {
         application.depot?.dupliquerAliment(jour: jour, repas: repas, rang: rang)
         rafraichir()
+    }
+
+    /// Ajoute de l'eau bue au jour affiché ; passé 6 litres, un message le dit.
+    public func ajouterEau(_ ml: Double) {
+        if let dit = application.depot?.ajouterEau(ml, jour: jour) { message = dit }
+        rafraichir()
+    }
+
+    /// Retire 250 ml d'eau : de quoi corriger un toucher de trop.
+    public func retirerEau() {
+        application.depot?.retirerEau(jour: jour)
+        rafraichir()
+    }
+
+    public func oublierMessage() { message = nil }
+
+    /// La saisie rapide prête à s'ouvrir : la pesée d'aujourd'hui, les pas du jour affiché, une quantité d'eau.
+    public func saisie(_ mode: SaisieRapide.Mode) -> SaisieRapide? {
+        application.depot?.saisieRapide(mode, jour: jour, aujourdHui: application.aujourdHui())
+    }
+
+    /// Enregistre une saisie rapide — sauf valeur impossible (refus) ou étonnante (question : `verifie` la confirme).
+    public func valider(_ s: SaisieRapide, verifie: Bool = false) -> Depot.SuiteSaisie {
+        guard let depot = application.depot else { return .invalide }
+        let suite = depot.valider(s, jour: jour, aujourdHui: application.aujourdHui(), verifie: verifie)
+        rafraichir()
+        return suite
     }
 
     /// Propose d'annuler ce que la feuille d'ajout vient de faire (un repas repris).

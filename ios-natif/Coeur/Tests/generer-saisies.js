@@ -3,8 +3,9 @@
    Noter un aliment à la main (quantité en grammes ou en millilitres, valeurs pour 100 g, détails facultatifs), puis le
    retirer : l'appli web (dépôt mon-coach) le fait dans sa propre fenêtre « Ajouter à la main », et ce script note
    l'aliment qu'elle range dans le repas, l'eau qu'elle compte pour une boisson, et ce qui reste après le retrait.
-   Aussi : la lecture d'un nombre tapé (« 82,5 », « 1 000 »), la densité des liquides, ce qui compte comme alcool, et
-   les messages d'erreur de connexion.
+   Aussi : la fiche d'un aliment noté (quantité, unité, copie), l'eau bue, la pesée et les pas du jour (la carte « Eau »
+   et la feuille de saisie rapide), la lecture d'un nombre tapé (« 82,5 », « 1 000 »), les nombres écrits à la
+   française, la densité des liquides, ce qui compte comme alcool, et les messages d'erreur de connexion.
    Le cœur Swift (Sources/AskesisCoeur/Repas.swift, Messages.swift) doit rendre la même chose (SaisiesTests).
 
    À relancer quand ces règles changent dans l'appli web :
@@ -117,6 +118,99 @@ async function dansLaPage() {
   }
   confirmer = confirmerDuBanc;
 
+  // Les nombres écrits à la française (nombreFr) et les litres de la jauge d'eau (texteLitres).
+  sortie.nombresFr = [];
+  [0, 0.04, 0.05, 0.25, 0.35, 0.949, 0.95, 1, 1.005, 2.5, 3.45, 6.25, 6.35, 9.95, 9.99, 10.05, 74.1, 74.15, 74.25, 74.35, 74.449, 99.95, 999.95, 1000, 1234.5, 12345.678, 59999.5, 100000, 1234567.891,
+    3.0000000001, 0.1 + 0.2, 1 / 3, 2 / 3, 4.1000000000000085, 123456789.25, 0.5, 1.5, 0.45, 0.445, 8.345, 1.15, 2.675, 70, 300.1, 29.9, 6.1, 6.05, 12.345, 0.001, 0.0004, 4.35, 4.45, 3.9499999999999993]
+    .forEach(v => [null, 0, 1, 2].forEach(dec => sortie.nombresFr.push({ v, dec, rendu: nombreFr(v, dec === null ? undefined : dec) })));
+  sortie.litres = [0, 4, 5, 14, 15, 250, 330, 1250, 1254, 1255, 1994, 1995, 2000, 2500, 5996, 12345, 100000, 333.3].map(ml => ({ ml, rendu: texteLitres(ml) }));
+
+  // La jauge des pas : sa phrase et sa zone (renderJaugePas).
+  sortie.jaugesPas = [0, 1, 0.4, 2499.6, 4999, 4999.5, 5000, 7499, 7499.5, 7500, 9999, 10000, 12000, 25000, '8000', null, -5].map(v => {
+    renderJaugePas(v);
+    const z = document.getElementById('jauge-pas');
+    return { v, phrase: z.querySelector('.jauge-pas-tete span').textContent, zone: z.querySelector('.jauge-pas-tete b').textContent };
+  });
+
+  // L'eau bue, la pesée et les pas du jour : la carte « Eau » de l'appli (+250 ml, +500 ml, +1 L, −) et sa feuille
+  // de saisie rapide (« − », « + », un nombre tapé, « Enregistrer »), sur des comptes au hasard.
+  sortie.rapides = [];
+  const auj = todayStr(), gardes = { appData, userProfile, currentDate };
+  let dit = null;
+  const informerDuBanc = informer;
+  confirmer = (texte, opts) => { dit = { texte: String(texte), boutons: [(opts && opts.ok) || 'Confirmer', (opts && opts.annuler) || 'Annuler'] }; return Promise.resolve(reponse); };
+  informer = texte => { dit = { texte: String(texte) }; return Promise.resolve(true); };
+  const feuilleR = document.getElementById('feuille-saisie-rapide'), champR = document.getElementById('saisie-rapide-champ');
+  // Le jour affiché est posé directement (currentDate), sans faire tourner la roulette des jours : on ne rend donc
+  // jamais la main à la page (ni minuteur ni défilement, qui ramèneraient l'appli au jour de la roulette) — seules les
+  // suites des questions passent.
+  const suites = async () => { for (let k = 0; k < 6; k++) await Promise.resolve(); };
+  const TAPES = { poids: [74.3, 80, 29.9, 30, 300, 300.1, 0, '', 66.6, 77.2, 71.05, 250, 12, 68.35], pas: [0, 8000, 60000, 60001, 100000, 100001, 12345.6, '', 250000, 7499.5], eau: [0, 200, 2000, 2001, 330.4, 4500, '', 750, 0.4] };
+  // Les valeurs tout juste à la limite (300 kg, 3 kg d'écart avec la veille à 77 kg, 60 000 pas, 2 l, 6 l pile), sur un
+  // compte simple ; puis les comptes au hasard.
+  const BORNES = [{ mode: 'poids', tape: 300 }, { mode: 'poids', tape: 300.1 }, { mode: 'poids', tape: 30 }, { mode: 'poids', tape: 29.9 }, { mode: 'poids', tape: 80 }, { mode: 'poids', tape: 80.1 },
+    { mode: 'poids', tape: 74 }, { mode: 'poids', tape: 73.9 }, { mode: 'poids', tape: 0 }, { mode: 'pas', tape: 60000 }, { mode: 'pas', tape: 60001 }, { mode: 'pas', tape: 100000 }, { mode: 'pas', tape: 100001 },
+    { mode: 'eau', tape: 2000, eau: 4000 }, { mode: 'eau', tape: 2000, eau: 4001 }, { mode: 'eau', tape: 2001, eau: 0 }, { mode: 'eau', tape: 1000, eau: 5000 }, { mode: 'eau', tape: 1000, eau: 5001 },
+    { boutons: [1000], eau: 5000 }, { boutons: [1000, 250], eau: 5000 }, { boutons: [500, 500, -250, 250], eau: 5500 }, { boutons: [1000], eau: 6000 }, { boutons: [250], eau: 5750 }, { boutons: [250, 250], eau: 5750 }];
+  for (let i = 0; i < 420 + BORNES.length; i++) {
+    const borne = BORNES[i];
+    const profil = { height: choix([160, 175, 190]), age: choix([19, 29, 30, 42, 54, 55, 64, 65, 80, '33', null]), gender: choix(['m', 'f', 'f']), weight: choix([70, 58.4, 91, '66', null, 0]) };
+    if (chance(0.3)) profil.mesures = chance(0.5) ? { [auj]: { tour: 80, poids: 71 } } : { [shiftDate(auj, -3)]: { poids: 70, grasse: 18 } };
+    const journees = {};
+    for (let k = entier(0, 4); k > 0; k--) journees[shiftDate(auj, -choix([1, 1, 2, 3, 7, 13, 14, 15, 30, 200]))] = { weight: choix([70, 74.1, 68.35, 80.25, 77, null, 0, '72.5']), steps: choix([0, 4000]) };
+    if (borne) { Object.keys(journees).forEach(d => { delete journees[d]; }); journees[shiftDate(auj, -1)] = { weight: 77, steps: 0 }; }
+    const affiche = borne || chance(0.7) ? auj : shiftDate(auj, -entier(1, 3));
+    const j = Object.assign({}, journees[affiche]);
+    const eau = choix([undefined, 0, 250, 1500, 3050, 5800, 6000, 6100, '500', -100]);
+    if (eau !== undefined) j.eauMl = eau;
+    j.steps = choix([0, 0, 3500, 8200, 12000, '9000', null]);
+    if (chance(0.4)) j.workouts = choix([[{ type: 'muscu', time: 45 }], [{ type: 'course', time: '30' }, { type: 'velo', time: 60 }], [{ type: 'muscu' }]]);
+    if (chance(0.3)) j.weight = choix([73.4, 69, '75']);
+    if (borne) { delete j.weight; delete j.eauMl; if (borne.eau !== undefined) j.eauMl = borne.eau; }
+    journees[affiche] = j;
+    if (affiche !== auj && chance(0.5)) journees[auj] = { weight: choix([null, 72.2, 0]), steps: 0 };
+    appData = assainirJournees(copie(journees));
+    userProfile = assainirProfil(copie(profil)) || { height: 175, age: 25, gender: 'm', weight: 70 };
+    currentDate = affiche;
+    const etat = () => { const bu = Math.max(0, Number((appData[currentDate] || {}).eauMl) || 0), q = quotaEauSuggere(currentDate); return { quota: q, litres: [texteLitres(bu), texteLitres(q)], atteint: bu >= q }; };
+    const cas = { aujourdHui: auj, jour: affiche, journees: copie(appData), profil: copie(userProfile), avant: etat() };
+    dit = null; reponse = chance(0.6);
+    if (borne ? !!borne.boutons : chance(0.35)) {
+      cas.boutons = [];
+      for (let k = borne ? borne.boutons.length : entier(1, 7); k > 0; k--) {
+        const g = borne ? borne.boutons[borne.boutons.length - k] : choix([250, 500, 1000, 1000, -250]);
+        dit = null;
+        if (g > 0) ajouterEau(g); else retirerEau();
+        await suites();
+        cas.boutons.push({ geste: g, eau: appData[currentDate].eauMl, dit });
+      }
+    } else {
+      const mode = borne ? borne.mode : choix(['poids', 'poids', 'pas', 'eau', 'eau']);
+      ouvrirSaisieRapide(mode);
+      const sr = { mode, ouverte: { titre: document.getElementById('saisie-rapide-titre').textContent, unite: document.getElementById('saisie-rapide-unite').textContent,
+        note: document.getElementById('saisie-rapide-note').textContent, champ: champR.value }, gestes: [] };
+      for (let k = borne ? 1 : entier(0, 4); k > 0; k--) {
+        const q = borne ? 'tape' : choix(['+', '+', '-', 'tape', 'tape']);
+        if (q === '+') document.getElementById('saisie-rapide-plus').click();
+        else if (q === '-') document.getElementById('saisie-rapide-moins').click();
+        else champR.value = borne ? borne.tape : choix(TAPES[mode]);
+        sr.gestes.push({ quoi: q, champ: champR.value });
+      }
+      dit = null;
+      validerSaisieRapide();
+      await suites();
+      sr.dit = dit; sr.garde = reponse; sr.fermee = !feuilleR.classList.contains('show');
+      cas.saisie = sr;
+      fermerFeuilles();
+    }
+    if (currentDate !== affiche) throw new Error("le jour affiché a changé en route : " + currentDate + ' au lieu de ' + affiche);
+    cas.rendu = { journees: copie(appData), profil: copie(userProfile) };
+    cas.apres = etat();
+    sortie.rapides.push(cas);
+  }
+  confirmer = confirmerDuBanc; informer = informerDuBanc;
+  appData = gardes.appData; userProfile = gardes.userProfile; currentDate = gardes.currentDate;
+
   // Ce que le serveur de connexion répond, dit en français (messageAuth).
   [{ code: 'invalid_credentials', message: 'Invalid login credentials' }, { code: '', message: 'Invalid login credentials' }, { code: 'email_not_confirmed', message: 'Email not confirmed' },
     { code: 'user_already_exists', message: 'User already registered' }, { code: 'email_exists', message: 'x' }, { code: '', message: 'Password should be at least 6 characters.' },
@@ -146,6 +240,10 @@ async function dansLaPage() {
   const notes = sortie.manuels.filter(c => c.rendu.aliment);
   console.log(`${sortie.quantites.length} quantités modifiées (${sortie.quantites.filter(c => c.bascules.length).length} avec changement d'unité, ${sortie.quantites.filter(c => c.duplique).length} dupliquées, `
     + `${sortie.quantites.filter(c => c.question).length} questions dont ${sortie.quantites.filter(c => c.annule).length} annulées)`);
+  const sr = sortie.rapides.filter(c => c.saisie);
+  console.log(`${sortie.rapides.length} comptes pour l'eau, la pesée et les pas : ${sortie.rapides.length - sr.length} aux boutons de la carte Eau, ${sr.filter(c => c.saisie.mode === 'poids').length} pesées, `
+    + `${sr.filter(c => c.saisie.mode === 'pas').length} saisies de pas, ${sr.filter(c => c.saisie.mode === 'eau').length} quantités d'eau ; ${sr.filter(c => c.saisie.dit && c.saisie.dit.boutons).length} questions, `
+    + `${sr.filter(c => c.saisie.dit && !c.saisie.dit.boutons).length} refus, ${sortie.rapides.filter(c => c.boutons && c.boutons.some(b => b.dit)).length} messages des 6 L ; ${sortie.nombresFr.length} nombres à la française`);
   console.log(`${sortie.manuels.length} saisies à la main (${notes.length} notées, dont ${notes.filter(c => c.rendu.aliment.eauMl).length} boissons comptées en eau), ${sortie.nombres.length} nombres, ${sortie.densites.length} noms, `
     + `${sortie.messages.length} messages (appli web ${commit}) → ${path.relative(process.cwd(), path.join(SORTIE, 'saisies.json'))} (${Math.round(fs.statSync(path.join(SORTIE, 'saisies.json')).size / 1024)} Ko)`);
 })().catch(e => { console.error(e); process.exit(1); });

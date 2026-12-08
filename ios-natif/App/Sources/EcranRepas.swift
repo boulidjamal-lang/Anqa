@@ -11,6 +11,8 @@ struct EcranRepas: View {
     @State private var ajout: ModeleAjout?
     /// La quantité d'un aliment noté, en cours de modification.
     @State private var quantite: EditionQuantite?
+    /// La pesée, les pas ou une quantité d'eau, en cours de saisie.
+    @State private var saisie: SaisieRapide?
     @State private var touches = 0
 
     var body: some View {
@@ -34,6 +36,8 @@ struct EcranRepas: View {
                 }
                 // … ou la quantité du premier aliment du déjeuner.
                 if demonstration == "quantite" { quantite = ecran.edition(repas: "lunch", rang: 0) }
+                // … ou la pesée du jour.
+                if demonstration == "pesee" { saisie = ecran.saisie(.poids) }
             }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
@@ -44,6 +48,19 @@ struct EcranRepas: View {
 
     @ViewBuilder
     private func contenu(_ modele: ModeleRepas) -> some View {
+        ScrollViewReader { defilement in
+            liste(modele)
+                .task {
+                    // Pour les captures : le bas de l'écran (l'eau, les pas, la pesée).
+                    guard demonstration == "suivi" else { return }
+                    try? await Task.sleep(for: .milliseconds(400))
+                    defilement.scrollTo("suivi", anchor: .bottom)
+                }
+        }
+    }
+
+    @ViewBuilder
+    private func liste(_ modele: ModeleRepas) -> some View {
         List {
             Section {
                 Resume(modele: modele)
@@ -68,6 +85,28 @@ struct EcranRepas: View {
                             Text("\(ModeleRepas.nombre(section.kcal)) kcal").monospacedDigit()
                         }
                     }
+                }
+            }
+            Section("Hydratation") {
+                CarteEau(modele: modele) { saisie = modele.saisie(.eau) }
+            }
+            Section("Suivi du jour") {
+                Button {
+                    saisie = modele.saisie(.pas)
+                } label: {
+                    LignePas(pas: modele.pas)
+                }
+                .buttonStyle(.plain)
+                .id(modele.estAujourdHui ? "pas" : "suivi")
+                // La pesée est toujours celle d'aujourd'hui : elle ne se propose pas sur un autre jour.
+                if modele.estAujourdHui {
+                    Button {
+                        saisie = modele.saisie(.poids)
+                    } label: {
+                        LignePesee(pesee: modele.pesee)
+                    }
+                    .buttonStyle(.plain)
+                    .id("suivi")
                 }
             }
         }
@@ -128,6 +167,14 @@ struct EcranRepas: View {
         }
         .sheet(item: $quantite) { fiche in
             FicheQuantite(fiche: fiche, modele: modele)
+        }
+        .sheet(item: $saisie) { rapide in
+            FeuilleSaisieRapide(saisie: rapide, modele: modele)
+        }
+        .alert("Hydratation", isPresented: Binding(get: { modele.message != nil }, set: { _ in })) {
+            Button("OK", role: .cancel) { modele.oublierMessage() }
+        } message: {
+            Text(modele.message ?? "")
         }
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
     }

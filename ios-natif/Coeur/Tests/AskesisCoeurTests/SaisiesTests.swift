@@ -174,4 +174,120 @@ final class SaisiesTests: XCTestCase {
         depot.dupliquerAliment(jour: jour, repas: "dinner", rang: 0)
         XCTAssertEqual(depot.coffre.journees[jour]?.canonique, telle)
     }
+
+    /// Les nombres écrits à la française et les litres de la jauge d'eau, comme l'appli web les écrit.
+    func testLesNombresALaFrancaise() throws {
+        let r = try releve()
+        let nombres = try XCTUnwrap(r["nombresFr"]?.liste)
+        XCTAssertGreaterThan(nombres.count, 150)
+        for c in nombres {
+            let v = c["v"]?.nombre ?? .nan, dec = c["dec"].flatMap { $0.estNul ? nil : $0.nombre }.map { Int($0) }
+            XCTAssertEqual(dec.map { JSONValeur.nombreFr(v, decimales: $0) } ?? JSONValeur.nombreFr(v), c["rendu"]?.texte, "\(v) à \(dec.map(String.init) ?? "une") décimale(s)")
+        }
+        let litres = try XCTUnwrap(r["litres"]?.liste)
+        XCTAssertGreaterThan(litres.count, 12)
+        for c in litres { XCTAssertEqual(Repas.texteLitres(c["ml"]?.nombre ?? .nan), c["rendu"]?.texte, c.canonique) }
+        // La jauge des pas : sa phrase et sa zone (les espaces de toutes sortes comptent pour une espace).
+        let jauges = try XCTUnwrap(r["jaugesPas"]?.liste)
+        XCTAssertGreaterThan(jauges.count, 12)
+        func espaces(_ t: String?) -> String { (t ?? "?").replacingOccurrences(of: "\u{202f}", with: " ").replacingOccurrences(of: "\u{a0}", with: " ") }
+        for c in jauges {
+            let j = Repas.jaugePas(MathJS.nombre(c["v"]))
+            XCTAssertEqual(espaces(j.phrase), espaces(c["phrase"]?.texte), c.canonique)
+            XCTAssertEqual(j.zone, c["zone"]?.texte, c.canonique)
+        }
+        XCTAssertEqual(JSONValeur.nombreFr(-1234.56), "-1\u{a0}234,6")
+        XCTAssertEqual(ModeleRepas.nombre(-1234.56, decimales: 1), "−1\u{a0}234,6")
+        XCTAssertEqual(ModeleRepas.nombre(-0.04, decimales: 1), "0")
+        XCTAssertEqual(ModeleRepas.nombre(.nan), "–")
+    }
+
+    /// L'eau bue, la pesée et les pas du jour : la carte « Eau » de l'appli web et sa feuille de saisie rapide, sur
+    /// 420 comptes — le besoin en eau, les boutons, « − » et « + », les refus, les questions et ce qui est noté.
+    @MainActor
+    func testLEauLaPeseeEtLesPasDuJour() async throws {
+        let cas = try XCTUnwrap(releve()["rapides"]?.liste)
+        XCTAssertGreaterThanOrEqual(cas.count, 400)
+        func sansVersion(_ o: [String: JSONValeur]) -> String {
+            var j = o
+            j["maj"] = nil
+            return JSONValeur.objet(j).canonique
+        }
+        var pesees = 0, questions = 0, refus = 0, sixLitres = 0, aBoutons = 0, corrigees = 0, quotas = Set<Double>()
+        for c in cas {
+            var coffre = Coffre()
+            coffre.journees = c["journees"]?.objet ?? [:]
+            coffre.profil = c["profil"]?.objet ?? [:]
+            let depot = Depot(coffre: coffre)
+            depot.maintenant = { 1_796_727_600_000 }
+            let auj = c["aujourdHui"]?.texte ?? "", jour = c["jour"]?.texte ?? "", ou = String((c["saisie"] ?? c["boutons"] ?? .nul).canonique.prefix(500)) + " le " + jour
+            func comparerEtat(_ attendu: JSONValeur?, _ quand: String) {
+                let quota = Calculs(coffre: depot.coffre, aujourdHui: auj).quotaEau(jour)
+                let bu = MathJS.max(0, MathJS.nombre(depot.coffre.journees[jour]?["eauMl"], ou: 0))
+                XCTAssertEqual(quota, attendu?["quota"]?.nombre, "le besoin en eau " + quand + " : " + ou)
+                XCTAssertEqual([Repas.texteLitres(bu), Repas.texteLitres(quota)], (attendu?["litres"]?.liste ?? []).map { $0.texte ?? "" }, "les litres " + quand + " : " + ou)
+                XCTAssertEqual(bu >= quota, attendu?["atteint"]?.bool, ou)
+                quotas.insert(quota)
+            }
+            comparerEtat(c["avant"], "avant")
+            if let boutons = c["boutons"]?.liste {
+                aBoutons += 1
+                for b in boutons {
+                    let g = b["geste"]?.nombre ?? 0
+                    var dit: String?
+                    if g > 0 { dit = depot.ajouterEau(g, jour: jour) } else { depot.retirerEau(jour: jour) }
+                    XCTAssertEqual(depot.coffre.journees[jour]?["eauMl"], b["eau"], "l'eau après \(g) : " + ou)
+                    XCTAssertEqual(dit, b["dit"]?["texte"]?.texte, "ce qui est dit après \(g) : " + ou)
+                    if dit != nil { sixLitres += 1 }
+                }
+            } else if let s = c["saisie"] {
+                let mode = try XCTUnwrap(SaisieRapide.Mode(rawValue: s["mode"]?.texte ?? ""))
+                var fiche = depot.saisieRapide(mode, jour: jour, aujourdHui: auj)
+                func virgule(_ v: JSONValeur?) -> String { (v?.texte ?? "?").replacingOccurrences(of: ".", with: ",") }
+                XCTAssertEqual([fiche.titre, fiche.unite, fiche.note, fiche.champ], [s["ouverte"]?["titre"]?.texte ?? "", s["ouverte"]?["unite"]?.texte ?? "", s["ouverte"]?["note"]?.texte ?? "", virgule(s["ouverte"]?["champ"])], ou)
+                for (k, g) in (s["gestes"]?.liste ?? []).enumerated() {
+                    switch g["quoi"]?.texte {
+                    case "+": fiche.plus()
+                    case "-": fiche.moins()
+                    // Tapé au clavier : avec la virgule du clavier français, ou le point.
+                    default: fiche.champ = k % 2 == 0 ? virgule(g["champ"]) : (g["champ"]?.texte ?? "")
+                    }
+                    XCTAssertEqual(fiche.champ.replacingOccurrences(of: ".", with: ","), virgule(g["champ"]), "le champ après « \(g["quoi"]?.texte ?? "") » : " + ou)
+                }
+                var suite = depot.valider(fiche, jour: jour, aujourdHui: auj)
+                let dit = s["dit"].flatMap { $0.estNul ? nil : $0 }
+                switch suite {
+                case .question(let texte):
+                    XCTAssertEqual(texte, dit?["texte"]?.texte, ou)
+                    XCTAssertEqual(dit?["boutons"], ["Garder", "Corriger"], ou)
+                    questions += 1
+                    if s["garde"] == true { suite = depot.valider(fiche, jour: jour, aujourdHui: auj, verifie: true) } else { corrigees += 1 }
+                case .refus(let texte):
+                    XCTAssertEqual(texte, dit?["texte"]?.texte, ou)
+                    XCTAssertNil(dit?["boutons"], ou)
+                    refus += 1
+                case .faite, .invalide:
+                    XCTAssertNil(dit, "rien n'était à dire : " + ou)
+                }
+                XCTAssertEqual(suite == .faite, s["fermee"]?.bool, "la feuille se ferme : " + ou)
+                if mode == .poids && suite == .faite { pesees += 1 }
+            }
+            // Les journées (une journée absente vaut une journée vide) et le profil.
+            let attendues = c["rendu"]?["journees"]?.objet ?? [:]
+            for jourla in Set(attendues.keys).union(depot.coffre.journees.keys) {
+                XCTAssertEqual(sansVersion(Coffre.journeeOuverte(depot.coffre.journees[jourla])), sansVersion(Coffre.journeeOuverte(attendues[jourla])), "la journée du " + jourla + " : " + ou)
+                let change = sansVersion(Coffre.journeeOuverte(c["journees"]?[jourla])) != sansVersion(Coffre.journeeOuverte(attendues[jourla]))
+                if change { XCTAssertEqual(depot.coffre.journees[jourla]?["maj"], attendues[jourla]?["maj"], "la version du " + jourla + " : " + ou) }
+            }
+            XCTAssertEqual(sansVersion(depot.coffre.profil), sansVersion(c["rendu"]?["profil"]?.objet ?? [:]), "le profil : " + ou)
+            comparerEtat(c["apres"], "après")
+        }
+        XCTAssertGreaterThan(aBoutons, 100)
+        XCTAssertGreaterThan(pesees, 30)
+        XCTAssertGreaterThan(questions, 50)
+        XCTAssertGreaterThan(corrigees, 15)
+        XCTAssertGreaterThan(refus, 10)
+        XCTAssertGreaterThan(sixLitres, 20)
+        XCTAssertGreaterThan(quotas.count, 8)
+    }
 }
