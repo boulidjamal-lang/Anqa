@@ -14,13 +14,27 @@ public struct Annulation: Equatable, Sendable {
     public let texte: String
 }
 
-/// Une question posée après un ajout hors de l'ordinaire (2 400 kcal pour un seul aliment : faute de frappe ?).
-/// L'aliment est déjà noté : on le garde, ou on le retire.
+/// Une question posée après un ajout ou une quantité hors de l'ordinaire (2 400 kcal pour un seul aliment : faute de
+/// frappe ?). C'est déjà noté : on garde, ou on défait — l'aliment tout juste ajouté est retiré, la quantité modifiée
+/// redevient celle d'avant.
 public struct QuestionAliment: Equatable, Sendable {
     public let texte: String
+    /// Le bouton qui défait : « Retirer » (un aliment tout juste noté) ou « Annuler » (une quantité modifiée).
+    public let refus: String
     let jour: String
     let repas: String
     let aliment: JSONValeur
+    /// Pour une quantité modifiée : l'aliment tel qu'il était.
+    let avant: JSONValeur?
+
+    init(texte: String, jour: String, repas: String, aliment: JSONValeur, avant: JSONValeur? = nil) {
+        self.texte = texte
+        self.jour = jour
+        self.repas = repas
+        self.aliment = aliment
+        self.avant = avant
+        refus = avant == nil ? "Retirer" : "Annuler"
+    }
 }
 
 /// La portion d'un aliment en cours de réglage (`basculerPortion`) : « − » et « + », quelques quantités toutes

@@ -150,6 +150,13 @@ public enum Repas {
         valeur + " pour « " + (aliment["name"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? "cet aliment") + " » : c'est beaucoup pour un seul aliment. Faute de frappe ?"
     }
 
+    /// La question posée quand la quantité modifiée d'un aliment sort de l'ordinaire (`validerPoidsAliment`) ; rien
+    /// si la quantité n'a pas bougé (un aliment déjà gardé tel quel ne repose pas la question).
+    public static func questionQuantite(avant: JSONValeur, apres: JSONValeur) -> String? {
+        guard MathJS.nombre(apres["grams"]) != MathJS.nombre(avant["grams"]), let valeur = inhabituel(apres) else { return nil }
+        return question(apres, valeur)
+    }
+
     /// L'aliment d'une saisie à la main (`validerAjoutManuel`), ou `nil` s'il manque le nom ou la quantité.
     public static func alimentManuel(_ s: Saisie) -> JSONValeur? {
         let nom = rogner(s.nom), g = nombreSaisi(s.quantite)
@@ -177,7 +184,131 @@ public enum Repas {
     public static func eauDeLaBoisson(_ aliment: JSONValeur?) -> Double { MathJS.nombre(aliment?["eauMl"], ou: 0) }
 }
 
+/// La quantité d'un aliment déjà noté, en cours de modification (`ouvrirPoidsAliment`) : ses valeurs suivent la
+/// quantité tapée, et l'unité peut changer — les valeurs restent celles de l'aliment, la densité fait le lien (1 ml
+/// d'huile pèse 0,92 g) ; le nombre tapé garde son sens : 250 g devient 250 ml.
+public struct EditionQuantite: Equatable, Sendable, Identifiable {
+    public var id: String { repas + "-" + String(rang) }
+    public let repas: String
+    public let rang: Int
+    public let nom: String
+    /// « g » ou « ml ».
+    public private(set) var unite: String
+    /// Ce qui est tapé dans le champ de la quantité.
+    public var champ: String
+    /// Les valeurs pour une unité (1 g ou 1 ml), la quantité de départ, et ce que les changements d'unité y ajoutent.
+    var kcal: Double, p: Double, c: Double, f: Double
+    let depart: Double
+    var facteur = 1.0
+    private let nomBrut: String
+
+    init?(_ aliment: JSONValeur?, repas: String, rang: Int) {
+        guard let a = aliment, a.estObjetSimple else { return nil }
+        let g0 = MathJS.nombre(a["grams"]), g = g0 > 0 ? g0 : 100
+        self.repas = repas
+        self.rang = rang
+        nomBrut = a["name"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? ""
+        nom = nomBrut.isEmpty ? "Aliment" : nomBrut
+        unite = a["unite"] == .texte("ml") ? "ml" : "g"
+        depart = g
+        (kcal, p, c, f) = (MathJS.nombre(a["kcal"], ou: 0) / g, MathJS.nombre(a["p"], ou: 0) / g, MathJS.nombre(a["c"], ou: 0) / g, MathJS.nombre(a["f"], ou: 0) / g)
+        champ = JSONValeur.chaineJS(MathJS.arrondi(g))
+    }
+
+    /// Change l'unité (`choisirUnitePoids`).
+    public mutating func choisirUnite(_ nouvelle: String) {
+        guard nouvelle == "g" || nouvelle == "ml", nouvelle != unite else { return }
+        let d = Repas.densiteLiquide(nomBrut), k = nouvelle == "ml" ? d : 1 / d
+        (kcal, p, c, f) = (kcal * k, p * k, c * k, f * k)
+        facteur *= k
+        unite = nouvelle
+    }
+
+    /// La quantité tapée (`poidsSaisi`) : au plus 5 000 ; `nil` si ce n'est pas une quantité.
+    public var quantite: Double? {
+        let n = Repas.nombreSaisi(champ)
+        return n > 0 ? MathJS.min(n, 5000) : nil
+    }
+
+    /// Ce que vaudra l'aliment à cette quantité : calories, protéines, glucides, lipides, arrondis ; `nil` sans quantité.
+    public var apercu: (kcal: Double, p: Double, c: Double, f: Double)? {
+        quantite.map { g in (MathJS.arrondi(kcal * g), MathJS.arrondi(p * g), MathJS.arrondi(c * g), MathJS.arrondi(f * g)) }
+    }
+}
+
 extension Depot {
+    /// La fiche de la quantité d'un aliment noté, prête à être modifiée.
+    public func edition(jour: String, repas: String, rang: Int) -> EditionQuantite? {
+        let liste = coffre.journees[jour]?["meals"]?[repas]?.liste ?? []
+        return liste.indices.contains(rang) ? EditionQuantite(liste[rang], repas: repas, rang: rang) : nil
+    }
+
+    /// Enregistre la quantité (et l'unité) modifiées d'un aliment (`validerPoidsAliment`) : calories et macros
+    /// suivent, fibres, sucres, sel, gras saturés et poids cuit aussi, dans la même proportion ; en ml, une boisson
+    /// sans alcool compte dans l'eau bue, en g elle n'y compte plus. Rend l'aliment tel qu'il était (pour annuler),
+    /// ou `nil` si rien n'a été changé.
+    @discardableResult
+    public func changerQuantite(_ e: EditionQuantite, jour: String) -> JSONValeur? {
+        guard let g = e.quantite else { return nil }
+        var avant: JSONValeur?
+        modifierJournee(jour) { j in
+            var m = j["meals"]?.objet ?? [:]
+            var l = m[e.repas]?.liste ?? []
+            guard l.indices.contains(e.rang), var a = l[e.rang].objet else { return }
+            avant = l[e.rang]
+            let eauAvant = Repas.eauDeLaBoisson(l[e.rang])
+            a["grams"] = .nombre(g)
+            a["kcal"] = .nombre(e.kcal * g)
+            a["p"] = .nombre(e.p * g)
+            a["c"] = .nombre(e.c * g)
+            a["f"] = .nombre(e.f * g)
+            let proportion = g * e.facteur / e.depart
+            for cle in ["fib", "suc", "sel", "ags"] {
+                if let v = a[cle], !v.estNul, v != .texte("") { a[cle] = .nombre(MathJS.arrondi(v.nombreJS * proportion * 100) / 100) }
+            }
+            if let cuit = a["cuit"], cuit.estVraiJS { a["cuit"] = .nombre(MathJS.arrondi(cuit.nombreJS * proportion)) }
+            a["unite"] = .texte(e.unite)
+            let nom = a["name"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? ""
+            if e.unite == "ml" && !Repas.estAlcool(nom) { a["eauMl"] = .nombre(MathJS.arrondi(g)) } else { a["eauMl"] = nil }
+            l[e.rang] = .objet(a)
+            m[e.repas] = .liste(l)
+            j["meals"] = .objet(m)
+            let ecart = Repas.eauDeLaBoisson(l[e.rang]) - eauAvant
+            if ecart != 0 { j["eauMl"] = .nombre(MathJS.max(0, MathJS.nombre(j["eauMl"], ou: 0) + ecart)) }
+        }
+        return avant
+    }
+
+    /// Remet un aliment tel qu'il était avant la modification de sa quantité (l'eau du jour avec).
+    public func retablirAliment(_ avant: JSONValeur, jour: String, repas: String, rang: Int) {
+        modifierJournee(jour) { j in
+            var m = j["meals"]?.objet ?? [:]
+            var l = m[repas]?.liste ?? []
+            guard l.indices.contains(rang) else { return }
+            let ecart = Repas.eauDeLaBoisson(avant) - Repas.eauDeLaBoisson(l[rang])
+            l[rang] = avant
+            m[repas] = .liste(l)
+            j["meals"] = .objet(m)
+            if ecart != 0 { j["eauMl"] = .nombre(MathJS.max(0, MathJS.nombre(j["eauMl"], ou: 0) + ecart)) }
+        }
+    }
+
+    /// Duplique un aliment, juste après lui (`dupliquerAliment`) ; une boisson dupliquée compte aussi dans l'eau bue.
+    public func dupliquerAliment(jour: String, repas: String, rang: Int) {
+        guard let liste = coffre.journees[jour]?["meals"]?[repas]?.liste, liste.indices.contains(rang) else { return }
+        modifierJournee(jour) { j in
+            var m = j["meals"]?.objet ?? [:]
+            var l = m[repas]?.liste ?? []
+            guard l.indices.contains(rang) else { return }
+            let copie = l[rang]
+            l.insert(copie, at: rang + 1)
+            m[repas] = .liste(l)
+            j["meals"] = .objet(m)
+            let eau = Repas.eauDeLaBoisson(copie)
+            if eau != 0 { j["eauMl"] = .nombre(MathJS.max(0, MathJS.nombre(j["eauMl"], ou: 0) + eau)) }
+        }
+    }
+
     /// Note un aliment dans un repas (`addItemToMeal`). Une boisson comptée en eau s'ajoute à l'eau bue du jour.
     public func ajouterAliment(_ aliment: JSONValeur, jour: String, repas: String) {
         modifierJournee(jour) { j in

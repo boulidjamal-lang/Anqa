@@ -70,6 +70,53 @@ async function dansLaPage() {
     document.querySelectorAll('.modal.show').forEach(m => fermerModal(m.id));
   }
 
+  // Modifier la quantité d'un aliment noté, changer son unité, le dupliquer : la fiche de l'appli elle-même.
+  sortie.quantites = [];
+  const dixieme = x => Math.round(x * 10) / 10;
+  // Une quantité hors de l'ordinaire pose une question (« Garder » / « Annuler ») : le script la note, et y répond.
+  const tic = () => new Promise(r => setTimeout(r, 0));
+  let posee = null, reponse = true;
+  const confirmerDuBanc = confirmer;
+  confirmer = (texte, opts) => { posee = { texte: String(texte), boutons: [(opts && opts.ok) || 'Confirmer', (opts && opts.annuler) || 'Annuler'] }; return Promise.resolve(reponse); };
+  for (let i = 0; i < 220; i++) {
+    const nom = choix(NOMS.slice(0, 40)), q0 = choix([100, 150, 82.5, 250, 330, 33.33, 500, '120', 0, null, -5]);
+    const g = Number(q0) > 0 ? Number(q0) : 100;
+    const item = { name: chance(0.03) ? '' : nom, grams: q0, kcal: chance(0.04) ? choix(['120', null, 'abc']) : dixieme(g * (0.3 + alea() * 4)), p: dixieme(g * alea() * 0.3), c: dixieme(g * alea() * 0.7), f: chance(0.05) ? null : dixieme(g * alea() * 0.3) };
+    if (chance(0.5)) item.unite = choix(['g', 'ml', 'ml']);
+    if (item.unite === 'ml' && !estAlcool(item.name) && chance(0.8)) item.eauMl = Math.round(g);
+    if (chance(0.45)) { item.fib = dixieme(alea() * 9); item.suc = choix([dixieme(alea() * 30), '', null, '4.5']); item.sel = Math.round(alea() * 200) / 100; item.ags = chance(0.15) ? undefined : dixieme(alea() * 12); }
+    if (chance(0.12)) item.cuit = Math.round(g * 2.6);
+    if (chance(0.25)) item.code = '3017620422003';
+    const autres = Array.from({ length: entier(0, 2) }, (x, k) => ({ name: 'Autre ' + k, grams: 50, kcal: 80, p: 2, c: 10, f: 3 }));
+    const rang = entier(0, autres.length), liste = autres.slice(0, rang).concat([JSON.parse(JSON.stringify(item))], autres.slice(rang));
+    appData[jour] = { weight: null, goal: null, steps: 0, workouts: [], meals: { breakfast: [], lunch: liste, snack: [], dinner: [] } };
+    const eauAvant = choix([null, 0, 250, 1500, '500', 100]);
+    if (eauAvant !== null) appData[jour].eauMl = eauAvant;
+    // Les changements d'unité (aucun, un, ou un aller-retour), puis la quantité tapée.
+    const bascules = choix([[], [], ['ml'], ['g'], ['ml', 'g'], ['g', 'ml'], ['ml', 'g', 'ml']]), saisie = choix([200, 82.5, 1, 5000, 6000, 1600, 333.3, 0, '', -4, g, 1500, 3000, 3200]);
+    const cas = { depart: copie(appData[jour]), repas: 'lunch', rang, bascules, saisie };
+    posee = null; reponse = chance(0.45);
+    ouvrirPoidsAliment({ dataset: { meal: 'lunch', index: String(rang) } });
+    cas.ouverte = { champ: document.getElementById('macros-popup-poids').value, unite: poidsEdition.unite, nom: document.getElementById('macros-popup-nom').textContent };
+    bascules.forEach(u => choisirUnitePoids(u));
+    document.getElementById('macros-popup-poids').value = saisie;
+    recalculerApercuPoids();
+    cas.apercu = ['macros-popup-kcal', 'macros-popup-p', 'macros-popup-c', 'macros-popup-f'].map(id => document.getElementById(id).textContent);
+    cas.unite = poidsEdition.unite;
+    validerPoidsAliment();
+    cas.rendu = copie(appData[jour]);
+    await tic();
+    if (posee) {
+      cas.question = posee.texte; cas.boutons = posee.boutons; cas.garde = reponse;
+      if (!reponse) cas.annule = copie(appData[jour]);
+    }
+    poidsEdition = null;
+    document.querySelectorAll('.modal.show').forEach(m => fermerModal(m.id));
+    if (chance(0.5)) { dupliquerAliment('lunch', rang); cas.duplique = copie(appData[jour]); }
+    sortie.quantites.push(cas);
+  }
+  confirmer = confirmerDuBanc;
+
   // Ce que le serveur de connexion répond, dit en français (messageAuth).
   [{ code: 'invalid_credentials', message: 'Invalid login credentials' }, { code: '', message: 'Invalid login credentials' }, { code: 'email_not_confirmed', message: 'Email not confirmed' },
     { code: 'user_already_exists', message: 'User already registered' }, { code: 'email_exists', message: 'x' }, { code: '', message: 'Password should be at least 6 characters.' },
@@ -97,6 +144,8 @@ async function dansLaPage() {
   fs.mkdirSync(SORTIE, { recursive: true });
   fs.writeFileSync(path.join(SORTIE, 'saisies.json'), JSON.stringify(Object.assign({ appli_web: commit }, sortie)) + '\n');
   const notes = sortie.manuels.filter(c => c.rendu.aliment);
+  console.log(`${sortie.quantites.length} quantités modifiées (${sortie.quantites.filter(c => c.bascules.length).length} avec changement d'unité, ${sortie.quantites.filter(c => c.duplique).length} dupliquées, `
+    + `${sortie.quantites.filter(c => c.question).length} questions dont ${sortie.quantites.filter(c => c.annule).length} annulées)`);
   console.log(`${sortie.manuels.length} saisies à la main (${notes.length} notées, dont ${notes.filter(c => c.rendu.aliment.eauMl).length} boissons comptées en eau), ${sortie.nombres.length} nombres, ${sortie.densites.length} noms, `
     + `${sortie.messages.length} messages (appli web ${commit}) → ${path.relative(process.cwd(), path.join(SORTIE, 'saisies.json'))} (${Math.round(fs.statSync(path.join(SORTIE, 'saisies.json')).size / 1024)} Ko)`);
 })().catch(e => { console.error(e); process.exit(1); });

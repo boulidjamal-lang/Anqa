@@ -9,6 +9,9 @@ struct EcranRepas: View {
     @State private var modele: ModeleRepas?
     /// La feuille d'ajout, ouverte sur un repas.
     @State private var ajout: ModeleAjout?
+    /// La quantité d'un aliment noté, en cours de modification.
+    @State private var quantite: EditionQuantite?
+    @State private var touches = 0
 
     var body: some View {
         NavigationStack {
@@ -29,6 +32,8 @@ struct EcranRepas: View {
                 if ["ajout", "portion", "manuel", "recherche", "trouve"].contains(demonstration ?? "") {
                     ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
                 }
+                // … ou la quantité du premier aliment du déjeuner.
+                if demonstration == "quantite" { quantite = ecran.edition(repas: "lunch", rang: 0) }
             }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
@@ -48,14 +53,7 @@ struct EcranRepas: View {
             ForEach(modele.sections) { section in
                 Section {
                     ForEach(section.aliments) { aliment in
-                        LigneAliment(aliment: aliment)
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(role: .destructive) {
-                                    withAnimation { modele.retirer(repas: aliment.repas, rang: aliment.rang) }
-                                } label: {
-                                    Label("Retirer", systemImage: "trash")
-                                }
-                            }
+                        ligne(aliment, modele)
                     }
                     Button {
                         ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
@@ -128,6 +126,59 @@ struct EcranRepas: View {
         .sheet(item: $ajout) { feuille in
             FeuilleAjout(modele: feuille, ecran: modele)
         }
+        .sheet(item: $quantite) { fiche in
+            FicheQuantite(fiche: fiche, modele: modele)
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: touches)
+    }
+
+    /// Un aliment noté. Le toucher : sa quantité. Glisser : le dupliquer (vers la droite), le retirer (vers la gauche).
+    /// Un appui long montre les trois.
+    private func ligne(_ aliment: ModeleRepas.Aliment, _ modele: ModeleRepas) -> some View {
+        Button {
+            quantite = modele.edition(repas: aliment.repas, rang: aliment.rang)
+        } label: {
+            LigneAliment(aliment: aliment).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Modifie la quantité")
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) {
+                withAnimation { modele.retirer(repas: aliment.repas, rang: aliment.rang) }
+            } label: {
+                Label("Retirer", systemImage: "trash")
+            }
+        }
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            Button {
+                dupliquer(aliment, modele)
+            } label: {
+                Label("Dupliquer", systemImage: "plus.square.on.square")
+            }
+            .tint(Theme.accent)
+        }
+        .contextMenu {
+            Button {
+                quantite = modele.edition(repas: aliment.repas, rang: aliment.rang)
+            } label: {
+                Label("Modifier la quantité", systemImage: "scalemass")
+            }
+            Button {
+                dupliquer(aliment, modele)
+            } label: {
+                Label("Dupliquer", systemImage: "plus.square.on.square")
+            }
+            Button(role: .destructive) {
+                withAnimation { modele.retirer(repas: aliment.repas, rang: aliment.rang) }
+            } label: {
+                Label("Retirer", systemImage: "trash")
+            }
+        }
+    }
+
+    private func dupliquer(_ aliment: ModeleRepas.Aliment, _ modele: ModeleRepas) {
+        withAnimation { modele.dupliquer(repas: aliment.repas, rang: aliment.rang) }
+        touches += 1
     }
 }
 

@@ -97,4 +97,81 @@ final class SaisiesTests: XCTestCase {
         XCTAssertEqual(Messages.compte(ErreurServeur.refus(statut: 400, code: "invalid_credentials", message: "Invalid login credentials")), "Email ou mot de passe incorrect.")
         XCTAssertEqual(Messages.compte(ErreurServeur.illisible("session")), "Une erreur est survenue, réessaie.")
     }
+
+    /// « Modifier la quantité », changer d'unité, dupliquer : la fiche de l'appli web, sur 220 aliments, avec la
+    /// question d'une quantité hors de l'ordinaire et ce que donne « Annuler ».
+    @MainActor
+    func testModifierLaQuantitePuisDupliquer() async throws {
+        let cas = try XCTUnwrap(releve()["quantites"]?.liste)
+        XCTAssertGreaterThanOrEqual(cas.count, 200)
+        func sansVersion(_ v: JSONValeur?) -> String {
+            var j = v?.objet ?? [:]
+            j["maj"] = nil
+            return JSONValeur.objet(j).canonique
+        }
+        let jour = "2026-12-08"
+        var changees = 0, bascules = 0, dupliquees = 0, refusees = 0, questions = 0, annulees = 0
+        for c in cas {
+            var coffre = Coffre()
+            coffre.journees[jour] = try XCTUnwrap(c["depart"])
+            let depot = Depot(coffre: coffre)
+            depot.maintenant = { 1_796_727_600_000 }
+            let repas = c["repas"]?.texte ?? "", rang = Int(c["rang"]?.nombre ?? -1), ou = String(c.canonique.prefix(400))
+            var fiche = try XCTUnwrap(depot.edition(jour: jour, repas: repas, rang: rang), ou)
+            XCTAssertEqual(fiche.champ, c["ouverte"]?["champ"]?.texte, "la quantité montrée : " + ou)
+            XCTAssertEqual(fiche.unite, c["ouverte"]?["unite"]?.texte, "l'unité montrée : " + ou)
+            XCTAssertEqual(fiche.nom, c["ouverte"]?["nom"]?.texte, ou)
+            for u in c["bascules"]?.liste ?? [] { fiche.choisirUnite(u.texte ?? "") }
+            if !(c["bascules"]?.liste ?? []).isEmpty { bascules += 1 }
+            XCTAssertEqual(fiche.unite, c["unite"]?.texte, ou)
+            // Ce qui est tapé : un nombre, ou rien.
+            fiche.champ = c["saisie"].map { $0.texte ?? JSONValeur.chaineJS($0.nombreJS) } ?? ""
+            let apercu = (c["apercu"]?.liste ?? []).map { $0.texte ?? "" }
+            if let a = fiche.apercu {
+                XCTAssertEqual([a.kcal, a.p, a.c, a.f].enumerated().map { JSONValeur.chaineJS($1) + ($0 == 0 ? " kcal" : " g") }, apercu, "l'aperçu : " + ou)
+            } else {
+                XCTAssertEqual(apercu, ["—", "—", "—", "—"], ou)
+                refusees += 1
+            }
+            let avant = depot.changerQuantite(fiche, jour: jour)
+            XCTAssertEqual(avant == nil, fiche.quantite == nil, ou)
+            XCTAssertEqual(sansVersion(depot.coffre.journees[jour]), sansVersion(c["rendu"]), "après la quantité : " + ou)
+            if sansVersion(c["rendu"]) != sansVersion(c["depart"]) { changees += 1 }
+            // Hors de l'ordinaire : la question de l'appli web, et ce que donne « Annuler ».
+            let liste = depot.coffre.journees[jour]?["meals"]?[repas]?.liste ?? []
+            let apres: JSONValeur? = liste.indices.contains(rang) ? liste[rang] : nil
+            let question = avant.flatMap { a in apres.flatMap { Repas.questionQuantite(avant: a, apres: $0) } }
+            XCTAssertEqual(question, c["question"]?.texte, "la question : " + ou)
+            if question != nil { questions += 1 }
+            if let annule = c["annule"], let avant {
+                depot.retablirAliment(avant, jour: jour, repas: repas, rang: rang)
+                XCTAssertEqual(sansVersion(depot.coffre.journees[jour]), sansVersion(annule), "après « Annuler » : " + ou)
+                XCTAssertEqual(depot.coffre.journees[jour]?["meals"]?.canonique, c["depart"]?["meals"]?.canonique, "les repas d'avant : " + ou)
+                annulees += 1
+            }
+            if let d = c["duplique"] {
+                depot.dupliquerAliment(jour: jour, repas: repas, rang: rang)
+                XCTAssertEqual(sansVersion(depot.coffre.journees[jour]), sansVersion(d), "après la copie : " + ou)
+                dupliquees += 1
+            }
+        }
+        XCTAssertGreaterThan(changees, 120)
+        XCTAssertGreaterThan(bascules, 100)
+        XCTAssertGreaterThan(dupliquees, 70)
+        XCTAssertGreaterThan(refusees, 20)
+        XCTAssertGreaterThan(questions, 60)
+        XCTAssertGreaterThan(annulees, 30)
+        XCTAssertEqual(cas.first?["boutons"] ?? cas.first(where: { $0["boutons"] != nil })?["boutons"], ["Garder", "Annuler"])
+        // Un aliment qui n'existe pas, un rang hors du repas : pas de fiche, rien ne bouge.
+        var coffre = Coffre()
+        coffre.journees[jour] = try XCTUnwrap(cas.first?["depart"])
+        let depot = Depot(coffre: coffre)
+        XCTAssertNil(depot.edition(jour: jour, repas: "lunch", rang: 9))
+        XCTAssertNil(depot.edition(jour: jour, repas: "dinner", rang: 0))
+        XCTAssertNil(depot.edition(jour: "2026-12-09", repas: "lunch", rang: 0))
+        let telle = depot.coffre.journees[jour]?.canonique
+        depot.dupliquerAliment(jour: jour, repas: "lunch", rang: 9)
+        depot.dupliquerAliment(jour: jour, repas: "dinner", rang: 0)
+        XCTAssertEqual(depot.coffre.journees[jour]?.canonique, telle)
+    }
 }

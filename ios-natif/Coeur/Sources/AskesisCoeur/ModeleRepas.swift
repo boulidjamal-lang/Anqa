@@ -151,6 +151,32 @@ public final class ModeleRepas {
         rafraichir()
     }
 
+    /// La fiche de la quantité d'un aliment noté, à modifier (`ouvrirPoidsAliment`).
+    public func edition(repas: String, rang: Int) -> EditionQuantite? {
+        application.depot?.edition(jour: jour, repas: repas, rang: rang)
+    }
+
+    /// Enregistre la quantité (et l'unité) modifiées. Rend `false` si ce qui est tapé n'est pas une quantité. Une
+    /// valeur hors de l'ordinaire pose la question : garder, ou revenir à la quantité d'avant.
+    @discardableResult
+    public func changerQuantite(_ fiche: EditionQuantite) -> Bool {
+        guard let depot = application.depot, fiche.quantite != nil else { return false }
+        if let avant = depot.changerQuantite(fiche, jour: jour),
+           let liste = depot.coffre.journees[jour]?["meals"]?[fiche.repas]?.liste, liste.indices.contains(fiche.rang),
+           case let apres = liste[fiche.rang],
+           let texte = Repas.questionQuantite(avant: avant, apres: apres) {
+            question = QuestionAliment(texte: texte, jour: jour, repas: fiche.repas, aliment: apres, avant: avant)
+        }
+        rafraichir()
+        return true
+    }
+
+    /// Duplique un aliment, juste sous lui.
+    public func dupliquer(repas: String, rang: Int) {
+        application.depot?.dupliquerAliment(jour: jour, repas: repas, rang: rang)
+        rafraichir()
+    }
+
     /// Propose d'annuler ce que la feuille d'ajout vient de faire (un repas repris).
     public func proposer(_ a: Annulation?) {
         annulation = a
@@ -170,14 +196,19 @@ public final class ModeleRepas {
 
     public func oublierAnnulation() { annulation = nil }
 
-    /// La réponse à la question d'une valeur hors de l'ordinaire : on garde l'aliment, ou on le retire.
+    /// La réponse à la question d'une valeur hors de l'ordinaire : on garde, ou on défait (l'aliment tout juste noté
+    /// est retiré ; la quantité modifiée redevient celle d'avant).
     public func repondre(garder: Bool) {
         guard let q = question else { return }
         question = nil
         if garder { return }
         guard let depot = application.depot else { return }
         if let rang = (depot.coffre.journees[q.jour]?["meals"]?[q.repas]?.liste ?? []).lastIndex(of: q.aliment) {
-            depot.retirerAliment(jour: q.jour, repas: q.repas, rang: rang)
+            if let avant = q.avant {
+                depot.retablirAliment(avant, jour: q.jour, repas: q.repas, rang: rang)
+            } else {
+                depot.retirerAliment(jour: q.jour, repas: q.repas, rang: rang)
+            }
         }
         rafraichir()
     }

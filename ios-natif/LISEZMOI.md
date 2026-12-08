@@ -15,6 +15,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | L'app sans ses écrans (compte, données, envois) et un compte de démonstration | fait |
 | Écrans : connexion, accord à donner, Repas du jour, ajout à la main, profil | écrits, compilés et photographiés sur un Mac de GitHub |
 | Feuille « Ajouter » : habitués du repas, repas à reprendre, « Déjà mangé », portion à régler, favoris | fait, mêmes règles et mêmes données que l'appli web |
+| Un aliment noté : toucher pour modifier sa quantité ou son unité, glisser pour le dupliquer ou le retirer | fait, mêmes règles que l'appli web (fibres, sel, poids cuit et eau bue suivent) |
 | Création de compte, accord donné dans l'app, mot de passe oublié | à faire |
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |
@@ -55,7 +56,8 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   tuée en pleine écriture retrouve l'état d'avant, entier ; une photo illisible est mise de côté, jamais effacée.
 - `Trousseau.swift` — la session du compte dans le trousseau de l'appareil (jamais dans un fichier).
 - `Repas.swift` — noter et retirer un aliment comme l'appli web (quantité en g ou en ml, densité des liquides, eau
-  comptée pour une boisson) ; `Messages.swift` — les erreurs du compte dites en français, avec ses phrases.
+  comptée pour une boisson), modifier la quantité ou l'unité d'un aliment noté, le dupliquer ; `Messages.swift` —
+  les erreurs du compte dites en français, avec ses phrases.
 - `Habitudes.swift` — ce qu'on a l'habitude de manger, tiré des repas notés (jamais gardé à part) : « Déjà
   mangé », les habitués de chaque repas, les repas à reprendre, un aliment à une autre quantité.
   `ModeleAjout.swift` — la feuille « Ajouter » : « + » et sa coche, portion réglée, saisie détaillée remplie, repas
@@ -96,7 +98,9 @@ d'après » l'appli web : il est vérifié contre elle.
   habitués, repas à reprendre, quantités), puis ouvre SA feuille d'ajout et y fait près de 700 gestes, comme un
   doigt : « + », coche, portion réglée, repas repris puis annulé, favori, recherche… Le cœur Swift refait les mêmes
   gestes et doit arriver aux mêmes données et à la même feuille (`HabitudesTests`). `Tests/generer-saisies.js` fait
-  de même pour la fenêtre « Ajouter à la main » (`SaisiesTests`).
+  de même pour la fenêtre « Ajouter à la main » et pour la fiche d'un aliment noté — 220 quantités modifiées,
+  unités changées, copies, avec la question d'une quantité hors de l'ordinaire et ce que donne « Annuler »
+  (`SaisiesTests`).
 - `Tests/generer-recherches.js` fait chercher l'appli web (sa vraie bibliothèque) face au faux serveur de ses
   tests, garni d'une base aux colonnes de la table CIQUAL, d'aliments d'utilisateurs et d'un faux USDA : les
   demandes parties, les réponses reçues, la liste rendue, les repas renommés ; puis sa feuille d'ajout sur ces

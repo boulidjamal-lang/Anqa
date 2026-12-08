@@ -72,7 +72,7 @@ struct FeuilleAjout: View {
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
         .alert("Valeur inhabituelle", isPresented: Binding(get: { modele.question != nil }, set: { _ in })) {
             Button("Garder") { modele.repondre(garder: true) }
-            Button("Retirer", role: .destructive) { modele.repondre(garder: false) }
+            Button(modele.question?.refus ?? "Retirer", role: .destructive) { modele.repondre(garder: false) }
         } message: {
             Text(modele.question?.texte ?? "")
         }

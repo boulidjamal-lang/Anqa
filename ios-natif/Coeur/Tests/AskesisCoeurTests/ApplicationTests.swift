@@ -355,6 +355,56 @@ final class DemonstrationTests: XCTestCase {
         feuille.annulerDernier()
         XCTAssertEqual(feuille.pied.titre, "Dîner · 0 kcal")
 
+        // Un aliment noté : sa quantité se modifie et ses valeurs suivent ; il se duplique ; une quantité hors de
+        // l'ordinaire pose la question, et « Annuler » revient à la quantité d'avant.
+        var flocons = try XCTUnwrap(ecran.edition(repas: "breakfast", rang: 1))
+        XCTAssertEqual(flocons.nom, "Flocons d'avoine")
+        XCTAssertEqual(flocons.champ, "60")
+        XCTAssertEqual(flocons.unite, "g")
+        XCTAssertEqual(flocons.apercu?.kcal, 222)
+        flocons.champ = "abc"
+        XCTAssertNil(flocons.apercu)
+        XCTAssertFalse(ecran.changerQuantite(flocons))
+        flocons.champ = "80"
+        XCTAssertEqual(flocons.apercu?.kcal, 296)
+        XCTAssertEqual(flocons.apercu?.p, 11)
+        XCTAssertTrue(ecran.changerQuantite(flocons))
+        XCTAssertNil(ecran.question)
+        XCTAssertEqual(ecran.sections[0].aliments[1].quantite, "80\u{a0}g")
+        XCTAssertEqual(ecran.totaux.kcal, 1142)
+        ecran.dupliquer(repas: "breakfast", rang: 1)
+        XCTAssertEqual(ecran.sections[0].aliments.map(\.nom), ["Skyr nature", "Flocons d'avoine", "Flocons d'avoine", "Banane"])
+        XCTAssertEqual(ecran.totaux.kcal, 1438)
+        var copie = try XCTUnwrap(ecran.edition(repas: "breakfast", rang: 2))
+        copie.champ = "2000"
+        XCTAssertTrue(ecran.changerQuantite(copie))
+        XCTAssertEqual(ecran.question?.texte, "7\u{a0}400 kcal pour « Flocons d'avoine » : c'est beaucoup pour un seul aliment. Faute de frappe ?")
+        XCTAssertEqual(ecran.question?.refus, "Annuler")
+        XCTAssertEqual(ecran.totaux.kcal, 1142 + 7400)
+        ecran.repondre(garder: false)
+        XCTAssertNil(ecran.question)
+        XCTAssertEqual(ecran.sections[0].aliments[2].quantite, "80\u{a0}g")
+        XCTAssertEqual(ecran.totaux.kcal, 1438)
+        // Gardée : elle reste, et la question ne revient pas tant que la quantité ne bouge plus.
+        XCTAssertTrue(ecran.changerQuantite(copie))
+        ecran.repondre(garder: true)
+        XCTAssertEqual(ecran.sections[0].aliments[2].quantite, "2\u{a0}000\u{a0}g")
+        var gardee = try XCTUnwrap(ecran.edition(repas: "breakfast", rang: 2))
+        XCTAssertTrue(ecran.changerQuantite(gardee))
+        XCTAssertNil(ecran.question)
+        // Une boisson passée en ml compte dans l'eau bue ; retirée, elle n'y compte plus.
+        gardee.champ = "250"
+        gardee.choisirUnite("ml")
+        XCTAssertTrue(ecran.changerQuantite(gardee))
+        XCTAssertEqual(a.depot?.coffre.journees[ecran.jour]?["eauMl"], 250)
+        ecran.retirer(repas: "breakfast", rang: 2)
+        XCTAssertEqual(a.depot?.coffre.journees[ecran.jour]?["eauMl"], 0)
+        XCTAssertEqual(ecran.totaux.kcal, 1142)
+        ecran.oublierAnnulation()
+        // L'écran de la capture « quantite » : le premier aliment du déjeuner.
+        XCTAssertEqual(ecran.edition(repas: "lunch", rang: 0)?.nom, "Riz basmati cuit")
+        XCTAssertNil(ecran.edition(repas: "dinner", rang: 0))
+
         // Sans accord, la porte ; sans compte, l'écran de connexion.
         let sansAccord = await Demonstration.application(dossier: dossier.appendingPathComponent("b"), accord: false)
         XCTAssertEqual(sansAccord.etat, .accordRequis)
