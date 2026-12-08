@@ -35,7 +35,13 @@ xcrun simctl install "$UDID" "$APP"
 
 # Une capture ne bloque jamais : 45 s au plus.
 photographier() {
-  perl -e 'alarm shift @ARGV; exec @ARGV' 45 xcrun simctl io "$UDID" screenshot "$1" >/dev/null 2>&1 || echo "::warning::$(basename "$1") : le simulateur n'a pas répondu à temps"
+  local essai
+  # Juste après son démarrage, le simulateur met parfois plus de 45 s à rendre une image : on redemande une fois.
+  for essai in 1 2; do
+    if perl -e 'alarm shift @ARGV; exec @ARGV' 45 xcrun simctl io "$UDID" screenshot "$1" >/dev/null 2>&1; then return 0; fi
+    sleep 5
+  done
+  echo "::warning::$(basename "$1") : le simulateur n'a pas répondu à temps"
 }
 
 # Attend que le journal dise quelque chose ($1, grep -E) pendant $2 secondes au plus.
