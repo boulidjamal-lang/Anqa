@@ -16,15 +16,15 @@ actor ServeurEnMemoire {
         if nouvelle { ordre[table, default: []].append(cle) }
     }
 
-    private func rangees(_ table: String, _ lignes: [String: Ligne], apres: Double?) -> [Ligne] {
-        (ordre[table] ?? []).compactMap { lignes[$0] }.filter { l in apres.map { l.maj > $0 } ?? true }
+    private func rangees(_ table: String, _ lignes: [String: Ligne], apres: Double?, cles: [String] = []) -> [Ligne] {
+        (ordre[table] ?? []).compactMap { lignes[$0] }.filter { l in apres.map { l.maj > $0 || cles.contains(l.cle) } ?? true }
     }
 
     func lireProfil() -> Ligne? { profil }
 
     func ecrireProfil(_ donnees: JSONValeur, maj: Double) { profil = Ligne(cle: "", donnees: donnees, maj: maj) }
 
-    func lireJournees(apres: Double?) -> [Ligne] { rangees("journees", journees, apres: apres) }
+    func lireJournees(apres: Double?, jours: [String]) -> [Ligne] { rangees("journees", journees, apres: apres, cles: jours) }
 
     func ecrireJournees(_ lignes: [Ligne]) {
         for l in lignes {
@@ -105,9 +105,9 @@ actor Guichet: ServeurSynchro {
         await serveur.ecrireProfil(donnees, maj: maj)
     }
 
-    func lireJournees(apres: Double?) async throws -> [Ligne] {
+    func lireJournees(apres: Double?, jours: [String]) async throws -> [Ligne] {
         try await passer("journees", "select")
-        return await serveur.lireJournees(apres: apres)
+        return await serveur.lireJournees(apres: apres, jours: jours)
     }
 
     func ecrireJournees(_ lignes: [Ligne]) async throws {

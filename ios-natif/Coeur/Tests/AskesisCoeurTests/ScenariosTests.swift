@@ -126,6 +126,10 @@ final class ScenariosTests: XCTestCase {
             for a in appareils.values { a.horloge += pas }
             if t == "attendre" { continue }
             let a = try XCTUnwrap(appareils[e["dev"]?.texte ?? ""])
+            if t == "reglerHorloge" {   // l'horloge de l'appareil saute (remise à l'heure, ou déréglée)
+                a.horloge += e["ms"]?.nombre ?? 0
+                continue
+            }
             guard t == "synchro" else {
                 a.geste(e)
                 continue

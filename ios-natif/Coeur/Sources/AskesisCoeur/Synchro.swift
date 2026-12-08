@@ -15,11 +15,12 @@ public struct Ligne: Equatable, Sendable {
 }
 
 /// Ce que la synchronisation demande au serveur, pour le compte connecté. `apres` : seulement les lignes dont la
-/// version dépasse cette valeur (`nil` : toutes).
+/// version dépasse cette valeur (`nil` : toutes). Pour les journées, `jours` : celles-là aussi, quelle que soit leur
+/// version (`or=(maj.gt.…,jour.in.(…))`).
 public protocol ServeurSynchro: Sendable {
     func lireProfil() async throws -> Ligne?
     func ecrireProfil(_ donnees: JSONValeur, maj: Double) async throws
-    func lireJournees(apres: Double?) async throws -> [Ligne]
+    func lireJournees(apres: Double?, jours: [String]) async throws -> [Ligne]
     func ecrireJournees(_ lignes: [Ligne]) async throws
     func lireCollection(_ table: String, apres: Double?) async throws -> [Ligne]
     func ecrireCollection(_ table: String, _ lignes: [Ligne]) async throws
@@ -96,6 +97,12 @@ public final class Depot {
     public static let margeMs: Double = 12 * 3600 * 1000
     public static let joursBases = 60
     public static let tailleLot = 200
+    /// La lecture « seulement ce qui a changé » se fie aux versions, qui viennent de l'heure des appareils. Trois
+    /// garde-fous pour que rien ne dépende de ces horloges : un appareil relit toujours la version du serveur des
+    /// journées qu'il s'apprête à envoyer, et n'envoie que celles-là (au-delà de `relireMax`, il relit tout) ; le
+    /// repère de lecture ne dépasse jamais l'heure de l'appareil ; une synchro complète a lieu toutes les 6 heures.
+    public static let relireMax = 60
+    public static let completeToutesMs: Double = 6 * 3600 * 1000
     public static let tables = ["programmes_musculation", "seances_musculation", "exercices_perso_musculation"]
 
     public private(set) var coffre: Coffre
@@ -109,6 +116,7 @@ public final class Depot {
     /// Une synchronisation a été demandée pendant qu'une autre tournait : à relancer après.
     public private(set) var syncRedemandee = false
     private var syncCompleteFaite = false
+    private var syncCompleteLe: Double = 0
     private var compte = 0
 
     public init(coffre: Coffre = Coffre()) {
@@ -255,14 +263,28 @@ public final class Depot {
         // ---------- 1. Ce que le serveur a de plus récent ----------
         // Complète à la première synchro de l'ouverture, à la connexion et sur demande ; sinon seulement les journées
         // modifiées depuis la dernière (avec une marge).
-        let complete = !syncCompleteFaite || raison != .auto
+        let complete = !syncCompleteFaite || raison != .auto || abs(maintenant() - syncCompleteLe) > Depot.completeToutesMs
         bilan.complete = complete
         var curseurs = coffre.curseurs, connus = coffre.connus, bases = coffre.bases
         var connusJ = connus["journees"] ?? [:]
         let connusAvant = connusJ
         if complete { connusJ = [:] }   // le serveur fait foi
         let curseurAvant = curseurs["journees"] ?? 0
-        let recues = try await serveur.lireJournees(apres: !complete && curseurAvant != 0 ? curseurAvant - Depot.margeMs : nil)
+        // Lecture incrémentale : ce qui a changé depuis le repère (avec une marge), ET les journées que cet appareil
+        // s'apprête à envoyer, quelle que soit leur version : il n'écrase jamais ce qu'il n'a pas vu.
+        // `relues` : les journées dont la version du serveur est lue par cette synchro (`nil` : toutes).
+        var relues: Set<String>?
+        var apres: Double?
+        var aRelire: [String] = []
+        if !complete && curseurAvant != 0 {
+            let enAttente = coffre.journees.keys.filter { Assainir.estJour($0) && (coffre.marques[$0] != nil || connusJ[$0] == nil) }.sorted()
+            if enAttente.count <= Depot.relireMax {
+                relues = Set(enAttente)
+                aRelire = enAttente
+                apres = min(curseurAvant, maintenant()) - Depot.margeMs
+            }
+        }
+        let recues = try await serveur.lireJournees(apres: apres, jours: aRelire)
         try exiger()
         bilan.recues = recues.count
 
@@ -321,8 +343,11 @@ public final class Depot {
             let ligne: Ligne
             let compteur: Double?
         }
+        // Seules partent les journées dont la version du serveur vient d'être lue : une journée modifiée pendant
+        // l'attente, que cette lecture ne couvrait pas, part à la synchro suivante (redemandée).
         var aPousser: [Envoi] = []
-        for jour in coffre.journees.keys.sorted() where Assainir.estJour(jour) && (coffre.marques[jour] != nil || connusJ[jour] == nil) {
+        let enAttente = coffre.journees.keys.filter { Assainir.estJour($0) && (coffre.marques[$0] != nil || connusJ[$0] == nil) }.sorted()
+        for jour in enAttente where relues?.contains(jour) ?? true {
             var o = coffre.journees[jour]?.objet ?? [:]
             let propre = o["maj"]?.nombreOuZero ?? 0
             let maj = max(propre != 0 ? propre : 1, (connusJ[jour] ?? 0) + 1)
@@ -353,6 +378,7 @@ public final class Depot {
             garder?(coffre)
         }
         bilan.envoyees = aPousser.count
+        if aPousser.count < enAttente.count { syncRedemandee = true }
         curseurs["journees"] = curseur
         connus["journees"] = connusJ
         bases = elaguer(bases)
@@ -411,7 +437,10 @@ public final class Depot {
         }
         garder?(coffre)
 
-        if complete { syncCompleteFaite = true }
+        if complete {
+            syncCompleteFaite = true
+            syncCompleteLe = maintenant()
+        }
         return bilan
     }
 
@@ -422,7 +451,9 @@ public final class Depot {
         var connus: [String: Double] = complete ? [:] : (etat.connus[table] ?? [:])
         etat.connus[table] = connus
         let curseurAvant = etat.curseurs[table] ?? 0
-        let recues = try await serveur.lireCollection(table, apres: !complete && curseurAvant != 0 ? curseurAvant - Depot.margeMs : nil)
+        // Le repère de lecture ne dépasse pas l'heure de l'appareil (une ligne datée dans le futur par un appareil dont
+        // l'horloge avance ne doit pas masquer ce que les autres écrivent ensuite).
+        let recues = try await serveur.lireCollection(table, apres: !complete && curseurAvant != 0 ? min(curseurAvant, maintenant()) - Depot.margeMs : nil)
         try exiger()
         // La collection telle qu'elle est maintenant, pas telle qu'elle était avant l'attente.
         var locale = collection(table)
