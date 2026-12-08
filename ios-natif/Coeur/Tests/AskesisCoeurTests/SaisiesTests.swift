@@ -290,4 +290,71 @@ final class SaisiesTests: XCTestCase {
         XCTAssertGreaterThan(sixLitres, 20)
         XCTAssertGreaterThan(quotas.count, 8)
     }
+
+    /// Le profil : l'objectif (à partir d'aujourd'hui), l'ajustement d'après la balance, le sexe, l'âge et la taille —
+    /// les gestes de l'appli web sur 180 comptes, et ce que ses champs montrent ensuite.
+    @MainActor
+    func testLObjectifEtLeCorpsDuProfil() async throws {
+        let cas = try XCTUnwrap(releve()["profils"]?.liste)
+        XCTAssertGreaterThanOrEqual(cas.count, 150)
+        // La clé Gemini que l'appli web recopie de son champ à chaque enregistrement : l'app native n'y touche pas.
+        func sansVersion(_ o: [String: JSONValeur], _ sauf: [String] = ["maj"]) -> String {
+            var j = o
+            for cle in sauf { j[cle] = nil }
+            return JSONValeur.objet(j).canonique
+        }
+        var objectifs = 0, reglages = 0, corps = 0, refuses = 0
+        for c in cas {
+            var coffre = Coffre()
+            coffre.journees = c["journees"]?.objet ?? [:]
+            coffre.profil = c["profil"]?.objet ?? [:]
+            let depot = Depot(coffre: coffre)
+            depot.maintenant = { 1_796_727_600_000 }
+            let auj = c["aujourdHui"]?.texte ?? ""
+            var connus = (age: coffre.profil["age"].map { !$0.estNul } ?? false, taille: coffre.profil["height"].map { !$0.estNul } ?? false)
+            func comparer(_ attendu: JSONValeur?, _ ou: String) {
+                let fiche = FicheProfil(coffre: depot.coffre, aujourdHui: auj)
+                XCTAssertEqual(fiche.objectif, attendu?["objectif"]?.texte, "l'objectif : " + ou)
+                XCTAssertEqual(fiche.suitLaBalance, attendu?["balance"]?.bool, "l'ajustement : " + ou)
+                let champs = (attendu?["champs"]?.liste ?? []).map { ($0.texte ?? "").replacingOccurrences(of: ".", with: ",") }
+                XCTAssertEqual(fiche.sexe, champs.first, "le sexe : " + ou)
+                // Un âge ou une taille qui manque au profil : l'appli web laisse dans le champ ce qui y traînait.
+                if connus.age { XCTAssertEqual(fiche.age, champs.dropFirst().first, "l'âge montré : " + ou) } else { XCTAssertEqual(fiche.age, "25", ou) }
+                if connus.taille { XCTAssertEqual(fiche.taille, champs.last, "la taille montrée : " + ou) } else { XCTAssertEqual(fiche.taille, "175", ou) }
+            }
+            comparer(c["avant"], "au départ " + String(c.canonique.prefix(300)))
+            for (k, g) in (c["gestes"]?.liste ?? []).enumerated() {
+                let ou = "geste \(k) " + String(g.canonique.prefix(420))
+                switch g["quoi"]?.texte {
+                case "objectif":
+                    depot.changerObjectif(g["valeur"]?.texte ?? "", aujourdHui: auj)
+                    objectifs += 1
+                case "balance":
+                    depot.suivreLaBalance(g["valeur"]?.bool ?? true)
+                    reglages += 1
+                default:
+                    // Tapé au clavier français (la virgule), une fois sur deux.
+                    let age = g["age"]?.texte ?? "", taille = g["taille"]?.texte ?? ""
+                    let avant = (depot.coffre.profil["age"], depot.coffre.profil["height"])
+                    depot.noterCorps(sexe: g["sexe"]?.texte ?? "", age: k % 2 == 0 ? age.replacingOccurrences(of: ".", with: ",") : age, taille: k % 2 == 0 ? taille.replacingOccurrences(of: ".", with: ",") : taille)
+                    corps += 1
+                    if avant.0 == depot.coffre.profil["age"] || avant.1 == depot.coffre.profil["height"] { refuses += 1 }
+                    connus = (connus.age || depot.coffre.profil["age"] != avant.0, connus.taille || depot.coffre.profil["height"] != avant.1)
+                }
+                let attendues = g["journees"]?.objet ?? [:]
+                for jour in Set(attendues.keys).union(depot.coffre.journees.keys) {
+                    XCTAssertEqual(sansVersion(Coffre.journeeOuverte(depot.coffre.journees[jour])), sansVersion(Coffre.journeeOuverte(attendues[jour])), "la journée du " + jour + " : " + ou)
+                    XCTAssertEqual(depot.coffre.journees[jour]?["maj"], attendues[jour]?["maj"], "la version du " + jour + " : " + ou)
+                }
+                XCTAssertEqual(sansVersion(depot.coffre.profil, ["maj", "geminiKey"]), sansVersion(g["profil"]?.objet ?? [:], ["maj", "geminiKey"]), "le profil : " + ou)
+                XCTAssertEqual(depot.coffre.profil["maj"], g["profil"]?["maj"], "la version du profil : " + ou)
+                comparer(g, ou)
+            }
+        }
+        XCTAssertGreaterThan(objectifs, 80)
+        XCTAssertGreaterThan(reglages, 70)
+        XCTAssertGreaterThan(corps, 150)
+        XCTAssertGreaterThan(refuses, 60)
+        XCTAssertEqual(FicheProfil.objectifs.map(\.id), ["maintien", "recomposition", "seche", "masse"])
+    }
 }

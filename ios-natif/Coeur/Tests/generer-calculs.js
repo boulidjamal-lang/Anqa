@@ -151,6 +151,14 @@ function dansLaPage(graine) {
   // ----- Les calculs de l'appli -----
   noter('habitudes', {}, (h => ({ jours: h.jours, semaines: h.semaines, pause: h.pause }))(habitudesSeance()));
   noter('prochaines', { n: 7 }, prochainesSeances(7));
+  // Ce que le Profil dit de l'ajustement d'après la balance, tel quel puis une fois désactivé.
+  noter('texteAjustement', {}, texteAjustement());
+  const reglage = userProfile.ajustementBalance;
+  userProfile.ajustementBalance = false;
+  invaliderAjustement();
+  noter('texteAjustement', { coupe: true }, texteAjustement());
+  if (reglage === undefined) delete userProfile.ajustementBalance; else userProfile.ajustementBalance = reglage;
+  invaliderAjustement();
   const dates = [0, 1, 2, 6, 7, 13, 20, 33, -1, -3, nJours + 5].map(k => jour(k));
   dates.push(lundiDe(auj));
   [...new Set(dates)].forEach(d => {
@@ -158,6 +166,7 @@ function dansLaPage(graine) {
     noter('grasse', { jour: d }, derniereGrassePctConnue(d));
     noter('objectif', { jour: d }, dernierObjectifConnu(d));
     noter('correction', { jour: d }, correctionMaintenance(d));
+    noter('eau', { jour: d }, quotaEauSuggere(d));
     // La journée gardée à cette date (créée vide si elle manque, comme quand on l'ouvre).
     noter('cibles', { jour: d }, computeTargets(getDay(d), d));
     if (chance(0.3)) noter('cibles', { jour: d, sansSemaine: true }, computeTargets(getDay(d), d, { sansSemaine: true }));

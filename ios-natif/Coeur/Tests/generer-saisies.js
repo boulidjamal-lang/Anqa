@@ -209,7 +209,44 @@ async function dansLaPage() {
     sortie.rapides.push(cas);
   }
   confirmer = confirmerDuBanc; informer = informerDuBanc;
+
+  // Le profil : l'objectif (il vaut à partir d'aujourd'hui), l'ajustement d'après la balance, le sexe, l'âge et la
+  // taille — les champs et les fonctions de l'appli elle-même.
+  sortie.profils = [];
+  const champP = id => document.getElementById(id);
+  for (let i = 0; i < 180; i++) {
+    const profil = { height: choix([160, 175, '182', null]), age: choix([19, 42, '33', null]), gender: choix(['m', 'f']), weight: choix([70, 58.4]) };
+    if (chance(0.3)) profil.ajustementBalance = false;
+    const journees = {};
+    if (chance(0.6)) journees[shiftDate(auj, -entier(1, 40))] = { goal: choix(['seche', 'masse', 'maintien', 'recomposition', null]), steps: 0 };
+    if (chance(0.5)) journees[auj] = { goal: choix([null, 'seche', 'masse']), steps: 3000 };
+    appData = assainirJournees(copie(journees));
+    userProfile = assainirProfil(copie(profil)) || { height: 175, age: 25, gender: 'm', weight: 70 };
+    currentDate = auj;
+    remplirInfosPersonnelles();
+    const lus = () => ({ objectif: dernierObjectifConnu(auj), champs: [champP('base-gender').value, champP('base-age').value, champP('base-height').value], balance: ajustementActif() });
+    const cas = { aujourdHui: auj, journees: copie(appData), profil: copie(userProfile), avant: lus(), gestes: [] };
+    for (let k = entier(1, 4); k > 0; k--) {
+      const g = { quoi: choix(['objectif', 'balance', 'corps', 'corps']) };
+      if (g.quoi === 'objectif') { g.valeur = choix(['maintien', 'recomposition', 'seche', 'masse']); champP('objectif-select').value = g.valeur; changerObjectif(); }
+      else if (g.quoi === 'balance') { g.valeur = chance(0.5); basculerAjustementBalance(g.valeur); }
+      else {
+        g.sexe = choix(['m', 'f']);
+        champP('base-gender').value = g.sexe;
+        champP('base-age').value = choix([25, 9, 10, 110, 111, '', 33.5, 0, -4, 61]);
+        champP('base-height').value = choix([175, 99, 100, 250, 251, '', 168.5, 0, 181]);
+        // Ce que les champs gardent de ce qui est tapé.
+        g.age = champP('base-age').value; g.taille = champP('base-height').value;
+        sauvegarderParametresGlobaux();
+      }
+      await suites();
+      Object.assign(g, lus(), { journees: copie(appData), profil: copie(userProfile) });
+      cas.gestes.push(g);
+    }
+    sortie.profils.push(cas);
+  }
   appData = gardes.appData; userProfile = gardes.userProfile; currentDate = gardes.currentDate;
+  remplirInfosPersonnelles();
 
   // Ce que le serveur de connexion répond, dit en français (messageAuth).
   [{ code: 'invalid_credentials', message: 'Invalid login credentials' }, { code: '', message: 'Invalid login credentials' }, { code: 'email_not_confirmed', message: 'Email not confirmed' },
@@ -240,6 +277,8 @@ async function dansLaPage() {
   const notes = sortie.manuels.filter(c => c.rendu.aliment);
   console.log(`${sortie.quantites.length} quantités modifiées (${sortie.quantites.filter(c => c.bascules.length).length} avec changement d'unité, ${sortie.quantites.filter(c => c.duplique).length} dupliquées, `
     + `${sortie.quantites.filter(c => c.question).length} questions dont ${sortie.quantites.filter(c => c.annule).length} annulées)`);
+  const gp = sortie.profils.flatMap(c => c.gestes);
+  console.log(`${sortie.profils.length} profils : ${gp.filter(g => g.quoi === 'objectif').length} objectifs choisis, ${gp.filter(g => g.quoi === 'balance').length} réglages de l'ajustement, ${gp.filter(g => g.quoi === 'corps').length} saisies du sexe, de l'âge et de la taille`);
   const sr = sortie.rapides.filter(c => c.saisie);
   console.log(`${sortie.rapides.length} comptes pour l'eau, la pesée et les pas : ${sortie.rapides.length - sr.length} aux boutons de la carte Eau, ${sr.filter(c => c.saisie.mode === 'poids').length} pesées, `
     + `${sr.filter(c => c.saisie.mode === 'pas').length} saisies de pas, ${sr.filter(c => c.saisie.mode === 'eau').length} quantités d'eau ; ${sr.filter(c => c.saisie.dit && c.saisie.dit.boutons).length} questions, `

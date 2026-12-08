@@ -17,6 +17,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Feuille « Ajouter » : habitués du repas, repas à reprendre, « Déjà mangé », portion à régler, favoris | fait, mêmes règles et mêmes données que l'appli web |
 | Un aliment noté : toucher pour modifier sa quantité ou son unité, glisser pour le dupliquer ou le retirer | fait, mêmes règles que l'appli web (fibres, sel, poids cuit et eau bue suivent) |
 | Eau bue (besoin du jour, +250 ml, +500 ml, +1 L, autre quantité), pas du jour, pesée du jour | fait, mêmes règles, mêmes garde-fous et mêmes phrases que l'appli web |
+| Profil : objectif (maintien, recomposition, sèche, prise de masse), ajustement d'après la balance, sexe, âge, taille | fait, mêmes règles que l'appli web |
 | Création de compte, accord donné dans l'app, mot de passe oublié | à faire |
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |
@@ -63,6 +64,8 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   pas du jour affiché : « − » et « + », ce qui est refusé (20 kg, 250 000 pas), ce qui demande confirmation (une
   pesée à plus de 3 kg de la précédente, plus de 2 l d'un coup), ce qui est noté ; la jauge des pas. Le besoin en
   eau du jour est dans `Calculs.swift`, les nombres écrits à la française dans `JSON.swift` (`nombreFr`).
+- `Profil.swift` — l'objectif (il vaut à partir d'aujourd'hui, l'historique n'est jamais réécrit), l'ajustement
+  d'après la balance, le sexe, l'âge (10 à 110 ans) et la taille (100 à 250 cm), et l'écran Profil sans son dessin.
 - `Habitudes.swift` — ce qu'on a l'habitude de manger, tiré des repas notés (jamais gardé à part) : « Déjà
   mangé », les habitués de chaque repas, les repas à reprendre, un aliment à une autre quantité.
   `ModeleAjout.swift` — la feuille « Ajouter » : « + » et sa coche, portion réglée, saisie détaillée remplie, repas
@@ -105,8 +108,8 @@ d'après » l'appli web : il est vérifié contre elle.
   gestes et doit arriver aux mêmes données et à la même feuille (`HabitudesTests`). `Tests/generer-saisies.js` fait
   de même pour la fenêtre « Ajouter à la main » et pour la fiche d'un aliment noté — 220 quantités modifiées,
   unités changées, copies, avec la question d'une quantité hors de l'ordinaire et ce que donne « Annuler » — et
-  pour l'eau, la pesée et les pas : 420 comptes au hasard passés par la carte « Hydratation » et la feuille de
-  saisie rapide de l'appli web (`SaisiesTests`).
+  pour l'eau, la pesée et les pas : 444 comptes passés par la carte « Hydratation » et la feuille de saisie rapide
+  de l'appli web ; pour le profil : 180 comptes passés par ses champs (`SaisiesTests`).
 - `Tests/generer-recherches.js` fait chercher l'appli web (sa vraie bibliothèque) face au faux serveur de ses
   tests, garni d'une base aux colonnes de la table CIQUAL, d'aliments d'utilisateurs et d'un faux USDA : les
   demandes parties, les réponses reçues, la liste rendue, les repas renommés ; puis sa feuille d'ajout sur ces
@@ -138,10 +141,15 @@ Le stockage est essayé de trois façons (`StockageTests`, `ScenariosTests`) : l
 appareil sur le disque (après chaque synchro, réussie ou non, le disque rend exactement ce que l'appareil a en
 mémoire) ; le journal coupé à tous les octets possibles ; l'écriture qui échoue faute de place.
 
-Deux différences voulues avec l'appli web :
+Les différences voulues avec l'appli web :
 - se déconnecter de l'app iPhone ferme la session de cet appareil seulement (l'appli web ferme celle de tous les
   appareils du compte) ;
 - dans la feuille « Ajouter », la coche d'un aliment dit toujours ce que fera un toucher (l'appli web ne remet à
-  jour que le bouton touché : la ligne du même aliment sous un autre nom garde son « + » jusqu'au prochain dessin).
+  jour que le bouton touché : la ligne du même aliment sous un autre nom garde son « + » jusqu'au prochain dessin) ;
+- une quantité hors de l'ordinaire tapée dans la fiche d'un aliment pose sa question sans fermer la fiche :
+  « Annuler » remet la quantité d'avant (comme l'appli web) et laisse corriger sur place ;
+- enregistrer le sexe, l'âge ou la taille ne touche pas à la clé Gemini du profil (l'appli web y recopie à chaque
+  fois ce que contient son champ de réglage, vide le plus souvent) ;
+- un âge ou une taille qui manque au profil se montre à la valeur que les calculs prennent (25 ans, 175 cm).
 
 Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester le cœur de l'app iPhone pure ».

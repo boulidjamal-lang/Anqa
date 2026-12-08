@@ -267,6 +267,21 @@ public struct Calculs {
         return nil
     }
 
+    /// Ce que le Profil dit de l'ajustement de l'objectif d'après la balance (`texteAjustement`) : coupé, la
+    /// correction de la semaine, ou ce qu'il faut pour qu'il y en ait une.
+    public func texteAjustement() -> String {
+        if !accesPro { return "Avec Pro, ton objectif est corrigé chaque lundi d'après tes repas notés et ta balance." }
+        if profil["ajustementBalance"] == .bool(false) { return "Désactivé : ton objectif suit la formule seule." }
+        let a = correctionMaintenance(aujourdHui)
+        if let a, a.kcal != 0, !a.kcal.isNaN {
+            // Le nombre comme `toLocaleString('fr-FR')` l'écrit : les milliers séparés par une espace fine insécable.
+            let kcal = JSONValeur.nombreFr(abs(a.kcal), decimales: 3).replacingOccurrences(of: "\u{a0}", with: "\u{202f}")
+            return "Cette semaine : " + (a.kcal > 0 ? "+" : "−") + kcal + "\u{a0}kcal sur ta dépense. Recalculé chaque lundi d'après tes repas notés et tes pesées."
+        }
+        if let a, a.reelle != nil { return "Cette semaine : la formule tombe juste, aucun ajustement. Recalculé chaque lundi." }
+        return "Chaque lundi, tes repas notés et tes pesées des 4 dernières semaines corrigent la formule. Il faut 10 jours notés et 4 pesées."
+    }
+
     /// L'eau à boire dans la journée (`quotaEauSuggere`), en ml — calculée, jamais réglée : tant de ml par kg selon
     /// l'âge (35 avant 30 ans, 33 jusqu'à 55, 30 jusqu'à 65, 28 après), 5 % de moins pour une femme, 10 ml par
     /// minute de sport notée ce jour-là ; arrondie à 100 ml, jamais sous 1,2 l.

@@ -105,6 +105,16 @@ final class CalculsTests: XCTestCase {
                 case "grasse": rendu = nombreOuNul(calculs.derniereGrassePctConnue(jour ?? ""))
                 case "objectif": rendu = calculs.dernierObjectifConnu(jour ?? "")
                 case "correction": rendu = calculs.correctionMaintenance(jour ?? "")?.formeWeb ?? .nul
+                case "eau": rendu = .nombre(calculs.quotaEau(jour ?? ""))
+                case "texteAjustement":
+                    if a["coupe"] == true {
+                        var profil = m["profil"]?.objet ?? [:]
+                        profil["ajustementBalance"] = false
+                        rendu = .texte(Calculs(journees: journees, profil: profil, programmes: m["programmes"]?.liste ?? [], seances: m["seances"]?.liste ?? [], aujourdHui: m["aujourdHui"]?.texte ?? "",
+                                               accesPro: m["accesPro"]?.bool ?? true, fuseau: calculs.fuseau).texteAjustement())
+                    } else {
+                        rendu = .texte(calculs.texteAjustement())
+                    }
                 case "cibles":
                     let brut = a["brut"]?.bool ?? false, sansSemaine = a["sansSemaine"]?.bool ?? false
                     if let fabriquee = a["journee"] {
@@ -130,7 +140,7 @@ final class CalculsTests: XCTestCase {
         }
         XCTAssertEqual(mauvais, 0, "\(mauvais) calculs sur \(faits) s'écartent de l'appli web")
         XCTAssertGreaterThan(faits, 4000)
-        for f in ["habitudes", "prochaines", "poids", "grasse", "objectif", "correction", "cibles", "totaux", "repas"] { XCTAssertGreaterThan(vus[f] ?? 0, 0, f) }
+        for f in ["habitudes", "prochaines", "poids", "grasse", "objectif", "correction", "cibles", "totaux", "repas", "eau", "texteAjustement"] { XCTAssertGreaterThan(vus[f] ?? 0, 0, f) }
     }
 
     func testLaDepenseDUneSeance() throws {

@@ -459,6 +459,51 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.pas.nombre, 7700)
         XCTAssertEqual([ecran.pas.zone, ecran.pas.phrase], ["Actif", "Repère santé atteint."])
 
+        // Le profil : l'objectif vaut à partir d'aujourd'hui (les repas du jour le suivent), l'ajustement d'après la
+        // balance se coupe et se remet, un âge impossible est refusé, la taille et le sexe s'enregistrent.
+        let profil = ModeleProfil(application: a)
+        XCTAssertEqual(profil.fiche.objectif, "seche")
+        XCTAssertEqual([profil.fiche.sexe, profil.age, profil.taille], ["m", "29", "178"])
+        XCTAssertTrue(profil.fiche.suitLaBalance)
+        XCTAssertTrue(profil.fiche.balanceReglable)
+        let enSeche = ecran.cibles.cible
+        profil.choisirObjectif("masse")
+        XCTAssertEqual(profil.fiche.objectif, "masse")
+        XCTAssertEqual(a.depot?.coffre.journees[ecran.jour]?["goal"], "masse")
+        ecran.rafraichir()
+        XCTAssertEqual(ecran.cibles.objectif, "masse")
+        XCTAssertGreaterThan(ecran.cibles.cible, enSeche + 400)
+        profil.choisirObjectif("n'importe quoi")
+        XCTAssertEqual(profil.fiche.objectif, "masse")
+        profil.suivreLaBalance(false)
+        XCTAssertFalse(profil.fiche.suitLaBalance)
+        XCTAssertEqual(profil.fiche.noteBalance, "Désactivé : ton objectif suit la formule seule.")
+        XCTAssertEqual(a.depot?.coffre.profil["ajustementBalance"], false)
+        profil.suivreLaBalance(true)
+        XCTAssertNil(a.depot?.coffre.profil["ajustementBalance"])
+        XCTAssertTrue(profil.fiche.noteBalance.hasPrefix("Cette semaine") || profil.fiche.noteBalance.hasPrefix("Chaque lundi"), profil.fiche.noteBalance)
+        profil.age = "9"
+        profil.enregistrerCorps()
+        XCTAssertEqual(profil.age, "29")
+        XCTAssertEqual(a.depot?.coffre.profil["age"], 29)
+        profil.age = "30"
+        profil.taille = "181,5"
+        profil.enregistrerCorps()
+        XCTAssertEqual([profil.age, profil.taille], ["30", "181,5"])
+        XCTAssertEqual(a.depot?.coffre.profil["height"], 181.5)
+        profil.choisirSexe("f")
+        XCTAssertEqual(profil.fiche.sexe, "f")
+        XCTAssertEqual(a.depot?.coffre.profil["gender"], "f")
+        XCTAssertEqual(a.depot?.coffre.profil["age"], 30)
+        // Le besoin en eau suit : 33 ml par kg à 30 ans, 5 % de moins pour une femme.
+        ecran.rafraichir()
+        XCTAssertEqual(ecran.eau.besoin, 2300)
+        // Un âge tapé mais pas encore validé part avec le changement de sexe (comme dans l'appli web).
+        profil.age = "31"
+        profil.choisirSexe("m")
+        XCTAssertEqual(a.depot?.coffre.profil["age"], 31)
+        XCTAssertEqual([profil.fiche.sexe, profil.age], ["m", "31"])
+
         // Sans accord, la porte ; sans compte, l'écran de connexion.
         let sansAccord = await Demonstration.application(dossier: dossier.appendingPathComponent("b"), accord: false)
         XCTAssertEqual(sansAccord.etat, .accordRequis)
