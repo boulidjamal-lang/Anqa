@@ -63,8 +63,8 @@ struct EcranConnexion: View {
 
                 Button(action: connecter) {
                     ZStack {
-                        Text("Se connecter").fontWeight(.semibold).opacity(enCours ? 0 : 1)
-                        if enCours { ProgressView() }
+                        Text("Se connecter").fontWeight(.semibold).foregroundStyle(Theme.surAccent).opacity(enCours ? 0 : 1)
+                        if enCours { ProgressView().tint(Theme.surAccent) }
                     }
                     .frame(maxWidth: .infinity, minHeight: 30)
                 }
@@ -131,8 +131,8 @@ struct EcranAccord: View {
                 }
             } label: {
                 ZStack {
-                    Text("C'est fait, vérifier").fontWeight(.semibold).opacity(enCours ? 0 : 1)
-                    if enCours { ProgressView() }
+                    Text("C'est fait, vérifier").fontWeight(.semibold).foregroundStyle(Theme.surAccent).opacity(enCours ? 0 : 1)
+                    if enCours { ProgressView().tint(Theme.surAccent) }
                 }
                 .frame(maxWidth: .infinity, minHeight: 30)
             }

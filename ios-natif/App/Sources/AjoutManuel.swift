@@ -9,6 +9,7 @@ struct AjoutManuel: View {
     @State private var erreur: String?
     @State private var details = false
     @Environment(\.dismiss) private var fermer
+    @Environment(\.ecranDeDemonstration) private var demonstration
     @FocusState private var nomActif: Bool
 
     /// Ce qui sera noté, calculé au fil de la saisie.
@@ -84,7 +85,17 @@ struct AjoutManuel: View {
                     .fontWeight(.semibold)
                 }
             }
-            .onAppear { nomActif = true }
+            // Le nom d'abord : le clavier s'ouvre dessus (sauf pour les captures, où il cacherait la feuille).
+            .onAppear {
+                if demonstration == nil { nomActif = true } else {
+                    saisie.nom = "Yaourt à la grecque"
+                    saisie.quantite = "150"
+                    saisie.kcal100 = "97"
+                    saisie.proteines100 = "9"
+                    saisie.glucides100 = "3,9"
+                    saisie.lipides100 = "5"
+                }
+            }
         }
     }
 }

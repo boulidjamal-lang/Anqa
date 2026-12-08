@@ -12,11 +12,24 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Connexion au serveur (compte, lectures par pages, envois) | fait, vérifié contre les demandes de l'appli web |
 | Données gardées sur l'appareil (journal d'écritures, photo du compte) | fait : une écriture coupée ne perd ni n'abîme rien |
 | Session gardée dans le trousseau de l'iPhone | écrit, à essayer sur un Mac puis sur un iPhone |
-| Création de compte, mot de passe oublié | à faire (avec les écrans) |
+| L'app sans ses écrans (compte, données, envois) et un compte de démonstration | fait |
+| Écrans : connexion, accord à donner, Repas du jour, ajout à la main, profil | écrits, compilés et photographiés sur un Mac de GitHub |
+| Création de compte, accord donné dans l'app, mot de passe oublié | à faire |
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |
-| Écrans (SwiftUI) : Repas, Séance, Progrès, Profil | à faire |
+| Autres écrans : recherche d'aliments, eau, pesée, Séance, Progrès | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
+
+## L'app (`App/`)
+
+Les écrans, en SwiftUI, au-dessus du cœur : ils lisent ses modèles (`Application`, `ModeleRepas`) et appellent leurs
+gestes, rien d'autre. Le projet Xcode n'est pas gardé dans le dépôt : `xcodegen generate` le fabrique depuis
+`App/project.yml`.
+
+Pour voir les écrans sans Mac : Actions → « App iOS » → cocher « Seulement l'app iPhone pure ». La chaîne compile
+l'app pour le simulateur (sans signature), la lance sur son compte de démonstration — sans réseau ni vrai compte, le
+jour fixé au mardi 8 décembre 2026 — et photographie chaque écran en clair et en sombre (`App/scripts/captures.sh`).
+Rien n'est envoyé nulle part.
 
 ## Le cœur (`Coeur/`)
 
@@ -37,6 +50,12 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   (écrite d'un seul coup) et un journal où chaque enregistrement ajoute une ligne — seulement ce qui a changé. L'app
   tuée en pleine écriture retrouve l'état d'avant, entier ; une photo illisible est mise de côté, jamais effacée.
 - `Trousseau.swift` — la session du compte dans le trousseau de l'appareil (jamais dans un fichier).
+- `Repas.swift` — noter et retirer un aliment comme l'appli web (quantité en g ou en ml, densité des liquides, eau
+  comptée pour une boisson) ; `Messages.swift` — les erreurs du compte dites en français, avec ses phrases.
+- `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
+  geste, au retour au premier plan, tout de suite en arrière-plan). `ModeleRepas.swift` — l'écran Repas du jour.
+- `Demonstration.swift`, `FauxSupabase.swift` — un compte de démonstration et son faux serveur, pour les tests et
+  les captures d'écran ; absents de l'app distribuée.
 - `Reseau.swift` — une demande au serveur et sa réponse, sans rien de plus ; le transport de l'app (URLSession,
   20 s de délai) et les adresses (chaque valeur codée sans caractère à double sens).
 - `Compte.swift` — le compte connecté : connexion, jeton renouvelé avant d'expirer (une seule demande à la fois),

@@ -14,7 +14,10 @@ enum Theme {
     static let alerte = couleur(clair: 0xB42318, sombre: 0xFF8A80)
     static let carte = Color(uiColor: .secondarySystemGroupedBackground)
     static let fond = Color(uiColor: .systemGroupedBackground)
-    static let champ = Color(uiColor: .secondarySystemBackground)
+    /// Un champ de saisie posé sur le fond : blanc en clair, gris sombre en sombre (il doit se voir).
+    static let champ = Color(uiColor: .secondarySystemGroupedBackground)
+    /// Le texte posé SUR la couleur d'accent : blanc en clair, presque noir sur le vert vif du thème sombre.
+    static let surAccent = couleur(clair: 0xFFFFFF, sombre: 0x04120A)
 }
 
 extension UIColor {

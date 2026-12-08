@@ -74,6 +74,7 @@ struct EcranRepas: View {
             }
         }
         .listStyle(.insetGrouped)
+        .contentMargins(.top, 8, for: .scrollContent)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 14) {
@@ -161,7 +162,6 @@ struct Resume: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(ModeleRepas.nombre(abs(modele.reste)))
                             .font(.system(size: 46, weight: .bold, design: .rounded))
-                            .monospacedDigit()
                             .contentTransition(.numericText())
                             .foregroundStyle(modele.reste >= 0 ? Color.primary : Theme.alerte)
                         Text("kcal")
@@ -180,9 +180,9 @@ struct Resume: View {
             .accessibilityElement(children: .combine)
 
             HStack(spacing: 14) {
-                Macro(nom: "Protéines", mange: modele.totaux.proteines, objectif: modele.cibles.proteines, couleur: Theme.proteines)
-                Macro(nom: "Glucides", mange: modele.totaux.glucides, objectif: modele.cibles.glucides, couleur: Theme.glucides)
-                Macro(nom: "Lipides", mange: modele.totaux.lipides, objectif: modele.cibles.lipides, couleur: Theme.lipides)
+                BarreMacro(nom: "Protéines", mange: modele.totaux.proteines, objectif: modele.cibles.proteines, couleur: Theme.proteines)
+                BarreMacro(nom: "Glucides", mange: modele.totaux.glucides, objectif: modele.cibles.glucides, couleur: Theme.glucides)
+                BarreMacro(nom: "Lipides", mange: modele.totaux.lipides, objectif: modele.cibles.lipides, couleur: Theme.lipides)
             }
 
             if let prevue = modele.cibles.seancePrevue, modele.cibles.prevueObjectif > 0 {
@@ -216,7 +216,7 @@ struct Anneau: View {
     }
 }
 
-struct Macro: View {
+struct BarreMacro: View {
     let nom: String
     let mange: Double
     let objectif: Double
