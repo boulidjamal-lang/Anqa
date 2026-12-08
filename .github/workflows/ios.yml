@@ -40,6 +40,10 @@ on:
         description: "Seulement tester le cœur de l'app iPhone pure (ios-natif/Coeur) sur un Mac, sans la vérification au simulateur"
         type: boolean
         default: false
+      natif_app_store:
+        description: "Envoyer l'app iPhone pure sur TestFlight (app « Askesis Natif »), après ses tests et ses captures"
+        type: boolean
+        default: false
       image:
         description: "Mac de compilation : macos-latest (Xcode 26) ou xcode-27 (Xcode 27)"
         type: choice
@@ -57,7 +61,7 @@ permissions:
 # Les tests du cœur de l'app iPhone pure ont leur propre file : ils ne coupent pas une compilation de l'app en
 # cours, et une compilation ne les coupe pas.
 concurrency:
-  group: ios-${{ github.ref }}${{ inputs.coeur_natif && '-coeur' || '' }}${{ inputs.app_native && '-natif' || '' }}
+  group: ios-${{ github.ref }}${{ inputs.coeur_natif && '-coeur' || '' }}${{ inputs.app_native && '-natif' || '' }}${{ inputs.natif_app_store && '-natif-envoi' || '' }}
   cancel-in-progress: true
 
 env:
@@ -78,7 +82,7 @@ env:
 jobs:
   verifier:
     name: Compiler et photographier dans le simulateur
-    if: ${{ !inputs.plantages && !inputs.sonde_ia && !inputs.coeur_natif && !inputs.app_native && !(inputs.direct && inputs.app_store) }}
+    if: ${{ !inputs.plantages && !inputs.sonde_ia && !inputs.coeur_natif && !inputs.app_native && !inputs.natif_app_store && !(inputs.direct && inputs.app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
     timeout-minutes: 100
     permissions:
@@ -244,7 +248,7 @@ jobs:
   # ce passage-ci les refait avec le compilateur et les bibliothèques d'Apple.
   coeur-natif:
     name: Cœur de l'app iPhone pure (tests sur Mac)
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.coeur_natif }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.coeur_natif || inputs.natif_app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
     timeout-minutes: 20
     steps:
@@ -259,7 +263,7 @@ jobs:
   # photographié, en clair et en sombre. Rien n'est envoyé nulle part : c'est pour voir les écrans.
   app-native:
     name: App iPhone pure (compiler et photographier)
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.app_native }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.app_native || inputs.natif_app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
     timeout-minutes: 60
     defaults:
@@ -290,6 +294,22 @@ jobs:
       - name: Lancer l'app et photographier chaque écran
         run: bash scripts/captures.sh build/Build/Products/Debug-iphonesimulator/Askesis.app captures
 
+      # L'app envoyée sur TestFlight est compilée autrement (« Release » : sans le compte de démonstration ni le faux
+      # serveur). On vérifie ici qu'elle se compile aussi de cette façon, avant tout envoi.
+      - name: Compiler comme pour l'envoi (sans signature)
+        run: |
+          set +e
+          xcodebuild -skipMacroValidation -skipPackagePluginValidation -project AskesisNatif.xcodeproj -scheme AskesisNatif -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build-envoi.log 2>&1
+          code=$?
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build-envoi.log | sort -u | head -60
+          if [ $code -ne 0 ]; then tail -60 build-envoi.log; exit $code; fi
+          # Rien du compte de démonstration ne doit rester dans l'app distribuée.
+          if strings build/Build/Products/Release-iphonesimulator/Askesis.app/Askesis | grep -q "demo@askesis.app"; then
+            echo "::error::le compte de démonstration est dans l'app distribuée"; exit 1
+          fi
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -297,7 +317,78 @@ jobs:
           path: |
             ios-natif/App/captures
             ios-natif/App/build.log
+            ios-natif/App/build-envoi.log
           if-no-files-found: ignore
+
+  # L'app iPhone pure sur TestFlight (app « Askesis Natif », à côté de l'app actuelle) : seulement après les tests du
+  # cœur sur ce Mac et la vérification au simulateur (chaque écran dessiné et photographié).
+  natif-app-store:
+    name: Envoyer l'app iPhone pure sur TestFlight (Askesis Natif)
+    needs: [coeur-natif, app-native]
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.natif_app_store && needs.coeur-natif.result == 'success' && needs.app-native.result == 'success' }}
+    runs-on: ${{ inputs.image || 'macos-latest' }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios-natif/App
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      BUNDLE_ID: com.jambou.askesis.natif
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secrets présents
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY APPLE_TEAM_ID; do
+            [ -n "${!v}" ] || { echo "::error::$v manque (voir ios-app/GUIDE_iOS.md)"; exit 1; }
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Xcode stable le plus récent (hors bêta)
+        run: bash ../../ios-app/scripts/xcode-stable.sh
+
+      - name: Projet Xcode (XcodeGen)
+        run: |
+          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          xcodegen generate
+
+      # Comme pour l'app actuelle : les certificats « Apple Development » créés par les envois précédents, devenus
+      # inutiles, comptent dans la limite d'Apple. On révoque ceux-là, et eux seuls.
+      - name: Faire de la place pour le certificat de signature
+        continue-on-error: true
+        run: node ../../ios-app/scripts/certificats-dev.mjs
+
+      - name: Archiver, signer et envoyer sur App Store Connect
+        run: |
+          printf '%s' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/AuthKey.p8"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8"
+                -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -skipMacroValidation -skipPackagePluginValidation -project AskesisNatif.xcodeproj -scheme AskesisNatif -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Askesis.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" "${AUTH[@]}" archive
+          # Même garde que pour l'app actuelle : une comparaison de dates liée « faible » fermait l'app au lancement
+          # sur une bêta d'iOS (builds 81 et 115).
+          FAIBLES=$(nm -m "$RUNNER_TEMP/Askesis.xcarchive/Products/Applications/Askesis.app/Askesis" | grep 'weak external' | grep undefined | swift demangle --simplified | grep -E ' static Date\.' || true)
+          if [ -n "$FAIBLES" ]; then echo "::error::Comparaison de dates liée faible : $FAIBLES"; exit 1; fi
+          sed "s/EQUIPE/$APPLE_TEAM_ID/" ../../ios-app/scripts/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Askesis.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+          rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+      # Pas d'e-mail aux testeurs à chaque nouveau build (il reste dans leur app TestFlight).
+      - name: TestFlight sans e-mail aux testeurs
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          BUILD: ${{ github.run_number }}
+        run: node ../../ios-app/scripts/testflight-silencieux.mjs
 
   sonde-ia:
     name: Sonde Xcode 27 (liens faibles, Date)
