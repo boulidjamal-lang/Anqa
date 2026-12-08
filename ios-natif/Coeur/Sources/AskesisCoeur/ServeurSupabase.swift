@@ -79,6 +79,14 @@ public struct ServeurSupabase: ServeurSynchro {
         return lignes
     }
 
+    /// Les lignes d'une table où une colonne vaut exactement une valeur (un code-barres), avec un délai : au magasin,
+    /// une table qui ne répond pas ne doit pas faire attendre.
+    public func lignes(_ table: String, colonnes: String, ou colonne: String, vaut valeur: String, limite: Int, delai: Double? = nil) async throws -> [JSONValeur] {
+        let r = try await demander("GET", "/rest/v1/" + table, [("select", colonnes), (colonne, "eq." + valeur), ("limit", String(limite))], delai: delai)
+        guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible(table) }
+        return lignes
+    }
+
     /// Appelle une fonction du serveur et rend sa réponse.
     public func appeler(_ fonction: String, _ arguments: JSONValeur) async throws -> JSONValeur {
         let r = try await demander("POST", "/rest/v1/rpc/" + fonction, [], corps: Data(arguments.json.utf8))
@@ -119,7 +127,7 @@ public struct ServeurSupabase: ServeurSynchro {
     }
 
     /// Une demande avec le jeton du compte. Jeton refusé (périmé entre-temps) : un autre est demandé, une seule fois.
-    private func demander(_ methode: String, _ chemin: String, _ parametres: [(String, String)], corps: Data? = nil, plus: [String: String] = [:]) async throws -> Reponse {
+    private func demander(_ methode: String, _ chemin: String, _ parametres: [(String, String)], corps: Data? = nil, plus: [String: String] = [:], delai: Double? = nil) async throws -> Reponse {
         let url = try Adresse.url(base, chemin, parametres)
         var refuse: String?
         while true {
@@ -127,7 +135,7 @@ public struct ServeurSupabase: ServeurSynchro {
             var entetes = ["apikey": cle, "Authorization": "Bearer " + acces, "Accept": "application/json"]
             if corps != nil { entetes["Content-Type"] = "application/json" }
             for (nom, valeur) in plus { entetes[nom] = valeur }
-            let r = try await transport.envoyer(Demande(methode: methode, url: url, entetes: entetes, corps: corps))
+            let r = try await transport.envoyer(Demande(methode: methode, url: url, entetes: entetes, corps: corps, delai: delai))
             if r.statut == 401 && refuse == nil {
                 refuse = acces
                 continue

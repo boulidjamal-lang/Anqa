@@ -491,6 +491,39 @@ public final class ModeleAjout: Identifiable {
         return nil
     }
 
+    /// Cherche un produit par son code-barres : chez nous d'abord, puis OpenFoodFacts, puis ce qui a déjà été mangé.
+    public func chercherCode(_ code: String) async -> SuiteCode {
+        guard let moteur = application.recherche else { return .introuvable(question: RechercheAliments.questionSansReseau) }
+        let suite = await moteur.chercherCode(code)
+        // Un produit de notre base a pu donner son nom à des repas déjà notés : le pied et les coches suivent.
+        rafraichir()
+        return suite
+    }
+
+    /// Ajoute au repas le produit trouvé par son code-barres (`ajouterAlimentBarcode`) : la quantité tapée, 100 si
+    /// rien n'est tapé. Une fiche sans calories n'est pas notée : elle rend la saisie à la main, déjà remplie.
+    public func ajouter(_ produit: ProduitScanne, quantite texte: String) -> SuiteAjoutScanne {
+        let tape = Repas.nombreSaisi(texte), g = tape != 0 ? tape : 100
+        if produit.sansDonnees {
+            var s = Repas.Saisie()
+            s.nom = produit.nom
+            s.quantite = JSONValeur.chaineJS(g)
+            if !produit.code.isEmpty { s.code = .texte(produit.code) }
+            return .aCompleter(s)
+        }
+        noter(RechercheAliments.alimentScanne(produit, quantite: g))
+        if !enRecherche { redessiner() }
+        return .ajoute
+    }
+
+    /// La saisie à la main d'un produit qu'aucune base ne connaît, avec son code-barres (`saisieManuelleAvecCode`).
+    public func saisieAvecCode(_ code: String) -> Repas.Saisie {
+        var s = Repas.Saisie()
+        let propre = Repas.rogner(code)
+        if !propre.isEmpty { s.code = .texte(propre) }
+        return s
+    }
+
     /// « Annuler le dernier » : retire le dernier aliment ajouté ici depuis l'ouverture.
     public func annulerDernier() {
         let notes = aliments

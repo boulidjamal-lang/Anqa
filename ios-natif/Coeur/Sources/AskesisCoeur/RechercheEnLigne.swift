@@ -14,8 +14,8 @@ public final class RechercheEnLigne {
     /// Pas de recherche qui traîne : 6 s pour USDA, comme l'appli web.
     static let delaiUSDA = 6.0
 
-    private weak var application: Application?
-    private let transport: any Transport
+    weak var application: Application?
+    let transport: any Transport
     var maintenant: () -> Double = { Date().timeIntervalSince1970 * 1000 }
 
     private var schema: SchemaAliments?
@@ -58,6 +58,14 @@ public final class RechercheEnLigne {
         return ResultatRecherche(deja: deja, suite: RechercheAliments.reunir(deja: deja, partages: lesPartages, base: laBase.produits, usda: lesUSDA), probleme: laBase.probleme)
     }
 
+    /// Les colonnes de la base d'aliments (`detecterSchemaAliments`), demandées une fois.
+    func schemaDeLaBase(_ serveur: ServeurSupabase) async throws -> SchemaAliments {
+        if let s = schema { return s }
+        let s = SchemaAliments(colonnes: try await serveur.colonnes(Self.table))
+        schema = s
+        return s
+    }
+
     /// La base d'aliments (`chercherAlimentsSupabase`) : ses aliments, ou pourquoi elle n'a rien donné.
     private func base(_ q: String) async -> (produits: [Produit], probleme: String) {
         let t = Calculs.normaliserRecherche(.texte(q))
@@ -66,8 +74,8 @@ public final class RechercheEnLigne {
         guard let application else { return ([], RechercheAliments.baseMuette) }
         do {
             let serveur = try await application.compte.serveur()
-            if schema == nil { schema = SchemaAliments(colonnes: try await serveur.colonnes(Self.table)) }
-            guard let s = schema, !s.vide, s.nom != nil, let demande = RechercheAliments.demandeBase(q, s) else { return ([], RechercheAliments.baseMuette) }
+            let s = try await schemaDeLaBase(serveur)
+            guard !s.vide, s.nom != nil, let demande = RechercheAliments.demandeBase(q, s) else { return ([], RechercheAliments.baseMuette) }
             let produits = RechercheAliments.produitsBase(try await serveur.chercher(Self.table, colonne: demande.colonne, mots: demande.mots), s)
             if cacheBase.count > 60 { cacheBase.removeAll() }
             cacheBase[t] = produits

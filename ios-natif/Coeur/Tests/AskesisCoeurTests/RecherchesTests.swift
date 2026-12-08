@@ -43,24 +43,28 @@ final class RelaisRecherches: Transport, @unchecked Sendable {
     }
 
     /// Range une demande du client : rend la réponse que l'appli web avait reçue à la même, ou `nil`.
-    private func ranger(usda: Bool, methode: String, chemin: String, parametres: String, corps: String, entetes: [String: String], delai: Double?) -> (reponse: JSONValeur?, coupe: Bool) {
-        sousVerrou {
+    private func ranger(service: String, methode: String, chemin: String, parametres: String, corps: String, entetes: [String: String], delai: Double?) -> (reponse: JSONValeur?, coupe: Bool) {
+        let usda = service == "usda"
+        return sousVerrou {
             var rang: Int?
             for i in attendues.indices where !faites.contains(i) && rang == nil {
                 let a = attendues[i]
-                if a["service"]?.texte != (usda ? "usda" : "serveur") || a["methode"]?.texte != methode || a["chemin"]?.texte != chemin { continue }
+                if a["service"]?.texte != service || a["methode"]?.texte != methode || a["chemin"]?.texte != chemin { continue }
                 if a["parametres"]?.canonique != parametres { continue }
                 let sonCorps = JSONValeur.canonique(a["corps"].flatMap { $0.estNul ? nil : $0 })
                 if sonCorps == corps { rang = i }
             }
             if let rang { faites.insert(rang) }
-            if usda {
-                // USDA ne reçoit ni la clé du projet ni le jeton du compte, et n'a que six secondes.
-                if entetes["apikey"] != nil || entetes["authorization"] != nil { ecarts.append("USDA a reçu la clé ou le jeton du compte") }
-                if delai != 6 { ecarts.append("USDA sans son délai de 6 s") }
+            if usda || service == "off" {
+                // USDA et OpenFoodFacts ne reçoivent ni la clé du projet ni le jeton du compte ; six secondes pour l'un,
+                // huit pour l'autre.
+                if entetes["apikey"] != nil || entetes["authorization"] != nil { ecarts.append(service + " a reçu la clé ou le jeton du compte") }
+                if delai != (usda ? 6 : 8) { ecarts.append(service + " sans son délai") }
             } else {
                 let jeton = entetes["authorization"] ?? ""
                 if entetes["apikey"] != "cle-publique" || !jeton.hasPrefix("Bearer ") || jeton == "Bearer cle-publique" { ecarts.append(chemin + " sans la clé du projet ou sans le jeton du compte") }
+                // Nos tables interrogées par code-barres n'ont que six secondes.
+                if parametres.contains("\"eq.") && delai != 6 { ecarts.append(chemin + " par code-barres sans son délai de 6 s") }
             }
             if rang == nil && !horsLigne { ecarts.append("demande que l'appli web ne fait pas : " + methode + " " + chemin + " " + parametres + " " + corps) }
             return (rang.flatMap { attendues[$0]["reponse"] }, horsLigne)
@@ -69,14 +73,14 @@ final class RelaisRecherches: Transport, @unchecked Sendable {
 
     func envoyer(_ d: Demande) async throws -> Reponse {
         let c = URLComponents(url: d.url, resolvingAgainstBaseURL: false)
-        let chemin = c?.path ?? "", usda = d.url.host == "api.nal.usda.gov"
-        guard usda || chemin == "/rest/v1/aliments_base" || chemin == "/rest/v1/rpc/chercher_aliments" else { return try await faux.envoyer(d) }
+        let chemin = c?.percentEncodedPath.removingPercentEncoding ?? "", usda = d.url.host == "api.nal.usda.gov", off = d.url.host == "world.openfoodfacts.org"
+        guard usda || off || chemin == "/rest/v1/aliments_base" || chemin == "/rest/v1/aliments_partages" || chemin == "/rest/v1/rpc/chercher_aliments" else { return try await faux.envoyer(d) }
         var paires: [JSONValeur] = []
         for item in c?.queryItems ?? [] { paires.append([.texte(item.name), .texte(item.value ?? "")]) }
         let corps = JSONValeur.canonique(d.corps.flatMap { try? JSONValeur(donnees: $0) })
         var entetes: [String: String] = [:]
         for (nom, valeur) in d.entetes { entetes[nom.lowercased()] = valeur }
-        let (reponse, coupe) = ranger(usda: usda, methode: d.methode, chemin: chemin, parametres: JSONValeur.liste(paires).canonique, corps: corps, entetes: entetes, delai: d.delai)
+        let (reponse, coupe) = ranger(service: usda ? "usda" : off ? "off" : "serveur", methode: d.methode, chemin: chemin, parametres: JSONValeur.liste(paires).canonique, corps: corps, entetes: entetes, delai: d.delai)
         guard let reponse, !coupe, reponse["coupee"] != true, reponse["lente"] != true else { throw ErreurServeur.reseau("pas de réponse") }
         return Reponse(statut: Int(reponse["statut"]?.nombre ?? 0), corps: Data((reponse["corps"]?.texte ?? "").utf8))
     }
@@ -247,6 +251,77 @@ final class RecherchesTests: XCTestCase {
         }
     }
 
+    /// Un code-barres lu dans l'appli web : les demandes parties, ce que sa fenêtre affiche (ou la question posée
+    /// quand rien n'est trouvé), les repas renommés, puis le produit ajouté au repas.
+    @MainActor
+    private func codeBarres(_ c: JSONValeur, _ a: Application, _ depot: Depot, _ relais: RelaisRecherches, _ jour: String,
+                            _ sources: inout [String: Int], _ introuvables: inout Int, _ ajoutes: inout Int, _ aCompleter: inout Int, _ renommes: inout Int) async throws {
+        let lu = c["code"]?.texte ?? "", variante = c["variante"]?.texte ?? "", ou = "code « \(lu) »" + (variante.isEmpty ? "" : " (\(variante))")
+        let modele = ModeleAjout(application: a, jour: jour, repas: "snack")
+        modele.rechercheAutomatique = false
+        let avant = depot.coffre.journees
+        relais.preparer(c["demandes"]?.liste ?? [], horsLigne: variante == "hors ligne")
+        let suite = await modele.chercherCode(lu)
+        let bilan = relais.bilan()
+        XCTAssertEqual(bilan.ecarts, [], ou)
+        XCTAssertEqual(bilan.manquantes, [], ou + " : des demandes de l'appli web n'ont pas été faites")
+
+        var produit: ProduitScanne?
+        switch suite {
+        case .trouve(let p):
+            produit = p
+            let t = try XCTUnwrap(c["trouve"].flatMap { $0.estNul ? nil : $0 }, ou + " : l'appli web n'avait rien trouvé")
+            XCTAssertEqual([p.nom, p.code, p.marque, p.source], [t["name"]?.texte ?? "?", t["code"]?.texte ?? "?", t["marque"]?.texte ?? "?", t["source"]?.texte ?? "?"], ou)
+            XCTAssertEqual([p.kcal100, p.p100, p.c100, p.f100], [t["kcal100"]?.nombre ?? .nan, t["p100"]?.nombre ?? .nan, t["c100"]?.nombre ?? .nan, t["f100"]?.nombre ?? .nan], ou + " : les valeurs")
+            XCTAssertEqual(p.unite, t["unite"]?.texte, ou + " : l'unité")
+            XCTAssertEqual(p.sansDonnees, t["sansDonneesNutrition"]?.bool, ou)
+            XCTAssertEqual(p.dansNotreBase, t["dansNotreBase"]?.bool ?? false, ou)
+            XCTAssertEqual([p.titre, p.provenance, p.uniteMontree], [c["affiche"]?["nom"]?.texte ?? "?", c["affiche"]?["source"]?.texte ?? "?", c["affiche"]?["unite"]?.texte ?? "?"], ou + " : ce que la fenêtre affiche")
+            XCTAssertNil(c["question"].flatMap { $0.estNul ? nil : $0 }, ou)
+            sources[p.source, default: 0] += 1
+        case .introuvable(let question):
+            XCTAssertNil(c["trouve"].flatMap { $0.estNul ? nil : $0 }, ou + " : l'appli web avait trouvé le produit")
+            XCTAssertEqual(question, c["question"]?["texte"]?.texte, ou)
+            XCTAssertEqual(c["question"]?["boutons"]?.liste?.first, "Saisir à la main", ou)
+            XCTAssertEqual(modele.saisieAvecCode(lu).code, .texte(Repas.rogner(lu)), ou)
+            introuvables += 1
+        }
+
+        // Les repas déjà notés avec ce code-barres ont pris le nom de notre base, et eux seuls.
+        let modifiees = c["modifiees"]?.objet ?? [:]
+        for (d, j) in depot.coffre.journees {
+            if let attendue = modifiees[d] {
+                XCTAssertEqual(sansVersion(j), sansVersion(attendue), ou + " : la journée \(d) réécrite")
+                XCTAssertNotEqual(j["maj"], avant[d]?["maj"], ou + " : la journée \(d) repartira au serveur")
+            } else {
+                XCTAssertEqual(j, avant[d], ou + " : la journée \(d) ne devait pas changer")
+            }
+        }
+        renommes += modifiees.count
+        let noms = Dictionary(a.nomsParCode.map { ($0.code, $0.nom) }, uniquingKeysWith: { _, d in d })
+        XCTAssertEqual(JSONValeur.liste(MathJS.ordreDesCles(a.nomsParCode.map(\.code)).map { [.texte($0), .texte(noms[$0] ?? "")] }).canonique, c["nomsParCode"]?.canonique, ou + " : les noms retenus")
+
+        // « Ajouter au repas », avec la quantité tapée.
+        guard let ajout = c["ajout"], let p = produit else {
+            XCTAssertNil(c["ajout"], ou)
+            return
+        }
+        switch modele.ajouter(p, quantite: ajout["quantite"]?.texte ?? "") {
+        case .ajoute:
+            XCTAssertNil(ajout["manuel"], ou + " : l'appli web demandait de compléter à la main")
+            XCTAssertNil(ajout["question"].flatMap { $0.estNul ? nil : $0 }, ou)
+            ajoutes += 1
+        case .aCompleter(let s):
+            let manuel = try XCTUnwrap(ajout["manuel"], ou + " : l'appli web avait ajouté le produit")
+            XCTAssertEqual(ajout["question"]?["texte"]?.texte, RechercheAliments.questionSansCalories, ou)
+            XCTAssertEqual(ajout["question"]?["boutons"], ["Compléter à la main", "Revenir au scanner"], ou)
+            XCTAssertEqual([s.nom, s.quantite, s.unite, s.kcal100, s.code.chaineJS], [manuel["nom"]?.texte ?? "?", manuel["quantite"]?.texte ?? "?", manuel["unite"]?.texte ?? "?", manuel["kcal100"]?.texte ?? "?", manuel["code"]?.texte ?? "?"], ou)
+            aCompleter += 1
+        }
+        modele.repondre(garder: true)
+        XCTAssertEqual(sansVersion(.objet(Coffre.journeeOuverte(depot.coffre.journees[jour]))), sansVersion(ajout["journee"]), ou + " : la journée après l'ajout")
+    }
+
     @MainActor
     func testLesRecherchesCommeLAppliWeb() async throws {
         let releve = try releve()
@@ -255,10 +330,12 @@ final class RecherchesTests: XCTestCase {
         let racine = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-recherches-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: racine) }
 
+        // Le compte porte l'identifiant de celui de l'appli web : les aliments « à moi » de la base des utilisateurs sont les siens.
+        let moi = JSONValeur.texte(try XCTUnwrap(releve["utilisateur"]?.texte))
         let faux = FauxSupabase()
-        await faux.ajouterCompte("recherches@exemple.test", "mot-de-passe-du-banc", id: "u1")
-        await faux.poser("profil", [["utilisateur": "u1", "donnees": compte["profil"] ?? .nul, "maj": compte["profil"]?["maj"] ?? 1]])
-        await faux.poser("journees", (compte["journees"]?.objet ?? [:]).map { ["utilisateur": "u1", "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
+        await faux.ajouterCompte("recherches@exemple.test", "mot-de-passe-du-banc", id: moi.texte ?? "")
+        await faux.poser("profil", [["utilisateur": moi, "donnees": compte["profil"] ?? .nul, "maj": compte["profil"]?["maj"] ?? 1]])
+        await faux.poser("journees", (compte["journees"]?.objet ?? [:]).map { ["utilisateur": moi, "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
         let relais = RelaisRecherches(faux: faux)
         var r = Reglages(serveur: URL(string: "https://banc.invalid")!, clePublique: "cle-publique", dossier: racine)
         r.delaiEnvoi = .seconds(3600)
@@ -278,12 +355,19 @@ final class RecherchesTests: XCTestCase {
         let feuilles = try XCTUnwrap(releve["feuilles"]?.liste)
         XCTAssertGreaterThanOrEqual(feuilles.count, 8)
         func rang(_ c: JSONValeur) -> Int { Int((c["etape"]?.texte ?? "").dropFirst()) ?? -1 }
-        let etapes = (recherches + feuilles).sorted { rang($0) < rang($1) }
+        let codes = try XCTUnwrap(releve["codes"]?.liste)
+        XCTAssertGreaterThanOrEqual(codes.count, 20)
+        let etapes = (recherches + feuilles + codes).sorted { rang($0) < rang($1) }
         var variante = "", renommees = 0, sansDemande = 0, enLigne = 0
         var regles = 0, cuits = 0, details = 0
+        var sources: [String: Int] = [:], introuvables = 0, ajoutes = 0, aCompleter = 0, renommesParCode = 0
         for c in etapes {
             if (c["etape"]?.texte ?? "").hasPrefix("f") {
                 try await feuille(c, a, depot, relais, recherches, jour, &regles, &cuits, &details)
+                continue
+            }
+            if (c["etape"]?.texte ?? "").hasPrefix("c") {
+                try await codeBarres(c, a, depot, relais, jour, &sources, &introuvables, &ajoutes, &aCompleter, &renommesParCode)
                 continue
             }
             let q = c["q"]?.texte ?? "", cette = c["variante"]?.texte ?? "", ou = "« \(q) »" + (cette.isEmpty ? "" : " (\(cette))")
@@ -325,6 +409,13 @@ final class RecherchesTests: XCTestCase {
         XCTAssertGreaterThan(regles, 12)
         XCTAssertGreaterThan(cuits, 4)
         XCTAssertGreaterThanOrEqual(details, 2)
+
+        // Les codes-barres : chaque source a servi, et chaque issue.
+        for source in ["ta base", "ta base perso", "OpenFoodFacts", "ton historique"] { XCTAssertGreaterThan(sources[source] ?? 0, 1, source) }
+        XCTAssertGreaterThan(introuvables, 5)
+        XCTAssertGreaterThan(ajoutes, 12)
+        XCTAssertEqual(aCompleter, 1)
+        XCTAssertGreaterThan(renommesParCode, 2)
 
         // Les noms retenus sont gardés sur l'appareil : une app rouverte sur ce compte les retrouve.
         let retenus = a.nomsParCode.map { $0.code + "=" + $0.nom }

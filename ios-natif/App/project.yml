@@ -23,6 +23,7 @@ targets:
       properties:
         # Sur l'écran d'accueil, à côté de l'app actuelle (« Askēsis ») tant que les deux coexistent.
         CFBundleDisplayName: Askēsis natif
+        NSCameraUsageDescription: L'appareil photo sert à lire le code-barres d'un produit.
         LSRequiresIPhoneOS: true
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

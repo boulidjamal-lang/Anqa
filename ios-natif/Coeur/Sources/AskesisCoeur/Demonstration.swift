@@ -64,6 +64,8 @@ public enum Demonstration {
     }
 
     /// Une petite base d'aliments (valeurs pour 100 g), pour la recherche.
+    public static let codeBarresDuYaourt = "3033490004743"
+
     static func base() -> [[String: JSONValeur]] {
         let aliments: [(String, Double, Double, Double, Double, Double?)] = [
             ("Riz basmati, cru", 352, 7.2, 78, 0.9, 1.4), ("Riz complet, cru", 353, 7.5, 72.8, 2.8, 3.5), ("Riz thaï, cru", 348, 7, 77, 0.6, nil), ("Riz au lait", 118, 3.2, 20, 2.6, nil),
@@ -76,6 +78,8 @@ public enum Demonstration {
             var l: [String: JSONValeur] = ["id": .nombre(Double(rang + 1)), "nom": .texte(a.0), "kcal": .nombre(a.1), "proteines": .nombre(a.2), "glucides": .nombre(a.3), "lipides": .nombre(a.4),
                                            "recherche": .texte(Calculs.normaliserRecherche(.texte(a.0))), "source": "ciqual"]
             if let fibres = a.5 { l["fibres"] = .nombre(fibres) }
+            // Un produit de la base porte un code-barres : de quoi montrer l'écran du code-barres.
+            l["code_barre"] = a.0 == "Yaourt nature" ? .texte(codeBarresDuYaourt) : .nul
             return l
         }
     }

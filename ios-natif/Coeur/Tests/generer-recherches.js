@@ -72,7 +72,7 @@ const BASE = [
   ligneBase(9810, 'Pâtes complètes bio', 350, 13.2, 64.5, 2.4, { codeBarre: '7613035974685', source: 'perso' }),
   ligneBase(9811, 'Pâtes sèches, crues', 359, 12.5, 71, 1.7),
   ligneBase(13005, 'Banane, pulpe, crue', 90.5, 1.1, 20.5, 0.25),
-  ligneBase(13006, 'Banane plantain', 122, 1.3, 32, 0.4, { codeBarre: 3560070123456, fib: 2.3 }),
+  ligneBase(13006, 'Banane plantain', 122.6, 1.3, 32, 0.4, { codeBarre: 3560070123456, fib: 2.3 }),
   // Un produit que le compte a noté sous un autre nom (même code-barres), et un autre aliment qui porte cet ancien nom.
   ligneBase(13100, 'Compote de pommes', 68, 0.3, 16, 0.2, { codeBarre: '3021760400012', source: 'perso' }),
   ligneBase(13101, 'Compote pomme', 103, 0.2, 25, 0.1),
@@ -107,6 +107,35 @@ const USDA = [
   { mots: 'oeuf', statut: 429 }, { mots: 'creme fraiche', statut: 500 }, { mots: 'banane', coupe: true }, { mots: 'jus d orange', lent: 7000, foods: [{ description: 'Jus tardif', foodNutrients: nutriments(45, 1, 10, 0) }] }
 ];
 
+/* La table des aliments partagés, telle que la recherche par code-barres la lit : un produit validé et son doublon en
+   attente, un produit à moi pas encore validé, un produit retiré, un produit en attente chez quelqu'un d'autre (que
+   je ne vois pas), un produit sans nom. */
+const PARTAGES_TABLE = [
+  { id: 't1', nom: 'Skyr brouillon', kcal100: 60, p100: 10, c100: 4, f100: 0.1, code_barre: '3017620422003', valide: false, createur_id: ID, supprime: false },
+  { id: 't2', nom: 'Skyr nature 0 %', kcal100: 63.6, p100: '11', c100: 4, f100: 0.2, code_barre: '3017620422003', valide: true, createur_id: 'u-9', supprime: false },
+  { id: 't3', nom: 'Jus multifruits', kcal100: '48.4', p100: '0.5', c100: 11, f100: null, code_barre: '5449000000996', valide: false, createur_id: ID, supprime: false },
+  { id: 't4', nom: 'Produit retiré', kcal100: 100, p100: 1, c100: 1, f100: 1, code_barre: '1111111111116', valide: true, createur_id: 'u-9', supprime: true },
+  { id: 't5', nom: "En attente chez un autre", kcal100: 100, p100: 1, c100: 1, f100: 1, code_barre: '2222222222222', valide: false, createur_id: 'u-9', supprime: false },
+  { id: 't6', nom: '', kcal100: 100, p100: 1, c100: 1, f100: 1, code_barre: '3333333333338', valide: true, createur_id: 'u-9', supprime: false }
+];
+/* OpenFoodFacts : ce qu'il répond pour quelques codes (statut HTTP, lenteur, coupure, ou la fiche). */
+const OFF = {
+  '3017620422003': { status: 1, product: { product_name: 'Skyr OFF', brands: "Siggi's, Autre", nutriments: { 'energy-kcal_100g': 63, proteins_100g: 11, carbohydrates_100g: 4, fat_100g: 0.2 } } },
+  '2222222222222': { status: 1, product: { product_name: 'Granola aux noix', brands: ' Jordans , Autre marque', quantity: '500 g', nutriments: { 'energy-kcal_100g': 452.4, proteins_100g: '9.5', carbohydrates_100g: 60.2, fat_100g: 17.9 } } },
+  '3068320114453': { status: 1, product: { product_name: 'Eau minérale naturelle', brands: 'Volvic', categories_tags: ['fr:eaux-de-source', 'fr:eaux-minerales'], nutriments: { 'energy-kcal_100g': 0, proteins_100g: 0, carbohydrates_100g: 0, fat_100g: 0 } } },
+  '5449000000439': { status: 1, product: { product_name: 'Soda au cola', brands: 'Coca-Cola', categories_tags: ['en:beverages', 'en:sodas'], nutriments: { energy_100g: 180, carbohydrates_100g: '10.6' } } },
+  '3175680011480': { status: 1, product: { product_name: '', brands: '', quantity: '6 x 125 g', nutriments: { 'energy-kcal_100g': 97.4, proteins_100g: 9, carbohydrates_100g: 3.9, fat_100g: 5 } } },
+  '8000500310427': { status: 1, product: { product_name: 'Pâte à tartiner', brands: 'Nutella,Ferrero', nutriments: {} } },
+  '4000000000001': { status: 1, product: { product_name: 'Boisson protéinée', serving_size: '330 ml', nutriments: { 'energy-kcal_100g': 60.5, proteins_100g: 7.6, carbohydrates_100g: 4.2, fat_100g: 1.5 } } },
+  '4000000000002': { status: 1, product: { product_name: "Lait d'amande", quantity: '1 L', nutriments: { 'energy-kcal_100g': 24, proteins_100g: 0.5, carbohydrates_100g: 3, fat_100g: 1.1 } } },
+  '4000000000003': { status: 1, product: { product_name: 'Bière blonde', product_quantity_unit: 'ml', brands: 'Brasserie', nutriments: { 'energy-kcal_100g': 43, proteins_100g: 0.4, carbohydrates_100g: 3.5, fat_100g: 0 } } },
+  '4000000000004': { status: 1, product: { product_name: 'Compote sans sucres', quantity: '4 x 100 g', serving_size: '100 g', categories_tags: ['en:desserts'], nutriments: { 'energy-kcal_100g': 52.5, proteins_100g: 0.3, carbohydrates_100g: 12, fat_100g: 0.1 } } },
+  '4000000000005': { lent: 9200, status: 1, product: { product_name: 'Trop tard', nutriments: { 'energy-kcal_100g': 10 } } },
+  '4000000000006': { statut: 500 },
+  '4000000000007': { coupe: true },
+  '0049000042566': { status: 0, status_verbose: 'product not found' }
+};
+
 /* Ce que le compte a déjà mangé : des produits que la base ou les utilisateurs connaissent sous un autre nom. */
 function journeesDuCompte() {
   const a = (name, grams, kcal, p, c, f, plus = {}) => Object.assign({ name, grams, kcal, p, c, f }, plus);
@@ -132,7 +161,7 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
 (async () => {
   const navigateur = await lancerNavigateur();
   const demandes = [], reponses = new Map();
-  let etape = 'ouverture', horsLigne = false;
+  let etape = 'ouverture', horsLigne = false, parCode = false;
   const sortie = { recherches: [], schemas: [] };
   try {
     const srv = reponsesParDefaut(creerFauxSupabase());
@@ -166,8 +195,26 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
           reponses.set(req, d);
           if (horsLigne) { d.reponse = { coupee: true }; return r.abort(); }
         }
+        // La recherche d'un code-barres : nos deux tables, interrogées par code.
+        if (parCode && req.method() === 'GET' && /^\/rest\/v1\/(aliments_base|aliments_partages)$/.test(url.pathname)) {
+          const d = { etape, service: 'serveur', methode: 'GET', chemin: url.pathname, parametres: [...url.searchParams.entries()], entetes: req.headers(), corps: null };
+          demandes.push(d);
+          // Une table qui met plus de 6 s à répondre : l'appli n'attend pas sa réponse.
+          if (srv.etat.lenteurMs > 6000) d.reponse = { lente: true }; else reponses.set(req, d);
+        }
         if (horsLigne) return r.abort();
         return srv.route(r);
+      }
+      if (url.host === 'world.openfoodfacts.org') {
+        const d = { etape, service: 'off', methode: req.method(), chemin: url.pathname, parametres: [...url.searchParams.entries()], entetes: req.headers(), corps: null };
+        demandes.push(d);
+        const entetes = { 'content-type': 'application/json', 'access-control-allow-origin': '*' };
+        const cas = OFF[decodeURIComponent(url.pathname.replace(/^\/api\/v0\/product\//, '').replace(/\.json$/, ''))] || { status: 0, status_verbose: 'product not found' };
+        if (horsLigne || cas.coupe) { d.reponse = { coupee: true }; return r.abort(); }
+        if (cas.lent) { d.reponse = { lente: true }; await new Promise(ok => setTimeout(ok, cas.lent)); }
+        const statut = cas.statut || 200, corps = statut === 200 ? JSON.stringify({ status: cas.status, product: cas.product, status_verbose: cas.status_verbose }) : '<html>Service indisponible</html>';
+        if (!d.reponse) d.reponse = { statut, corps };
+        return r.fulfill({ status: statut, headers: statut === 200 ? entetes : { 'content-type': 'text/html', 'access-control-allow-origin': '*' }, body: corps }).catch(() => {});
       }
       if (url.host === HOTE_USDA) {
         const d = { etape, service: 'usda', methode: req.method(), chemin: url.pathname, parametres: [...url.searchParams.entries()], entetes: req.headers(), corps: null };
@@ -325,6 +372,71 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
       sortie.feuilles.push(Object.assign({ etape, repas, q, demandes: demandes.slice(debut) }, rendu));
     }
 
+    // ----- Le code-barres : notre base d'abord (aliments partagés et base d'aliments, ensemble), puis OpenFoodFacts,
+    //       puis ce qui a déjà été mangé ; ce que la fenêtre affiche, puis le produit ajouté au repas -----
+    sortie.codes = [];
+    srv.tables.set('aliments_partages', PARTAGES_TABLE.map(l => Object.assign({}, l)));
+    await page.evaluate(() => {
+      window.__dit = null; window.__rep = false; window.__confirmerVrai = confirmer;
+      confirmer = (texte, opts) => { window.__dit = { texte: String(texte), boutons: [(opts && opts.ok) || 'Confirmer', (opts && opts.annuler) || 'Annuler'] }; return Promise.resolve(window.__rep); };
+    });
+    // [le code tel qu'il est lu, la quantité tapée avant « Ajouter au repas » (null : pas d'ajout), la situation]
+    const CODES = [['3017620422003', '150'], ['5449000000996', '250'], ['1111111111116', null], ['2222222222222', '40'], ['3333333333338', null], ['7613035974685', '82,5'], ['3560070123456', ''],
+      [' 3250391234567 ', '60'], ['3068320114453', '500'], ['5449000000439', '330'], ['3175680011480', 'abc'], ['8000500310427', '30'], ['4000000000001', '330'], ['4000000000002', null],
+      ['4000000000003', '250'], ['4000000000004', '100'], ['0049000042566', '200'], ['4000000000006', null], ['4000000000007', null], ['3017620422003', '100', 'nos tables en panne'],
+      ['7613035974685', null, 'nos tables en panne'], ['3021760400012', '120', 'hors ligne'], ['9999999999994', null, 'hors ligne'], ['4000000000005', null, 'OpenFoodFacts trop lent'],
+      ['3250391234567', null, 'nos tables trop lentes']];
+    for (const [code, quantite, variante] of CODES) {
+      etape = 'c' + (n++);
+      const debut = demandes.length;
+      if (variante === 'hors ligne') { horsLigne = true; await ctx.setOffline(true); }
+      if (variante === 'nos tables en panne') srv.etat.erreur500 = /aliments_(base|partages)/;
+      if (variante === 'nos tables trop lentes') srv.etat.lenteurMs = 6600;
+      parCode = true;
+      const rendu = await page.evaluate(async code => {
+        const copie = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
+        const avant = copie(appData);
+        fermerFeuilles();
+        document.querySelectorAll('.modal.show').forEach(m => fermerModal(m.id));
+        activeMealId = 'snack'; currentScannedFood = null; window.__dit = null; window.__rep = false;
+        document.getElementById('barcode-result').classList.add('hidden');
+        await chercherProduitOFFParCode(code);
+        const visible = !document.getElementById('barcode-result').classList.contains('hidden');
+        const v = id => document.getElementById(id);
+        const modifiees = {};
+        Object.keys(appData).forEach(d => { if (JSON.stringify(appData[d]) !== JSON.stringify(avant[d])) modifiees[d] = copie(appData[d]); });
+        return { trouve: visible ? copie(currentScannedFood) : null,
+          affiche: visible ? { nom: v('barcode-name').value, source: v('barcode-source').textContent, unite: v('barcode-grams-unite').textContent, quantite: v('barcode-grams').value } : null,
+          question: copie(window.__dit), modifiees, nomsParCode: Object.keys(nomsParCode).map(c => [c, nomsParCode[c]]) };
+      }, code);
+      parCode = false;
+      if (srv.etat.lenteurMs) await page.waitForTimeout(1200);   // les réponses lentes finissent d'arriver, pour rien
+      srv.etat.erreur500 = null; srv.etat.lenteurMs = 0;
+      if (variante === 'hors ligne') { await ctx.setOffline(false); horsLigne = false; }
+      await page.waitForTimeout(80);   // les réponses sont lues
+      if (rendu.trouve && quantite !== null) {
+        rendu.ajout = await page.evaluate(async quantite => {
+          const copie = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
+          window.__dit = null; window.__rep = true;
+          const eauAvant = getDay(currentDate).eauMl;
+          document.getElementById('barcode-grams').value = quantite;
+          await ajouterAlimentBarcode();
+          const r = { quantite, question: copie(window.__dit), journee: copie(appData[currentDate]) };
+          if (document.getElementById('manual-modal').classList.contains('show')) {
+            const v = id => document.getElementById(id).value;
+            r.manuel = { nom: v('man-name'), quantite: v('man-grams'), unite: uniteCourante, kcal100: v('man-kcal100'), code: copie(codeCourant) };
+            fermerModal('manual-modal');
+          }
+          return r;
+        }, quantite);
+        // Le produit ajouté part aussi vers la base des utilisateurs (vérifications, puis création) : on laisse finir.
+        await page.waitForTimeout(500);
+        srv.tables.set('aliments_partages', PARTAGES_TABLE.map(l => Object.assign({}, l)));
+      }
+      sortie.codes.push(Object.assign({ etape, code, variante: variante || '', demandes: demandes.slice(debut) }, rendu));
+    }
+    await page.evaluate(() => { confirmer = window.__confirmerVrai; });
+
     // Une table d'aliments sans colonne de recherche : les mots tels qu'ils sont tapés, dans le nom.
     srv.tables.set('aliments_base', BASE.map(l => { const o = Object.assign({}, l); delete o.recherche; return o; }));
     await page.evaluate(() => { schemaAliments = null; cacheAliments.clear(); cacheVider(); cacheUSDA.clear(); });
@@ -365,7 +477,7 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
   // La clé du projet et les jetons sont remplacés par leur rôle : seule la forme compte.
   const cle = (demandes.find(d => d.entetes.apikey) || { entetes: {} }).entetes.apikey;
   const role = v => v === 'Bearer ' + cle ? 'Bearer CLE' : /^Bearer /.test(v || '') ? 'Bearer JETON' : v;
-  sortie.recherches.concat(sortie.feuilles).forEach(r => {
+  sortie.recherches.concat(sortie.feuilles, sortie.codes).forEach(r => {
     r.demandes = r.demandes.map(d => ({ service: d.service, methode: d.methode, chemin: d.chemin, parametres: d.parametres,
       entetes: Object.fromEntries(Object.entries(d.entetes).filter(([nom]) => ['apikey', 'authorization', 'accept', 'content-type', 'prefer', 'accept-profile', 'content-profile'].includes(nom))
         .map(([nom, v]) => [nom, nom === 'apikey' ? 'CLE' : nom === 'authorization' ? role(v) : v])),
@@ -376,6 +488,9 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
   fs.mkdirSync(SORTIE, { recursive: true });
   const fichier = path.join(SORTIE, 'recherches.json');
   fs.writeFileSync(fichier, JSON.stringify(Object.assign({ appli_web: commit, bibliotheque: 'supabase-js ' + version, utilisateur: ID }, sortie)) + '\n');
+  console.log(`${sortie.codes.length} codes-barres : ` + sortie.codes.map(c => c.code.trim().slice(-4) + (c.variante ? ' (' + c.variante + ')' : '') + ' → '
+    + (c.trouve ? '« ' + c.affiche.nom + ' » [' + c.affiche.source.replace('Trouvé dans : ', '') + ', ' + c.affiche.unite + ']' + (c.ajout ? (c.ajout.manuel ? ' → à la main' : ' → ajouté') : '') : 'rien')
+    + ' {' + c.demandes.map(d => d.service === 'off' ? 'off' : d.chemin.split('/').pop().replace('aliments_', '')).join(',') + '}').join(' ; '));
   const total = sortie.recherches.reduce((t, r) => t + r.demandes.length, 0);
   console.log(`${sortie.feuilles.length} feuilles d'ajout, ${sortie.feuilles.reduce((t, f) => t + f.gestes.length, 0)} aliments trouvés réglés ; ` + sortie.feuilles.map(f => '« ' + f.q + ' » : ' + f.vue.sections.map(x => x.titre + ' ' + x.lignes.length).join(', ')).join(' | '));
   console.log(`${sortie.recherches.length} recherches, ${total} demandes, ${sortie.schemas.length} tables reconnues (appli web ${commit}, supabase-js ${version}) → ${path.relative(process.cwd(), fichier)} (${Math.round(fs.statSync(fichier).size / 1024)} Ko)`);

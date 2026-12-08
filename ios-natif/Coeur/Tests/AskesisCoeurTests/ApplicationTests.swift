@@ -516,6 +516,25 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(a.depot?.coffre.profil["age"], 31)
         XCTAssertEqual([profil.fiche.sexe, profil.age], ["m", "31"])
 
+        // Le code-barres : le yaourt de la base, trouvé sous son nom, ajouté au dîner ; un code que personne ne
+        // connaît propose la saisie à la main.
+        switch await feuille.chercherCode(" " + Demonstration.codeBarresDuYaourt + " ") {
+        case .trouve(let yaourt):
+            XCTAssertEqual([yaourt.titre, yaourt.provenance, yaourt.uniteMontree], ["Yaourt nature", "Trouvé dans : ta base perso", "g"])
+            XCTAssertEqual(yaourt.kcal100, 61)
+            XCTAssertEqual(feuille.ajouter(yaourt, quantite: "125"), .ajoute)
+            let note = try XCTUnwrap(a.depot?.coffre.journees[ecran.jour]?["meals"]?["dinner"]?.liste?.last)
+            XCTAssertEqual([note["name"], note["grams"], note["code"], note["kcal"]], ["Yaourt nature", 125, .texte(Demonstration.codeBarresDuYaourt), 76.25])
+            feuille.annulerDernier()
+        case .introuvable(let question):
+            XCTFail("le yaourt de la base n'a pas été trouvé : " + question)
+        }
+        switch await feuille.chercherCode("0000000000000") {
+        case .trouve(let p): XCTFail("un produit inconnu a été trouvé : " + p.titre)
+        case .introuvable(let question): XCTAssertEqual(question, "Produit introuvable (OpenFoodFacts et tes aliments déjà enregistrés). Le saisir à la main, avec ce code-barres ?")
+        }
+        XCTAssertEqual(feuille.saisieAvecCode(" 0000000000000 ").code, "0000000000000")
+
         // Sans accord, la porte ; sans compte, l'écran de connexion.
         let sansAccord = await Demonstration.application(dossier: dossier.appendingPathComponent("b"), accord: false)
         XCTAssertEqual(sansAccord.etat, .accordRequis)

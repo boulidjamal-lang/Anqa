@@ -19,6 +19,8 @@ struct FeuilleAjout: View {
     @Environment(\.ecranDeDemonstration) private var demonstration
     @State private var portion: Portion?
     @State private var saisie: SaisieOuverte?
+    /// L'écran du code-barres, par-dessus la feuille.
+    @State private var codeBarres = false
     @State private var touches = 0
     @FocusState private var quantiteActive: Bool
 
@@ -49,6 +51,15 @@ struct FeuilleAjout: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Terminé") { fermer() }.fontWeight(.semibold)
                     }
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            quantiteActive = false
+                            codeBarres = true
+                        } label: {
+                            Image(systemName: "barcode.viewfinder")
+                        }
+                        .accessibilityLabel("Lire un code-barres")
+                    }
                     ToolbarItemGroup(placement: .keyboard) {
                         if quantiteActive {
                             Spacer()
@@ -57,6 +68,20 @@ struct FeuilleAjout: View {
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { pied }
+                .navigationDestination(isPresented: $codeBarres) {
+                    EcranCodeBarres(modele: modele) { remplie in
+                        // L'écran du code-barres se referme, puis la saisie à la main s'ouvre à sa place.
+                        codeBarres = false
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(550))
+                            saisie = SaisieOuverte(saisie: remplie)
+                        }
+                    } ajoute: {
+                        portion = nil
+                        touches += 1
+                        codeBarres = false
+                    }
+                }
                 .navigationDestination(item: $saisie) { ouverte in
                     AjoutManuel(depart: ouverte.saisie, repas: Repas.libelles[modele.repas] ?? "") { remplie in
                         let refus = modele.noter(remplie)
@@ -85,6 +110,8 @@ struct FeuilleAjout: View {
         .onAppear {
             // Pour les captures : la portion du premier aliment ouverte, une recherche, ou la saisie à la main remplie.
             switch demonstration {
+            case "code":
+                codeBarres = true
             case "recherche", "trouve":
                 modele.chercher("riz")
             case "portion":
@@ -234,6 +261,12 @@ struct FeuilleAjout: View {
             }
 
             Section {
+                Button {
+                    quantiteActive = false
+                    codeBarres = true
+                } label: {
+                    Label("Lire un code-barres", systemImage: "barcode.viewfinder")
+                }
                 Button {
                     quantiteActive = false
                     var vide = Repas.Saisie()

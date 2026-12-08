@@ -98,6 +98,11 @@ enum Adresse {
         s.addingPercentEncoding(withAllowedCharacters: surs) ?? s
     }
 
+    /// Un morceau d'adresse codé comme `encodeURIComponent` : les caractères sûrs, plus `! * ' ( )`.
+    static func coderComposant(_ s: String) -> String {
+        s.addingPercentEncoding(withAllowedCharacters: surs.union(CharacterSet(charactersIn: "!*'()"))) ?? s
+    }
+
     static func url(_ base: URL, _ chemin: String, _ parametres: [(String, String)] = []) throws -> URL {
         var texte = base.absoluteString
         while texte.hasSuffix("/") { texte.removeLast() }

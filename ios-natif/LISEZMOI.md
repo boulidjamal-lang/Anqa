@@ -23,7 +23,8 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |
 | Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), aide « pesé cuit ? » | fait, mêmes demandes et mêmes règles que l'appli web |
-| Code-barres, recettes, photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
+| Code-barres : lu par la caméra ou tapé ; notre base d'abord (aliments des utilisateurs, base d'aliments), puis OpenFoodFacts, puis ce qui a déjà été mangé | fait, mêmes demandes et mêmes règles que l'appli web ; la caméra reste à essayer sur un iPhone |
+| Recettes, photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
 | Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
 | Autres écrans : Séance, Progrès | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
@@ -65,6 +66,9 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   pas du jour affiché : « − » et « + », ce qui est refusé (20 kg, 250 000 pas), ce qui demande confirmation (une
   pesée à plus de 3 kg de la précédente, plus de 2 l d'un coup), ce qui est noté ; la jauge des pas. Le besoin en
   eau du jour est dans `Calculs.swift`, les nombres écrits à la française dans `JSON.swift` (`nombreFr`).
+- `CodeBarres.swift` — un produit cherché par son code-barres : nos deux tables interrogées ensemble (6 s au plus), puis
+  OpenFoodFacts (8 s), puis l'historique ; l'unité d'un produit d'OpenFoodFacts (unité déclarée, catégories, « 33 cl »
+  dans la portion), la fiche sans calories à compléter à la main, le produit ajouté au repas.
 - `Profil.swift` — l'objectif (il vaut à partir d'aujourd'hui, l'historique n'est jamais réécrit), l'ajustement
   d'après la balance, le sexe, l'âge (10 à 110 ans) et la taille (100 à 250 cm), et l'écran Profil sans son dessin.
 - `Habitudes.swift` — ce qu'on a l'habitude de manger, tiré des repas notés (jamais gardé à part) : « Déjà
@@ -114,7 +118,9 @@ d'après » l'appli web : il est vérifié contre elle.
 - `Tests/generer-recherches.js` fait chercher l'appli web (sa vraie bibliothèque) face au faux serveur de ses
   tests, garni d'une base aux colonnes de la table CIQUAL, d'aliments d'utilisateurs et d'un faux USDA : les
   demandes parties, les réponses reçues, la liste rendue, les repas renommés ; puis sa feuille d'ajout sur ces
-  résultats (aliments trouvés réglés, « pesé cuit », saisie détaillée). Le cœur Swift doit envoyer les mêmes
+  résultats (aliments trouvés réglés, « pesé cuit », saisie détaillée) ; puis 25 codes-barres lus dans sa fenêtre,
+  face à un faux OpenFoodFacts (trouvé chez nous, chez lui, dans l'historique, introuvable, tables en panne ou trop
+  lentes, hors ligne, fiche sans calories) et les produits ajoutés au repas. Le cœur Swift doit envoyer les mêmes
   demandes et, aux mêmes réponses, rendre la même chose (`RecherchesTests`).
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
@@ -151,6 +157,11 @@ Les différences voulues avec l'appli web :
   « Annuler » remet la quantité d'avant (comme l'appli web) et laisse corriger sur place ;
 - enregistrer le sexe, l'âge ou la taille ne touche pas à la clé Gemini du profil (l'appli web y recopie à chaque
   fois ce que contient son champ de réglage, vide le plus souvent) ;
-- un âge ou une taille qui manque au profil se montre à la valeur que les calculs prennent (25 ans, 175 cm).
+- un âge ou une taille qui manque au profil se montre à la valeur que les calculs prennent (25 ans, 175 cm) ;
+- un code-barres est cherché même quand l'iPhone se dit hors ligne (les demandes échouent aussitôt, et l'issue est
+  la même : l'historique, sinon « Pas de réseau ») ; un produit en attente chez un autre utilisateur n'est jamais
+  montré (l'appli web le montre au compte administrateur) ;
+- un produit scanné ajouté au repas ne part pas encore vers la base des utilisateurs (à faire, avec le reste des
+  aliments nouveaux).
 
 Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester le cœur de l'app iPhone pure ».
