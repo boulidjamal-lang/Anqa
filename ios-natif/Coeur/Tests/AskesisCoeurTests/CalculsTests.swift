@@ -106,6 +106,21 @@ final class CalculsTests: XCTestCase {
                 case "objectif": rendu = calculs.dernierObjectifConnu(jour ?? "")
                 case "correction": rendu = calculs.correctionMaintenance(jour ?? "")?.formeWeb ?? .nul
                 case "eau": rendu = .nombre(calculs.quotaEau(jour ?? ""))
+                case "detail":
+                    var avec = calculs
+                    if let sport = a["avec"], let j = jour {
+                        // La même journée avec une séance de plus, déjà faite.
+                        var modifiees = journees
+                        var journee = Coffre.journeeOuverte(journees[j])
+                        journee["workouts"] = .liste((journee["workouts"]?.liste ?? []) + [sport])
+                        modifiees[j] = .objet(journee)
+                        avec = Calculs(journees: modifiees, profil: m["profil"]?.objet ?? [:], programmes: m["programmes"]?.liste ?? [], seances: m["seances"]?.liste ?? [],
+                                       aujourdHui: m["aujourdHui"]?.texte ?? "", accesPro: m["accesPro"]?.bool ?? true, fuseau: calculs.fuseau)
+                    }
+                    let d = avec.detailDepense(jour ?? "")
+                    let lignes = d.lignes + [d.eau]
+                    rendu = ["lignes": .liste(lignes.map { [.texte($0.libelle), .texte($0.valeur)] }), "gras": .liste(lignes.map { .bool($0.total) }),
+                             "note": d.note.map { .texte($0) } ?? .nul, "poids": .texte(d.notePoids)]
                 case "texteAjustement":
                     if a["coupe"] == true {
                         var profil = m["profil"]?.objet ?? [:]
@@ -140,7 +155,7 @@ final class CalculsTests: XCTestCase {
         }
         XCTAssertEqual(mauvais, 0, "\(mauvais) calculs sur \(faits) s'écartent de l'appli web")
         XCTAssertGreaterThan(faits, 4000)
-        for f in ["habitudes", "prochaines", "poids", "grasse", "objectif", "correction", "cibles", "totaux", "repas", "eau", "texteAjustement"] { XCTAssertGreaterThan(vus[f] ?? 0, 0, f) }
+        for f in ["habitudes", "prochaines", "poids", "grasse", "objectif", "correction", "cibles", "totaux", "repas", "eau", "texteAjustement", "detail"] { XCTAssertGreaterThan(vus[f] ?? 0, 0, f) }
     }
 
     func testLaDepenseDUneSeance() throws {

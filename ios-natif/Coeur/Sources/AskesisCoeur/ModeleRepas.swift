@@ -67,6 +67,8 @@ public final class ModeleRepas {
     public private(set) var annulation: Annulation?
     public private(set) var question: QuestionAliment?
     public private(set) var eau = Eau(bu: 0, besoin: 0)
+    /// « Ta journée » : d'où vient l'objectif du jour, ligne par ligne.
+    public private(set) var detail = DetailDepense(lignes: [], eau: .init(libelle: "", valeur: ""), note: nil, notePoids: "")
     public private(set) var pas = Pas(0)
     /// La pesée d'aujourd'hui, si elle est notée.
     public private(set) var pesee: Double?
@@ -82,6 +84,9 @@ public final class ModeleRepas {
         cibles = Calculs(journees: [:], profil: Coffre.profilDeDepart, aujourdHui: aujourdHui).cibles(jour: aujourdHui)
         rafraichir()
     }
+
+    /// « Dépense estimée : 2 228 kcal » : le lien vers le détail de la journée.
+    public var depense: String { "Dépense estimée : " + JSONValeur.nombreFr(cibles.depense, decimales: 0) + " kcal" }
 
     /// Ce qu'il reste à manger aujourd'hui (négatif : l'objectif est dépassé).
     public var reste: Double { cibles.cible - totaux.kcal }
@@ -106,6 +111,7 @@ public final class ModeleRepas {
         }
         (titre, sousTitre) = ModeleRepas.titres(jour, aujourdHui: aujourdHui)
         eau = Eau(bu: MathJS.max(0, MathJS.nombre(journee["eauMl"], ou: 0)), besoin: calculs.quotaEau(jour))
+        detail = calculs.detailDepense(cibles, jour: jour)
         pas = Pas(MathJS.nombre(journee["steps"], ou: 0))
         let poids = MathJS.nombre(coffre.journees[aujourdHui]?["weight"])
         pesee = poids.isFinite && poids > 0 ? poids : nil

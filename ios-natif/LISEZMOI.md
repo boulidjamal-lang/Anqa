@@ -18,6 +18,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Un aliment noté : toucher pour modifier sa quantité ou son unité, glisser pour le dupliquer ou le retirer | fait, mêmes règles que l'appli web (fibres, sel, poids cuit et eau bue suivent) |
 | Eau bue (besoin du jour, +250 ml, +500 ml, +1 L, autre quantité), pas du jour, pesée du jour | fait, mêmes règles, mêmes garde-fous et mêmes phrases que l'appli web |
 | Profil : objectif (maintien, recomposition, sèche, prise de masse), ajustement d'après la balance, sexe, âge, taille | fait, mêmes règles que l'appli web |
+| « Ta journée » : d'où vient l'objectif (dépense estimée ligne par ligne, eau, ajustement d'après la balance) | fait, mêmes lignes que l'appli web |
 | Création de compte, accord donné dans l'app, mot de passe oublié | à faire |
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |

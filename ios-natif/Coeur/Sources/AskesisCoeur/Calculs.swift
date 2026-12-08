@@ -135,6 +135,40 @@ public struct Cibles: Equatable, Sendable {
     public var estime: Bool
 }
 
+/// « Ta journée » : la dépense estimée ligne par ligne, l'objectif qui en découle, et ce qui l'explique.
+public struct DetailDepense: Equatable, Sendable {
+    public struct Ligne: Equatable, Sendable, Identifiable {
+        public var id: String { libelle }
+        public let libelle: String
+        public let valeur: String
+        /// La dépense totale, l'objectif et le plancher se lisent en gras, sous un filet.
+        public let total: Bool
+
+        init(libelle: String, valeur: String, total: Bool = false) {
+            self.libelle = libelle
+            self.valeur = valeur
+            self.total = total
+        }
+    }
+
+    public let lignes: [Ligne]
+    /// L'eau à boire ce jour-là (une autre unité : à part).
+    public let eau: Ligne
+    /// D'où vient l'ajustement, en une phrase — quand la balance a parlé.
+    public let note: String?
+    /// « Aucun poids saisi pour ce jour… », ou rien.
+    public let notePoids: String
+
+    /// Ce que chaque ligne veut dire (« D'où viennent ces chiffres ? »).
+    public static let explications: [(titre: String, texte: String)] = [
+        ("Métabolisme de base", "formule de Mifflin-St Jeor (poids, taille, âge, sexe), ou Katch-McArdle si ton % de masse grasse est noté (calcul sur ta masse maigre, protéines aussi)."),
+        ("Vie courante", "× 1,2, soit environ 4 000 pas. Seuls les pas au-delà s'ajoutent."),
+        ("Séances", "MET du Compendium of Physical Activities × ton poids, moins ce que tu aurais dépensé au repos. Cardio : selon ta vitesse si la distance est notée. Musculation : 3,5 MET repos compris, 2 à 4 min par série faite. La séance prévue aujourd'hui compte d'avance, estimée de la même façon ; dès que tu la notes, sa vraie dépense la remplace."),
+        ("Ajustement", "chaque lundi, tes repas notés et ta balance des 4 dernières semaines corrigent la formule (±15 % au plus, 100 kcal par semaine). Il faut 10 jours notés et 4 pesées."),
+        ("Objectif", "sèche −20 % (jamais sous le métabolisme de base), masse +15 %. Recomposition : calories du maintien, protéines de sèche.")
+    ]
+}
+
 /// Les calculs de l'appli web sur les données d'un compte, à un instant : l'objectif du jour et tout ce dont il
 /// dépend (métabolisme, pas, séances faites, séance prévue, ajustement à la balance, semaine équilibrée).
 ///
@@ -265,6 +299,43 @@ public struct Calculs {
             i -= 1
         }
         return nil
+    }
+
+    /// « Ta journée » : d'où vient l'objectif du jour (`majDetailDepense`) — la dépense estimée ligne par ligne, puis
+    /// l'objectif qui en découle, l'eau à boire, et ce que la balance y a changé.
+    public func detailDepense(_ jour: String) -> DetailDepense { detailDepense(cibles(jour: jour), jour: jour) }
+
+    /// Le même détail, pour un objectif déjà calculé.
+    public func detailDepense(_ t: Cibles, jour: String) -> DetailDepense {
+        func kcal(_ x: Double) -> String { JSONValeur.nombreFr(x, decimales: 0) + " kcal" }
+        func tel(_ x: Double) -> String { JSONValeur.nombreFr(x, decimales: 3).replacingOccurrences(of: "\u{a0}", with: "\u{202f}") }
+        // Le sport sur une seule ligne : les séances faites et la séance prévue aujourd'hui, comptée d'avance.
+        let prevue = t.seancePrevue
+        let nomPrevu = prevue.map { $0.aProgramme ? ($0.programmeNom ?? .nul).chaineJS + ", " : "" } ?? ""
+        let sport = prevue == nil ? "Séances de sport"
+            : t.depenseSeances > 0 ? "Séances de sport (dont " + (nomPrevu.isEmpty ? "une prévue" : nomPrevu + "prévue") + ")"
+            : "Séance de sport (" + nomPrevu + "prévue)"
+        var lignes = [
+            DetailDepense.Ligne(libelle: "Métabolisme de base", valeur: kcal(t.metabolisme)),
+            DetailDepense.Ligne(libelle: "Vie courante (× 1,2)", valeur: kcal(MathJS.arrondi(t.metabolisme * 0.2))),
+            DetailDepense.Ligne(libelle: "Pas au-delà de 4 000", valeur: "+ " + kcal(t.depensePas)),
+            DetailDepense.Ligne(libelle: sport, valeur: "+ " + kcal(t.depenseSeances + (prevue != nil ? t.prevueKcal : 0)))
+        ]
+        if t.correction != 0 && !t.correction.isNaN {
+            lignes.append(.init(libelle: "Ajustement d'après ta balance", valeur: (t.correction > 0 ? "+ " : "− ") + kcal(abs(t.correction))))
+        }
+        let objectif = t.objectif.texte ?? t.objectif.chaineJS
+        let nom = ["seche": "sèche −20 %", "masse": "masse +15 %", "maintien": "maintien", "recomposition": "recomposition"][objectif] ?? objectif
+        lignes.append(.init(libelle: "Dépense totale estimée", valeur: kcal(t.depense), total: true))
+        lignes.append(.init(libelle: "Objectif (" + nom + ")", valeur: kcal(t.cible), total: true))
+        if t.sousPlancher { lignes.append(.init(libelle: "Ramené au métabolisme de base", valeur: "plancher", total: true)) }
+        var note: String?
+        if let a = t.ajustement, let reelle = a.reelle {
+            note = "D'après tes repas et ta balance des 4 dernières semaines, tu dépenses environ " + tel(reelle) + "\u{a0}kcal par jour ; la formule en prévoyait "
+                + (a.formule.map(tel) ?? "undefined") + ". Recalculé chaque lundi, 100\u{a0}kcal d'écart au plus d'une semaine à l'autre."
+        }
+        return DetailDepense(lignes: lignes, eau: .init(libelle: "Objectif eau", valeur: tel(quotaEau(jour)) + " ml"), note: note,
+                             notePoids: t.poidsEstime ? "Aucun poids saisi pour ce jour : calcul basé sur " + JSONValeur.nombreFr(t.poids) + " kg (dernier poids connu)." : "")
     }
 
     /// Ce que le Profil dit de l'ajustement de l'objectif d'après la balance (`texteAjustement`) : coupé, la

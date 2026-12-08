@@ -161,12 +161,25 @@ function dansLaPage(graine) {
   invaliderAjustement();
   const dates = [0, 1, 2, 6, 7, 13, 20, 33, -1, -3, nJours + 5].map(k => jour(k));
   dates.push(lundiDe(auj));
+  // « Ta journée » : la dépense estimée ligne par ligne, telle que l'appli l'écrit dans sa fenêtre.
+  const lireDetail = d => {
+    const affiche = currentDate;
+    currentDate = d;
+    majDetailDepense(getDay(d), computeTargets(getDay(d), d));
+    const el = document.getElementById('detail-depense'), note = document.getElementById('note-ajustement'), poids = document.getElementById('note-poids');
+    const rangs = [...el.children].filter(x => x.tagName === 'DIV');
+    const rendu = { lignes: rangs.map(r => [...r.children].map(x => x.textContent.trim())), gras: rangs.map(r => r.style.fontWeight === '700'),
+      note: note && el.contains(note) ? note.textContent : null, poids: poids ? poids.textContent : '' };
+    currentDate = affiche;
+    return rendu;
+  };
   [...new Set(dates)].forEach(d => {
     noter('poids', { jour: d }, dernierPoidsConnu(d));
     noter('grasse', { jour: d }, derniereGrassePctConnue(d));
     noter('objectif', { jour: d }, dernierObjectifConnu(d));
     noter('correction', { jour: d }, correctionMaintenance(d));
     noter('eau', { jour: d }, quotaEauSuggere(d));
+    noter('detail', { jour: d }, lireDetail(d));
     // La journée gardée à cette date (créée vide si elle manque, comme quand on l'ouvre).
     noter('cibles', { jour: d }, computeTargets(getDay(d), d));
     if (chance(0.3)) noter('cibles', { jour: d, sansSemaine: true }, computeTargets(getDay(d), d, { sansSemaine: true }));
@@ -302,6 +315,25 @@ function dansLaPageSeances(graine) {
   noter('habitudes', {}, (h => ({ jours: h.jours, semaines: h.semaines, pause: h.pause }))(habitudesSeance()));
   noter('prochaines', { n: 7 }, prochainesSeances(7));
   noter('cibles', { jour: auj }, computeTargets(getDay(auj), auj));
+  // « Ta journée » d'aujourd'hui : la séance prévue et les séances faites s'y disent en une ligne.
+  const lireDetail = () => {
+    const affiche = currentDate;
+    currentDate = auj;
+    majDetailDepense(getDay(auj), computeTargets(getDay(auj), auj));
+    currentDate = affiche;
+    const el = document.getElementById('detail-depense');
+    const rangs = [...el.children].filter(x => x.tagName === 'DIV'), note = document.getElementById('note-ajustement'), poids = document.getElementById('note-poids');
+    return { lignes: rangs.map(r => [...r.children].map(x => x.textContent.trim())), gras: rangs.map(r => r.style.fontWeight === '700'),
+      note: note && el.contains(note) ? note.textContent : null, poids: poids ? poids.textContent : '' };
+  };
+  noter('detail', { jour: auj }, lireDetail());
+  // … et la même journée avec une course déjà faite : la séance prévue, s'il y en a une, se dit « dont … prévue ».
+  const course = { type: 'course', time: 30 };
+  getDay(auj).workouts.push(course);
+  if (typeof invaliderHistorique === 'function') invaliderHistorique(); else invaliderAjustement();
+  noter('detail', { jour: auj, avec: course }, lireDetail());
+  getDay(auj).workouts.pop();
+  if (typeof invaliderHistorique === 'function') invaliderHistorique(); else invaliderAjustement();
   return monde;
 }
 

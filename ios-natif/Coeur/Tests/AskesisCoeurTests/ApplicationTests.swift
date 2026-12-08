@@ -324,6 +324,18 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertGreaterThan(ecran.cibles.prevueObjectif, 100)
         XCTAssertEqual(ecran.cibles.poids, 74.1)
 
+        // « Ta journée » : d'où vient l'objectif, ligne par ligne.
+        XCTAssertEqual(ecran.depense, "Dépense estimée : 2\u{a0}227 kcal")
+        XCTAssertEqual(ecran.detail.lignes.map(\.libelle), ["Métabolisme de base", "Vie courante (× 1,2)", "Pas au-delà de 4 000", "Séance de sport (Haut du corps, prévue)",
+                                                           "Ajustement d'après ta balance", "Dépense totale estimée", "Objectif (sèche −20 %)"])
+        XCTAssertEqual(ecran.detail.lignes.map(\.valeur), ["1\u{a0}714 kcal", "343 kcal", "+ 70 kcal", "+ 201 kcal", "− 100 kcal", "2\u{a0}227 kcal", "1\u{a0}782 kcal"])
+        XCTAssertEqual(ecran.detail.note, "D'après tes repas et ta balance des 4 dernières semaines, tu dépenses environ 1\u{202f}912\u{a0}kcal par jour ; la formule en prévoyait 2\u{202f}219. "
+            + "Recalculé chaque lundi, 100\u{a0}kcal d'écart au plus d'une semaine à l'autre.")
+        XCTAssertEqual(ecran.detail.lignes.map(\.total), [false, false, false, false, false, true, true])
+        XCTAssertEqual(ecran.detail.eau.valeur, "2\u{202f}600 ml")
+        XCTAssertEqual(ecran.detail.notePoids, "")
+        XCTAssertEqual(DetailDepense.explications.map(\.titre), ["Métabolisme de base", "Vie courante", "Séances", "Ajustement", "Objectif"])
+
         // La feuille d'ajout du dîner : le repas d'hier à reprendre, les habitués, et une recherche en ligne.
         let feuille = ModeleAjout(application: a, jour: ecran.jour, repas: "dinner")
         feuille.rechercheAutomatique = false

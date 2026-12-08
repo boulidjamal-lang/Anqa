@@ -13,6 +13,8 @@ struct EcranRepas: View {
     @State private var quantite: EditionQuantite?
     /// La pesée, les pas ou une quantité d'eau, en cours de saisie.
     @State private var saisie: SaisieRapide?
+    /// « Ta journée » : d'où vient l'objectif.
+    @State private var journee = false
     @State private var touches = 0
 
     var body: some View {
@@ -38,6 +40,7 @@ struct EcranRepas: View {
                 if demonstration == "quantite" { quantite = ecran.edition(repas: "lunch", rang: 0) }
                 // … ou la pesée du jour.
                 if demonstration == "pesee" { saisie = ecran.saisie(.poids) }
+                if demonstration == "journee" { journee = true }
             }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
@@ -63,7 +66,7 @@ struct EcranRepas: View {
     private func liste(_ modele: ModeleRepas) -> some View {
         List {
             Section {
-                Resume(modele: modele)
+                Resume(modele: modele) { journee = true }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
@@ -171,6 +174,9 @@ struct EcranRepas: View {
         .sheet(item: $saisie) { rapide in
             FeuilleSaisieRapide(saisie: rapide, modele: modele)
         }
+        .sheet(isPresented: $journee) {
+            FeuilleJournee(modele: modele)
+        }
         .alert("Hydratation", isPresented: Binding(get: { modele.message != nil }, set: { _ in })) {
             Button("OK", role: .cancel) { modele.oublierMessage() }
         } message: {
@@ -250,6 +256,8 @@ struct TemoinSynchro: View {
 /// Ce qu'il reste à manger, ce qui a été mangé, et les protéines, glucides et lipides face à leur objectif.
 struct Resume: View {
     let modele: ModeleRepas
+    /// Ouvre « Ta journée » : d'où vient l'objectif.
+    let detail: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -289,6 +297,18 @@ struct Resume: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+
+            Button(action: detail) {
+                HStack(spacing: 4) {
+                    Text(modele.depense).monospacedDigit()
+                    Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(Theme.accent)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Montre d'où vient l'objectif du jour")
         }
         .padding(18)
         .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
