@@ -34,6 +34,57 @@ public enum Repas {
     private static let alcools: Set<String> = ["biere", "bieres", "vin", "vins", "rose", "champagne", "cidre", "whisky", "whiskey", "vodka", "rhum", "gin", "tequila", "pastis", "aperitif",
                                                "liqueur", "cocktail", "spritz", "mojito", "sangria", "porto", "martini", "cognac", "calvados", "kir", "panache"]
 
+    private static let boissons: Set<String> = ["eau", "jus", "soda", "coca", "cola", "limonade", "the", "cafe", "lait", "biere", "vin", "smoothie", "nectar", "sirop", "boisson", "infusion",
+                                                "kombucha", "milkshake", "cidre", "volvic", "evian", "vittel", "contrex", "hepar", "badoit", "perrier", "cristaline", "vichy", "quezac", "orezza",
+                                                "salvetat", "thonon", "courmayeur", "orangina", "oasis", "tropicana", "schweppes", "fanta", "sprite", "pepsi", "lipton", "ricqles", "teisseire",
+                                                "yop", "actimel", "pellegrino", "redbull"]
+
+    /// Un aliment de la base n'a pas d'unité : son nom est le seul indice qu'il se boit (`uniteProbableParNom`).
+    public static func uniteProbable(_ nom: String) -> String {
+        let mots = Calculs.normaliserRecherche(.texte(nom)).split(separator: " ").map(String.init)
+        if mots.contains(where: boissons.contains) { return "ml" }
+        // « red bull », en deux mots.
+        return zip(mots, mots.dropFirst()).contains { $0 == "red" && $1 == "bull" } ? "ml" : "g"
+    }
+
+    /// Ce qu'un aliment pèse cuit, par rapport à cru : féculents et légumineuses gonflent d'eau (le riz pèse environ
+    /// 2,8 fois plus cuit), viandes et poissons en perdent (environ 25 %).
+    public struct AideCuit: Equatable, Sendable {
+        public let facteur: Double
+        /// « le riz », « les pâtes », « la viande »…
+        public let nom: String
+    }
+
+    /// Un mot entier, lettres accentuées comprises (`motEntier`).
+    private static func motEntier(_ formes: String) -> NSRegularExpression {
+        try! NSRegularExpression(pattern: "(?:^|[^\\p{L}\\p{N}_])(?:" + formes + ")(?![\\p{L}\\p{N}_])", options: [.caseInsensitive])
+    }
+
+    private static let aides: [(NSRegularExpression, AideCuit)] = [
+        (motEntier("riz|basmati"), AideCuit(facteur: 2.8, nom: "le riz")),
+        (motEntier("p[aâ]tes?|spaghettis?|penne|macaronis?|tagliatelles?|fusillis?|coquillettes?|nouilles?|lasagnes?|vermicelles?|farfalles?"), AideCuit(facteur: 2.3, nom: "les pâtes")),
+        (motEntier("quinoa"), AideCuit(facteur: 3, nom: "le quinoa")),
+        (motEntier("boulgh?our"), AideCuit(facteur: 2.6, nom: "le boulgour")),
+        (motEntier("semoule|couscous"), AideCuit(facteur: 2.6, nom: "la semoule")),
+        (motEntier("lentilles?"), AideCuit(facteur: 2.5, nom: "les lentilles")),
+        (motEntier("pois chiches?|haricots? (?:secs?|rouges?|blancs?|noirs?)|flageolets?|f[eè]ves? s[eè]ches?"), AideCuit(facteur: 2.4, nom: "les légumineuses")),
+        (motEntier("poulet|dinde|b[oœ]uf|boeuf|veau|porc|agneau|steak|escalopes?|cuisses?|viande|hach[ée]e?"), AideCuit(facteur: 0.75, nom: "la viande")),
+        (motEntier("saumon|cabillaud|colin|lieu|thon frais|truite|dorade|merlu|poisson|crevettes?"), AideCuit(facteur: 0.8, nom: "le poisson"))
+    ]
+    private static let dejaCuit = motEntier("cuit|cuite|cuits|cuites|bouilli|bouillie|grill[ée]e?s?|po[êe]l[ée]e?s?|vapeur|frite?s?|saut[ée]e?s?|r[ôo]tie?s?")
+    private static let ditCru = motEntier("crue?s?")
+
+    /// L'aide cru / cuit pour un aliment (`aideCruCuit`) : les valeurs des tables valent le plus souvent pour
+    /// l'aliment cru, alors qu'on pèse l'assiette cuite. Rien pour un aliment dit déjà cuit. L'aide ne convertit
+    /// jamais toute seule : elle propose, la personne choisit.
+    public static func aideCruCuit(_ nom: String) -> AideCuit? {
+        if nom.isEmpty { return nil }
+        let tout = NSRange(nom.startIndex..., in: nom)
+        func porte(_ motif: NSRegularExpression) -> Bool { motif.firstMatch(in: nom, options: [], range: tout) != nil }
+        if porte(dejaCuit) && !porte(ditCru) { return nil }
+        return aides.first { porte($0.0) }?.1
+    }
+
     /// Une boisson alcoolisée ne compte pas comme de l'eau bue (`estAlcool`) ; « sans alcool » et « 0,0 % » non plus
     /// ne sont pas de l'alcool.
     public static func estAlcool(_ nom: String) -> Bool {
@@ -74,8 +125,9 @@ public enum Repas {
         public var unite = "g"
         public var kcal100 = "", proteines100 = "", glucides100 = "", lipides100 = ""
         public var fibres100 = "", sucres100 = "", sel100 = "", grasSatures100 = ""
-        /// Le code-barres du produit, quand la saisie part d'un aliment qui en a un : il suit l'aliment noté.
-        public var code = ""
+        /// Le code-barres du produit, quand la saisie part d'un aliment qui en a un : il suit l'aliment noté, tel
+        /// que sa source le donne (un texte, parfois un nombre). Un texte vide : pas de code-barres.
+        public var code: JSONValeur = ""
         public init() {}
     }
 
@@ -116,7 +168,7 @@ public enum Repas {
             if v >= 0 { a[cle] = .nombre(MathJS.arrondi(v * f * 100) / 100) }
         }
         // Le code-barres suit l'aliment : c'est ce qui permet de retrouver le produit exact plus tard.
-        if !s.code.isEmpty { a["code"] = .texte(s.code) }
+        if s.code.estVraiJS { a["code"] = s.code }
         if ml && !estAlcool(nom) { a["eauMl"] = .nombre(MathJS.arrondi(g)) }
         return .objet(a)
     }

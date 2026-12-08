@@ -24,32 +24,54 @@ public struct QuestionAliment: Equatable, Sendable {
 }
 
 /// La portion d'un aliment en cours de réglage (`basculerPortion`) : « − » et « + », quelques quantités toutes
-/// prêtes, les calories et les macros qui suivent.
+/// prêtes, les calories et les macros qui suivent. Pour un aliment déjà mangé, on part de la portion de la dernière
+/// fois ; pour un aliment de la recherche, de 100 g et de ses valeurs pour 100 g.
 public struct Portion: Equatable, Sendable, Identifiable {
+    enum Origine: Equatable, Sendable {
+        /// Un aliment déjà mangé : tel qu'il a été noté la dernière fois, et ses valeurs pour 100 g.
+        case connu(base: JSONValeur, kcal100: Double, p100: Double, c100: Double, f100: Double, code: String?)
+        /// Un aliment de la recherche en ligne.
+        case produit(Produit)
+    }
+
     public var id: String { cle }
     public let cle: String
     public let nom: String
     /// « g » ou « ml ».
     public let unite: String
-    /// Les quantités proposées : l'habituelle, sa moitié, une fois et demie, le double.
+    /// Les quantités proposées : autour de l'habituelle, ou 50 / 100 / 150 / 200 g pour un aliment de la recherche.
     public let choix: [Double]
     public private(set) var quantite: Double
     /// Ce que montre le champ de la quantité (ce qu'on y a tapé, ou la quantité arrondie).
     public private(set) var champ: String
-    let base: JSONValeur
-    let kcal100: Double, p100: Double, c100: Double, f100: Double
-    let code: String?
+    /// L'aide cru / cuit, pour un aliment de la recherche dont les valeurs valent cru (riz, pâtes, viande…).
+    public let aideCuit: Repas.AideCuit?
+    /// « Pesé cuit » : la quantité réglée est un poids cuit, compté comme son équivalent cru.
+    public private(set) var peseCuit = false
+    let origine: Origine
 
     init(_ e: AlimentConnu, repas: String) {
         let ref = Habitudes.portionHabituelle(e, repas: repas)
         cle = e.cle
         nom = e.nom
         unite = ref["unite"] == .texte("ml") || e.unite == .texte("ml") ? "ml" : "g"
-        base = ref
+        origine = .connu(base: ref, kcal100: e.kcal100, p100: e.p100, c100: e.c100, f100: e.f100, code: e.code)
         quantite = MathJS.nombre(ref["grams"], ou: 100)
         choix = Habitudes.quantitesAutour(quantite)
         champ = JSONValeur.chaineJS(MathJS.arrondi(quantite))
-        (kcal100, p100, c100, f100, code) = (e.kcal100, e.p100, e.c100, e.f100, e.code)
+        aideCuit = nil
+    }
+
+    /// Un aliment de la recherche (`specProduit`) : 100 g proposés d'emblée, l'aide cru / cuit s'il y a lieu.
+    init(_ p: Produit, cle: String) {
+        self.cle = cle
+        nom = p.nom
+        unite = Repas.uniteProbable(p.nom)
+        origine = .produit(p)
+        quantite = 100
+        choix = unite == "ml" ? [100, 250, 330, 500] : [50, 100, 150, 200]
+        champ = "100"
+        aideCuit = unite == "ml" ? nil : Repas.aideCruCuit(p.nom)
     }
 
     /// « − » (−1) ou « + » (+1).
@@ -67,13 +89,41 @@ public struct Portion: Equatable, Sendable, Identifiable {
         quantite = v > 0 ? v : 0
     }
 
+    /// Coche ou décoche « pesé cuit » (seulement quand l'aide est proposée).
+    public mutating func basculerCuit() {
+        if aideCuit != nil { peseCuit.toggle() }
+    }
+
     public var possible: Bool { quantite > 0 }
 
-    /// L'aliment tel qu'il sera noté : celui de la dernière fois, à la quantité réglée, sous son nom actuel.
+    /// Le poids cru que vaut la quantité réglée, si elle est un poids cuit.
+    public var cru: Double? { aideCuit.map { MathJS.max(1, MathJS.arrondi(quantite / $0.facteur)) } }
+
+    /// La quantité comptée : le poids cru quand « pesé cuit » est coché.
+    var compte: Double { peseCuit ? (cru ?? quantite) : quantite }
+
+    /// L'aliment tel qu'il sera noté. Déjà mangé : celui de la dernière fois, à la quantité réglée, sous son nom
+    /// actuel. De la recherche : ses valeurs pour 100 g à la quantité comptée (la densité fait le lien pour une
+    /// boisson), ses détails, son code-barres, l'eau qu'il compte, et le poids cuit s'il a été pesé cuit.
     public var aliment: JSONValeur {
-        var a = Habitudes.aLaQuantite(base, quantite).objet ?? [:]
-        a["name"] = .texte(nom)
-        return .objet(a)
+        switch origine {
+        case .connu(let base, _, _, _, _, _):
+            var a = Habitudes.aLaQuantite(base, quantite).objet ?? [:]
+            a["name"] = .texte(nom)
+            return .objet(a)
+        case .produit(let p):
+            let q = compte, n = p.nutriments
+            let f = (unite == "ml" ? q * Repas.densiteLiquide(p.nom) : q) / 100
+            var a: [String: JSONValeur] = ["name": .texte(p.nom), "grams": .nombre(q), "unite": .texte(unite), "kcal": .nombre((n["energy-kcal_100g"] ?? 0) * f),
+                                           "p": .nombre((n["proteins_100g"] ?? 0) * f), "c": .nombre((n["carbohydrates_100g"] ?? 0) * f), "f": .nombre((n["fat_100g"] ?? 0) * f)]
+            for (cle, source) in [("fib", "fiber_100g"), ("suc", "sugars_100g"), ("sel", "salt_100g"), ("ags", "saturated-fat_100g")] {
+                if let v = n[source] { a[cle] = .nombre(MathJS.arrondi(v * f * 100) / 100) }
+            }
+            if peseCuit && quantite != 0 { a["cuit"] = .nombre(quantite) }
+            if p.code.estVraiJS { a["code"] = p.code }
+            if unite == "ml" && !Repas.estAlcool(p.nom) { a["eauMl"] = .nombre(MathJS.arrondi(q)) }
+            return .objet(a)
+        }
     }
 
     private func valeur(_ cle: String) -> Double { possible ? MathJS.nombre(aliment[cle], ou: 0) : 0 }
@@ -88,19 +138,35 @@ public struct Portion: Equatable, Sendable, Identifiable {
     /// Une quantité proposée, telle qu'on la lit (« 150 g »).
     public func libelle(_ q: Double) -> String { ModeleRepas.nombre(q) + (unite == "ml" ? " ml" : " g") }
 
-    /// La saisie détaillée, remplie (« Modifier les valeurs ») : le nom, la quantité réglée, les valeurs pour 100 g
-    /// de la dernière fois, le code-barres.
+    /// L'aide cru / cuit en toutes lettres : ce qu'elle dit, et ce que propose son bouton.
+    public var noteCuit: (texte: String, bouton: String)? {
+        guard let aide = aideCuit, let cru else { return nil }
+        if peseCuit { return ("\(ModeleRepas.nombre(quantite)) g cuit comptés comme \(ModeleRepas.nombre(cru)) g cru.", "Compter cru") }
+        return ("Valeurs pour \(aide.nom) cru. Pesé cuit ?", "Compter \(ModeleRepas.nombre(cru)) g cru")
+    }
+
+    /// La saisie détaillée, remplie (« Modifier les valeurs », `fillFromOFF`) : le nom, la quantité comptée, les
+    /// valeurs pour 100 g, les détails connus, le code-barres.
     public var saisie: Repas.Saisie {
         func texte(_ x: Double) -> String { JSONValeur.chaineJS(x).replacingOccurrences(of: ".", with: ",") }
+        func dixieme(_ x: Double) -> String { texte(MathJS.arrondi(x * 10) / 10) }
         var s = Repas.Saisie()
         s.nom = nom
-        s.quantite = texte(quantite > 0 ? quantite : 100)
+        s.quantite = texte(compte > 0 ? compte : 100)
         s.unite = unite
-        s.kcal100 = MathJS.arrondi(kcal100) == 0 ? "" : texte(MathJS.arrondi(kcal100))
-        s.proteines100 = texte(MathJS.arrondi(p100 * 10) / 10)
-        s.glucides100 = texte(MathJS.arrondi(c100 * 10) / 10)
-        s.lipides100 = texte(MathJS.arrondi(f100 * 10) / 10)
-        s.code = code ?? ""
+        switch origine {
+        case .connu(_, let kcal100, let p100, let c100, let f100, let code):
+            s.kcal100 = MathJS.arrondi(kcal100) == 0 ? "" : texte(MathJS.arrondi(kcal100))
+            (s.proteines100, s.glucides100, s.lipides100) = (dixieme(p100), dixieme(c100), dixieme(f100))
+            s.code = .texte(code ?? "")
+        case .produit(let p):
+            let n = p.nutriments, kcal = MathJS.arrondi(n["energy-kcal_100g"] ?? 0)
+            s.kcal100 = kcal == 0 ? "" : texte(kcal)
+            (s.proteines100, s.glucides100, s.lipides100) = (dixieme(n["proteins_100g"] ?? 0), dixieme(n["carbohydrates_100g"] ?? 0), dixieme(n["fat_100g"] ?? 0))
+            func detail(_ cle: String) -> String { n[cle].map { texte(MathJS.arrondi($0 * 100) / 100) } ?? "" }
+            (s.fibres100, s.sucres100, s.sel100, s.grasSatures100) = (detail("fiber_100g"), detail("sugars_100g"), detail("salt_100g"), detail("saturated-fat_100g"))
+            s.code = p.code.estVraiJS ? p.code : ""
+        }
         return s
     }
 }
@@ -134,6 +200,29 @@ public final class ModeleAjout: Identifiable {
         public let noms: String
     }
 
+    /// Un aliment trouvé en ligne : le toucher ouvre le réglage de la portion (100 g proposés).
+    public struct LigneProduit: Identifiable, Equatable, Sendable {
+        public let id: String
+        public let nom: String
+        /// « 352 kcal/100 g », « 118 kcal/100 g · mon aliment ».
+        public let meta: String
+    }
+
+    /// Les aliments d'une source, sous son titre : « Mes aliments », « Créés par les utilisateurs », « Base
+    /// d’aliments », « Base USDA ».
+    public struct Groupe: Identifiable, Equatable, Sendable {
+        public var id: String { titre }
+        public let titre: String
+        public var lignes: [LigneProduit]
+    }
+
+    public enum EnLigne: Equatable, Sendable {
+        /// Rien à chercher en ligne (pas de recherche, ou pas de compte).
+        case rien
+        case enCours
+        case faite
+    }
+
     public struct Pied: Equatable, Sendable {
         /// « Déjeuner · 540 kcal ».
         public var titre = ""
@@ -155,6 +244,13 @@ public final class ModeleAjout: Identifiable {
     public private(set) var lignes: [Ligne] = []
     public private(set) var pied = Pied()
     public private(set) var question: QuestionAliment?
+    /// Ce que la recherche en ligne a trouvé de plus que « Déjà mangé », groupé par source.
+    public private(set) var groupes: [Groupe] = []
+    public private(set) var enLigne: EnLigne = .rien
+    /// Pourquoi la recherche en ligne n'a rien donné (hors ligne, base injoignable) ; `nil` sinon.
+    public private(set) var probleme: String?
+    /// La recherche en ligne part d'elle-même un instant après la dernière frappe (les tests la lancent eux-mêmes).
+    @ObservationIgnored public var rechercheAutomatique = true
     /// « Modifier » : épingler un aliment (favori, en tête de liste) ou le retirer de la liste.
     public private(set) var gestion = false
 
@@ -164,6 +260,9 @@ public final class ModeleAjout: Identifiable {
     @ObservationIgnored private var listes: [AlimentConnu] = []
     @ObservationIgnored private var epingles: Set<String> = []
     @ObservationIgnored private var connus: [String: AlimentConnu] = [:]
+    @ObservationIgnored private var produits: [String: Produit] = [:]
+    @ObservationIgnored private var numero = 0
+    @ObservationIgnored private var attente: Task<Void, Never>?
 
     public init(application: Application, jour: String, repas: String) {
         self.application = application
@@ -262,11 +361,68 @@ public final class ModeleAjout: Identifiable {
         repas = nouveau
         depart = aliments.count
         redessiner()
+        lancerEnLigne()
     }
 
     public func chercher(_ texte: String) {
         recherche = texte
         redessiner()
+        lancerEnLigne()
+    }
+
+    // MARK: La recherche en ligne
+
+    private static let titres = ["perso": "Mes aliments", "partage": "Créés par les utilisateurs", "usda": "Base USDA"]
+
+    /// Efface les résultats en ligne et, s'il y a quelque chose à chercher, relance la recherche un instant après
+    /// (les frappes se suivent : une seule demande pour toutes).
+    private func lancerEnLigne() {
+        attente?.cancel()
+        attente = nil
+        numero += 1   // une réponse encore en route n'écrit plus ici
+        groupes = []
+        produits = [:]
+        probleme = nil
+        guard enRecherche, application.recherche != nil else {
+            enLigne = .rien
+            return
+        }
+        enLigne = .enCours
+        guard rechercheAutomatique else { return }
+        attente = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(160))
+            if Task.isCancelled { return }
+            await self?.chercherEnLigne()
+        }
+    }
+
+    /// Cherche en ligne ce qui est tapé : les aliments des utilisateurs, la base, USDA — moins ce que « Déjà mangé »
+    /// montre déjà (même nom ou même code-barres).
+    public func chercherEnLigne() async {
+        guard enRecherche, let moteur = application.recherche else { return }
+        numero += 1
+        let moi = numero
+        enLigne = .enCours
+        let noms = Set(listes.map { Calculs.normaliserRecherche(.texte($0.nom)) }), codes = Set(listes.compactMap { $0.code.map(Repas.rogner) })
+        let r = await moteur.chercher(Repas.rogner(recherche))
+        guard moi == numero else { return }   // une frappe plus récente a pris le relais
+        let reste = r.suite.filter { !noms.contains(Calculs.normaliserRecherche(.texte($0.nom))) && !($0.code.estVraiJS && codes.contains($0.codeBarres)) }
+        var nouveaux: [Groupe] = []
+        produits = [:]
+        for (rang, p) in reste.enumerated() {
+            let titre = ModeleAjout.titres[p.source] ?? "Base d’aliments", id = "en-ligne-\(rang)"
+            var meta = JSONValeur.chaineJS(MathJS.arrondi(p.kcal100)) + " kcal/100 g"
+            // On dit d'où vient un aliment d'utilisateur, jamais de qui.
+            if p.source == "partage" { meta += p.estMien == true ? (p.valide == false ? " · mon aliment, en attente de validation" : " · mon aliment") : " · créé par un utilisateur" }
+            let ligne = LigneProduit(id: id, nom: p.nom.isEmpty ? "Produit inconnu" : p.nom, meta: meta)
+            if let i = nouveaux.firstIndex(where: { $0.titre == titre }) { nouveaux[i].lignes.append(ligne) } else { nouveaux.append(Groupe(titre: titre, lignes: [ligne])) }
+            produits[id] = p
+        }
+        groupes = nouveaux
+        probleme = reste.isEmpty && !r.probleme.isEmpty ? r.probleme : nil
+        enLigne = .faite
+        // Un produit renommé a pu réécrire des repas : le pied et les coches suivent.
+        rafraichir()
     }
 
     /// Entre dans le mode « Modifier » (épingler, retirer de la liste), ou en sort.
@@ -298,8 +454,12 @@ public final class ModeleAjout: Identifiable {
         }
     }
 
-    /// La portion d'un aliment, prête à être réglée : celle de la dernière fois à ce repas.
-    public func portion(_ cle: String) -> Portion? { connus[cle].map { Portion($0, repas: repas) } }
+    /// La portion d'un aliment, prête à être réglée : celle de la dernière fois à ce repas ; pour un aliment trouvé
+    /// en ligne, 100 g.
+    public func portion(_ cle: String) -> Portion? {
+        if let e = connus[cle] { return Portion(e, repas: repas) }
+        return produits[cle].map { Portion($0, cle: cle) }
+    }
 
     /// « Ajouter » sous la portion réglée.
     public func ajouter(_ portion: Portion) {
@@ -323,6 +483,7 @@ public final class ModeleAjout: Identifiable {
         guard notes.count > depart, let depot = application.depot else { return }
         depot.retirerAliment(jour: jour, repas: repas, rang: notes.count - 1)
         redessiner()
+        lancerEnLigne()
     }
 
     /// Reprend un repas déjà pris : ses aliments sont recopiés dans ce repas. Rend de quoi annuler (la feuille se

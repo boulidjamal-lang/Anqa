@@ -172,8 +172,12 @@ public final class Depot {
     public func redemanderSynchro() { if syncEnCours { syncRedemandee = true } }
 
     /// Modifie une journée (`saveData(jour)`) : elle prend la version de maintenant et sera envoyée.
-    public func modifierJournee(_ jour: String, _ changer: (inout [String: JSONValeur]) -> Void) {
-        var j = journeeOuverte(jour)
+    ///
+    /// - Parameter telleQuelle: la journée est retouchée telle qu'elle est gardée, sans être d'abord « ouverte »
+    ///   (ses quatre repas et son sport ajoutés s'ils manquent) : c'est ainsi que l'appli web renomme un produit dans
+    ///   les repas passés.
+    public func modifierJournee(_ jour: String, telleQuelle: Bool = false, _ changer: (inout [String: JSONValeur]) -> Void) {
+        var j = telleQuelle ? (coffre.journees[jour]?.objet ?? journeeOuverte(jour)) : journeeOuverte(jour)
         changer(&j)
         j["maj"] = .nombre(maintenant())
         coffre.journees[jour] = .objet(j)

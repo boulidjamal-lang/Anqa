@@ -61,6 +61,30 @@ public struct ServeurSupabase: ServeurSynchro {
         try await ecrire(table, conflit: ["utilisateur", "id"], lignes.map { ["utilisateur": .texte(utilisateur), "id": .texte($0.cle), "donnees": $0.donnees, "maj": .nombre($0.maj)] })
     }
 
+    // MARK: La recherche d'aliments
+
+    /// Les colonnes d'une table d'aliments : celles de sa première ligne, dans l'ordre. `nil` : la table est vide.
+    public func colonnes(_ table: String) async throws -> [String]? {
+        let r = try await demander("GET", "/rest/v1/" + table, [("select", "*"), ("limit", "1")])
+        guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible(table) }
+        if lignes.isEmpty { return nil }
+        return JSONValeur.clesDuPremierObjet(donnees: r.corps) ?? []
+    }
+
+    /// Les lignes d'une table où chaque mot se retrouve dans la colonne, dans n'importe quel ordre (30 au plus) :
+    /// « poulet blanc » trouve « Poulet, blanc, cru ».
+    public func chercher(_ table: String, colonne: String, mots: [String]) async throws -> [JSONValeur] {
+        let r = try await demander("GET", "/rest/v1/" + table, [("select", "*"), ("limit", "30")] + mots.map { (colonne, "ilike.%" + $0 + "%") })
+        guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible(table) }
+        return lignes
+    }
+
+    /// Appelle une fonction du serveur et rend sa réponse.
+    public func appeler(_ fonction: String, _ arguments: JSONValeur) async throws -> JSONValeur {
+        let r = try await demander("POST", "/rest/v1/rpc/" + fonction, [], corps: Data(arguments.json.utf8))
+        return (try? JSONValeur(donnees: r.corps)) ?? .nul
+    }
+
     // MARK: Les demandes
 
     /// Toutes les lignes d'une lecture, par pages : chacune reprend après la dernière clé de la précédente (une ligne

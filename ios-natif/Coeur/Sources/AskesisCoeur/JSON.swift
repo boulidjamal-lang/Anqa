@@ -7,7 +7,7 @@ import Foundation
 /// ce qu'elle ne connaît pas, pour ne jamais effacer ce qu'un autre appareil a écrit.
 ///
 /// « Absent » (la clé n'existe pas, `undefined` en JavaScript) se dit `nil` ; `null` se dit `.nul`.
-public enum JSONValeur: Equatable, Sendable {
+public enum JSONValeur: Equatable, Hashable, Sendable {
     case nul
     case bool(Bool)
     case nombre(Double)
@@ -104,9 +104,23 @@ public enum JSONValeur: Equatable, Sendable {
         if lecteur.i != lecteur.o.count { throw Erreur.illisible(lecteur.i) }
     }
 
+    /// Les clés du premier objet d'un texte JSON, dans l'ordre où JavaScript les énumère (`Object.keys`) : celui où
+    /// elles sont écrites, les clés entières d'abord. Une valeur JSON lue ici ne garde pas cet ordre ; il compte
+    /// quand on reconnaît les colonnes d'une table à leur nom (la première qui convient l'emporte).
+    public static func clesDuPremierObjet(donnees: Data) -> [String]? {
+        var lecteur = Lecteur(Array(donnees))
+        lecteur.noterCles = true
+        lecteur.blancs()
+        guard (try? lecteur.valeur()) != nil else { return nil }
+        return lecteur.premieresCles.map(MathJS.ordreDesCles)
+    }
+
     private struct Lecteur {
         let o: [UInt8]
         var i = 0
+        /// Pour `clesDuPremierObjet` : les clés du premier objet rencontré, dans l'ordre du texte.
+        var noterCles = false
+        var premieresCles: [String]?
         init(_ octets: [UInt8]) { o = octets }
 
         mutating func blancs() {
@@ -207,6 +221,10 @@ public enum JSONValeur: Equatable, Sendable {
         mutating func objet() throws -> JSONValeur {
             i += 1
             var d: [String: JSONValeur] = [:]
+            // Le premier objet ouvert est celui dont on note les clés (pas un objet qu'il contient).
+            let note = noterCles && premieresCles == nil
+            var ordre: [String] = []
+            if note { premieresCles = [] }
             blancs()
             if i < o.count, o[i] == UInt8(ascii: "}") { i += 1; return .objet(d) }
             while true {
@@ -217,11 +235,16 @@ public enum JSONValeur: Equatable, Sendable {
                 guard i < o.count, o[i] == UInt8(ascii: ":") else { throw Erreur.illisible(i) }
                 i += 1
                 blancs()
+                if note && d[cle] == nil { ordre.append(cle) }
                 d[cle] = try valeur()   // clé répétée : la dernière gagne, comme JSON.parse
                 blancs()
                 guard i < o.count else { throw Erreur.illisible(i) }
                 if o[i] == UInt8(ascii: ",") { i += 1; continue }
-                if o[i] == UInt8(ascii: "}") { i += 1; return .objet(d) }
+                if o[i] == UInt8(ascii: "}") {
+                    i += 1
+                    if note { premieresCles = ordre }
+                    return .objet(d)
+                }
                 throw Erreur.illisible(i)
             }
         }

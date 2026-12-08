@@ -128,14 +128,14 @@ final class HabitudesTests: XCTestCase {
                 let ou = "compte \(m["graine"]?.canonique ?? "?"), « \(e.cle) »"
                 XCTAssertEqual(s.nom, c["nom"]?.texte, ou)
                 XCTAssertEqual(s.unite, c["unite"]?.texte, ou)
-                XCTAssertEqual(s.code, c["code"]?.texte, ou)
+                XCTAssertEqual(s.code.texte, c["code"]?.texte, ou)
                 for (champ, cle) in [(s.quantite, "quantite"), (s.kcal100, "kcal100"), (s.proteines100, "p100"), (s.glucides100, "c100"), (s.lipides100, "f100"),
                                      (s.fibres100, "fib100"), (s.sucres100, "suc100"), (s.sel100, "sel100"), (s.grasSatures100, "ags100")] {
                     XCTAssertEqual(champ.replacingOccurrences(of: ",", with: "."), c[cle]?.texte, ou + " : \(cle)")
                 }
                 cas += 1
                 if s.kcal100.isEmpty { sansCalories += 1 }
-                if !s.code.isEmpty { avecCode += 1 }
+                if s.code.estVraiJS { avecCode += 1 }
                 if s.unite == "ml" { enMl += 1 }
             }
         }
@@ -161,9 +161,10 @@ final class HabitudesTests: XCTestCase {
         let a = Application(reglages: r, transport: faux, garde: nil, maintenant: { 1_796_724_000 })
         let jour = monde["aujourdHui"]?.texte ?? ""
         a.aujourdHui = { jour }
-        a.nomsParCode = HabitudesTests.nomsParCode(monde)
         let refus = await a.connecter(email: "habitudes@exemple.test", motDePasse: "mot-de-passe-du-banc")
         XCTAssertNil(refus)
+        // Les noms retenus par code-barres sont ceux de l'appareil pour ce compte : posés une fois le compte ouvert.
+        a.nomsParCode = HabitudesTests.nomsParCode(monde)
         return a
     }
 
@@ -261,11 +262,11 @@ final class HabitudesTests: XCTestCase {
                             // Le nom a pu être retouché dans la fenêtre avant de valider (la quantité aussi, plus bas).
                             if let nom = d["nom"]?.texte, nom != s.nom, nom.hasPrefix(s.nom) {
                                 s.nom = nom
-                                if !s.code.isEmpty { renommes += 1 }
+                                if s.code.estVraiJS { renommes += 1 }
                             }
                             XCTAssertEqual(s.nom, d["nom"]?.texte, ou + " : le nom")
                             XCTAssertEqual(s.unite, d["unite"]?.texte, ou + " : l'unité")
-                            XCTAssertEqual(s.code, d["code"]?.texte, ou + " : le code-barres")
+                            XCTAssertEqual(s.code.texte, d["code"]?.texte, ou + " : le code-barres")
                             for (champ, cle) in [(s.kcal100, "kcal100"), (s.proteines100, "p100"), (s.glucides100, "c100"), (s.lipides100, "f100"),
                                                  (s.fibres100, "fib100"), (s.sucres100, "suc100"), (s.sel100, "sel100"), (s.grasSatures100, "ags100")] {
                                 XCTAssertEqual(champ.replacingOccurrences(of: ",", with: "."), d[cle]?.texte, ou + " : \(cle)")

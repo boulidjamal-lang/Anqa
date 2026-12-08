@@ -47,7 +47,7 @@ final class SaisiesTests: XCTestCase {
             s.sucres100 = c["suc100"]?.texte ?? ""
             s.sel100 = c["sel100"]?.texte ?? ""
             s.grasSatures100 = c["ags100"]?.texte ?? ""
-            s.code = c["code"]?.texte ?? ""
+            s.code = .texte(c["code"]?.texte ?? "")
             let aliment = Repas.alimentManuel(s)
             let attendu = c["rendu"]?["aliment"].flatMap { $0.estNul ? nil : $0 }
             XCTAssertEqual(aliment?.canonique, attendu?.canonique, c.canonique)

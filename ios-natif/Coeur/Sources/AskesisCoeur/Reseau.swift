@@ -10,12 +10,15 @@ public struct Demande: Equatable, Sendable {
     public var url: URL
     public var entetes: [String: String]
     public var corps: Data?
+    /// Le temps laissé au serveur pour répondre, en secondes, quand ce n'est pas celui du transport.
+    public var delai: Double?
 
-    public init(methode: String, url: URL, entetes: [String: String] = [:], corps: Data? = nil) {
+    public init(methode: String, url: URL, entetes: [String: String] = [:], corps: Data? = nil, delai: Double? = nil) {
         self.methode = methode
         self.url = url
         self.entetes = entetes
         self.corps = corps
+        self.delai = delai
     }
 }
 
@@ -69,7 +72,7 @@ public struct TransportURLSession: Transport, @unchecked Sendable {
     }
 
     public func envoyer(_ demande: Demande) async throws -> Reponse {
-        var r = URLRequest(url: demande.url, timeoutInterval: delai)
+        var r = URLRequest(url: demande.url, timeoutInterval: demande.delai ?? delai)
         r.httpMethod = demande.methode
         for (nom, valeur) in demande.entetes { r.setValue(valeur, forHTTPHeaderField: nom) }
         r.httpBody = demande.corps

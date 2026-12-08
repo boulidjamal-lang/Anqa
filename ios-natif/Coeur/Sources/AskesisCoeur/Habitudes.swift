@@ -78,9 +78,10 @@ public struct Habitudes: Sendable {
         // Un même produit noté tantôt avec son code-barres, tantôt à la main sous le même nom : les saisies sans code
         // se rattachent à ce code. Le nom actuel retenu pour un code compte aussi (aliment renommé).
         var nomActuel: [String: String] = [:], codeParNom: [String: String] = [:]
-        for (code, nom) in nomsParCode {
-            nomActuel[code] = nom
-            codeParNom[Repas.rogner(nom).lowercased()] = code
+        for (code, nom) in nomsParCode { nomActuel[code] = nom }
+        // Dans l'ordre où JavaScript énumère les clés d'un objet : deux codes au même nom, le dernier l'emporte.
+        for code in MathJS.ordreDesCles(nomsParCode.map(\.code)) {
+            if let nom = nomActuel[code] { codeParNom[Repas.rogner(nom).lowercased()] = code }
         }
         for jour in jours {
             guard let repas = journees[jour]?["meals"]?.objet else { continue }

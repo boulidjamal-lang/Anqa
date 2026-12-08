@@ -59,10 +59,15 @@ public final class Application {
     public private(set) var depot: Depot?
     /// Le jour de l'appareil (les tests le fixent).
     public var aujourdHui: @MainActor () -> String = { Jours.jour() }
-    /// Le nom actuel d'un produit, par code-barres (`nomsParCode` de l'appli web, gardé sur l'appareil) : un aliment
-    /// renommé dans la base s'affiche sous son nouveau nom dans « Déjà mangé ». Rempli par la recherche en ligne.
+    /// Le nom actuel d'un produit, par code-barres (`nomsParCode` de l'appli web, gardé sur l'appareil pour ce
+    /// compte) : un aliment renommé dans la base s'affiche sous son nouveau nom dans « Déjà mangé ». Rempli par la
+    /// recherche en ligne.
     public var nomsParCode: [(code: String, nom: String)] = []
+    /// La recherche d'aliments en ligne du compte connecté ; `nil` sans compte.
+    @ObservationIgnored public private(set) var recherche: RechercheEnLigne?
 
+    @ObservationIgnored private let transport: any Transport
+    @ObservationIgnored private var dossierDuCompte: URL?
     @ObservationIgnored private var stockage: Stockage?
     @ObservationIgnored private var envoiPrevu: Task<Void, Never>?
     @ObservationIgnored private var utilisateur = ""
@@ -70,6 +75,7 @@ public final class Application {
     public init(reglages: Reglages, transport: any Transport = TransportURLSession(), garde: (any GardeSession)? = nil,
                 maintenant: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 }) {
         self.reglages = reglages
+        self.transport = transport
         compte = Compte(base: reglages.serveur, cle: reglages.clePublique, transport: transport, garde: garde, maintenant: maintenant)
     }
 
@@ -162,8 +168,34 @@ public final class Application {
         }
         d.auChangementLocal = { [weak self] in self?.prevoirEnvoi() }
         depot = d
+        dossierDuCompte = dossier
+        nomsParCode = Application.lireNoms(dossier)
+        recherche = RechercheEnLigne(application: self, transport: transport)
         version += 1
         etat = .connectee
+    }
+
+    // MARK: Les noms retenus par code-barres
+
+    /// Retient le nom actuel d'un produit (`retenirNomParCode`) ; gardé sur l'appareil, dans le dossier du compte.
+    public func retenirNom(code: String, nom: String) {
+        if let i = nomsParCode.firstIndex(where: { $0.code == code }) {
+            if nomsParCode[i].nom == nom { return }
+            nomsParCode[i].nom = nom
+        } else {
+            nomsParCode.append((code, nom))
+        }
+        guard let dossier = dossierDuCompte else { return }
+        let texte = JSONValeur.liste(nomsParCode.map { [.texte($0.code), .texte($0.nom)] }).json
+        try? Data(texte.utf8).write(to: dossier.appendingPathComponent("noms-par-code.json"), options: .atomic)
+    }
+
+    private static func lireNoms(_ dossier: URL) -> [(code: String, nom: String)] {
+        guard let donnees = try? Data(contentsOf: dossier.appendingPathComponent("noms-par-code.json")), let liste = (try? JSONValeur(donnees: donnees))?.liste else { return [] }
+        return liste.compactMap { paire in
+            guard let l = paire.liste, l.count == 2, let code = l[0].texte, let nom = l[1].texte else { return nil }
+            return (code, nom)
+        }
     }
 
     /// Un identifiant de compte comme nom de dossier (lettres, chiffres, tirets ; le reste est remplacé).
@@ -183,6 +215,9 @@ public final class Application {
         depot?.auChangementLocal = nil
         depot?.changerDeCompte()
         depot = nil
+        recherche = nil
+        nomsParCode = []
+        dossierDuCompte = nil
         stockage = nil
         utilisateur = ""
         synchro = .aJour
