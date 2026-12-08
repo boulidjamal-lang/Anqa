@@ -76,7 +76,7 @@ jobs:
     name: Compiler et photographier dans le simulateur
     if: ${{ !inputs.plantages && !inputs.sonde_ia && !inputs.coeur_natif && !(inputs.direct && inputs.app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
-    timeout-minutes: 75
+    timeout-minutes: 100
     permissions:
       contents: write   # publier les captures sur la branche captures-ios
     defaults:

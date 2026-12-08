@@ -30,6 +30,10 @@ choix.sort()
 print(choix[-1][3], choix[-1][2])')
 echo "Simulateur : $NOM ($UDID)"
 
+# L'indexation Spotlight du Mac s'emballe quand le simulateur s'installe (des dizaines de « mdworker » relevés
+# pendant une passe restée muette) : sur une machine de compilation elle ne sert à rien, on l'arrête.
+sudo -n mdutil -a -i off >/dev/null 2>&1 || true
+
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
@@ -166,7 +170,8 @@ diagnostic() { # $1 : étiquette
   echo "::endgroup::"
 }
 
-for apparence in light dark; do
+passe() {
+  apparence="$1"
   # L'apparence change pour de bon avant chaque passe, même la claire (le simulateur y est déjà) : sur six
   # vérifications, la passe lancée après un vrai changement d'apparence (la sombre) est toujours partie en trente
   # secondes, celle lancée sans (la claire) a toujours traîné ou n'a pas démarré.
@@ -228,6 +233,20 @@ for apparence in light dark; do
   sleep 3
   kill "$PID" 2>/dev/null || true
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+}
+for apparence in light dark; do passe "$apparence"; done
+
+# Une passe restée muette — l'app n'y a annoncé AUCUN écran : le simulateur calait encore, l'appli n'y est pour rien
+# (vu : la passe claire muette pendant 12 minutes, la capture d'écran elle-même sans réponse, puis la passe sombre
+# partie en 25 s et allée au bout) — est rejouée une fois, après les autres. Les verdicts ne changent pas : la passe
+# rejouée doit les rendre tous, et une passe qui a annoncé ne serait-ce qu'un écran n'est jamais rejouée.
+annonces="CAPTURE:($(echo "$ECRANS" | tr ' ' '|'))"
+for apparence in light dark; do
+  if ! grep -qE "$annonces" "$SORTIE/journal-$apparence.txt" 2>/dev/null; then
+    echo "::warning::passe $apparence restée muette (aucun écran annoncé) : rejouée après les autres"
+    cp "$SORTIE/journal-$apparence.txt" "$SORTIE/muette-$apparence.txt" 2>/dev/null || true
+    passe "$apparence"
+  fi
 done
 
 # Ce que l'app a constaté de l'atlas 3D (monté, images dessinées, mouvement, carte graphique).
