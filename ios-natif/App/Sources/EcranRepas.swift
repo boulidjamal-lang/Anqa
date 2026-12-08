@@ -1,18 +1,14 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Le repas qu'on est en train de compléter (la feuille d'ajout s'ouvre dessus).
-struct RepasChoisi: Identifiable {
-    let id: String
-}
-
 /// « Repas du jour » : l'objectif, ce qui a été mangé, les quatre repas.
 struct EcranRepas: View {
     @Environment(Application.self) private var application
     @Environment(\.scenePhase) private var phase
     @Environment(\.ecranDeDemonstration) private var demonstration
     @State private var modele: ModeleRepas?
-    @State private var ajout: RepasChoisi?
+    /// La feuille d'ajout, ouverte sur un repas.
+    @State private var ajout: ModeleAjout?
 
     var body: some View {
         NavigationStack {
@@ -27,8 +23,12 @@ struct EcranRepas: View {
         }
         .task {
             if modele == nil {
-                modele = ModeleRepas(application: application)
-                if demonstration == "ajout" { ajout = RepasChoisi(id: "dinner") }
+                let ecran = ModeleRepas(application: application)
+                modele = ecran
+                // Pour les captures : la feuille d'ajout ouverte sur le dîner.
+                if ["ajout", "portion", "manuel"].contains(demonstration ?? "") {
+                    ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
+                }
             }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
@@ -58,7 +58,7 @@ struct EcranRepas: View {
                             }
                     }
                     Button {
-                        ajout = RepasChoisi(id: section.id)
+                        ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
                     } label: {
                         Label("Ajouter", systemImage: "plus")
                     }
@@ -102,12 +102,12 @@ struct EcranRepas: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if let retrait = modele.retrait {
+            if let annulation = modele.annulation {
                 HStack(spacing: 12) {
-                    Text(retrait.texte).font(.subheadline).lineLimit(1)
+                    Text(annulation.texte).font(.subheadline).lineLimit(1)
                     Spacer()
                     Button("Annuler") {
-                        withAnimation { modele.annulerRetrait() }
+                        withAnimation { modele.annuler() }
                     }
                     .fontWeight(.semibold)
                 }
@@ -117,15 +117,16 @@ struct EcranRepas: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-                .task(id: retrait) {
+                .task(id: annulation) {
                     // L'annulation reste proposée quelques secondes, puis s'efface.
                     try? await Task.sleep(for: .seconds(6))
-                    if !Task.isCancelled { withAnimation { modele.oublierRetrait() } }
+                    if !Task.isCancelled { withAnimation { modele.oublierAnnulation() } }
                 }
             }
         }
-        .sheet(item: $ajout) { repas in
-            AjoutManuel(modele: modele, repas: repas.id)
+        .animation(.default, value: modele.annulation)
+        .sheet(item: $ajout) { feuille in
+            FeuilleAjout(modele: feuille, ecran: modele)
         }
     }
 }

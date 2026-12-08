@@ -14,10 +14,12 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Session gardée dans le trousseau de l'iPhone | écrit, à essayer sur un Mac puis sur un iPhone |
 | L'app sans ses écrans (compte, données, envois) et un compte de démonstration | fait |
 | Écrans : connexion, accord à donner, Repas du jour, ajout à la main, profil | écrits, compilés et photographiés sur un Mac de GitHub |
+| Feuille « Ajouter » : habitués du repas, repas à reprendre, « Déjà mangé », portion à régler, favoris | fait, mêmes règles et mêmes données que l'appli web |
 | Création de compte, accord donné dans l'app, mot de passe oublié | à faire |
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |
-| Autres écrans : recherche d'aliments, eau, pesée, Séance, Progrès | à faire |
+| Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), code-barres, recettes | à faire |
+| Autres écrans : eau, pesée, Séance, Progrès | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
 ## L'app (`App/`)
@@ -52,6 +54,10 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
 - `Trousseau.swift` — la session du compte dans le trousseau de l'appareil (jamais dans un fichier).
 - `Repas.swift` — noter et retirer un aliment comme l'appli web (quantité en g ou en ml, densité des liquides, eau
   comptée pour une boisson) ; `Messages.swift` — les erreurs du compte dites en français, avec ses phrases.
+- `Habitudes.swift` — ce qu'on a l'habitude de manger, tiré des repas notés (jamais gardé à part) : « Déjà
+  mangé », les habitués de chaque repas, les repas à reprendre, un aliment à une autre quantité.
+  `ModeleAjout.swift` — la feuille « Ajouter » : « + » et sa coche, portion réglée, saisie détaillée remplie, repas
+  repris, favoris, et le pied (où en est le repas, ce qu'il reste pour la journée).
 - `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
   geste, au retour au premier plan, tout de suite en arrière-plan). `ModeleRepas.swift` — l'écran Repas du jour.
 - `Demonstration.swift`, `FauxSupabase.swift` — un compte de démonstration et son faux serveur, pour les tests et
@@ -80,6 +86,11 @@ d'après » l'appli web : il est vérifié contre elle.
 - `Tests/generer-calculs.js` fabrique près de 200 comptes au hasard (débutants, réguliers, en pause, programme
   changé en route, balance connectée, trois fuseaux), les donne à l'appli web et note ce que ses calculs rendent ;
   le cœur Swift doit rendre les mêmes nombres, jusqu'au dernier chiffre (`CalculsTests`).
+- `Tests/generer-habitudes.js` donne 50 comptes au hasard aux fonctions de l'appli web (historique des aliments,
+  habitués, repas à reprendre, quantités), puis ouvre SA feuille d'ajout et y fait près de 700 gestes, comme un
+  doigt : « + », coche, portion réglée, repas repris puis annulé, favori, recherche… Le cœur Swift refait les mêmes
+  gestes et doit arriver aux mêmes données et à la même feuille (`HabitudesTests`). `Tests/generer-saisies.js` fait
+  de même pour la fenêtre « Ajouter à la main » (`SaisiesTests`).
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
   jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
@@ -96,6 +107,8 @@ node ios-natif/Coeur/Tests/generer-vecteurs.js  <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-scenarios.js <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-calculs.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-demandes.js  <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-saisies.js   <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-habitudes.js <dossier du dépôt mon-coach>
 swift test --package-path ios-natif/Coeur
 ```
 
@@ -103,7 +116,10 @@ Le stockage est essayé de trois façons (`StockageTests`, `ScenariosTests`) : l
 appareil sur le disque (après chaque synchro, réussie ou non, le disque rend exactement ce que l'appareil a en
 mémoire) ; le journal coupé à tous les octets possibles ; l'écriture qui échoue faute de place.
 
-Une différence voulue avec l'appli web : se déconnecter de l'app iPhone ferme la session de cet appareil seulement
-(l'appli web ferme celle de tous les appareils du compte).
+Deux différences voulues avec l'appli web :
+- se déconnecter de l'app iPhone ferme la session de cet appareil seulement (l'appli web ferme celle de tous les
+  appareils du compte) ;
+- dans la feuille « Ajouter », la coche d'un aliment dit toujours ce que fera un toucher (l'appli web ne remet à
+  jour que le bouton touché : la ligne du même aliment sous un autre nom garde son « + » jusqu'au prochain dessin).
 
 Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester le cœur de l'app iPhone pure ».

@@ -67,7 +67,7 @@ public enum Repas {
 
     /// Ce qu'on tape pour noter un aliment à la main : le nom, la quantité, les valeurs pour 100 g, et — s'ils sont
     /// connus — fibres, sucres, sel et gras saturés pour 100 g.
-    public struct Saisie: Equatable, Sendable {
+    public struct Saisie: Equatable, Hashable, Sendable {
         public var nom = ""
         public var quantite = ""
         /// « g » ou « ml ».

@@ -112,7 +112,7 @@ public struct Portion: Equatable, Sendable, Identifiable {
 /// et, dès qu'on tape, « Déjà mangé ». Elle reste ouverte : on enchaîne, le pied dit où en est le repas.
 @MainActor
 @Observable
-public final class ModeleAjout {
+public final class ModeleAjout: Identifiable {
     public struct Ligne: Identifiable, Equatable, Sendable {
         /// La clé de l'aliment (`AlimentConnu.cle`).
         public let id: String
