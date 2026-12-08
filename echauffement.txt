@@ -1,0 +1,85 @@
+2026-12-08 19:45:20.431 App[29981:82362] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2E87A852-7C24-466D-96AE-9F1A90009DE4/data/Containers/Data/Application/3257A086-CD75-4CA4-A2CD-EA17CF8E4C6A/Library/Cookies/com.jambou.askesis.binarycookies
+2026-12-08 19:45:23.791 App[29981:82362] KeyboardPlugin: no resize
+⚡️  Loading app at capacitor://localhost...
+⚡️  To Native ->  App addListener 10411804
+⚡️  To Native ->  App addListener 10411805
+⚡️  To Native ->  App getLaunchUrl 10411806
+⚡️  To Native ->  Resume intention 10411807
+⚡️  To Native ->  LocalNotifications addListener 10411808
+⚡️  To Native ->  ScreenOrientation lock 10411809
+⚡️  To Native ->  IAApple etat 10411810
+⚡️  To Native ->  NativePurchases addListener 10411811
+⚡️  WebView loaded
+⚡️  TO JS undefined
+⚡️  TO JS {"url":""}
+⚡️  TO JS undefined
+⚡️  TO JS {"appareil":false,"raison":"Apple Intelligence se télécharge encore","serveur":false,"vision":false}
+⚡️  To Native ->  IALocale etat 10411812
+⚡️  TO JS {"enCours":false,"modeleId":"gemma","modeles":[{"taille":3600000000,"nom":"Gemma 4 E2B","id":"gemma","telecharge":false}],"raison":"","taille":3600000000,"modele":"Gemma 4 E2B","compatible":true,"telecharge":false,"journal":[],"progression":0}
+⚡️  To Native ->  StatusBar setStyle 10411813
+⚡️  To Native ->  Onglets apparence 10411814
+⚡️  To Native ->  Onglets etat 10411815
+⚡️  To Native ->  Onglets gelerDefilement 10411816
+⚡️  TO JS {}
+⚡️  TO JS undefined
+⚡️  TO JS {"actif":true,"page":"repas","onglet":"repas","basFenetre":34}
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets addListener 10411817
+⚡️  To Native ->  Onglets addListener 10411818
+⚡️  To Native ->  Onglets addListener 10411819
+⚡️  To Native ->  Onglets addListener 10411820
+⚡️  To Native ->  Onglets selectionner 10411821
+⚡️  To Native ->  Onglets afficher 10411822
+⚡️  To Native ->  Onglets plus 10411823
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 10411824
+⚡️  TO JS {"publie":true}
+⚡️  To Native ->  SplashScreen hide 10411825
+⚡️  To Native ->  SplashScreen hide 10411826
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  StatusBar setStyle 10411827
+⚡️  To Native ->  Onglets selectionner 10411828
+⚡️  To Native ->  Onglets afficher 10411829
+⚡️  To Native ->  Onglets simulerToucher 10411830
+⚡️  To Native ->  Onglets gelerDefilement 10411831
+⚡️  TO JS {}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"nom":"stats"}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Resume publier 10411832
+⚡️  TO JS {"publie":true}
+⚡️  To Native ->  Onglets selectionner 10411833
+⚡️  To Native ->  Onglets plus 10411834
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:onglets-ok
+⚡️  To Native ->  Onglets selectionner 10411835
+⚡️  To Native ->  Onglets plus 10411836
+⚡️  To Native ->  Onglets selectionner 10411837
+⚡️  To Native ->  Onglets plus 10411838
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Onglets etat 10411839
+⚡️  TO JS {"actif":true,"page":"repas","onglet":"repas","basFenetre":34}
+⚡️  [log] - CAPTURE:onglets-sans-boucle
+⚡️  To Native ->  Onglets selectionner 10411840
+⚡️  To Native ->  Scanner etat 10411841
+⚡️  TO JS undefined
+⚡️  TO JS {"camera":false}
+⚡️  [log] - CAPTURE:scanner-ok (caméra : false)
+⚡️  To Native ->  Onglets selectionner 10411842
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:repas
+⚡️  To Native ->  Onglets selectionner 10411843
+⚡️  To Native ->  Onglets plus 10411844
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  [log] - CAPTURE:seance
+com.jambou.askesis: 29981
