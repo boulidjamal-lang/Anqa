@@ -13,6 +13,8 @@ extension Coffre {
             "tombes": .objet(tombes.mapValues(nombres)), "dernierReset": .nombre(dernierReset),
             "exercicesSupprimes": .liste(exercicesSupprimes.sorted().map { .texte($0) })
         ]
+        if !corrections.isEmpty { j["corrections"] = .liste(corrections) }
+        if !communaute.isEmpty { j["communaute"] = .liste(communaute) }
         if let s = seanceEnCours {
             j["seanceEnCours"] = s
             if !reposEnCours.isEmpty { j["reposEnCours"] = nombres(reposEnCours) }
@@ -35,6 +37,8 @@ extension Coffre {
         tombes = (j["tombes"]?.objet ?? [:]).mapValues { nombres($0) }
         dernierReset = j["dernierReset"]?.nombre ?? 0
         exercicesSupprimes = Set((j["exercicesSupprimes"]?.liste ?? []).compactMap(\.texte))
+        corrections = j["corrections"]?.liste ?? []
+        communaute = j["communaute"]?.liste ?? []
         if let s = j["seanceEnCours"], s.estObjetSimple {
             seanceEnCours = s
             reposEnCours = nombres(j["reposEnCours"])
@@ -81,6 +85,8 @@ extension Coffre {
         if ancien.tombes != tombes { d["tombes"] = .objet(tombes.mapValues(nombres)) }
         if ancien.dernierReset != dernierReset { d["dernierReset"] = .nombre(dernierReset) }
         if ancien.exercicesSupprimes != exercicesSupprimes { d["exercicesSupprimes"] = .liste(exercicesSupprimes.sorted().map { .texte($0) }) }
+        if ancien.corrections != corrections { d["corrections"] = .liste(corrections) }
+        if ancien.communaute != communaute { d["communaute"] = .liste(communaute) }
         // La séance en cours : écrite entière à chaque geste (quelques kilo-octets), `null` quand il n'y en a plus.
         if ancien.seanceEnCours != seanceEnCours { d["seanceEnCours"] = seanceEnCours ?? .nul }
         if ancien.reposEnCours != reposEnCours { d["reposEnCours"] = nombres(reposEnCours) }
@@ -107,6 +113,8 @@ extension Coffre {
         if let t = d["tombes"]?.objet { tombes = t.mapValues { nombres($0) } }
         if let n = d["dernierReset"]?.nombre { dernierReset = n }
         if d["exercicesSupprimes"] != nil { exercicesSupprimes = Set(textes(d["exercicesSupprimes"])) }
+        if let l = d["corrections"]?.liste { corrections = l }
+        if let l = d["communaute"]?.liste { communaute = l }
         if let s = d["seanceEnCours"] { seanceEnCours = s.estObjetSimple ? s : nil }
         if d["reposEnCours"] != nil { reposEnCours = nombres(d["reposEnCours"]) }
     }

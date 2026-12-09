@@ -17,7 +17,7 @@ public struct Carnet: Sendable {
 
     public init(coffre: Coffre, biblio: Bibliotheque? = nil) {
         self.init(programmes: coffre.programmes, historique: coffre.seances, profil: coffre.profil,
-                  biblio: biblio ?? Bibliotheque(perso: coffre.exercicesPerso, supprimes: coffre.exercicesSupprimes))
+                  biblio: biblio ?? Bibliotheque(perso: coffre.exercicesPerso, communaute: coffre.communaute, corrections: coffre.corrections))
     }
 
     static func exercices(_ seance: JSONValeur) -> [JSONValeur] { seance["exercices"]?.liste ?? [] }

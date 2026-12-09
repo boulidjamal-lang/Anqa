@@ -22,6 +22,7 @@ const SWIFT_FICHES = path.join(__dirname, '..', 'Sources', 'AskesisCoeur', 'Fich
 const { lancerNavigateur, ouvrirAppli } = require(path.join(SOURCE, 'tests', 'outils.js'));
 const T0 = Date.UTC(2026, 11, 8, 17, 30);
 const NB_COMPTES = Number(process.env.NB_COMPTES || 60), NB_SCENARIOS = Number(process.env.NB_SCENARIOS || 60), NB_EDITIONS = Number(process.env.NB_EDITIONS || 40);
+const NB_CORRECTIONS = Number(process.env.NB_CORRECTIONS || 80);
 
 /* La bibliothèque, telle que l'appli web la tient une fois chargée (doublons fusionnés). */
 function releverBibliotheque() {
@@ -732,6 +733,109 @@ function installerBanc() {
     musculationSessionActive = null; sauvegarderSessionActive();
     return m;
   };
+  /* ----- Les corrections de la bibliothèque et les exercices des autres comptes -----
+     L'administration renomme, retire, fusionne, restaure des exercices ; chaque compte lit ces corrections à sa
+     synchronisation complète, ainsi que les exercices créés par les autres comptes. Les deux lectures de l'appli web
+     sont jouées telles quelles, face à un faux serveur qui rend les lignes du cas. */
+  const origine = { base: copie(EXERCICES_BASE), retires: copie(EXERCICES_RETIRES), redirections: Object.assign({}, REDIRECTIONS_EXERCICES), supprimes: [...EXERCICES_SUPPRIMES] };
+  const remettreBibliotheque = () => {
+    EXERCICES_BASE.length = 0; copie(origine.base).forEach(e => EXERCICES_BASE.push(e));
+    EXERCICES_RETIRES.length = 0; copie(origine.retires).forEach(e => EXERCICES_RETIRES.push(e));
+    Object.keys(REDIRECTIONS_EXERCICES).forEach(k => { delete REDIRECTIONS_EXERCICES[k]; });
+    Object.assign(REDIRECTIONS_EXERCICES, origine.redirections);
+    EXERCICES_SUPPRIMES.clear(); origine.supprimes.forEach(x => EXERCICES_SUPPRIMES.add(x));
+    exercicesCommunaute = [];
+  };
+  B.corrections = async graine => {
+    B.g = graine;
+    remettreBibliotheque();
+    const sources = Object.keys(FUSIONS_BIBLIOTHEQUE), cibles = Object.values(FUSIONS_BIBLIOTHEQUE);
+    const connus = origine.base.filter((e, i) => i % 97 === 3).map(e => e.id).concat(POOL.filter(id => origine.base.some(e => e.id === id)).slice(0, 8));
+    const retiresDOrigine = origine.retires.filter(e => !FUSIONS_BIBLIOTHEQUE[e.id]).slice(0, 3).map(e => e.id);
+    const unId = () => { const r = alea(); return r < 0.42 ? choix(connus) : r < 0.6 ? choix(sources) : r < 0.74 ? choix(cibles) : r < 0.8 ? choix(retiresDOrigine) : r < 0.9 ? choix(PERSO).id : r < 0.96 ? 'autre_1' : 'inconnu-9'; };
+    const retouche = k => {
+      const r = alea();
+      if (r < 0.3) return { nom: choix(['Nouveau nom ', 'Élévation corrigée ', 'nouveau nom ']) + choix([1, 2, 10, 'b', 'a']) };
+      if (r < 0.4) return { groupe: choix(ORDRE_GROUPES), secondaires: ORDRE_GROUPES.filter(() => chance(0.15)) };
+      if (r < 0.48) return { materiel: choix(ORDRE_MATERIELS) };
+      if (r < 0.55) return chance(0.5) ? { temps: true } : { charge: choix([true, false]) };
+      if (r < 0.63) return { img: ['https://exemple.fr/corrige-' + k + '.jpg'], ins: ['Première étape.', 'Seconde étape.'] };
+      if (r < 0.7) return { faisceaux: { pectoraux: { pec_haut: 2, pec_bas: 1 }, epaules: { delt_ant: 1 } }, nomEn: 'Corrected name' };
+      if (r < 0.76) return { video: 'https://exemple.fr/demo.mp4', videoPoster: 'https://exemple.fr/demo.jpg' };
+      return {};
+    };
+    const lignes = [];
+    for (let k = 0, n = choix([0, 1, 2, 4, 7, 12]); k < n; k++) {
+      const id = unId(), r = alea();
+      let donnees;
+      if (r < 0.28) donnees = { supprime: true };
+      else if (r < 0.5) { let vers = unId(); if (vers === id) vers = choix(connus); donnees = Object.assign({ fusionneVers: vers }, chance(0.2) ? { supprime: true } : {}); }
+      else if (r < 0.55) donnees = choix([null, 'abc', 0, 5]);
+      else donnees = retouche(k);
+      lignes.push({ id, donnees, maj: 1000 + k });
+      // Une décision annulée plus tard : l'exercice supprimé est restauré (une ligne plus bas, sans « supprime »).
+      if (donnees && donnees.supprime && chance(0.35)) lignes.push({ id, donnees: retouche(k + 100), maj: 2000 + k });
+    }
+    // Les exercices de tous les comptes : les siens (à ne pas reprendre), ceux des autres, un supprimé, un illisible.
+    const moi = 'moi-0000';
+    const perso = PERSO.filter(() => chance(0.6));
+    const tous = perso.map(e => ({ id: e.id, utilisateur: moi, donnees: copie(e) })).concat([
+      { id: 'autre_1', utilisateur: 'u-2', donnees: { id: 'autre_1', nom: 'Tirage des autres', groupe: 'dos', secondaires: ['biceps'], materiel: 'poulie', perso: true, maj: 3 } },
+      { id: 'autre_2', utilisateur: 'u-2', donnees: { id: 'autre_2', supprime: true, nom: '(supprimé)', groupe: 'autres', materiel: 'autre', perso: true } },
+      { id: 'autre_3', utilisateur: 'u-3', donnees: 'abc' },
+      { id: 'autre_4', utilisateur: 'u-3', donnees: { nom: 'Gainage des autres', groupe: 'abdos', materiel: 'poids_corps', perso: true, temps: true, img: ['https://exemple.fr/gainage.jpg'] } },
+      { id: PERSO[0].id, utilisateur: 'u-4', donnees: { id: PERSO[0].id, nom: 'Même identifiant chez un autre', groupe: 'dos', materiel: 'barre', perso: true } }
+    ].filter(() => chance(0.8)));
+    const id = () => chance(0.1) ? undefined : unId();
+    const exos = (n, avecNom) => Array.from({ length: n }, () => { const e = { exerciceId: id(), series: [{ poids: 40, reps: 8, fait: true }] }; if (e.exerciceId === undefined) delete e.exerciceId; if (avecNom && chance(0.85)) e.nom = 'Ancien nom'; return e; });
+    const m = { programmes: Array.from({ length: entier(0, 3) }, (x, i) => ({ id: 'p' + i, nom: 'Programme ' + i, maj: 10 + i, exercices: exos(entier(0, 4), false) })),
+      historique: Array.from({ length: entier(0, 4) }, (x, i) => ({ id: 'h' + i, programmeId: null, programmeNom: 'Séance libre', date: shiftDate(todayStr(), -i - 1), maj: 20 + i, exercices: exos(entier(1, 4), true) })),
+      perso, reglages: {}, ids: [], lignes, tous, moi };
+    B.poser(m);
+    try { localStorage.removeItem(MUSCU_TOMBES_LS); } catch (e) {}
+    if (chance(0.5)) { musculationSessionActive = { programmeId: null, programmeNom: null, debut: Date.now() - 600000, notes: '', exercices: exos(entier(1, 3), true) }; sauvegarderSessionActive(); }
+    m.seance = copie(musculationSessionActive);
+    // Le faux serveur : les deux tables, rendues telles quelles ; ce que l'appli web a demandé est noté.
+    const avant = supa, demandes = [];
+    supa = { from: table => ({ select: colonnes => { demandes.push([table, colonnes]); return Promise.resolve({ data: copie(table === 'exercices_base_overrides' ? lignes : tous), error: null }); } }) };
+    try {
+      await chargerBaseOverrides();
+      await chargerExercicesCommunaute(moi);
+    } finally { supa = avant; }
+    const baseAvant = new Map(origine.base.map(e => [e.id, JSON.stringify(e)]));
+    const fiche = e => ({ id: e.id, nom: e.nom, nomEn: e.nomEn || '', groupe: e.groupe || '', secondaires: e.secondaires || [], materiel: e.materiel || '',
+      charge: e.charge === undefined ? null : e.charge, temps: e.temps === true, img: e.img || [], ins: e.ins || [], faisceaux: e.faisceaux === undefined ? null : e.faisceaux });
+    const aVoir = [...new Set(lignes.map(l => l.id).concat(sources.slice(0, 4), cibles.slice(0, 2), tous.map(l => l.id), ['inconnu-9']))];
+    // La bibliothèque montrée : les exercices renommés à leur place alphabétique, ceux des autres comptes compris.
+    initFiltresPickerSiBesoin();
+    pickerMode = 'bibliotheque'; pickerRemplacerIndex = null; pickerOnglet = 'tous';
+    document.getElementById('picker-filtre-groupe').value = ''; document.getElementById('picker-filtre-materiel').value = '';
+    const cherche = q => { document.getElementById('picker-recherche').value = q; rendrePickerExercices();
+      return [...document.querySelectorAll('#picker-liste-exercices .exo-ligne')].map(l => /choisirExercicePicker\(["']([^"']*)["']\)/.exec(l.getAttribute('onclick'))[1]); };
+    m.apres = { demandes,
+      base: EXERCICES_BASE.length, sortis: origine.base.map(e => e.id).filter(x => !EXERCICES_BASE.some(e => e.id === x)), entres: EXERCICES_BASE.map(e => e.id).filter(x => !baseAvant.has(x)),
+      corriges: EXERCICES_BASE.filter(e => baseAvant.get(e.id) !== JSON.stringify(e)).map(fiche),
+      retires: EXERCICES_RETIRES.length, redirections: Object.assign({}, REDIRECTIONS_EXERCICES), supprimes: [...EXERCICES_SUPPRIMES].sort(),
+      proposes: toutesLesExercices().length, autres: toutesLesExercices().filter(e => !baseAvant.has(e.id) || e.perso).map(e => e.id),
+      trouves: aVoir.map(x => { const e = trouverExercice(x); return [x, e ? fiche(e) : null, !!toutesLesExercices().some(y => y.id === x), cibleFusion(x)]; }),
+      communaute: copie(exercicesCommunaute), perso: copie(musculationExosPerso), tombes: Object.keys((tombesMuscu().exercices_perso_musculation) || {}).sort(),
+      programmes: copie(musculationProgrammes), historique: copie(musculationHistorique), seance: copie(musculationSessionActive),
+      choix: [cherche('nouveau nom'), cherche('des autres'), cherche('corrigee')],
+      // La fiche de ses exercices et de ceux des autres : qui peut les modifier.
+      fiches: tous.map(l => l.id).filter((x, i, t) => t.indexOf(x) === i && trouverExercice(x)).map(x => {
+        afficherFicheExerciceBiblio(x, { onglet: 'technique' });
+        const racine = document.getElementById('fiche-exercice-container');
+        const f = [x, texte(document.getElementById('titre-fiche-exercice')), !!racine.querySelector('button[onclick^="ouvrirEditionExercicePerso"]'), texte(racine.querySelector('.note-explicative'))];
+        fermerModal('fiche-exercice-modal'); ficheHisto = null;
+        return f;
+      }) };
+    document.getElementById('picker-recherche').value = '';
+    musculationSessionActive = null; sauvegarderSessionActive();
+    try { localStorage.removeItem(MUSCU_TOMBES_LS); localStorage.removeItem(MUSCU_BASE_OVERRIDES_KEY); localStorage.removeItem(MUSCU_EXOS_COMMUNAUTE_KEY); } catch (e) {}
+    remettreBibliotheque();
+    return m;
+  };
+
   /* ----- L'éditeur de programme ----- */
   B.vueEdition = () => {
     const p = programmeEnEdition;
@@ -860,8 +964,8 @@ enum BibliothequeBase {
 
     static let retires = ${bloc(b.retires.map(ligne))}
 
-    /// Exercice fusionné → exercice gardé.
-    static let fusions = ${bloc(Object.keys(b.redirections).sort().map(k => k + '\t' + b.redirections[k]))}
+    /// Exercice fusionné → exercice gardé, dans l'ordre où l'appli web passe ces fusions en revue.
+    static let fusions = ${bloc(Object.keys(b.redirections).map(k => k + '\t' + b.redirections[k]))}
 
     static let groupes = ${bloc(b.groupes.map(x => x.join('\t')))}
 
@@ -971,6 +1075,11 @@ enum FichesBase {
       await page.evaluate(() => { programmeEnEdition = null; sauvegarderProgrammeEnEdition(); afficherVueSeance(); });
       sortie.editions.push(scenario);
     }
+    // La bibliothèque corrigée par l'administration, les exercices des autres comptes : en dernier (le banc remet la
+    // bibliothèque comme elle était après chaque cas).
+    await page.clock.setFixedTime(T0 + 777000);
+    sortie.corrections = [];
+    for (let k = 0; k < NB_CORRECTIONS; k++) sortie.corrections.push(await page.evaluate(graine => __banc.corrections(graine), 430000 + k * 2029));
     if (erreurs.length) throw new Error('erreurs JavaScript dans la page : ' + erreurs.join(' | '));
   } finally { await navigateur.close(); }
   let commit = 'inconnu';
@@ -1015,6 +1124,11 @@ enum FichesBase {
     + `${FI.filter(x => x.images.length).length} avec photos, ${FI.filter(x => x.video).length} avec une vidéo dans l'appli web, ${FI.filter(x => x.faisceaux.length).length} avec faisceaux, ${FI.reduce((n, x) => n + Object.values(x.courbes).filter(c => typeof c === 'object').length, 0)} courbes) ; `
     + `${medias.length} exercices illustrés ou expliqués, ${fiches.faisceaux.length + fiches.inventes.length} exercices à faisceaux, ${fiches.niveaux.length} niveaux de force `
     + `→ ${path.relative(process.cwd(), SWIFT_FICHES)} (${Math.round(fs.statSync(SWIFT_FICHES).size / 1024)} Ko), fiches.json (${Math.round(fs.statSync(path.join(SORTIE, 'fiches.json')).size / 1024)} Ko)`);
+  const CO = sortie.corrections;
+  console.log(`${CO.length} bibliothèques corrigées : ${CO.reduce((n, c) => n + c.lignes.length, 0)} corrections, ${CO.reduce((n, c) => n + c.apres.sortis.length, 0)} exercices sortis, ${CO.reduce((n, c) => n + c.apres.entres.length, 0)} revenus, `
+    + `${CO.reduce((n, c) => n + c.apres.corriges.length, 0)} retouchés, ${CO.filter(c => c.apres.tombes.length).length} comptes dont un exercice personnel est retiré, `
+    + `${CO.filter(c => JSON.stringify(c.apres.programmes) !== JSON.stringify(c.programmes) || JSON.stringify(c.apres.historique) !== JSON.stringify(c.historique)).length} comptes réécrits, `
+    + `${CO.filter(c => c.apres.choix[0].length > 1).length} listes à plusieurs exercices renommés`);
   console.log(`${sortie.redirections.length} comptes aux exercices fusionnés (${sortie.redirections.filter(m => JSON.stringify(m.apres.historique) !== JSON.stringify(m.historique)).length} avec des séances réécrites)`);
   console.log(`(appli web ${commit}) → ${path.relative(process.cwd(), path.join(SORTIE, 'seances.json'))} (${Math.round(fs.statSync(path.join(SORTIE, 'seances.json')).size / 1024)} Ko)`);
 })().catch(e => { console.error(e); process.exit(1); });

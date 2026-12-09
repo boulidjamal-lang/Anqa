@@ -47,6 +47,14 @@ final class StockageTests: XCTestCase {
                     c.exercicesSupprimes.insert("exo-\(k)")
                 }
             case 6:   // une vieille base sort de la fenêtre ; la table des versions connues est refaite
+                // La bibliothèque partagée vient d'être relue : des corrections de plus, les exercices des autres comptes.
+                if k % 14 == 6 {
+                    c.corrections.append(["id": .texte("e\(k)"), "donnees": ["nom": .texte("Renommé n° \(k)")], "maj": .nombre(Double(k))])
+                    c.communaute = [["id": .texte("autre_\(k)"), "nom": "Tirage des autres", "groupe": "dos", "perso": true]]
+                } else {
+                    c.corrections = []
+                    c.communaute = []
+                }
                 if let vieille = c.bases.keys.sorted().first { c.bases.removeValue(forKey: vieille) }
                 c.connus["journees"] = c.connus["journees"]?.filter { $0.value.truncatingRemainder(dividingBy: 2) == 0 }
                 c.dernierReset = Double(k)

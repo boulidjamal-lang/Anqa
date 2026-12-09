@@ -1552,34 +1552,34 @@ sw-etirement-couche-genou-poitrine	Étirement couché genou-poitrine	Lying Knee 
 sw-kickboxing	Kickboxing	Kickboxing	cardio		poids_corps	T	
 """#
 
-    /// Exercice fusionné → exercice gardé.
+    /// Exercice fusionné → exercice gardé, dans l'ordre où l'appli web passe ces fusions en revue.
     static let fusions = #"""
-sw-crunchs-en-bicyclette	e244
-sw-curl-a-la-poulie-en-position-inversee	sw-curl-bayesien-a-la-poulie
-sw-curl-alterne-avec-halteres-en-supination	e336
-sw-curl-avec-halteres-en-supination	e338
-sw-curl-predicateur-supination-avec-halteres	sw-curl-au-pupitre-avec-halteres
-sw-ecarte-incline-avec-halteres	sw-ecarte-couche-incline-avec-halteres
-sw-elevation-des-jambes-suspendues-a-la-barre	e202
+sw-presse-epaule-a-un-bras-en-demi-genou-avec-landmine	e148
 sw-elevation-laterale-arriere-en-t-incline-avec-halteres	sw-elevation-en-t-incline-avec-halteres
 sw-elevation-laterale-en-t-avec-support-poitrine	sw-elevation-en-t-incline-avec-halteres
-sw-elevations-de-genoux-suspendues	sw-elevation-des-genoux-a-la-poitrine-en-suspension
-sw-etirement-couche-genou-poitrine	e1229
-sw-extension-des-triceps-aux-anneaux	sw-extension-des-triceps-en-suspension
 sw-extension-des-triceps-en-prise-supine	sw-extension-des-triceps-a-la-poulie-prise-inversee
+sw-extension-des-triceps-aux-anneaux	sw-extension-des-triceps-en-suspension
 sw-extension-triceps-au-dessus-de-la-tete-a-un-bras	sw-extension-triceps-katana
 sw-extension-unilaterale-a-la-poulie	sw-extension-des-triceps-a-un-bras-a-la-poulie
-sw-kickboxing	sw-boxe-avec-sac-de-frappe
+sw-curl-alterne-avec-halteres-en-supination	e336
+sw-curl-avec-halteres-en-supination	e338
+sw-curl-a-la-poulie-en-position-inversee	sw-curl-bayesien-a-la-poulie
+sw-curl-predicateur-supination-avec-halteres	sw-curl-au-pupitre-avec-halteres
 sw-marche-du-fermier	sw-porte-de-fermier-avec-halteres
-sw-presse-epaule-a-un-bras-en-demi-genou-avec-landmine	e148
-sw-rotation-du-tronc-a-la-machine	sw-rotation-du-tronc-a-la-machine-assise
-sw-souleve-de-terre-sur-une-jambe-avec-haltere	e190
-sw-squat-avec-barre-haute	e265
-sw-squat-cosaque-avec-poids	sw-squat-cosaque-avec-halteres
-sw-squat-gobelet	sw-squat
 sw-tirage-bas-assis-a-la-poulie-avec-prise-neutre	sw-tirage-assis-a-la-poulie-avec-prise-neutre
 sw-tirage-poitrine-verticale-barre	sw-tirage-vertical-a-la-poulie
 sw-tirage-unilateral-a-la-poulie	sw-rowing-assis-a-un-bras-avec-poulie-basse
+sw-elevation-des-jambes-suspendues-a-la-barre	e202
+sw-rotation-du-tronc-a-la-machine	sw-rotation-du-tronc-a-la-machine-assise
+sw-crunchs-en-bicyclette	e244
+sw-squat-cosaque-avec-poids	sw-squat-cosaque-avec-halteres
+sw-souleve-de-terre-sur-une-jambe-avec-haltere	e190
+sw-ecarte-incline-avec-halteres	sw-ecarte-couche-incline-avec-halteres
+sw-elevations-de-genoux-suspendues	sw-elevation-des-genoux-a-la-poitrine-en-suspension
+sw-squat-avec-barre-haute	e265
+sw-squat-gobelet	sw-squat
+sw-etirement-couche-genou-poitrine	e1229
+sw-kickboxing	sw-boxe-avec-sac-de-frappe
 """#
 
     static let groupes = #"""

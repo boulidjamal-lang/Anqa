@@ -28,6 +28,17 @@ public protocol ServeurSynchro: Sendable {
     func ecrireJournees(_ lignes: [Ligne]) async throws
     func lireCollection(_ table: String, apres: Double?) async throws -> [Ligne]
     func ecrireCollection(_ table: String, _ lignes: [Ligne]) async throws
+    /// Les corrections de la bibliothèque d'exercices décidées dans Administration (`chargerBaseOverrides`) : des
+    /// lignes `{ id, donnees, maj }`. `nil` : ce serveur ne les sert pas.
+    func lireCorrectionsBibliotheque() async throws -> [JSONValeur]?
+    /// Les exercices créés par les autres comptes, visibles par tous (`chargerExercicesCommunaute`), tels qu'on les
+    /// garde (`Bibliotheque.communaute`). `nil` : ce serveur ne les sert pas.
+    func lireExercicesDesAutres() async throws -> [JSONValeur]?
+}
+
+public extension ServeurSynchro {
+    func lireCorrectionsBibliotheque() async throws -> [JSONValeur]? { nil }
+    func lireExercicesDesAutres() async throws -> [JSONValeur]? { nil }
 }
 
 // MARK: Ce que l'appareil garde d'un compte
@@ -56,6 +67,10 @@ public struct Coffre: Equatable, Sendable {
     public var dernierReset: Double = 0
     /// Exercices retirés par l'administration : jamais renvoyés, jamais repris.
     public var exercicesSupprimes: Set<String> = []
+    /// Les corrections de la bibliothèque d'exercices, telles que le serveur les a rendues la dernière fois
+    /// (`{ id, donnees, maj }`), et les exercices créés par les autres comptes. Lus, jamais envoyés.
+    public var corrections: [JSONValeur] = []
+    public var communaute: [JSONValeur] = []
     /// La séance de musculation en cours (`musculationSessionActive`) et ses minuteurs de repos. Elle reste sur
     /// l'appareil : seule la séance terminée part au serveur.
     public var seanceEnCours: JSONValeur?
@@ -462,6 +477,13 @@ public final class Depot {
         garder?(coffre)
 
         // ---------- 4. La musculation ----------
+        // Les corrections de l'administration d'abord (suppressions, fusions) : la synchronisation qui suit doit déjà
+        // savoir quels exercices ne plus jamais renvoyer. Relues à chaque synchronisation complète, pas après chaque
+        // aliment noté ; une lecture qui échoue laisse celles d'avant.
+        if complete, let lignes = try? await serveur.lireCorrectionsBibliotheque() {
+            try exiger()
+            if recevoirCorrections(lignes) { bilan.changement = true }
+        }
         var changementMuscu = false
         var etatMuscu = (curseurs: coffre.curseurs, connus: coffre.connus)
         for table in Depot.tables {
@@ -478,8 +500,69 @@ public final class Depot {
         if complete {
             syncCompleteFaite = true
             syncCompleteLe = maintenant()
+            // Les exercices créés par les autres comptes : visibles ici comme les aliments partagés, en lecture seule.
+            // Une lecture qui échoue ne retient rien : ceux d'avant restent.
+            if let autres = try? await serveur.lireExercicesDesAutres() {
+                try exiger()
+                if recevoirCommunaute(autres) { bilan.changement = true }
+            }
         }
         return bilan
+    }
+
+    /// La bibliothèque d'exercices telle que le compte la voit : celle de l'app, les corrections gardées, ses propres
+    /// exercices et ceux des autres comptes.
+    public var bibliotheque: Bibliotheque { Bibliotheque(perso: coffre.exercicesPerso, communaute: coffre.communaute, corrections: coffre.corrections) }
+
+    /// Applique au compte la bibliothèque telle qu'elle est maintenant (`appliquerRedirectionsExercices`).
+    @discardableResult
+    public func appliquerBibliotheque() -> Bool { appliquerRedirections(bibliotheque) }
+
+    /// Les corrections de l'administration viennent d'être lues (`chargerBaseOverrides`) : elles sont gardées, et le
+    /// compte suit — programmes, séances et séance en cours passent sur les exercices gardés. Rend vrai si quelque
+    /// chose a changé.
+    @discardableResult
+    func recevoirCorrections(_ lignes: [JSONValeur]) -> Bool {
+        let neuves = coffre.corrections != lignes
+        if neuves { coffre.corrections = lignes }
+        let touche = appliquerBibliotheque()
+        if neuves && !touche { garder?(coffre) }
+        return neuves || touche
+    }
+
+    /// Les exercices des autres comptes viennent d'être lus (`chargerExercicesCommunaute`).
+    @discardableResult
+    func recevoirCommunaute(_ autres: [JSONValeur]) -> Bool {
+        if coffre.communaute == autres { return false }
+        coffre.communaute = autres
+        garder?(coffre)
+        return true
+    }
+
+    /// Les exercices fusionnés ou retirés de la bibliothèque : un exercice personnalisé supprimé ou fusionné par
+    /// l'administration quitte aussi l'appareil de son créateur, et sa ligne du serveur est (re)supprimée au cas où
+    /// une vieille copie l'aurait renvoyée ; ceux des autres comptes disparaissent de même. Rend vrai si les
+    /// exercices de la personne ont changé.
+    func retirerDeLaBibliotheque(_ supprimes: Set<String>) -> Bool {
+        let t = maintenant()
+        var touche = false, change = false
+        for id in coffre.exercicesPerso.compactMap({ $0["id"]?.texte }) where supprimes.contains(id) {
+            coffre.tombes["exercices_perso_musculation", default: [:]][id] = t
+            touche = true
+        }
+        if touche { coffre.exercicesPerso.removeAll { ($0["id"]?.texte).map(supprimes.contains) ?? false } }
+        let autres = coffre.communaute.filter { !(($0["id"]?.texte).map(supprimes.contains) ?? false) }
+        if autres != coffre.communaute {
+            coffre.communaute = autres
+            change = true
+        }
+        if coffre.exercicesSupprimes != supprimes {
+            coffre.exercicesSupprimes = supprimes
+            change = true
+        }
+        if touche || change { garder?(coffre) }
+        if touche { auChangementLocal?() }
+        return touche
     }
 
     /// Une collection (une ligne par programme, par séance, par exercice personnalisé) : le conflit est tranché ligne

@@ -99,7 +99,7 @@ extension Depot {
     /// les dates restent les mêmes, seul l'exercice change — et ce qui a changé repart au serveur.
     @discardableResult
     public func appliquerRedirections(_ biblio: Bibliotheque) -> Bool {
-        if biblio.redirections.isEmpty { return false }
+        if biblio.redirections.isEmpty && biblio.supprimes.isEmpty { return false }
         let t = maintenant()
         /// Les exercices d'un programme ou d'une séance, réécrits ; `nil` si rien n'a changé.
         func rediriger(_ element: JSONValeur) -> [JSONValeur]? {
@@ -133,6 +133,7 @@ extension Depot {
             garderSeance(.objet(o), repos: coffre.reposEnCours)
             touche = true
         }
+        if retirerDeLaBibliotheque(biblio.supprimes) { touche = true }
         return touche
     }
 }
@@ -300,7 +301,7 @@ public final class Entrainement {
     private var oubliVu = 0.0
     private var compteur = 0
     private var ecrit: JSONValeur?
-    private var biblioGardee: (perso: [JSONValeur], supprimes: Set<String>, biblio: Bibliotheque)?
+    private var biblioGardee: (perso: [JSONValeur], communaute: [JSONValeur], corrections: [JSONValeur], biblio: Bibliotheque)?
 
     public init(depot: Depot) {
         self.depot = depot
@@ -317,8 +318,8 @@ public final class Entrainement {
     /// Le carnet du compte, tel qu'il est maintenant.
     public var carnet: Carnet {
         let c = depot.coffre
-        if biblioGardee == nil || biblioGardee!.perso != c.exercicesPerso || biblioGardee!.supprimes != c.exercicesSupprimes {
-            biblioGardee = (c.exercicesPerso, c.exercicesSupprimes, Bibliotheque(perso: c.exercicesPerso, supprimes: c.exercicesSupprimes))
+        if biblioGardee == nil || biblioGardee!.perso != c.exercicesPerso || biblioGardee!.communaute != c.communaute || biblioGardee!.corrections != c.corrections {
+            biblioGardee = (c.exercicesPerso, c.communaute, c.corrections, Bibliotheque(perso: c.exercicesPerso, communaute: c.communaute, corrections: c.corrections))
         }
         return Carnet(coffre: c, biblio: biblioGardee!.biblio)
     }

@@ -155,6 +155,10 @@ struct FeuilleExercice: View {
                     Label("Modifier cet exercice (nom, muscles, photo…)", systemImage: "pencil")
                 }
             }
+        } else if fiche.dUnAutre {
+            Section {
+                Text(Carnet.FicheExercice.creeParUnAutre).font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 

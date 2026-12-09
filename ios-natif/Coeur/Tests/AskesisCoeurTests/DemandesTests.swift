@@ -83,7 +83,13 @@ final class DemandesTests: XCTestCase {
                     sorte += " (ce qui a changé ou ces journées)"
                 }
                 if operation.count > 1 { sorte += " (par pages)" }
-                if table == "profil" { _ = try await serveur.lireProfil() }
+                // La bibliothèque partagée : les corrections de l'administration, les exercices de tous les comptes.
+                if table == "exercices_base_overrides" { _ = try await serveur.lireCorrectionsBibliotheque() }
+                else if parametre(premiere, "select") == "id,utilisateur,donnees" {
+                    sorte += " (de tous les comptes)"
+                    _ = try await serveur.lireExercicesDesAutres()
+                }
+                else if table == "profil" { _ = try await serveur.lireProfil() }
                 else if table == "journees" { _ = try await serveur.lireJournees(apres: apres, jours: jours) }
                 else { _ = try await serveur.lireCollection(table, apres: apres) }
             } else {
@@ -118,7 +124,7 @@ final class DemandesTests: XCTestCase {
         // Le relevé couvre bien chaque sorte de demande de la synchronisation.
         for sorte in ["GET profil", "GET journees (par pages)", "GET journees (ce qui a changé)", "GET journees (ce qui a changé ou ces journées)",
                       "GET journees (ce qui a changé ou ces journées) (par pages)", "GET programmes_musculation", "GET seances_musculation (ce qui a changé)",
-                      "GET exercices_perso_musculation", "POST profil", "POST journees", "POST programmes_musculation", "POST seances_musculation",
+                      "GET exercices_perso_musculation", "GET exercices_perso_musculation (de tous les comptes)", "GET exercices_base_overrides", "POST profil", "POST journees", "POST programmes_musculation", "POST seances_musculation",
                       "POST exercices_perso_musculation"] {
             XCTAssertGreaterThan(vues[sorte] ?? 0, 0, "aucune demande « \(sorte) » dans le relevé : \(vues.keys.sorted())")
         }

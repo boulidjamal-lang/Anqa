@@ -771,6 +771,108 @@ extension SeancesTests {
 
     /// Les exercices fusionnés de la bibliothèque : programmes, séances passées et séance en cours passent sur
     /// l'exercice gardé, comme dans l'appli web.
+    /// Un exercice dans la forme du relevé des bibliothèques corrigées.
+    private func ficheDeBibliotheque(_ e: Exercice) -> JSONValeur {
+        ["id": .texte(e.id), "nom": .texte(e.nom), "nomEn": .texte(e.nomEn), "groupe": .texte(e.groupe), "secondaires": .liste(e.secondaires.map { .texte($0) }), "materiel": .texte(e.materiel),
+         "charge": e.charge.map { .bool($0) } ?? .nul, "temps": .bool(e.temps), "img": .liste(e.photos.map { .texte($0) }), "ins": .liste(e.consignes.map { .texte($0) }), "faisceaux": e.faisceaux ?? .nul]
+    }
+
+    /// Les corrections de la bibliothèque décidées dans Administration (exercice renommé, retiré, fusionné, restauré) et
+    /// les exercices créés par les autres comptes : la bibliothèque qui en résulte, et le compte qui suit.
+    @MainActor
+    func testLaBibliothequeCorrigee() async throws {
+        let cas = try XCTUnwrap(releve()["corrections"]?.liste)
+        XCTAssertGreaterThanOrEqual(cas.count, 60)
+        let origine: [String: Exercice] = Bibliotheque.base.reduce(into: [:]) { $0[$1.id] = $1 }
+        var retouches = 0, revenus = 0, persoRetires = 0, reecrits = 0, renommes = 0, desAutres = 0, fichesDesAutres = 0
+        for (k, m) in cas.enumerated() {
+            let ou = "cas \(k)", apres = try XCTUnwrap(m["apres"], ou)
+            // Les deux lectures que l'appli web fait : ce sont celles du client (`DemandesTests`).
+            XCTAssertEqual(apres["demandes"]?.canonique, #"[["exercices_base_overrides","id,donnees,maj"],["exercices_perso_musculation","id,utilisateur,donnees"]]"#, ou)
+            let lignes = m["lignes"]?.liste ?? []
+
+            // La bibliothèque d'origine une fois corrigée.
+            var etat = Bibliotheque.Etat()
+            etat.appliquer(lignes)
+            XCTAssertEqual(Double(etat.base.count), apres["base"]?.nombre, ou)
+            XCTAssertEqual(Double(etat.retires.count), apres["retires"]?.nombre, ou)
+            let ids = Set(etat.base.map(\.id))
+            XCTAssertEqual(Bibliotheque.base.map(\.id).filter { !ids.contains($0) }, (apres["sortis"]?.liste ?? []).compactMap(\.texte), "\(ou) : les exercices sortis")
+            XCTAssertEqual(etat.base.map(\.id).filter { origine[$0] == nil }, (apres["entres"]?.liste ?? []).compactMap(\.texte), "\(ou) : les exercices revenus")
+            XCTAssertEqual(JSONValeur.objet(etat.redirections.mapValues { .texte($0) }).canonique, apres["redirections"]?.canonique, ou)
+            XCTAssertEqual(etat.supprimes.sorted { MathJS.avant($0, $1) }, (apres["supprimes"]?.liste ?? []).compactMap(\.texte), ou)
+            // Les exercices retouchés : les mêmes, avec les mêmes champs.
+            let web = apres["corriges"]?.liste ?? []
+            for w in web {
+                let e = try XCTUnwrap(etat.base.first { $0.id == w["id"]?.texte }, "\(ou) : \(w["id"]?.texte ?? "?")")
+                XCTAssertEqual(ficheDeBibliotheque(e).canonique, w.canonique, ou)
+            }
+            for e in etat.base where origine[e.id].map({ ficheDeBibliotheque($0) != ficheDeBibliotheque(e) }) ?? true {
+                XCTAssertTrue(web.contains { $0["id"]?.texte == e.id }, "\(ou) : \(e.id) retouché ici seulement")
+            }
+            retouches += web.count
+            revenus += (apres["entres"]?.liste ?? []).count
+
+            // Le compte : ce qu'il garde, et ce qui est réécrit.
+            var coffre = self.coffre(m)
+            if let s = m["seance"], !s.estNul { coffre.seanceEnCours = s }
+            let depot = Depot(coffre: coffre)
+            depot.maintenant = { 1_796_751_777_000 }
+            depot.recevoirCorrections(lignes)
+            depot.recevoirCommunaute(Bibliotheque.communaute(m["tous"]?.liste ?? [], moi: m["moi"]?.texte ?? ""))
+            XCTAssertEqual(JSONValeur.liste(depot.coffre.programmes).canonique, apres["programmes"]?.canonique, "\(ou) : les programmes")
+            XCTAssertEqual(JSONValeur.liste(depot.coffre.seances).canonique, apres["historique"]?.canonique, "\(ou) : les séances passées")
+            XCTAssertEqual(depot.coffre.seanceEnCours?.canonique ?? "null", ouNul(apres["seance"]), "\(ou) : la séance en cours")
+            XCTAssertEqual(JSONValeur.liste(depot.coffre.exercicesPerso).canonique, apres["perso"]?.canonique, "\(ou) : ses exercices")
+            XCTAssertEqual(JSONValeur.liste(depot.coffre.communaute).canonique, apres["communaute"]?.canonique, "\(ou) : les exercices des autres")
+            XCTAssertEqual((depot.coffre.tombes["exercices_perso_musculation"] ?? [:]).keys.sorted { MathJS.avant($0, $1) }, (apres["tombes"]?.liste ?? []).compactMap(\.texte), "\(ou) : les exercices à retirer du serveur")
+            XCTAssertEqual(depot.coffre.exercicesSupprimes, etat.supprimes, ou)
+            if !(apres["tombes"]?.liste ?? []).isEmpty { persoRetires += 1 }
+            if JSONValeur.liste(depot.coffre.programmes).canonique != m["programmes"]?.canonique || JSONValeur.liste(depot.coffre.seances).canonique != m["historique"]?.canonique { reecrits += 1 }
+            // Une seconde passe ne change plus rien au compte ; elle écarte seulement, parmi les exercices des autres
+            // comptes lus depuis, ceux que l'administration a retirés (comme l'appli web à sa passe suivante).
+            var attendu = depot.coffre
+            attendu.communaute.removeAll { ($0["id"]?.texte).map(etat.supprimes.contains) ?? false }
+            XCTAssertFalse(depot.appliquerBibliotheque(), "\(ou), seconde passe")
+            XCTAssertEqual(depot.coffre, attendu, "\(ou), seconde passe")
+
+            // La bibliothèque que le compte voit.
+            let biblio = depot.bibliotheque
+            XCTAssertEqual(Double(biblio.exercices.count), apres["proposes"]?.nombre, ou)
+            XCTAssertEqual(biblio.exercices.filter { origine[$0.id] == nil || $0.perso }.map(\.id), (apres["autres"]?.liste ?? []).compactMap(\.texte), "\(ou) : les exercices qui ne sont pas d'origine")
+            for x in apres["trouves"]?.liste ?? [] {
+                let id = x.liste?[0].texte ?? "", ici = "\(ou), exercice \(id)"
+                XCTAssertEqual(biblio.trouver(id).map { ficheDeBibliotheque($0).canonique } ?? "null", ouNul(x.liste?[1]), ici)
+                XCTAssertEqual(biblio.exercices.contains { $0.id == id }, x.liste?[2] == true, ici)
+                XCTAssertEqual(biblio.cible(id), x.liste?[3].texte, ici)
+            }
+            // Dans la bibliothèque à l'écran : les exercices renommés et ceux des autres comptes, à leur place.
+            let carnet = Carnet(coffre: depot.coffre)
+            // La fiche de ses exercices et de ceux des autres comptes : seul le créateur peut modifier le sien.
+            for x in apres["fiches"]?.liste ?? [] {
+                let id = x.liste?[0].texte ?? "", ici = "\(ou), fiche de \(id)"
+                let f = try XCTUnwrap(carnet.fiche(id, aujourdHui: "2026-12-08", poidsCorps: 70), ici)
+                XCTAssertEqual(lisse(f.nom), x.liste?[1].texte, ici)
+                XCTAssertEqual(f.modifiable, x.liste?[2] == true, ici)
+                XCTAssertEqual(f.dUnAutre ? Carnet.FicheExercice.creeParUnAutre : nil, x.liste?[3].texte, ici)
+                if f.dUnAutre { fichesDesAutres += 1 }
+            }
+            for (q, attendu) in zip(["nouveau nom", "des autres", "corrigee"], apres["choix"]?.liste ?? []) {
+                let c = carnet.choix(recherche: q, groupe: "", materiel: "", pratiques: false, aujourdHui: "2026-12-08")
+                XCTAssertEqual((c.principaux + c.secondaires).map(\.id), (attendu.liste ?? []).compactMap(\.texte), "\(ou), recherche « \(q) »")
+                if q == "nouveau nom" && c.principaux.count > 1 { renommes += 1 }
+                if q == "des autres" && !c.principaux.isEmpty { desAutres += 1 }
+            }
+        }
+        XCTAssertGreaterThan(retouches, 30)
+        XCTAssertGreaterThan(revenus, 2)
+        XCTAssertGreaterThan(persoRetires, 2)
+        XCTAssertGreaterThan(reecrits, 20)
+        XCTAssertGreaterThan(renommes, 1)
+        XCTAssertGreaterThan(desAutres, 20)
+        XCTAssertGreaterThan(fichesDesAutres, 40)
+    }
+
     @MainActor
     func testLesExercicesFusionnes() async throws {
         let cas = try XCTUnwrap(releve()["redirections"]?.liste)

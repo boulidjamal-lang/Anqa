@@ -191,6 +191,8 @@ extension Carnet {
         public static let sansRepereDeForce = "Pas de repère de force pour cet exercice, seulement pour les grands mouvements (développé couché, squat, soulevé de terre…)."
         /// Les mesures tracées d'office.
         public static let mesuresCochees: Set<String> = ["1rm", "vol", "reps"]
+        /// Ce que la fiche dit d'un exercice créé par un autre compte.
+        public static let creeParUnAutre = "Exercice personnalisé créé par un autre utilisateur — visible par tous, modifiable seulement par son créateur."
 
         public let id: String
         public let nom: String
@@ -206,6 +208,8 @@ extension Carnet {
         public let materiel: String
         /// Un exercice que la personne a créé : elle peut le modifier.
         public let modifiable: Bool
+        /// Un exercice créé par un autre compte : visible par tous, modifiable seulement par son créateur.
+        public let dUnAutre: Bool
         public let consignes: [String]
         // Résumé
         public let seances: Int
@@ -349,7 +353,8 @@ extension Carnet {
         return FicheExercice(id: exo.id, nom: exo.nom, photos: media.photos, provenance: media.photos.first.flatMap(Bibliotheque.provenance),
                              principal: Bibliotheque.nomsGroupes[exo.groupe] ?? "", secondaires: exo.secondaires.filter { $0 != exo.groupe }.compactMap { Bibliotheque.nomsGroupes[$0] },
                              coiffe: Carnet.texteCoiffe(exo), faisceaux: fx.lignes, faisceauxEstimes: fx.estimes,
-                             materiel: Bibliotheque.nomsMateriels[exo.materiel] ?? "", modifiable: exo.perso && biblio.siens.contains(exo.id), consignes: media.consignes,
+                             materiel: Bibliotheque.nomsMateriels[exo.materiel] ?? "", modifiable: exo.perso && biblio.siens.contains(exo.id),
+                             dUnAutre: exo.perso && !biblio.siens.contains(exo.id), consignes: media.consignes,
                              seances: fois.count, series: nbSeries, derniere: fois.first.map { DatesFr.proche(jour($0.h), aujourdHui: aujourdHui) } ?? "—", records: records,
                              jauge: niveau.map { jauge($0, aujourdHui: aujourdHui) }, sansRepere: !mes.aPart && niveau == nil, mesures: Carnet.mesures(mes), passages: passes)
     }

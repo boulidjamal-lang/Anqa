@@ -274,6 +274,82 @@ final class ApplicationTests: XCTestCase {
         try await Banc.jusqua("l'envoi du déjeuner") { await self.dejeunerServeur(faux) == ["Riz basmati"] }
     }
 
+    /// La bibliothèque partagée, de bout en bout : les corrections de l'administration (exercice renommé, fusionné,
+    /// retiré) et les exercices des autres comptes sont lus à la synchronisation complète, gardés sur l'appareil — et le
+    /// compte suit : son programme passe sur l'exercice gardé, son exercice supprimé quitte l'appareil.
+    @MainActor
+    func testLaBibliothequePartagee() async throws {
+        let faux = await serveurPret(), garde = GardeEnMemoire()
+        let exo: (String, String) -> JSONValeur = { id, nom in ["id": .texte(id), "nom": .texte(nom), "groupe": "dos", "secondaires": ["biceps"], "materiel": "poulie", "perso": true, "maj": 5] }
+        await faux.poser("programmes_musculation", [["utilisateur": "u1", "id": "p1", "maj": 10,
+                                                    "donnees": ["id": "p1", "nom": "Haut", "maj": 10, "exercices": [["exerciceId": "e2", "series": 3], ["exerciceId": "mien_2", "series": 3], ["exerciceId": "autre_1", "series": 2]]]]])
+        await faux.poser("exercices_perso_musculation", [
+            ["utilisateur": "u1", "id": "mien_1", "donnees": exo("mien_1", "Tirage maison"), "maj": 5],
+            ["utilisateur": "u1", "id": "mien_2", "donnees": exo("mien_2", "Tirage en double"), "maj": 5],
+            ["utilisateur": "u2", "id": "autre_1", "donnees": exo("autre_1", "Tirage des autres"), "maj": 6],
+            ["utilisateur": "u2", "id": "autre_2", "donnees": ["id": "autre_2", "supprime": true, "nom": "(supprimé)", "groupe": "autres", "materiel": "autre", "perso": true], "maj": 7]])
+        await faux.poser("exercices_base_overrides", [
+            ["id": "e1", "donnees": ["nom": "Développé couché (corrigé)"], "maj": 1],
+            ["id": "e2", "donnees": ["fusionneVers": "e1"], "maj": 2],
+            ["id": "e39", "donnees": ["supprime": true], "maj": 3],
+            ["id": "mien_2", "donnees": ["fusionneVers": "mien_1"], "maj": 4]])
+        let a = app(faux, garde)
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        let lues = await faux.compter("exercices_base_overrides"), deTous = await faux.compter("select=id,utilisateur,donnees")
+        XCTAssertEqual([lues, deTous], [1, 1], "les deux lectures de la bibliothèque partagée, une fois chacune")
+
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let ecran = ModeleSeance(application: a, fuseau: utc)
+        // L'exercice renommé, celui d'un autre compte ; l'exercice fusionné et l'exercice retiré ne sont plus proposés.
+        XCTAssertEqual(ecran.choix(recherche: "corrigé").principaux.map(\.nom), ["Développé couché (corrigé)"])
+        XCTAssertEqual(ecran.choix(recherche: "des autres").principaux.map(\.id), ["autre_1"])
+        XCTAssertEqual(ecran.choix(recherche: "tirage en double").compte, "0 exercice")
+        let tous = ecran.choix()
+        XCTAssertFalse(tous.principaux.contains { ["e2", "e39", "mien_2", "autre_2"].contains($0.id) })
+        XCTAssertEqual(tous.principaux.count, Bibliotheque.base.count - 2 + 2)
+        // Sa fiche à lui se modifie ; celle d'un autre compte, non.
+        XCTAssertEqual(ecran.fiche("mien_1")?.modifiable, true)
+        XCTAssertEqual(ecran.fiche("autre_1").map { [$0.modifiable, $0.dUnAutre] }, [false, true])
+        // Un exercice retiré reste connu : une séance qui l'utilise s'affiche encore.
+        XCTAssertEqual(ecran.fiche("e39")?.nom, "Développé militaire")
+
+        // Le programme du compte est passé sur les exercices gardés, et il est reparti au serveur ainsi.
+        let depot = try XCTUnwrap(a.depot)
+        XCTAssertEqual((depot.coffre.programmes.first?["exercices"]?.liste ?? []).compactMap { $0["exerciceId"]?.texte }, ["e1", "mien_1", "autre_1"])
+        try await Banc.jusqua("le programme réécrit au serveur") {
+            let p = await faux.lignes("programmes_musculation").first { $0["id"] == "p1" }
+            return (p?["donnees"]?["exercices"]?.liste ?? []).compactMap { $0["exerciceId"]?.texte } == ["e1", "mien_1", "autre_1"]
+        }
+        // Son exercice fusionné par l'administration a quitté l'appareil, et sa ligne du serveur porte une marque de suppression.
+        XCTAssertEqual(depot.coffre.exercicesPerso.compactMap { $0["id"]?.texte }, ["mien_1"])
+        XCTAssertTrue(depot.coffre.exercicesSupprimes.isSuperset(of: ["e2", "e39", "mien_2"]))
+        try await Banc.jusqua("la marque de suppression au serveur") {
+            let l = await faux.lignes("exercices_perso_musculation").first { $0["id"] == "mien_2" && $0["utilisateur"] == "u1" }
+            return l?["donnees"]?["supprime"] == true
+        }
+
+        // Au lancement suivant, hors ligne : la bibliothèque corrigée est toujours là, gardée sur l'appareil.
+        await a.enArrierePlan()
+        await faux.couper(true)
+        let b = app(faux, garde)
+        await b.demarrer()
+        let hors = ModeleSeance(application: b, fuseau: utc)
+        XCTAssertEqual(hors.choix(recherche: "corrigé").principaux.map(\.nom), ["Développé couché (corrigé)"])
+        XCTAssertEqual(hors.choix(recherche: "des autres").principaux.map(\.id), ["autre_1"])
+        XCTAssertFalse(hors.choix().principaux.contains { $0.id == "e39" })
+        await faux.couper(false)
+
+        // L'administration revient sur une décision : l'exercice retiré est restauré, à la synchronisation complète suivante.
+        await faux.poser("exercices_base_overrides", [["id": "e1", "donnees": ["nom": "Développé couché (corrigé)"], "maj": 1], ["id": "e2", "donnees": ["fusionneVers": "e1"], "maj": 2]])
+        await b.synchroniser(.manuel)
+        XCTAssertTrue(ModeleSeance(application: b, fuseau: utc).choix().principaux.contains { $0.id == "e39" })
+        // Une lecture qui échoue ne retire rien : les corrections d'avant restent.
+        await faux.tablesEnErreur(500, "PGRST000")
+        await b.synchroniser(.manuel)
+        await faux.tablesEnErreur(nil)
+        XCTAssertEqual(ModeleSeance(application: b, fuseau: utc).choix(recherche: "corrigé").principaux.map(\.nom), ["Développé couché (corrigé)"])
+    }
+
     func testLesNombresEtLesJoursALaFrancaise() async {
         await MainActor.run {
             XCTAssertEqual(ModeleRepas.nombre(1234.5, decimales: 1), "1\u{a0}234,5")

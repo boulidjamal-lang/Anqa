@@ -60,6 +60,20 @@ public struct Exercice: Equatable, Sendable, Identifiable {
 
     /// Ce qu'on note pour une série de cet exercice (`mesureExercice`).
     public var mesure: Mesure { Mesure(self) }
+
+    /// L'exercice une fois corrigé par l'administration (`Object.assign(exercice, donnees)`) : seuls les champs donnés
+    /// changent.
+    func corrige(_ d: [String: JSONValeur]) -> Exercice {
+        func texte(_ cle: String, _ avant: String) -> String { d[cle].map { $0.texte ?? ($0.estNul ? "" : $0.chaineJS) } ?? avant }
+        var e = Exercice(id: id, nom: texte("nom", nom), nomEn: texte("nomEn", nomEn), groupe: texte("groupe", groupe),
+                         secondaires: d["secondaires"].map { ($0.liste ?? []).compactMap(\.texte) } ?? secondaires, materiel: texte("materiel", materiel),
+                         charge: d["charge"].map { $0.bool } ?? charge, temps: d["temps"].map { $0 == .bool(true) } ?? temps, perso: perso)
+        e.ordre = ordre
+        e.photos = d["img"].map { ($0.liste ?? []).compactMap(\.texte) } ?? photos
+        e.consignes = d["ins"].map { ($0.liste ?? []).compactMap(\.texte) } ?? consignes
+        e.faisceaux = d["faisceaux"] ?? faisceaux
+        return e
+    }
 }
 
 /// Ce qu'on note pour une série, selon l'exercice. La plupart se notent « charge × répétitions ». Deux cas à part :
@@ -98,7 +112,7 @@ public struct Bibliotheque: Sendable {
     private static let clesTriees: [String] = base.sorted { $0.ordre < $1.ordre }.map(\.cle)
     static let nomsGroupes: [String: String] = groupes.reduce(into: [:]) { $0[$1.cle] = $1.nom }
     static let nomsMateriels: [String: String] = materiels.reduce(into: [:]) { $0[$1.cle] = $1.nom }
-    private static let retiresParId: [String: Exercice] = retires.reduce(into: [:]) { if $0[$1.id] == nil { $0[$1.id] = $1 } }
+    private static let retiresDOrigine: [String: Exercice] = retires.reduce(into: [:]) { if $0[$1.id] == nil { $0[$1.id] = $1 } }
 
     private static func lignes(_ t: String) -> [Substring] { t.split(separator: "\n", omittingEmptySubsequences: true) }
     private static func paires(_ t: String) -> [[String]] { lignes(t).map { $0.split(separator: "\t", omittingEmptySubsequences: false).map(String.init) } }
@@ -107,43 +121,160 @@ public struct Bibliotheque: Sendable {
     public static func nomGroupe(_ cle: String) -> String { nomsGroupes[cle] ?? cle }
     public static func nomMateriel(_ cle: String) -> String { nomsMateriels[cle] ?? cle }
 
-    /// Tous les exercices proposés (`toutesLesExercices`) : la bibliothèque, puis ceux de la personne.
+    /// Les fusions de la bibliothèque dans l'ordre où l'appli web les passe en revue.
+    static let fusionsDansLOrdre: [(source: String, cible: String)] = paires(BibliothequeBase.fusions).map { ($0[0], $0[1]) }
+
+    /// Tous les exercices proposés (`toutesLesExercices`) : la bibliothèque, ceux de la personne, puis ceux des autres
+    /// comptes — sans ceux qui ont été fusionnés ou retirés.
     public let exercices: [Exercice]
     private let parId: [String: Exercice]
-    /// Exercice fusionné → exercice gardé (fusions de la bibliothèque, et celles décidées depuis).
+    /// Les exercices retirés : encore connus, pour afficher les séances qui les utilisent.
+    private let retiresParId: [String: Exercice]
+    /// Exercice fusionné → exercice gardé (fusions de la bibliothèque, et celles décidées dans Administration).
     public let redirections: [String: String]
+    /// Les exercices fusionnés ou retirés : jamais proposés, jamais renvoyés au serveur.
     public let supprimes: Set<String>
     /// Les exercices que la personne a créés elle-même : elle seule peut les modifier.
     public let siens: Set<String>
 
-    public init(perso: [JSONValeur] = [], supprimes: Set<String> = []) {
-        let redirections = Bibliotheque.fusions
-        let retires = supprimes.union(redirections.keys)
-        // Un exercice créé par quelqu'un se range parmi ceux de la bibliothèque, à sa place alphabétique.
+    /// La bibliothèque d'origine une fois passées les corrections de l'administration (`appliquerOverridesBase`).
+    struct Etat {
+        var base = Bibliotheque.base
+        var retires = Bibliotheque.retires
+        /// Parmi les retirés : ceux que l'administration a supprimés (elle peut les restaurer)…
+        var supprimesParAdmin: Set<String> = []
+        /// … et ceux que les fusions de la bibliothèque ont écartés.
+        var ecartesParFusion = Set(Bibliotheque.fusions.keys)
+        var redirections = Bibliotheque.fusions
+        var supprimes = Set(Bibliotheque.fusions.keys)
+
+        /// Les corrections, ligne par ligne, dans l'ordre : `{ id, donnees }`.
+        mutating func appliquer(_ lignes: [JSONValeur]) {
+            for r in lignes {
+                guard let brut = r["donnees"], brut.estVraiJS else { continue }
+                let d = brut.objet ?? [:], id = MathJS.cle(r["id"])
+                // Fusion : l'exercice est remplacé partout par un autre. Suppression : il quitte la bibliothèque. Dans
+                // les deux cas il reste connu, pour que les séances qui l'utilisent s'affichent encore.
+                let vers = MathJS.vrai(d["fusionneVers"]) ? MathJS.cle(d["fusionneVers"]) : nil
+                redirections[id] = vers
+                let retire = MathJS.vrai(d["supprime"]) || vers != nil
+                if retire { supprimes.insert(id) } else { supprimes.remove(id) }
+                let rang = base.firstIndex { $0.id == id }
+                if retire {
+                    if let rang {
+                        let e = base.remove(at: rang)
+                        if MathJS.vrai(d["supprime"]) { supprimesParAdmin.insert(id) }
+                        if !retires.contains(where: { $0.id == id }) { retires.append(e) }
+                    }
+                    continue
+                }
+                guard let rang else {
+                    // Un exercice de la bibliothèque restauré : il y revient.
+                    if supprimesParAdmin.contains(id), let i = retires.firstIndex(where: { $0.id == id }) {
+                        let e = retires.remove(at: i)
+                        supprimesParAdmin.remove(id)
+                        base.append(e.corrige(d))
+                    }
+                    continue
+                }
+                base[rang] = base[rang].corrige(d)
+            }
+            fusionner()
+        }
+
+        /// Les fusions de la bibliothèque (`appliquerFusionsBibliotheque`) : une décision de l'administration sur ces
+        /// exercices passe avant — fusion vers un autre, suppression de la source ou de l'exercice gardé, fusion dans
+        /// l'autre sens.
+        mutating func fusionner() {
+            for (source, cible) in Bibliotheque.fusionsDansLOrdre {
+                let appliquee = redirections[source] == cible
+                // L'administration a fusionné la source ailleurs : sa redirection reste.
+                if redirections[source] != nil && !appliquee { continue }
+                // Elle a supprimé la source : elle reste retirée, restaurable depuis Administration.
+                if redirections[source] == nil && supprimes.contains(source) {
+                    if ecartesParFusion.contains(source), retires.contains(where: { $0.id == source }) {
+                        supprimesParAdmin.insert(source)
+                        ecartesParFusion.remove(source)
+                    }
+                    continue
+                }
+                // Elle a fusionné l'exercice gardé dans la source, ou l'a supprimé : la fusion s'efface, la source revient.
+                if redirections[cible] == source || (redirections[cible] == nil && supprimes.contains(cible)) {
+                    if !appliquee { continue }
+                    redirections[source] = nil
+                    supprimes.remove(source)
+                    if ecartesParFusion.contains(source), let i = retires.firstIndex(where: { $0.id == source }) {
+                        let e = retires.remove(at: i)
+                        ecartesParFusion.remove(source)
+                        base.append(e)
+                    }
+                    continue
+                }
+                redirections[source] = cible
+                supprimes.insert(source)
+                if let rang = base.firstIndex(where: { $0.id == source }) {
+                    let e = base.remove(at: rang)
+                    ecartesParFusion.insert(source)
+                    if !retires.contains(where: { $0.id == source }) { retires.append(e) }
+                }
+            }
+        }
+    }
+
+    /// Les exercices des autres comptes tels qu'on les garde (`chargerExercicesCommunaute`) : les lignes de la table
+    /// lue sans filtre, sans les siens ni ceux qui ont été supprimés.
+    public static func communaute(_ lignes: [JSONValeur], moi: String) -> [JSONValeur] {
+        lignes.compactMap { r in
+            guard r["utilisateur"] != .texte(moi), var d = r["donnees"]?.objet, !MathJS.vrai(d["supprime"]) else { return nil }
+            d["id"] = r["id"]
+            return .objet(d)
+        }
+    }
+
+    /// - Parameters:
+    ///   - perso: les exercices créés par la personne ;
+    ///   - communaute: ceux des autres comptes (`Bibliotheque.communaute`) ;
+    ///   - corrections: les corrections de l'administration, telles que le serveur les rend (`{ id, donnees, maj }`).
+    public init(perso: [JSONValeur] = [], communaute: [JSONValeur] = [], corrections: [JSONValeur] = []) {
+        var etat = Etat()
+        if !corrections.isEmpty { etat.appliquer(corrections) }
+        let miens = perso.compactMap(Exercice.init(perso:))
+        let mesIds = Set(miens.map(\.id))
+        let autres = communaute.compactMap(Exercice.init(perso:)).filter { !mesIds.contains($0.id) }
+        // Un exercice créé par quelqu'un, ou renommé par l'administration, se range parmi ceux de la bibliothèque à sa
+        // place alphabétique ; ceux qui tombent au même endroit, dans l'ordre alphabétique entre eux.
         let cles = Bibliotheque.clesTriees
-        let persos: [Exercice] = perso.compactMap(Exercice.init(perso:)).enumerated().map { rang, e in
-            var e = e
-            let cle = e.cle
+        let origine: [String: Exercice] = corrections.isEmpty ? [:] : Bibliotheque.base.reduce(into: [:]) { $0[$1.id] = $1 }
+        func place(_ cle: String) -> Int {
             var bas = 0, haut = cles.count
             while bas < haut {
                 let milieu = (bas + haut) / 2
                 if cles[milieu].compare(cle, options: .numeric) == .orderedAscending { bas = milieu + 1 } else { haut = milieu }
             }
-            e.ordre = Double(bas) - 0.5 + Double(rang) * 1e-6
-            return e
+            return bas
         }
-        let tous = (Bibliotheque.base + persos).filter { !retires.contains($0.id) }
+        var tous = etat.base + miens + autres
+        let aRanger = tous.indices.filter { i in tous[i].perso || (origine[tous[i].id].map { $0.cle != tous[i].cle } ?? !corrections.isEmpty) }
+        let ranges = aRanger.map { (rang: $0, place: place(tous[$0].cle)) }.enumerated().sorted { a, b in
+            if a.element.place != b.element.place { return a.element.place < b.element.place }
+            let x = tous[a.element.rang].cle, y = tous[b.element.rang].cle
+            if x != y { return x.compare(y, options: .numeric) == .orderedAscending }
+            return a.offset < b.offset
+        }
+        for (suite, x) in ranges.enumerated() { tous[x.element.rang].ordre = Double(x.element.place) - 0.5 + Double(suite) * 1e-6 }
+        tous = tous.filter { etat.redirections[$0.id] == nil && !etat.supprimes.contains($0.id) }
         exercices = tous
         parId = tous.reduce(into: [:]) { if $0[$1.id] == nil { $0[$1.id] = $1 } }
-        self.redirections = redirections
-        self.supprimes = retires
-        siens = Set(persos.map(\.id))
+        retiresParId = corrections.isEmpty ? Bibliotheque.retiresDOrigine : etat.retires.reduce(into: [:]) { if $0[$1.id] == nil { $0[$1.id] = $1 } }
+        redirections = etat.redirections
+        supprimes = etat.supprimes
+        siens = mesIds
     }
 
     /// L'exercice de cet identifiant (`trouverExercice`) : parmi ceux proposés, sinon parmi les retirés.
     public func trouver(_ id: String?) -> Exercice? {
         guard let id else { return nil }
-        return parId[id] ?? Bibliotheque.retiresParId[id]
+        return parId[id] ?? retiresParId[id]
     }
 
     /// L'exercice qui a remplacé celui-ci après une ou plusieurs fusions (`cibleFusion`).

@@ -25,8 +25,9 @@ const HOTE_APPLI = 'appli.test';
 const CHART_JS = path.join(SOURCE, 'node_modules', 'chart.js', 'dist', 'chart.umd.min.js');
 const SUPABASE_JS = path.join(SOURCE, 'node_modules', '@supabase', 'supabase-js', 'dist', 'umd', 'supabase.js');
 const EMAIL = 'moi@exemple.test', MOT_DE_PASSE = 'un-mot-de-passe', ID = 'u-1-0000-4000-8000-000000000000';
-const TABLES = ['profil', 'journees', 'programmes_musculation', 'seances_musculation', 'exercices_perso_musculation'];
-const SELECTIONS = ['donnees,maj', 'jour,donnees,maj', 'id,donnees,maj'];   // les lectures de la synchronisation
+const TABLES = ['profil', 'journees', 'programmes_musculation', 'seances_musculation', 'exercices_perso_musculation', 'exercices_base_overrides'];
+// Les lectures de la synchronisation, et celle des exercices de tous les comptes (la bibliothèque partagée).
+const SELECTIONS = ['donnees,maj', 'jour,donnees,maj', 'id,donnees,maj', 'id,utilisateur,donnees'];
 const JOURS_SERVEUR = 1005;   // plus d'une page
 
 const jourMoins = k => new Date(Date.now() - k * 86400000).toISOString().slice(0, 10);

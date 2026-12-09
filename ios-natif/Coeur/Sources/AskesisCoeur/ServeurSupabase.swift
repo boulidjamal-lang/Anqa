@@ -61,6 +61,23 @@ public struct ServeurSupabase: ServeurSynchro {
         try await ecrire(table, conflit: ["utilisateur", "id"], lignes.map { ["utilisateur": .texte(utilisateur), "id": .texte($0.cle), "donnees": $0.donnees, "maj": .nombre($0.maj)] })
     }
 
+    // MARK: La bibliothèque d'exercices
+
+    /// Les corrections de l'administration : la table entière, comme l'appli web la demande.
+    public func lireCorrectionsBibliotheque() async throws -> [JSONValeur]? {
+        let r = try await demander("GET", "/rest/v1/exercices_base_overrides", [("select", "id,donnees,maj")])
+        guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible("exercices_base_overrides") }
+        return lignes
+    }
+
+    /// Les exercices créés par les autres comptes : la table lue sans filtre de compte (le serveur l'autorise en
+    /// lecture à tout compte valide), dont on retire les siens et ceux qui ont été supprimés.
+    public func lireExercicesDesAutres() async throws -> [JSONValeur]? {
+        let r = try await demander("GET", "/rest/v1/exercices_perso_musculation", [("select", "id,utilisateur,donnees")])
+        guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible("exercices_perso_musculation") }
+        return Bibliotheque.communaute(lignes, moi: utilisateur)
+    }
+
     // MARK: La recherche d'aliments
 
     /// Les colonnes d'une table d'aliments : celles de sa première ligne, dans l'ordre. `nil` : la table est vide.
