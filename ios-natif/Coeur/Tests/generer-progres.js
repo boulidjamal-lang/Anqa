@@ -284,8 +284,10 @@ function installerBanc() {
       await page.clock.setFixedTime(t);
       const compte = await page.evaluate(graine => __banc.compte(graine), 83000 + k * 104729);
       compte.t = t;
-      // Toutes les périodes nommées, puis des plages choisies à la main (un seul jour, à cheval sur le début des données, tout au bout).
-      const plages = ['7', '30', '90', '180', '365', 'tout', [364, 364], [entier(0, 300), entier(301, 364)], [entier(200, 350), entier(351, 364)], [0, entier(0, 40)]];
+      // Toutes les périodes nommées, puis des plages choisies à la main (un seul jour, à cheval sur le début des données, tout au
+      // bout) ; la dernière est celle dont la période d'avant commence pile au premier des 365 jours.
+      const bord = 3 + (k * 7) % 120;
+      const plages = ['7', '30', '90', '180', '365', 'tout', [364, 364], [entier(0, 300), entier(301, 364)], [entier(200, 350), entier(351, 364)], [0, entier(0, 40)], [bord, 2 * bord - 1]];
       compte.periodes = [];
       for (const p of plages) {
         compte.periodes.push(await page.evaluate(p => { const r = __banc.periode(p); r.corps = __banc.corps(r.s, r.e); r.repas = __banc.repas(r.s, r.e); return r; }, p));
