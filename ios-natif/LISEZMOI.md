@@ -19,7 +19,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Eau bue (besoin du jour, +250 ml, +500 ml, +1 L, autre quantité), pas du jour, pesée du jour | fait, mêmes règles, mêmes garde-fous et mêmes phrases que l'appli web |
 | Profil : objectif (maintien, recomposition, sèche, prise de masse), ajustement d'après la balance, sexe, âge, taille | fait, mêmes règles que l'appli web |
 | « Ta journée » : d'où vient l'objectif (dépense estimée ligne par ligne, eau, ajustement d'après la balance) | fait, mêmes lignes que l'appli web |
-| Création de compte, accord donné dans l'app, mot de passe oublié | à faire |
+| Création de compte (email, mot de passe, nom d'utilisateur, deux accords), email à confirmer, mot de passe oublié, changement de mot de passe, nom d'utilisateur (enregistré à la première connexion, demandé s'il manque), suppression du compte | fait, mêmes vérifications dans le même ordre, mêmes phrases et mêmes demandes que l'appli web ; écrans écrits |
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), aide « pesé cuit ? » | fait, mêmes demandes et mêmes règles que l'appli web |
 | Code-barres : lu par la caméra ou tapé ; notre base d'abord (aliments des utilisateurs, base d'aliments), puis OpenFoodFacts, puis ce qui a déjà été mangé | fait, mêmes demandes et mêmes règles que l'appli web ; la caméra reste à essayer sur un iPhone |
@@ -130,6 +130,10 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   20 s de délai) et les adresses (chaque valeur codée sans caractère à double sens).
 - `Compte.swift` — le compte connecté : connexion, jeton renouvelé avant d'expirer (une seule demande à la fois),
   session gardée même hors ligne, fermée seulement quand le serveur dit non, déconnexion de cet appareil seulement.
+  Création de compte (`creerCompte` : le serveur dit si le compte est ouvert tout de suite, à confirmer, ou déjà pris),
+  mot de passe oublié, changement de mot de passe, nom d'utilisateur libre ou non.
+- `Pseudo.swift` — la forme d'un nom d'utilisateur (3 à 20 caractères) et la liste des noms refusés, la même que le
+  serveur : mêmes mots, mêmes ruses (chiffres pour lettres, lettres répétées).
 - `ServeurSupabase.swift` — les tables du compte telles que la synchronisation les demande : lecture par pages de
   1 000 lignes, « ce qui a changé OU ces journées-là », envois qui remplacent la ligne de même clé, jeton périmé
   renouvelé en route.
@@ -193,9 +197,12 @@ d'après » l'appli web : il est vérifié contre elle.
   Le compte y entre comme au lancement de l'appli : l'objectif du jour est calculé d'abord. Dix-sept comptes
   dirigés y ajoutent les cas que le hasard ne donne presque jamais : seuils d'allure et de vitesse stables, records
   à égalité ou juste sous la distance minimale, plus de deux ans de séances, semaine à 109, 110, 149, 150 minutes.
+- `Tests/generer-pseudos.js` donne près de 1 900 noms (listes, ruses, limites) à `pseudoInterdit` et
+  `erreurFormatPseudo` de l'appli web ; `PseudosTests` rejoue les mêmes.
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
-  bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
-  jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
+  bibliothèque) : création de compte, mot de passe oublié, connexion, synchronisation d'un compte de plus de 1 000
+  journées, envois, nom d'utilisateur, changement de mot de passe, suppression du compte (photos puis fonction du
+  serveur), renouvellement du jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
   (`DemandesTests`). C'est ce que le serveur de production comprend aujourd'hui.
 - Les 170 scénarios sont aussi rejoués à travers le client du serveur, face à un faux serveur au niveau des
   demandes (`FauxSupabase`), un jeton périmé une synchro sur trois : mêmes états à l'arrivée. Et le transport est
@@ -223,6 +230,8 @@ appareil sur le disque (après chaque synchro, réussie ou non, le disque rend e
 mémoire) ; le journal coupé à tous les octets possibles ; l'écriture qui échoue faute de place.
 
 Les différences voulues avec l'appli web :
+- le nom d'utilisateur choisi à la création du compte est gardé avec l'adresse du compte : il n'est enregistré qu'à la
+  connexion de ce compte-là (l'appli web le donnerait au premier compte qui se connecte sur l'appareil) ;
 - se déconnecter de l'app iPhone ferme la session de cet appareil seulement (l'appli web ferme celle de tous les
   appareils du compte) ;
 - dans la feuille « Ajouter », la coche d'un aliment dit toujours ce que fera un toucher (l'appli web ne remet à

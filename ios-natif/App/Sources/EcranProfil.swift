@@ -13,6 +13,9 @@ struct EcranProfil: View {
     @State private var confirmation = false
     @State private var feuillePseudo = false
     @State private var feuilleMotDePasse = false
+    @State private var suppression = false
+    @State private var suppressionEnCours = false
+    @State private var echecSuppression: String?
     @FocusState private var champ: Champ?
 
     private var etat: (symbole: String, texte: String) {
@@ -64,6 +67,12 @@ struct EcranProfil: View {
                     Text("Ce que tu as noté reste gardé sur cet iPhone pour ce compte.")
                 }
                 Section {
+                    Button("Supprimer mon compte", role: .destructive) { suppression = true }
+                        .disabled(suppressionEnCours)
+                } footer: {
+                    Text("Efface pour de bon ton compte et toutes tes données, sur tous tes appareils.")
+                }
+                Section {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                 } footer: {
                     Text("Version d'essai de l'app iPhone. Séance, Progrès et le reste arrivent ; l'appli complète reste disponible à côté, sur le même compte.")
@@ -83,6 +92,23 @@ struct EcranProfil: View {
                 }
                 Button("Annuler", role: .cancel) {}
             }
+        }
+        .confirmationDialog("Supprimer ton compte ?", isPresented: $suppression, titleVisibility: .visible) {
+            Button("Supprimer définitivement", role: .destructive) {
+                suppressionEnCours = true
+                Task {
+                    echecSuppression = await application.supprimerMonCompte()
+                    suppressionEnCours = false
+                }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text(Application.avertissementSuppression)
+        }
+        .alert("Suppression impossible", isPresented: Binding(get: { echecSuppression != nil }, set: { if !$0 { echecSuppression = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(echecSuppression ?? "")
         }
         .sheet(isPresented: $feuillePseudo) { FeuillePseudo() }
         .sheet(isPresented: $feuilleMotDePasse) { FeuilleMotDePasse() }

@@ -61,10 +61,16 @@ actor FauxSupabase: Transport {
     func couper(_ oui: Bool) { panne = oui }
     func avancer(_ secondes: Double) { maintenant += secondes }
     /// Tous les jetons d'accès cessent de valoir (comme au bout d'une heure) ; les jetons de renouvellement restent.
+    func poserPhotos(_ chemins: [String]) { photos = chemins }
+    func abonnement(_ oui: Bool) { abonnementActif = oui }
     func confirmationParEmail(_ oui: Bool) { confirmationParEmail = oui }
     /// L'adresse a été confirmée (le lien reçu par email a été ouvert).
     func confirmer(_ email: String) { comptes[email.lowercased()]?.confirme = true }
     func motDePasse(_ email: String) -> String? { comptes[email.lowercased()]?.motDePasse }
+    /// Les photos de progression gardées par le serveur : « identifiant/nom.jpg ».
+    var photos: [String] = []
+    /// Le compte a un abonnement payé sur le site : le serveur refuse de le supprimer.
+    var abonnementActif = false
     func perimerLesJetons() { acces = [:] }
     /// La session est révoquée : plus aucun jeton ne vaut.
     func revoquer() { acces = [:]; renouvellements = [:] }
@@ -153,6 +159,28 @@ actor FauxSupabase: Transport {
             return json(200, .bool(!(tables["pseudos"] ?? []).contains { FauxSupabase.pseudoNu($0["pseudo"]?.texte ?? "") == voulu }))
         }
 
+        if chemin.hasPrefix("/storage/v1/object/") {
+            guard let id = uid else { return json(401, ["statusCode": "401", "error": "Unauthorized", "message": "invalid JWT"]) }
+            if d.methode == "POST" && chemin == "/storage/v1/object/list/photos-progression" {
+                let prefixe = (corps?["prefix"]?.texte ?? "") + "/"
+                return json(200, .liste(photos.filter { $0.hasPrefix(prefixe) && $0.hasPrefix(id + "/") }.map { ["name": .texte(String($0.dropFirst(prefixe.count)))] }))
+            }
+            if d.methode == "DELETE" && chemin == "/storage/v1/object/photos-progression" {
+                let aSupprimer = Set((corps?["prefixes"]?.liste ?? []).compactMap(\.texte).filter { $0.hasPrefix(id + "/") })
+                photos.removeAll { aSupprimer.contains($0) }
+                return json(200, [])
+            }
+            return json(404, ["message": .texte("route inconnue du faux serveur : " + chemin)])
+        }
+        if chemin == "/rest/v1/rpc/supprimer_mon_compte" {
+            guard let id = uid else { return json(401, ["code": "PGRST301", "message": "JWT expired"]) }
+            if abonnementActif { return json(400, ["code": "P0001", "message": "abonnement_actif"]) }
+            for (nom, lignes) in tables { tables[nom] = lignes.filter { $0["utilisateur"] != .texte(id) } }
+            comptes = comptes.filter { $0.value.id != id }
+            acces = acces.filter { $0.value != id }
+            renouvellements = renouvellements.filter { $0.value != id }
+            return Reponse(statut: 204)
+        }
         guard chemin.hasPrefix("/rest/v1/") else { return json(404, ["message": .texte("route inconnue du faux serveur : " + chemin)]) }
         guard uid != nil, !toujours401 else { return json(401, ["code": "PGRST301", "message": "JWT expired"]) }
         if let e = erreurTables { return json(e.statut, ["code": .texte(e.code), "message": "erreur du faux serveur"]) }

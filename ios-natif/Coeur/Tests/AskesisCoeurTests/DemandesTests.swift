@@ -35,8 +35,8 @@ final class DemandesTests: XCTestCase {
     func testLesTablesSontDemandeesCommeLeFaitLAppliWeb() async throws {
         let releve = try releve()
         let utilisateur = try XCTUnwrap(releve["utilisateur"]?.texte)
-        // Le nom d'utilisateur a son propre test (testLesComptesSontCreesCommeLeFaitLAppliWeb).
-        let web = (releve["demandes"]?.liste ?? []).filter { ($0["chemin"]?.texte ?? "").hasPrefix("/rest/v1/") && !($0["chemin"]?.texte ?? "").contains("pseudo") }
+        // Le nom d'utilisateur et la suppression du compte ont leur propre test (testLesComptesSontCreesCommeLeFaitLAppliWeb).
+        let web = (releve["demandes"]?.liste ?? []).filter { ($0["chemin"]?.texte ?? "").hasPrefix("/rest/v1/") && !($0["chemin"]?.texte ?? "").contains("pseudo") && !($0["chemin"]?.texte ?? "").contains("supprimer_mon_compte") }
         var vues: [String: Int] = [:]
         var i = 0
         while i < web.count {
@@ -189,6 +189,9 @@ final class DemandesTests: XCTestCase {
         let lecture = try trouver("GET", "/rest/v1/pseudos")
         let ecriture = try trouver("POST", "/rest/v1/pseudos", etape: "connexion")
         let autreNom = try trouver("POST", "/rest/v1/pseudos", etape: "nom")
+        let photosListe = try trouver("POST", "/storage/v1/object/list/photos-progression")
+        let photosRetrait = try trouver("DELETE", "/storage/v1/object/photos-progression")
+        let suppression = try trouver("POST", "/rest/v1/rpc/supprimer_mon_compte")
 
         let session: JSONValeur = ["access_token": "JETON", "refresh_token": "R", "expires_in": 3600, "user": ["id": "u1", "email": "moi@exemple.test"]]
         let transport = Enregistreur { d, _ in
@@ -196,6 +199,7 @@ final class DemandesTests: XCTestCase {
             case "/auth/v1/token": return Reponse(statut: 200, corps: Data(session.json.utf8))
             case "/auth/v1/signup": return Reponse(statut: 200, corps: Data(#"{"id":"u2","identities":[{}]}"#.utf8))
             case "/rest/v1/rpc/pseudo_disponible": return Reponse(statut: 200, corps: Data("true".utf8))
+            case "/storage/v1/object/list/photos-progression": return Reponse(statut: 200, corps: Data(#"[{"name":"avant.jpg"}]"#.utf8))
             default: return Reponse(statut: 200, corps: Data("[]".utf8))
             }
         }
@@ -217,9 +221,14 @@ final class DemandesTests: XCTestCase {
         _ = try await serveur.lirePseudo()
         try await serveur.ecrirePseudo(ecriture["corps"]?["pseudo"]?.texte ?? "", partageSeances: ecriture["corps"]?["partage_seances"] != .bool(false))
         try await serveur.ecrirePseudo(autreNom["corps"]?["pseudo"]?.texte ?? "", partageSeances: true)
+        // Supprimer le compte : les photos du compte sont listées puis retirées, puis la fonction du serveur s'exécute.
+        let photos = try await serveur.listerPhotos()
+        XCTAssertEqual(photos.map { $0 as String }, (photosRetrait["corps"]?["prefixes"]?.liste ?? []).compactMap(\.texte))
+        try await serveur.supprimerPhotos(photos)
+        try await serveur.supprimerLeCompte()
 
         let envoyees = await transport.demandes.map(forme).filter { $0.chemin != "/auth/v1/token" }
-        let attendues = [dispo, creation, oubli, changement, lecture, ecriture, autreNom]
+        let attendues = [dispo, creation, oubli, changement, lecture, ecriture, autreNom, photosListe, photosRetrait, suppression]
         XCTAssertEqual(envoyees.count, attendues.count)
         for (f, attendue) in zip(envoyees, attendues) {
             let ou = (attendue["methode"]?.texte ?? "") + " " + (attendue["chemin"]?.texte ?? "")

@@ -309,6 +309,103 @@ final class ComptesTests: XCTestCase {
     }
 }
 
+extension ComptesTests {
+    @MainActor
+    func testSupprimerSonCompte() async throws {
+        let faux = FauxSupabase()
+        await faux.ajouterCompte(Banc.email, Banc.motDePasse, id: "u1")
+        await faux.ajouterCompte("autre@exemple.test", "autre-mot-de-passe", id: "u2")
+        await faux.poser("journees", [["utilisateur": "u1", "jour": "2026-12-08", "donnees": ["weight": 72, "maj": 50], "maj": 50], ["utilisateur": "u2", "jour": "2026-12-08", "donnees": ["weight": 80, "maj": 50], "maj": 50]])
+        await faux.poser("pseudos", [["utilisateur": "u1", "pseudo": "moi.fit", "partage_seances": true], ["utilisateur": "u2", "pseudo": "autre", "partage_seances": true]])
+        await faux.poserPhotos(["u1/avant.jpg", "u1/apres.jpg", "u2/avant.jpg"])
+        let garde = GardeEnMemoire()
+        let a = app(faux, garde)
+        await a.demarrer()
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        XCTAssertEqual(a.etat, .connectee)
+        let dossier = try XCTUnwrap(a.reglages.dossier.appendingPathComponent("comptes").appendingPathComponent("u1") as URL?)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dossier.path))
+
+        let r = await a.supprimerMonCompte()
+        XCTAssertNil(r)
+        XCTAssertEqual(a.etat, .deconnectee)
+        XCTAssertEqual(a.avis, "Ton compte et toutes tes données ont été supprimés.")
+        XCTAssertNil(a.depot)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dossier.path))
+        XCTAssertNil(garde.lire(), "la session n'est plus gardée")
+        // Chez le serveur : le compte, ses lignes et ses photos ont disparu ; ceux de l'autre compte non.
+        let lignes = await faux.lignes("journees")
+        XCTAssertEqual(lignes.map { $0["utilisateur"]?.texte }, ["u2"])
+        let pseudos = await faux.lignes("pseudos")
+        XCTAssertEqual(pseudos.map { $0["utilisateur"]?.texte }, ["u2"])
+        let photos = await faux.photos
+        XCTAssertEqual(photos, ["u2/avant.jpg"])
+        let reconnexion = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        XCTAssertEqual(reconnexion, "Email ou mot de passe incorrect.")
+        let ordre = await faux.journal.filter { $0.contains("storage") || $0.contains("supprimer_mon_compte") }
+        XCTAssertEqual(ordre, ["POST /storage/v1/object/list/photos-progression", "DELETE /storage/v1/object/photos-progression", "POST /rest/v1/rpc/supprimer_mon_compte"])
+    }
+
+    @MainActor
+    func testUnAbonnementEnCoursEmpecheLaSuppression() async throws {
+        let faux = FauxSupabase()
+        await faux.ajouterCompte(Banc.email, Banc.motDePasse, id: "u1")
+        await faux.abonnement(true)
+        let a = app(faux)
+        await a.demarrer()
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        let r = await a.supprimerMonCompte()
+        XCTAssertEqual(r, "Résilie d'abord ton abonnement Askēsis Pro (Profil › Askēsis Pro › Gérer mon abonnement, sur le site), puis recommence.")
+        XCTAssertEqual(a.etat, .connectee, "rien n'est supprimé, l'app reste ouverte")
+        XCTAssertNotNil(a.depot)
+        let compte = await faux.comptes[Banc.email]
+        XCTAssertNotNil(compte)
+    }
+
+    @MainActor
+    func testSupprimerSonCompteSansLeSqlOuSansReseau() async throws {
+        let faux = FauxSupabase()
+        await faux.ajouterCompte(Banc.email, Banc.motDePasse, id: "u1")
+        let a = app(SansSuppression(faux, reponse: .statut(404, #"{"code":"PGRST202","message":"Could not find the function public.supprimer_mon_compte"}"#)))
+        await a.demarrer()
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        let sql = await a.supprimerMonCompte()
+        XCTAssertEqual(sql, "La suppression du compte n'est pas encore activée sur le serveur : l'administrateur doit exécuter le SQL « App iOS et App Store ».")
+        XCTAssertEqual(a.etat, .connectee)
+
+        let b = app(SansSuppression(faux, reponse: .statut(500, #"{"message":"boum"}"#)))
+        await b.demarrer()
+        _ = await b.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        let autre = await b.supprimerMonCompte()
+        XCTAssertEqual(autre, "Suppression impossible : boum")
+        XCTAssertEqual(b.etat, .connectee)
+
+        let c = app(SansSuppression(faux, reponse: .coupure))
+        await c.demarrer()
+        _ = await c.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        let coupe = await c.supprimerMonCompte()
+        XCTAssertEqual(coupe, "Suppression impossible : Connexion impossible : " + Messages.panneReseau)
+        XCTAssertEqual(c.etat, .connectee)
+    }
+}
+
+/// Un faux serveur dont la fonction de suppression répond autre chose.
+struct SansSuppression: Transport {
+    enum Reponse_ { case statut(Int, String), coupure }
+    let faux: FauxSupabase
+    let reponse: Reponse_
+    init(_ faux: FauxSupabase, reponse: Reponse_) { self.faux = faux; self.reponse = reponse }
+    func envoyer(_ d: Demande) async throws -> Reponse {
+        if d.url.path == "/rest/v1/rpc/supprimer_mon_compte" {
+            switch reponse {
+            case .statut(let s, let corps): return Reponse(statut: s, corps: Data(corps.utf8))
+            case .coupure: throw ErreurServeur.reseau("coupé")
+            }
+        }
+        return try await faux.envoyer(d)
+    }
+}
+
 /// Un faux serveur dont la fonction `pseudo_disponible` n'est pas installée.
 struct FauxSansFonction: Transport {
     let faux: FauxSupabase

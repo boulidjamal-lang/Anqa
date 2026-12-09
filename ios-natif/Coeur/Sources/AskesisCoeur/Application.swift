@@ -276,6 +276,43 @@ public final class Application {
         }
     }
 
+    /// Ce que la personne lit avant de supprimer son compte (celui du site).
+    public static let avertissementSuppression = "Supprimer ton compte efface pour de bon tes repas, pesées, séances, programmes, recettes, photos et ton nom d'utilisateur, sur tous tes appareils. Impossible de revenir en arrière.\n\nUn abonnement payé via Apple se résilie à part : Réglages de l'iPhone › ton nom › Abonnements."
+
+    /// Supprime le compte et toutes ses données, sur le serveur puis sur cet appareil (`supprimerMonCompte`). À n'appeler
+    /// qu'après la confirmation de la personne. Rend `nil` si c'est fait (l'app revient à la connexion), sinon la phrase
+    /// qui dit pourquoi rien n'a été supprimé.
+    public func supprimerMonCompte() async -> String? {
+        guard etat == .connectee else { return "Connecte-toi d'abord." }
+        let moi = utilisateur
+        do {
+            let serveur = try await compte.serveur()
+            // Les photos de progression d'abord (le stockage ne se vide pas en SQL) : un échec ici ne bloque pas.
+            if let chemins = try? await serveur.listerPhotos(), !chemins.isEmpty { try? await serveur.supprimerPhotos(chemins) }
+            try await serveur.supprimerLeCompte()
+        } catch {
+            guard utilisateur == moi else { return "Suppression impossible." }
+            if case .refus(_, _, let message)? = error as? ErreurServeur {
+                if message.range(of: "abonnement_actif") != nil {
+                    return "Résilie d'abord ton abonnement Askēsis Pro (Profil › Askēsis Pro › Gérer mon abonnement, sur le site), puis recommence."
+                }
+                if Messages.sqlManquant(error) {
+                    return "La suppression du compte n'est pas encore activée sur le serveur : l'administrateur doit exécuter le SQL « App iOS et App Store »."
+                }
+                return "Suppression impossible : " + message
+            }
+            return "Suppression impossible : " + Messages.compte(error)
+        }
+        // Le compte n'existe plus : la session est fermée, et rien de cette personne ne reste sur l'appareil.
+        let dossier = dossierDuCompte
+        fermer()
+        etat = .deconnectee
+        if let dossier { try? FileManager.default.removeItem(at: dossier) }
+        await compte.deconnecter()
+        avis = "Ton compte et toutes tes données ont été supprimés."
+        return nil
+    }
+
     /// Un instant dans la forme de `toISOString` : « 2026-12-09T20:57:16.718Z ».
     static func instantISO(_ secondes: Double) -> String {
         let f = ISO8601DateFormatter()

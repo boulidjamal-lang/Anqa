@@ -127,6 +127,29 @@ public struct ServeurSupabase: ServeurSynchro {
         _ = try await demander("POST", "/rest/v1/pseudos", [("on_conflict", "utilisateur")], corps: Data(ligne.json.utf8), plus: ["Prefer": "resolution=merge-duplicates"])
     }
 
+    // MARK: Supprimer le compte
+
+    /// Le stockage des photos de progression : un dossier par compte, nommé d'après son identifiant.
+    public static let stockagePhotos = "photos-progression"
+
+    /// Les chemins des photos du compte (1 000 au plus, comme l'appli web).
+    public func listerPhotos() async throws -> [String] {
+        let corps: JSONValeur = ["limit": 1000, "offset": 0, "sortBy": ["column": "name", "order": "asc"], "prefix": .texte(utilisateur)]
+        let r = try await demander("POST", "/storage/v1/object/list/" + Self.stockagePhotos, [], corps: Data(corps.json.utf8))
+        return ((try? JSONValeur(donnees: r.corps))?.liste ?? []).compactMap { $0["name"]?.texte }.map { utilisateur + "/" + $0 }
+    }
+
+    public func supprimerPhotos(_ chemins: [String]) async throws {
+        let corps: JSONValeur = ["prefixes": .liste(chemins.map { .texte($0) })]
+        _ = try await demander("DELETE", "/storage/v1/object/" + Self.stockagePhotos, [], corps: Data(corps.json.utf8))
+    }
+
+    /// Efface pour de bon les données du compte, puis le compte (fonction `supprimer_mon_compte` du serveur). Le serveur
+    /// refuse tant qu'un abonnement payé sur le site est en cours (`abonnement_actif`).
+    public func supprimerLeCompte() async throws {
+        _ = try await appeler("supprimer_mon_compte", [:])
+    }
+
     // MARK: Les demandes
 
     /// Toutes les lignes d'une lecture, par pages : chacune reprend après la dernière clé de la précédente (une ligne
