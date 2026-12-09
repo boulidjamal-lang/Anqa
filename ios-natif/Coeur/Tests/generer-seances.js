@@ -1,0 +1,657 @@
+#!/usr/bin/env node
+/* La musculation du cœur Swift, vérifiée contre celle de l'appli web.
+   Ce script ouvre l'appli web (dépôt mon-coach) et relève, dans sa propre page :
+   - sa bibliothèque d'exercices, telle qu'elle est une fois ses doublons fusionnés (écrite dans
+     Sources/AskesisCoeur/BibliothequeBase.swift, que l'app embarque) ;
+   - ce qu'elle note pour une série selon l'exercice (charge, lest, tenue), ses durées, plages et tempos ;
+   - sur des comptes tirés au hasard : la dernière performance, les records, la séance bâtie d'un programme, les
+     charges proposées, les cartes des programmes et des séances passées ;
+   - des séances entières, geste par geste, jusqu'à la séance rangée dans l'historique et le sport noté dans la journée.
+   Le cœur Swift (Exercices.swift, Series.swift, Seance.swift) doit rendre la même chose (SeancesTests).
+
+   À relancer quand la musculation change dans l'appli web :
+     node ios-natif/Coeur/Tests/generer-seances.js <dossier du dépôt mon-coach>
+   (le dépôt mon-coach doit avoir ses dépendances : npm ci). */
+process.env.TZ = 'UTC';
+const fs = require('fs');
+const path = require('path');
+const SOURCE = path.resolve(process.argv[2] || process.env.SOURCE_APPLI || path.join(__dirname, '..', '..', '..', '..', 'mon-coach-main'));
+const SORTIE = path.join(__dirname, 'AskesisCoeurTests', 'Vecteurs');
+const SWIFT = path.join(__dirname, '..', 'Sources', 'AskesisCoeur', 'BibliothequeBase.swift');
+const { lancerNavigateur, ouvrirAppli } = require(path.join(SOURCE, 'tests', 'outils.js'));
+const T0 = Date.UTC(2026, 11, 8, 17, 30);
+const NB_COMPTES = Number(process.env.NB_COMPTES || 40), NB_SCENARIOS = Number(process.env.NB_SCENARIOS || 60);
+
+/* La bibliothèque, telle que l'appli web la tient une fois chargée (doublons fusionnés). */
+function releverBibliotheque() {
+  const fiche = e => ({ id: e.id, nom: e.nom, nomEn: e.nomEn || '', groupe: e.groupe || '', secondaires: e.secondaires || [], materiel: e.materiel || '',
+    ...(e.charge === true ? { charge: true } : e.charge === false ? { charge: false } : {}), ...(e.temps === true ? { temps: true } : {}) });
+  return {
+    exercices: EXERCICES_BASE.map(fiche), retires: EXERCICES_RETIRES.map(fiche), redirections: Object.assign({}, REDIRECTIONS_EXERCICES),
+    supprimes: [...EXERCICES_SUPPRIMES].sort(),
+    groupes: ORDRE_GROUPES.map(g => [g, GROUPES_MUSCULAIRES[g]]), materiels: ORDRE_MATERIELS.map(m => [m, MATERIELS[m].label]),
+    increments: Object.assign({}, INCREMENTS_DEFAUT),
+    mesures: Object.fromEntries(EXERCICES_BASE.concat(EXERCICES_RETIRES).map(e => { const m = mesureExercice(e); return [e.id, [m.sansCharge, m.temps, m.lest, m.aPart].map(b => b ? '1' : '0').join('')]; })),
+    techniques: Object.keys(TECHNIQUE_LABELS).map(t => [t, TECHNIQUE_LABELS[t], TECHNIQUE_LETTRES[t]])
+  };
+}
+
+/* Les calculs d'une série, des durées, des plages et des tempos : chaque fonction de l'appli web sur une grille de valeurs. */
+function releverCalculs() {
+  let g = 20261208;
+  const alea = () => { g ^= g << 13; g >>>= 0; g ^= g >>> 17; g ^= g << 5; g >>>= 0; return g / 4294967296; };
+  const entier = (a, b) => a + Math.floor(alea() * (b - a + 1));
+  const choix = l => l[entier(0, l.length - 1)];
+  const sortie = {};
+  const POIDS = [null, '', 0, 2.5, 20, 60, 62.5, 82.25, 100, 140, 400, 401, '50', '12,5', -5, 'abc', 0.1, 1000];
+  const REPS = [null, '', 0, 1, 2, 5, 8, 10, 12, 15, 16, 20, 30, 45, 60, 90, 100, 101, 125, 3600, 7200, 7201, '8', '1:30', -2, 2.5];
+  sortie.unRm = [];
+  [0, 20, 60, 62.5, 100, 140.5, -5, 1000].forEach(p => [0, 1, 2, 5, 8, 15, 16, 30, -1, 2.5].forEach(r => sortie.unRm.push({ p, r, rendu: unRmEstime(p, r) })));
+  sortie.durees = [0, 1, 30, 45, 59, 60, 61, 90, 119, 120, 600, 3599, 3600, 3660, 3725, 7200, 86400, -5, 12.4, 12.5, 59.5, '45', '90', '', null, 'abc', '1:30']
+    .map(s => ({ s, rendu: texteDuree(s) }));
+  sortie.lectures = ['90', ' 90 ', '1:30', '1 min 30', '2 min', '2min', "1'30", "1'30\"", '45s', '45 s', '45sec', '1m30', '1mn', '90.4', '90,6', '12:5', '120:00', '1000:00', '1:300', 'abc', '', null, '1 h', '3 min 5 s', ':30', '0',
+    '0:00', '1:30s', '02:05', '2M', '1 MIN 30', '7.5s', '-5', '1e2', '１２', '999', '5:', '5 :', '10 sec']
+    .map(t => ({ t, rendu: lireDuree(t) }));
+  sortie.plages = ['8-12', '8–12', '8 — 12', '8 à 12', '8 a 12', '8 A 12', '8 12', '12-8', '10', ' 10 ', '', null, '0', '0-5', '5-0', '8-', '-8', 'abc', '8-12-15', '100-200', '1000', '8,5', '30-60', '8 -  12', '8/12', '08-012', '1-1', '999-1', '12 à 8']
+    .map(v => ({ v, normale: normaliserPlage(v), lue: lirePlageReps(v), texte: textePlage(v) }));
+  sortie.tempos = ['3010', '30x0', '3-0-1-0', '3 0 1 0', '3/0/1/0', '3.0.1.0', 'x0x0', '30100', '301', '', null, 'abcd', '30X0', '2 1 1 0 ', '99XX', '3010 ', '3  0-1/0', '30é0', '３０１０']
+    .map(v => { const t = normaliserTempo(v); return { v, normal: t, resume: t ? resumeTempo(t) : null, duree: t ? dureeRepTempo(t) : null }; });
+  sortie.disques = [0, 10, 19.9, 20, 20.5, 21, 22.5, 25, 40, 42.5, 60, 61, 62.5, 100, 102.5, 140, 187.5, 200, 220, 221.3, 300, 400, '60', null, -5, 'abc', 23.7]
+    .map(v => { const d = document.createElement('div'); d.innerHTML = texteDisques(v); return { v, texte: d.textContent, disques: [...d.querySelectorAll('.disque')].map(x => x.textContent) }; });
+  sortie.repos = [];
+  [15, 60, 90, 120, 600].forEach(c => [0, 1, 14, 15, 59, 60, 89, 90, 91, 150, 210, 720, 3700].forEach(s => sortie.repos.push({ sec: s, cible: c, rendu: texteRepos(s, c) })));
+  // Ce que vaut une série et comment elle se dit, sur des exercices de chaque sorte (y compris aucun, et un exercice perso).
+  const sortes = {};
+  EXERCICES_BASE.concat(EXERCICES_RETIRES).forEach(e => { const m = mesureExercice(e), k = [m.sansCharge, m.temps, m.lest].join('|') + '|' + e.materiel; if (!sortes[k]) sortes[k] = e; });
+  const exos = Object.values(sortes).concat([null, { id: 'perso_1', nom: 'Maison', groupe: 'dos', materiel: 'poids_corps', temps: true, charge: true }, { id: 'perso_2', nom: 'Vide' }]);
+  sortie.series = [];
+  exos.forEach(e => {
+    for (let i = 0; i < 46; i++) {
+      const poids = choix(POIDS), reps = choix(REPS);
+      sortie.series.push({ exo: e, poids, reps, texte: texteSerie(e, poids, reps), valeur: valeurSerie(e, poids, reps), mesure: mesureExercice(e) });
+    }
+  });
+  // Le pas de charge d'un matériel, avec et sans réglage personnel.
+  sortie.increments = [];
+  const avant = userProfile.incrementsCharge;
+  [undefined, {}, { barre: 5 }, { haltere: 0 }, { machine: '2.5' }, { poulie: '' }, { poids_corps: null }, { kettlebell: -1 }, { elastique: 1 }, { autre: 'abc' }, { barre: 1.25, haltere: 1, machine: 2.5, poulie: 1.25, poids_corps: 1, kettlebell: 2, elastique: 0.5, autre: 1 }]
+    .forEach(perso => {
+      if (perso === undefined) delete userProfile.incrementsCharge; else userProfile.incrementsCharge = perso;
+      ORDRE_MATERIELS.concat(['inconnu', '', undefined]).forEach(m => sortie.increments.push({ perso: perso === undefined ? null : perso, materiel: m === undefined ? null : m, rendu: incrementCharge(m) }));
+    });
+  if (avant === undefined) delete userProfile.incrementsCharge; else userProfile.incrementsCharge = avant;
+  return sortie;
+}
+
+/* ----- Le banc : des comptes au hasard, et des séances jouées geste par geste -----
+   Tout ce qui suit est installé une fois DANS la page de l'appli web (window.__banc). */
+function installerBanc() {
+  const B = window.__banc = { dit: null, reponse: true, annuler: null, bilan: null, g: 1 };
+  const alea = () => { let g = B.g; g ^= g << 13; g >>>= 0; g ^= g >>> 17; g ^= g << 5; g >>>= 0; B.g = g; return g / 4294967296; };
+  const entier = (a, b) => a + Math.floor(alea() * (b - a + 1));
+  const choix = l => l[entier(0, l.length - 1)];
+  const chance = p => alea() < p;
+  const copie = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
+  const texte = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
+  B.vider = () => { B.dit = { questions: [], annulations: [], fetes: [], alertes: [] }; };
+  B.vider();
+  // Les fenêtres de l'appli : notées, et répondues comme le scénario le décide.
+  confirmer = (t, o) => { B.dit.questions.push({ texte: String(t), ok: (o && o.ok) || null, annuler: (o && o.annuler) || null }); return Promise.resolve(B.reponse); };
+  informer = t => { B.dit.alertes.push(String(t)); return Promise.resolve(true); };
+  window.alert = m => { B.dit.alertes.push(String(m)); };
+  afficherAnnulation = (t, fn) => { B.dit.annulations.push(String(t)); B.annuler = fn; };
+  // Seuls les records de la séance sont suivis ici (pas les badges ni les points de la saison).
+  celebrer = (titre, sous) => { if (titre === 'Nouveau record !') B.dit.fetes.push([String(titre), String(sous)]); };
+  vibrer = () => {};
+  const recapReel = recapSeanceHTML;
+  recapSeanceHTML = (e, d) => { const h = recapReel(e, d); B.bilan = h; return h; };
+  donneesPretes = true;
+  const profilDeBase = copie(userProfile);
+
+  // Des exercices de chaque sorte : barre, haltères, machine, poulie, élastique (pas de charge nul), au poids du
+  // corps, toujours lesté, sans rien à charger, tenues ; plus un exercice retiré, un inconnu, et des exercices perso.
+  const sorte = (f, n) => EXERCICES_BASE.filter(f).slice(0, n).map(e => e.id);
+  const libre = e => e.charge === undefined && !e.temps;
+  const POOL = [].concat(
+    sorte(e => e.materiel === 'barre' && libre(e), 3), sorte(e => e.materiel === 'haltere' && libre(e), 2), sorte(e => e.materiel === 'machine' && libre(e), 2),
+    sorte(e => e.materiel === 'poulie' && libre(e), 1), sorte(e => e.materiel === 'kettlebell' && libre(e), 1), sorte(e => e.materiel === 'elastique' && libre(e), 1),
+    sorte(e => e.materiel === 'poids_corps' && libre(e), 2), sorte(e => e.materiel === 'poids_corps' && e.temps === true && e.charge === undefined, 2),
+    sorte(e => e.materiel === 'poids_corps' && e.charge === true, 1), sorte(e => e.charge === false && !e.temps, 1), sorte(e => e.charge === false && e.temps === true, 1),
+    sorte(e => e.materiel !== 'poids_corps' && e.temps === true && e.charge === undefined, 1), [EXERCICES_RETIRES.find(e => !REDIRECTIONS_EXERCICES[e.id]).id, 'inconnu-1']);
+  B.pool = POOL;
+  const PERSO = [{ id: 'perso_a1', nom: 'Tirage maison', groupe: 'dos', secondaires: ['biceps'], materiel: 'poulie', perso: true, maj: 5 },
+    { id: 'perso_b2', nom: 'Chaise au mur', groupe: 'quadriceps', secondaires: [], materiel: 'poids_corps', perso: true, maj: 6, temps: true },
+    { id: 'perso_c3', nom: 'Pompes lestées', groupe: 'pectoraux', secondaires: ['triceps'], materiel: 'poids_corps', perso: true, maj: 7 }];
+  const POIDS = [null, 0, 20, 40, 60, 62.5, 80, 100, 12.5, '50', 140];
+  const REPS = [null, 5, 8, 10, 12, 15, 30, 45, 60, '8', 6];
+  const TECH = [null, null, null, null, 'echauffement', 'degressif', 'pyramidal', 'echec'];
+  const serieAuHasard = faite => {
+    const s = { poids: choix(POIDS), reps: choix(REPS), fait: faite, technique: choix(TECH) };
+    if (chance(0.06)) delete s.poids;
+    if (chance(0.04)) delete s.technique;
+    if (chance(0.03)) delete s.fait;
+    if (s.fait && chance(0.3)) s.rir = choix([0, 1, 2, 3, 4, 6, '', 2, 3]);
+    if (s.technique === 'degressif' && chance(0.5)) s.paliers = Array.from({ length: entier(1, 3) }, () => ({ poids: choix(POIDS), reps: choix(REPS) }));
+    if (s.fait && chance(0.05)) s.record = true;
+    return s;
+  };
+
+  /* Un compte au hasard : ses programmes, ses séances passées (la plus récente en tête), ses exercices, ses réglages. */
+  B.monde = graine => {
+    B.g = graine;
+    const auj = todayStr();
+    const perso = PERSO.filter(() => chance(0.6));
+    const ids = [];
+    const candidats = POOL.concat(perso.map(e => e.id));
+    for (let i = 0, n = entier(5, 10); i < n; i++) { const id = choix(candidats); if (!ids.includes(id)) ids.push(id); }
+    const nom = id => { const e = trouverExercice(id); return e ? e.nom : 'Exercice disparu'; };
+    const programmes = [];
+    for (let i = 0, n = choix([0, 1, 2, 2, 3, 4]); i < n; i++) {
+      const exercices = [];
+      for (let j = 0, m = entier(1, 5); j < m; j++) {
+        const pe = { exerciceId: choix(ids) };
+        if (chance(0.2)) { pe.series = choix([3, 4, '3', 0, 2.5, null]); if (chance(0.7)) pe.reps = choix(['8-12', '10', 'max', '', 12]); }
+        else pe.series = Array.from({ length: entier(0, 4) }, () => { const c = { poids: choix(POIDS), reps: choix(REPS) }; if (chance(0.3)) c.technique = choix(TECH); return c; });
+        if (chance(0.5)) pe.plage = choix(['8-12', '10', '5-8', '12-15', '30-60', '45']);
+        if (chance(0.25)) pe.tempo = choix(['3010', '20X0', '4020']);
+        if (chance(0.3)) pe.repos = choix([60, 90, 120, 180, 15, 600]);
+        if (chance(0.25) && j < m - 1) pe.supersetSuivant = true;
+        exercices.push(pe);
+      }
+      programmes.push({ id: 'prog_' + graine + '_' + i, nom: choix(['Push', 'Pull', 'Jambes', 'Haut du corps - Jour A', 'Full body', 'Dos & biceps']), maj: 1000 + i, exercices });
+    }
+    const historique = [];
+    for (let i = 0, n = choix([0, 0, 2, 5, 9, 14]); i < n; i++) {
+      const jours = choix([0, 0, 1, 2, 3, 5, 7, 9, 14, 20, 30, 45, 55, 56, 57, 70, 100]);
+      const date = shiftDate(auj, -jours);
+      const debut = new Date(date + 'T00:00:00Z').getTime() + entier(6 * 60, 15 * 60) * 60000 + i * 1000;
+      const dureeMin = entier(20, 95);
+      const prog = programmes.length && chance(0.7) ? choix(programmes) : null;
+      const h = { id: 'hist_' + graine + '_' + i, programmeId: prog ? prog.id : null, programmeNom: prog ? prog.nom : 'Séance libre', date, debut, fin: debut + dureeMin * 60000, dureeMin, notes: chance(0.2) ? 'Bonne séance' : '', maj: debut,
+        exercices: [] };
+      if (chance(0.1)) { delete h.debut; }
+      if (chance(0.05)) delete h.dureeMin;
+      const pris = prog && chance(0.8) ? prog.exercices.map(pe => pe.exerciceId) : Array.from({ length: entier(1, 5) }, () => choix(ids));
+      pris.forEach((id, k) => {
+        const e = { exerciceId: id, nom: nom(id), series: Array.from({ length: entier(1, 5) }, () => serieAuHasard(chance(0.85))), supersetSuivant: chance(0.15) && k < pris.length - 1 };
+        if (chance(0.15)) e.notes = choix(['Siège cran 4', 'Épaule sensible', 'Monter la prochaine fois']);
+        if (chance(0.15)) e.tempo = choix(['3010', '20X0']);
+        if (chance(0.3)) e.plage = choix(['8-12', '10', '5-8', '12-15', '30-60']);
+        h.exercices.push(e);
+      });
+      historique.push(h);
+    }
+    // Une séance récente où toutes les séries d'un exercice ont atteint le haut de sa plage (ou presque, avec de la
+    // marge notée) : de quoi proposer une charge à la séance suivante.
+    if (programmes.length && chance(0.55)) {
+      const prog = choix(programmes), pe = choix(prog.exercices);
+      if (!pe.plage) pe.plage = choix(['8-12', '5-8', '10', '30-60']);
+      const haut = lirePlageReps(pe.plage).max, parRir = chance(0.35);
+      const date = shiftDate(auj, -entier(1, 6)), debut = new Date(date + 'T00:00:00Z').getTime() + entier(16 * 60, 20 * 60) * 60000 + 777;
+      historique.push({ id: 'hist_' + graine + '_haut', programmeId: prog.id, programmeNom: prog.nom, date, debut, fin: debut + 50 * 60000, dureeMin: 50, notes: '', maj: debut,
+        exercices: [{ exerciceId: pe.exerciceId, nom: nom(pe.exerciceId), plage: pe.plage, supersetSuivant: false,
+          series: [{ poids: 20, reps: 15, fait: true, technique: 'echauffement' }].concat(Array.from({ length: entier(1, 4) }, (x, k) => {
+            const z = { poids: choix([0, 40, 60, 62.5, 80]), reps: parRir && k ? haut - choix([0, 1, 2, 2]) : haut + choix([0, 0, 1, 3]), fait: true, technique: null };
+            if (parRir || chance(0.3)) z.rir = parRir ? choix([2, 3, 4, 6]) : choix([0, 1, 2, 3]);
+            return z;
+          })) }] });
+    }
+    // L'ordre de l'appli web après une synchronisation : par jour, puis par heure de fin, la plus récente en tête.
+    historique.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.fin) || Number(b.maj) || 0) - (Number(a.fin) || Number(a.maj) || 0));
+    const reglages = {};
+    if (chance(0.5)) reglages.demanderRir = chance(0.5);
+    if (chance(0.4)) reglages.reposDefaut = choix([60, 120, '75', 0]);
+    if (chance(0.4)) reglages.incrementsCharge = choix([{ barre: 5 }, { haltere: 1, machine: 2.5 }, { poids_corps: 5, poulie: 0 }]);
+    return B.poser({ graine, aujourdHui: auj, programmes, historique, perso, reglages, ids });
+  };
+  B.poser = m => {
+    document.querySelectorAll('.modal.show').forEach(x => fermerModal(x.id));
+    musculationProgrammes = copie(m.programmes); musculationHistorique = copie(m.historique); musculationExosPerso = copie(m.perso);
+    muscuContexteActuel = { historique: musculationHistorique, admin: false };
+    appData = {}; userProfile = Object.assign(copie(profilDeBase), copie(m.reglages));
+    musculationSessionActive = null; reposActifs = {}; palierOuvert = {}; rirDemande = null; reposSignales = {}; seanceOublieeVue = 0; seanceLibreAProposer = null;
+    sauvegarderSessionActive();
+    B.annuler = null; B.bilan = null; B.vider();
+    B.precedent = { exos: [], vues: [] };
+    return m;
+  };
+
+  /* Ce que l'appli web lit d'un compte : dernières performances, records, séances bâties des programmes, cartes. */
+  B.lectures = m => {
+    const L = {};
+    const ids = m.ids.concat(['jamais-fait']);
+    L.dernieres = ids.map(id => [id, copie(dernierePerfExercice(id))]);
+    L.meilleurs = ids.map(id => [id, copie(meilleur1RM(id))]);
+    L.notes = ids.map(id => [id, copie(derniereNoteExercice(id))]);
+    L.references = ids.map(id => [id, reference1RMExercice(id, m.aujourdHui, musculationHistorique, [])]);
+    const hote = document.createElement('div');
+    L.programmes = musculationProgrammes.map((p, i) => {
+      hote.innerHTML = vignetteProgramme(p, i);
+      const der = dernierePerfProgramme(p.id);
+      return { exercices: copie(construireExercicesSession(p)), groupes: Object.entries(groupesProgramme(p)), derniere: der ? der.id : null,
+        series: p.exercices.map(e => normaliserSeriesProgramme(e).length),
+        carte: { tag: texte(hote.querySelector('.tag')), nom: texte(hote.querySelector('b')), sous: texte(hote.querySelector('small')) } };
+    });
+    hote.id = 'banc-historique'; document.body.appendChild(hote);
+    renderHistoriqueSeances(musculationHistorique, 'banc-historique', 400);
+    const cartes = [...hote.querySelectorAll('.historique-carte')].map(c => [texte(c.querySelector('.historique-carte-nom')), texte(c.querySelector('.historique-carte-date')), texte(c.querySelector('.historique-carte-meta'))]);
+    hote.remove();
+    const racine = document.getElementById('historique-detail-container');
+    L.seances = musculationHistorique.map((h, i) => {
+      voirDetailHistorique(h.id);
+      const lignes = {};
+      racine.querySelectorAll('.hd-resume-ligne').forEach(l => { lignes[texte(l.querySelector('span'))] = texte(l.querySelector('b')); });
+      const detail = { surtitre: texte(racine.querySelector('.hd-surtitre')), titre: texte(racine.querySelector('.hd-titre')), date: texte(racine.querySelector(':scope > .hd-date')), resume: lignes,
+        note: texte(racine.querySelector(':scope > p.note')),
+        blocs: [...racine.children].filter(x => x.matches('.hd-superset, .hd-exo')).map(x => x.matches('.hd-superset') ? 'SUPERSET' : {
+          nom: texte(x.querySelector('.hd-exo-nom')), badges: [...x.querySelectorAll('.hd-badge')].map(texte), tempo: texte(x.querySelector('.hd-date')),
+          entete: [...x.querySelectorAll('thead th')].map(texte), lignes: [...x.querySelectorAll('tbody tr')].map(tr => ({ cellules: [...tr.children].map(texte), fait: !tr.classList.contains('non-fait'), top: !!tr.querySelector('.top') })),
+          note: texte(x.querySelector('.hd-note')) }) };
+      fermerModal('historique-detail-modal');
+      return { volume: volumeSeance(h), records: h.exercices.map(e => recordsExerciceSeance(musculationHistorique, h, e)), chiffres: h.exercices.map(mesuresExercice), carte: cartes[i] || null, detail };
+    });
+    // Séries de travail : chaque série de l'historique, face au repère de son exercice ce jour-là.
+    L.travail = [];
+    musculationHistorique.slice(0, 6).forEach((h, i) => h.exercices.forEach((e, j) => {
+      const ref = reference1RMExercice(e.exerciceId, h.date, musculationHistorique, []);
+      e.series.forEach((x, k) => L.travail.push({ seance: i, exercice: j, serie: k, repere: ref, rendu: estSerieDeTravail(x, ref) }));
+    }));
+    // Charges proposées : chaque exercice du compte, avec chaque plage.
+    L.suggestions = [];
+    ids.forEach(id => ['8-12', '10', '5-8', '30-60', '', '12-15'].forEach(plage => [false, true].forEach(vue => {
+      if (vue && plage !== '8-12') return;
+      const exo = { exerciceId: id, plage, ...(vue ? { suggestionVue: true } : {}) };
+      L.suggestions.push({ exo, rendu: copie(suggestionChargeSession(exo)) });
+    })));
+    L.dates = [0, -1, -2, -6, -7, -30, -40, -75, -200, -340].map(d => { const j = shiftDate(m.aujourdHui, d - (m.graine % 9)); return { j, proche: formatDateDisplay(j), longue: dateLongueSeance(j) }; });
+    return L;
+  };
+
+  /* ----- Ce que l'écran de la séance montre ----- */
+  const suiteDe = (el) => {
+    const out = { record: null, rir: null, legere: false, repos: null, paliers: null, ouverts: null };
+    let n = el.nextElementSibling;
+    while (n && !n.matches('.serie-ligne-fenetre, .serie-pave')) {
+      if (n.matches('.serie-record')) out.record = texte(n);
+      else if (n.matches('.rir-bande')) out.rir = [...n.querySelectorAll('.rir-choix')].map(b => b.getAttribute('aria-pressed') === 'true' ? '[' + texte(b) + ']' : texte(b)).join(' ');
+      else if (n.matches('.serie-legere')) out.legere = true;
+      else if (n.matches('.repos-barre')) out.repos = [texte(n.querySelector('.repos-libelle')), texte(n.querySelector('.repos-chrono'))];
+      else if (n.matches('.serie-paliers-toggle')) out.paliers = texte(n);
+      else if (n.matches('.serie-paliers')) out.ouverts = [...n.querySelectorAll('.serie-palier-ligne')].map(l => [...l.querySelectorAll('input')].map(i => i.value));
+      n = n.nextElementSibling;
+    }
+    return out;
+  };
+  // Dans le relevé de l'écran, ce qui est vide ou faux n'est pas écrit (le relevé reste léger).
+  const leger = v => Array.isArray(v) ? v.map(leger) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null && x !== false && x !== undefined).map(([k, x]) => [k, leger(x)])) : v;
+  B.vue = () => leger(B.vueEntiere());
+  B.vueEntiere = () => {
+    const s = musculationSessionActive;
+    if (!s) return null;
+    const racine = document.getElementById('session-exercices-container');
+    // L'écran est redessiné avant d'être lu : certains gestes (un champ modifié) ne retouchent que leur champ.
+    renderSessionModal();
+    const v = { titre: texte(document.getElementById('titre-session-modal')), progression: null, chrono: null, notes: document.getElementById('session-notes').value, supersets: null };
+    v.supersets = [...racine.children].filter(x => !x.matches('.vide')).map(x => x.matches('.session-superset-bloc') ? x.querySelectorAll('.exo-swipe').length : 1);
+    v.progression = texte(document.getElementById('session-progression'));
+    majChronoSession();
+    v.chrono = texte(document.getElementById('session-chrono'));
+    v.exercices = s.exercices.map((exo, ei) => {
+      const bloc = racine.querySelector(`.exo-swipe[data-ei="${ei}"]`);
+      const x = { nom: texte(bloc.querySelector('.session-exo-nom')), replie: !!bloc.querySelector('.session-exo-bloc--replie') };
+      if (x.replie) { x.progression = texte(bloc.querySelector('.session-exo-progression')); x.fini = !!bloc.querySelector('.session-exo-progression--fini'); return x; }
+      const bandeau = bloc.querySelector('.progression-bandeau');
+      x.bandeau = bandeau ? [texte(bandeau.querySelector('span')), bandeau.classList.contains('progression-bandeau--fait'), !!bandeau.querySelector('.progression-ok')] : null;
+      x.entete = [...bloc.querySelectorAll('.serie-entete span')].slice(0, -1).map(texte);
+      const tempo = bloc.querySelector(`#tempo-seance-${ei}`), objectif = bloc.querySelector(`#objectif-seance-${ei}`), note = bloc.querySelector(`#note-exo-${ei}`);
+      x.tempo = tempo ? [tempo.value, texte(bloc.querySelector(`#tempo-seance-resume-${ei}`))] : null;
+      x.objectif = [objectif.value, objectif.placeholder];
+      x.note = note ? [note.value, note.placeholder] : null;
+      x.series = exo.series.map((set, si) => {
+        const pave = document.getElementById(`pave-${ei}_${si}`);
+        if (pave) {
+          const cp = document.getElementById(`pave-poids-${ei}_${si}`);
+          return { pave: true, titre: texte(pave.querySelector('.pave-titre')), prec: texte(pave.querySelector('.pave-prec')), poids: cp ? cp.value : null,
+            reps: document.getElementById(`pave-reps-${ei}_${si}`).value, unite: texte(document.getElementById(`pave-unite-reps-${ei}_${si}`)),
+            libelles: [...pave.querySelectorAll('.pave-champ > small')].map(texte), disques: texte(pave.querySelector('.pave-disques')), lest: !!pave.querySelector('.pave-lest'),
+            chrono: texte(pave.querySelector('.pave-chrono span')), valider: texte(pave.querySelector('.pave-valider')), suite: suiteDe(pave) };
+        }
+        const cr = document.getElementById(`serie-reps-${ei}_${si}`), ligne = cr.closest('.serie-ligne'), cp = document.getElementById(`serie-poids-${ei}_${si}`);
+        return { num: texte(ligne.querySelector('.serie-num-btn')), rir: texte(ligne.querySelector('.serie-rir')), prec: texte(ligne.querySelector('.serie-prec')), poids: cp ? cp.getAttribute('value') : null,
+          reps: cr.getAttribute('value'), attente: cr.placeholder, faite: !!ligne.querySelector('.serie-check.faite'), suite: suiteDe(ligne.closest('.serie-ligne-fenetre')) };
+      });
+      return x;
+    });
+    return v;
+  };
+  /* L'état après un geste. Un exercice (ou sa vue) resté identique est noté par son rang d'avant : le relevé reste léger. */
+  B.precedent = { exos: [], vues: [] };
+  B.etat = () => {
+    const s = copie(musculationSessionActive);
+    const e = { repos: copie(reposActifs), rir: rirDemande ? [rirDemande.ei, rirDemande.si] : null, paliers: Object.keys(palierOuvert).filter(k => palierOuvert[k]).sort(), dit: B.dit };
+    B.vider();
+    if (!s) { e.s = null; B.precedent = { exos: [], vues: [] }; return e; }
+    const exos = s.exercices.map(x => JSON.stringify(x));
+    const vue = B.vue(), vues = vue.exercices.map(x => JSON.stringify(x));
+    e.s = Object.assign({}, s, { exercices: exos.map((j, i) => { const k = B.precedent.exos.indexOf(j); return k >= 0 ? k : s.exercices[i]; }) });
+    e.vue = Object.assign({}, vue, { exercices: vues.map((j, i) => { const k = B.precedent.vues.indexOf(j); return k >= 0 ? k : vue.exercices[i]; }) });
+    B.precedent = { exos, vues };
+    return e;
+  };
+  const microtaches = async () => { for (let k = 0; k < 8; k++) await Promise.resolve(); };
+
+  /* Un geste au hasard, parmi ceux que l'écran permet à cet instant. Rend le geste joué (pour que le cœur Swift le rejoue). */
+  B.pas = async () => {
+    const avant = musculationSessionActive;
+    const g = await B.geste();
+    // L'appli web garde la demande de RIR d'une séance à la suivante (elle s'afficherait sur une série de la nouvelle
+    // séance) : l'app iPhone l'oublie avec la séance. Le relevé suit l'app iPhone sur ce point.
+    if (musculationSessionActive !== avant) rirDemande = null;
+    return g;
+  };
+  B.geste = async () => {
+    majReposActifs();   // le temps a passé : comme le minuteur de l'écran
+    const s = musculationSessionActive;
+    const g = {};
+    const fin = (quoi) => { g.quoi = quoi; return g; };
+    if (!s) {
+      if (musculationProgrammes.length && chance(0.8)) { g.programme = choix(musculationProgrammes).id; await demarrerSeance(g.programme); return fin('demarrer'); }
+      await demarrerSeanceLibre(); return fin('libre');
+    }
+    const n = s.exercices.length;
+    const tirerExo = f => { const l = s.exercices.map((e, i) => i).filter(i => !f || f(s.exercices[i], i)); return l.length ? choix(l) : -1; };
+    const complet = i => trouverExercice(s.exercices[i].exerciceId);
+    const r = alea();
+    // Une séance laissée en plan : la question du retour.
+    const derniere = Number(s.derniereAction) || Number(s.debut) || 0;
+    if (Date.now() - derniere > SEANCE_INACTIVITE_MS && seanceOublieeVue !== derniere && chance(0.7)) {
+      g.reponse = B.reponse = chance(0.4);
+      await proposerFinSeanceOubliee(); await microtaches();
+      if (!musculationSessionActive && B.bilan) g.fin = B.fin();
+      return fin('oubliee');
+    }
+    if (B.annuler && chance(0.35)) { const f = B.annuler; B.annuler = null; f(); return fin('annuler'); }
+    // L'appli fermée puis rouverte : la séance et ses repos sont relus de l'appareil ; ce qui n'était qu'à l'écran
+    // (demande de RIR, paliers dépliés) est oublié.
+    if (chance(0.02)) {
+      musculationSessionActive = assainirSessionActive(JSON.parse(localStorage.getItem(MUSCU_SESSION_KEY)));
+      reposSignales = {}; palierOuvert = {}; rirDemande = null;
+      reprendreRepos();
+      majReposActifs();   // le minuteur de l'écran, une seconde plus tard : un repos fini depuis longtemps disparaît
+      B.annuler = null;
+      return fin('relancer');
+    }
+    {
+      const ei = tirerExo(e => suggestionChargeSession(e));
+      if (ei >= 0 && chance(0.3)) { g.ei = ei; if (chance(0.7)) { appliquerSuggestionCharge(ei); return fin('appliquerSuggestion'); } ignorerSuggestionCharge(ei); return fin('ignorerSuggestion'); }
+    }
+    if (Object.keys(reposActifs).length && chance(0.03)) { const [e, x] = choix(Object.keys(reposActifs)).split('_').map(Number); g.ei = e; g.si = x; arreterRepos(e, x); return fin('arreterRepos'); }
+    {
+      const ei = tirerExo(e => e.series.some(x => x.technique === 'degressif'));
+      if (ei >= 0 && chance(0.12)) {
+        g.ei = ei; g.si = s.exercices[ei].series.findIndex(x => x.technique === 'degressif');
+        const paliers = s.exercices[ei].series[g.si].paliers || [];
+        const q = alea();
+        if (q < 0.35 || !paliers.length) { ajouterPalierSession(g.ei, g.si); return fin('ajouterPalier'); }
+        g.pi = entier(0, paliers.length - 1);
+        if (q < 0.65) { g.champ = choix(['poids', 'reps']); g.valeur = choix(['', '30', '6', '22.5']); modifierPalierSession(g.ei, g.si, g.pi, g.champ, g.valeur); return fin('modifierPalier'); }
+        if (q < 0.8) { retirerPalierSession(g.ei, g.si, g.pi); return fin('retirerPalier'); }
+        basculerPaliersSession(g.ei, g.si); return fin('basculerPaliers');
+      }
+    }
+    if (r < 0.04 || !n) {
+      const dispo = B.pool.concat(musculationExosPerso.map(e => e.id)).filter(id => trouverExercice(id));
+      g.id = chance(0.05) ? 'inconnu-9' : choix(dispo);
+      if (n && chance(0.4)) { g.ei = entier(0, n - 1); pickerRemplacerIndex = g.ei; remplacerExerciceSessionConfirme(g.id); return fin('remplacer'); }
+      ajouterExerciceASession(g.id); return fin('ajouterExercice');
+    }
+    if (r < 0.34) {
+      // Le geste le plus courant : valider la série à faire, souvent après avoir réglé la charge ou les répétitions.
+      const ei = tirerExo(e => e.series.some(x => !x.fait));
+      if (ei >= 0) {
+        g.ei = ei; g.si = s.exercices[ei].series.findIndex(x => !x.fait);
+        g.reponse = B.reponse = chance(0.5);
+        validerPaveSerie(g.ei, g.si); await microtaches();
+        return fin('valider');
+      }
+    }
+    if (r < 0.46) {
+      const ei = tirerExo(e => e.series.some(x => !x.fait));
+      if (ei >= 0) {
+        g.ei = ei; g.si = s.exercices[ei].series.findIndex(x => !x.fait); g.champ = choix(['poids', 'reps']);
+        const m = mesureExercice(complet(ei));
+        const pas = g.champ === 'poids' ? (incrementCharge(complet(ei) ? complet(ei).materiel : 'autre') || 1) : m.temps ? 5 : 1;
+        g.delta = chance(0.6) ? pas : -pas;
+        if (chance(0.08)) g.delta *= choix([40, 200]);   // un appui long : de quoi dépasser les garde-fous
+        ajusterSerieSession(g.ei, g.si, g.champ, g.delta); return fin('ajuster');
+      }
+    }
+    if (r < 0.54) {
+      const ei = tirerExo();
+      g.ei = ei; g.si = entier(0, Math.max(0, s.exercices[ei].series.length - 1)); g.champ = choix(['poids', 'reps']);
+      if (s.exercices[ei].series.length) {
+        g.texte = choix(['60', '62,5', '8', '12', '', '  ', 'abc', '1:30', '2 min', '45s', '-5', '0', '100', '7.25', '1 000', '450', '130', '12,5 kg', '90']);
+        saisirPaveSerie(g.ei, g.si, g.champ, g.texte); return fin('saisir');
+      }
+    }
+    if (r < 0.60) {
+      const ei = tirerExo(e => e.series.length);
+      if (ei >= 0) { g.ei = ei; g.si = entier(0, s.exercices[ei].series.length - 1); g.reponse = B.reponse = chance(0.5); basculerSerieSession(g.ei, g.si); await microtaches(); return fin('basculer'); }
+    }
+    if (r < 0.63) {
+      const ei = tirerExo(e => e.series.length);
+      if (ei >= 0) { g.ei = ei; g.si = entier(0, s.exercices[ei].series.length - 1); g.champ = choix(['poids', 'reps']); g.valeur = choix(['', '40', '8', '72.5', '0', '500', '150']); modifierSerieSession(g.ei, g.si, g.champ, g.valeur); return fin('modifier'); }
+    }
+    if (r < 0.67) { g.ei = tirerExo(); ajouterSerieSession(g.ei); return fin('ajouterSerie'); }
+    if (r < 0.70) { g.ei = tirerExo(); g.si = entier(0, Math.max(0, s.exercices[g.ei].series.length - 1)); retirerSerieSession(g.ei, g.si); return fin('retirerSerie'); }
+    if (r < 0.715) { g.ei = tirerExo(); retirerExerciceSession(g.ei); return fin('retirerExercice'); }
+    if (r < 0.74) { g.ei = tirerExo(); basculerRepliExerciceSession(g.ei); return fin('repli'); }
+    if (r < 0.75) { g.replier = chance(0.5); replierTousExercicesSession(g.replier); return fin('replierTous'); }
+    if (r < 0.765) {
+      g.ei = tirerExo();
+      if (chance(0.4)) { basculerNoteExerciceSession(g.ei); return fin('basculerNote'); }
+      g.texte = choix(['Siège cran 3', '  ', '', ' Coude gauche \n']); modifierNoteExerciceSession(g.ei, g.texte); return fin('noter');
+    }
+    if (r < 0.775) { g.texte = choix(['En forme', '', 'Fatigué, nuit courte']); modifierNotesSession(g.texte); return fin('noterSeance'); }
+    if (r < 0.79) { g.ei = tirerExo(); g.si = entier(0, Math.max(0, s.exercices[g.ei].series.length)); reprendrePrecedenteSession(g.ei, g.si); return fin('reprendre'); }
+    if (r < 0.82) {
+      const ei = tirerExo(e => e.series.length);
+      if (ei >= 0) { g.ei = ei; g.si = entier(0, s.exercices[ei].series.length - 1); g.technique = choix([null, 'echauffement', 'degressif', 'pyramidal', 'echec']);
+        ouvrirMenuTechniqueSession(document.body, g.ei, g.si); choisirTechniqueMenu(g.technique); return fin('technique'); }
+    }
+    if (r < 0.845) {
+      const ei = tirerExo(e => e.series.length);
+      if (ei >= 0) {
+        g.ei = ei; g.si = entier(0, s.exercices[ei].series.length - 1);
+        const q = alea();
+        if (q < 0.6) { g.valeur = choix([0, 1, 2, 3, 4, 6, null]); choisirRirSerie(g.ei, g.si, g.valeur); return fin('rir'); }
+        if (q < 0.8) { ouvrirRirSerie(g.ei, g.si); return fin('ouvrirRir'); }
+        fermerRirSerie(); return fin('fermerRir');
+      }
+    }
+    if (r < 0.87) {
+      const ei = tirerExo(e => e.series.some(x => x.technique === 'degressif'));
+      if (ei >= 0) {
+        g.ei = ei; g.si = s.exercices[ei].series.findIndex(x => x.technique === 'degressif');
+        const paliers = s.exercices[ei].series[g.si].paliers || [];
+        const q = alea();
+        if (q < 0.4 || !paliers.length) { ajouterPalierSession(g.ei, g.si); return fin('ajouterPalier'); }
+        g.pi = entier(0, paliers.length - 1);
+        if (q < 0.7) { g.champ = choix(['poids', 'reps']); g.valeur = choix(['', '30', '6', '22.5']); modifierPalierSession(g.ei, g.si, g.pi, g.champ, g.valeur); return fin('modifierPalier'); }
+        if (q < 0.85) { retirerPalierSession(g.ei, g.si, g.pi); return fin('retirerPalier'); }
+        basculerPaliersSession(g.ei, g.si); return fin('basculerPaliers');
+      }
+    }
+    if (r < 0.895) {
+      const ei = tirerExo((e, i) => mesureExercice(complet(i)).temps && e.series.length);
+      if (ei >= 0) { g.ei = ei; g.si = chance(0.7) ? Math.max(0, s.exercices[ei].series.findIndex(x => !x.fait)) : entier(0, s.exercices[ei].series.length - 1); basculerChronoTenue(g.ei, g.si); return fin('chrono'); }
+    }
+    if (r < 0.905) { g.ei = tirerExo(); ajouterLestSession(g.ei); return fin('lest'); }
+    if (r < 0.92) {
+      const cles = Object.keys(reposActifs);
+      if (cles.length && chance(0.5)) { const [e, x] = choix(cles).split('_').map(Number); g.ei = e; g.si = x; arreterRepos(e, x); return fin('arreterRepos'); }
+      g.ei = tirerExo(); g.delta = choix([15, -15, 15, -15, 300, -300]); ajusterReposExo(g.ei, g.delta); return fin('ajusterRepos');
+    }
+    if (r < 0.935) {
+      const ei = tirerExo(e => suggestionChargeSession(e));
+      if (ei >= 0) { g.ei = ei; if (chance(0.7)) { appliquerSuggestionCharge(ei); return fin('appliquerSuggestion'); } ignorerSuggestionCharge(ei); return fin('ignorerSuggestion'); }
+    }
+    if (r < 0.95) {
+      g.ei = tirerExo();
+      if (chance(0.5)) { g.texte = choix(['3010', '30x0', '3-0-1-0', '', 'abc', '20X0', '12']); modifierTempoSession(g.ei, g.texte, null); return fin('tempo'); }
+      g.texte = choix(['8-12', '10', '12-8', '', 'abc', '5 à 8', '30-60', '0']); modifierPlageSession(g.ei, g.texte, null); return fin('plage');
+    }
+    if (r < 0.965 && n > 1) { g.ei = entier(0, n - 1); g.delta = choix([-1, 1, -2, 2, 1, -1]); deplacerExerciceSession(g.ei, g.delta); return fin('deplacer'); }
+    if (r < 0.972) { return fin('tic'); }
+    if (r < 0.977) { abandonnerSeanceMaintenant(); return fin('abandonner'); }
+    if (r < 0.982) {
+      // Démarrer une autre séance pendant celle-ci : la question, puis la réponse.
+      g.reponse = B.reponse = chance(0.5);
+      if (musculationProgrammes.length && chance(0.7)) { g.programme = choix(musculationProgrammes).id; await demarrerSeance(g.programme); } else { g.programme = null; await demarrerSeanceLibre(); }
+      return fin('demarrerAutre');
+    }
+    g.reponse = B.reponse = chance(0.6);
+    await terminerSeance(); await microtaches();
+    if (!musculationSessionActive) g.fin = B.fin();
+    return fin('terminer');
+  };
+  /* La séance rangée : son entrée dans l'historique, le sport du jour, le bilan affiché. */
+  B.fin = () => {
+    const entree = copie(musculationHistorique[0]);
+    const hote = document.createElement('div'); hote.innerHTML = B.bilan || ''; B.bilan = null;
+    const libre = !!seanceLibreAProposer; seanceLibreAProposer = null;
+    document.querySelectorAll('.modal.show').forEach(x => fermerModal(x.id));
+    return { entree, journee: copie(appData[entree.date]), libre, historique: musculationHistorique.length,
+      bilan: { titre: texte(hote.querySelector('h4')), geant: texte(hote.querySelector('.bilan-geant b')), unite: texte(hote.querySelector('.bilan-geant span')),
+        ecart: texte(hote.querySelector('.bilan-ecart')), hausse: !!hote.querySelector('.bilan-ecart.hausse'),
+        tuiles: [...hote.querySelectorAll('.bilan-tuile')].map(t => [texte(t.querySelector('b')), texte(t.querySelector('small')), texte(t.querySelector('span'))]),
+        records: [...hote.querySelectorAll('.bilan-records > div')].map(d => [texte(d.querySelector('b')), texte(d.querySelector('em'))]) } };
+  };
+  /* Les exercices fusionnés de la bibliothèque : l'appli web réécrit les programmes, les séances passées et la séance
+     en cours de chaque compte sur l'exercice gardé. */
+  B.redirections = graine => {
+    B.g = graine;
+    const sources = Object.keys(REDIRECTIONS_EXERCICES);
+    const id = () => chance(0.45) ? choix(sources) : chance(0.1) ? undefined : choix(POOL);
+    const exos = (n, avecNom) => Array.from({ length: n }, () => { const e = { exerciceId: id(), series: [{ poids: 40, reps: 8, fait: true }] }; if (e.exerciceId === undefined) delete e.exerciceId; if (avecNom && chance(0.85)) e.nom = 'Ancien nom'; return e; });
+    const m = { programmes: Array.from({ length: entier(0, 3) }, (x, i) => ({ id: 'p' + i, nom: 'Programme ' + i, maj: 10 + i, exercices: exos(entier(0, 4), false) })),
+      historique: Array.from({ length: entier(0, 4) }, (x, i) => ({ id: 'h' + i, programmeId: null, programmeNom: 'Séance libre', date: shiftDate(todayStr(), -i - 1), maj: 20 + i, exercices: exos(entier(1, 4), true) })),
+      perso: [], reglages: {}, ids: [] };
+    B.poser(m);
+    if (chance(0.6)) { musculationSessionActive = { programmeId: null, programmeNom: null, debut: Date.now() - 600000, notes: '', exercices: exos(entier(1, 3), true) }; sauvegarderSessionActive(); }
+    m.seance = copie(musculationSessionActive);
+    appliquerRedirectionsExercices();
+    m.apres = { programmes: copie(musculationProgrammes), historique: copie(musculationHistorique), seance: copie(musculationSessionActive) };
+    musculationSessionActive = null; sauvegarderSessionActive();
+    return m;
+  };
+  B.programmes = () => JSON.stringify(musculationProgrammes);
+  return { pool: POOL };
+}
+
+/* ----- Écriture de la bibliothèque pour l'app ----- */
+function ecrireBibliotheque(b, commit) {
+  const ligne = e => {
+    const champs = [e.id, e.nom, e.nomEn, e.groupe, e.secondaires.join(','), e.materiel, (e.charge === true ? 'C' : e.charge === false ? 'c' : '') + (e.temps ? 'T' : '')];
+    champs.forEach(c => { if (/[\t\n\r]/.test(c) || c.includes('"""')) throw new Error('caractère interdit dans la fiche ' + e.id); });
+    return champs.join('\t');
+  };
+  const bloc = lignes => '#"""\n' + lignes.join('\n') + '\n"""#';
+  const texte = `// Fichier écrit par Tests/generer-seances.js : ne pas le modifier à la main.
+// La bibliothèque d'exercices de l'appli web (mon-coach ${commit}), une fois ses doublons fusionnés : ${b.exercices.length} exercices,
+// ${b.retires.length} exercices retirés (encore connus pour afficher les séances qui les utilisent) et ${Object.keys(b.redirections).length} fusions.
+// Une ligne par exercice, champs séparés par une tabulation : identifiant, nom, nom anglais, groupe, groupes secondaires
+// (séparés par des virgules), matériel, indications (C : toujours chargé, c : rien à charger, T : au temps).
+
+enum BibliothequeBase {
+    static let exercices = ${bloc(b.exercices.map(ligne))}
+
+    static let retires = ${bloc(b.retires.map(ligne))}
+
+    /// Exercice fusionné → exercice gardé.
+    static let fusions = ${bloc(Object.keys(b.redirections).sort().map(k => k + '\t' + b.redirections[k]))}
+
+    static let groupes = ${bloc(b.groupes.map(x => x.join('\t')))}
+
+    static let materiels = ${bloc(b.materiels.map(x => x.join('\t') + '\t' + b.increments[x[0]]))}
+}
+`;
+  fs.writeFileSync(SWIFT, texte);
+}
+
+(async () => {
+  const navigateur = await lancerNavigateur();
+  const sortie = {};
+  let g = 77003;
+  const alea = () => { g ^= g << 13; g >>>= 0; g ^= g >>> 17; g ^= g << 5; g >>>= 0; return g / 4294967296; };
+  const entier = (a, b) => a + Math.floor(alea() * (b - a + 1));
+  try {
+    const { page, erreurs } = await ouvrirAppli(navigateur, { horloge: T0 });
+    sortie.bibliotheque = await page.evaluate(releverBibliotheque);
+    sortie.calculs = await page.evaluate(releverCalculs);
+    await page.evaluate(() => { allerA('seance'); });
+    await page.evaluate(installerBanc);
+    // Des comptes au hasard, et ce que l'appli web y lit.
+    sortie.comptes = [];
+    for (let k = 0; k < NB_COMPTES; k++) {
+      await page.clock.setFixedTime(T0 + k * 86400000 * 3);
+      sortie.comptes.push(await page.evaluate(graine => { const m = __banc.monde(graine); return Object.assign({}, m, { lectures: __banc.lectures(m) }); }, 5000 + k * 7919));
+    }
+    sortie.redirections = [];
+    for (let k = 0; k < 40; k++) sortie.redirections.push(await page.evaluate(graine => __banc.redirections(graine), 31000 + k * 613));
+    // Des séances entières, geste par geste, l'horloge avançant d'un geste à l'autre.
+    sortie.scenarios = [];
+    for (let k = 0; k < NB_SCENARIOS; k++) {
+      let t = T0 + k * 3600000 * 7 + entier(0, 3000) * 1000;
+      await page.clock.setFixedTime(t);
+      const monde = await page.evaluate(graine => __banc.monde(graine), 900000 + k * 104729);
+      const scenario = Object.assign({}, monde, { depart: t, etapes: [] });
+      let programmes = await page.evaluate(() => __banc.programmes());
+      let seances = 0;
+      for (let i = 0, n = entier(18, 70); i < n; i++) {
+        const r = alea();
+        t += (r < 0.86 ? entier(4, 110) : r < 0.94 ? entier(150, 420) : r < 0.985 ? entier(31 * 60, 95 * 60) : entier(9 * 3600, 30 * 3600)) * 1000;
+        await page.clock.setFixedTime(t);
+        const etape = await page.evaluate(async () => { const geste = await __banc.pas(); return { geste, etat: __banc.etat(), aujourdHui: todayStr() }; });
+        etape.t = t;
+        const p = await page.evaluate(() => __banc.programmes());
+        if (p !== programmes) { programmes = p; etape.programmes = JSON.parse(p); }
+        scenario.etapes.push(etape);
+        if (etape.geste.fin) seances++;
+        if (seances >= 2) break;
+      }
+      sortie.scenarios.push(scenario);
+    }
+    if (erreurs.length) throw new Error('erreurs JavaScript dans la page : ' + erreurs.join(' | '));
+  } finally { await navigateur.close(); }
+  let commit = 'inconnu';
+  try { commit = require('child_process').execFileSync('git', ['-C', SOURCE, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch (e) {}
+  ecrireBibliotheque(sortie.bibliotheque, commit);
+  const b = sortie.bibliotheque;
+  // Dans les vecteurs : ce qui sert à vérifier la bibliothèque embarquée, pas la bibliothèque une seconde fois.
+  sortie.bibliotheque = { n: b.exercices.length, retires: b.retires.length, redirections: b.redirections, supprimes: b.supprimes, groupes: b.groupes, materiels: b.materiels, increments: b.increments,
+    mesures: b.mesures, techniques: b.techniques, noms: Object.fromEntries(b.exercices.filter((e, i) => i % 9 === 0).map(e => [e.id, e.nom + '|' + e.nomEn + '|' + e.groupe + '|' + e.secondaires.join(',') + '|' + e.materiel])) };
+  fs.mkdirSync(SORTIE, { recursive: true });
+  fs.writeFileSync(path.join(SORTIE, 'seances.json'), JSON.stringify(Object.assign({ appli_web: commit }, sortie)) + '\n');
+  const c = sortie.calculs;
+  console.log(`bibliothèque : ${b.exercices.length} exercices, ${b.retires.length} retirés, ${Object.keys(b.redirections).length} fusions → ${path.relative(process.cwd(), SWIFT)} (${Math.round(fs.statSync(SWIFT).size / 1024)} Ko)`);
+  console.log(`calculs : ${c.unRm.length} 1RM, ${c.durees.length} durées, ${c.lectures.length} durées tapées, ${c.plages.length} plages, ${c.tempos.length} tempos, ${c.disques.length} barres, ${c.repos.length} repos, `
+    + `${c.series.length} séries, ${c.increments.length} pas de charge`);
+  const L = sortie.comptes.map(x => x.lectures);
+  console.log(`${sortie.comptes.length} comptes : ${L.reduce((n, l) => n + l.programmes.length, 0)} programmes, ${L.reduce((n, l) => n + l.seances.length, 0)} séances passées `
+    + `(${L.reduce((n, l) => n + l.seances.reduce((m, x) => m + x.records.reduce((q, r) => q + r.length, 0), 0), 0)} records), ${L.reduce((n, l) => n + l.suggestions.filter(x => x.rendu).length, 0)} charges proposées, `
+    + `${L.reduce((n, l) => n + l.travail.length, 0)} séries jugées (${L.reduce((n, l) => n + l.travail.filter(x => !x.rendu).length, 0)} hors travail)`);
+  const E = sortie.scenarios.flatMap(x => x.etapes), par = {};
+  E.forEach(e => { par[e.geste.quoi] = (par[e.geste.quoi] || 0) + 1; });
+  console.log(`${sortie.scenarios.length} scénarios, ${E.length} gestes : ` + Object.keys(par).sort((a, b) => par[b] - par[a]).map(k => k + ' ' + par[k]).join(', '));
+  console.log(`  ${E.filter(e => e.geste.fin).length} séances terminées (${E.filter(e => e.geste.fin && e.geste.fin.bilan.records.length).length} avec record au bilan), ${E.reduce((n, e) => n + e.etat.dit.fetes.length, 0)} records fêtés, `
+    + `${E.reduce((n, e) => n + e.etat.dit.questions.length, 0)} questions, ${E.reduce((n, e) => n + e.etat.dit.annulations.length, 0)} retraits annulables, ${E.filter(e => e.geste.quoi === 'annuler').length} annulés, `
+    + `${E.reduce((n, e) => n + e.etat.dit.alertes.length, 0)} refus, ${E.filter(e => e.programmes).length} programmes retouchés`);
+  const V = E.filter(e => e.etat.vue).flatMap(e => e.etat.vue.exercices.filter(x => typeof x === 'object' && x.series)), VS = V.flatMap(x => x.series);
+  console.log(`  à l'écran : ${V.filter(x => x.bandeau && x.bandeau[2]).length} charges proposées, ${V.filter(x => x.bandeau && x.bandeau[1]).length} hauts de plage atteints, ${VS.filter(x => x.suite.record).length} records, `
+    + `${VS.filter(x => x.suite.legere).length} séries trop légères, ${VS.filter(x => x.suite.repos).length} repos (${VS.filter(x => x.suite.repos && x.suite.repos[0] === 'Go !').length} finis), ${VS.filter(x => x.suite.rir).length} demandes de RIR, `
+    + `${VS.filter(x => x.suite.ouverts).length} paliers dépliés, ${VS.filter(x => x.pave && x.disques).length} barres, ${VS.filter(x => x.pave && x.lest).length} lests proposés, ${VS.filter(x => x.pave && x.chrono && x.chrono !== 'Chronomètre').length} chronos en marche`);
+  console.log(`${sortie.redirections.length} comptes aux exercices fusionnés (${sortie.redirections.filter(m => JSON.stringify(m.apres.historique) !== JSON.stringify(m.historique)).length} avec des séances réécrites)`);
+  console.log(`(appli web ${commit}) → ${path.relative(process.cwd(), path.join(SORTIE, 'seances.json'))} (${Math.round(fs.statSync(path.join(SORTIE, 'seances.json')).size / 1024)} Ko)`);
+})().catch(e => { console.error(e); process.exit(1); });

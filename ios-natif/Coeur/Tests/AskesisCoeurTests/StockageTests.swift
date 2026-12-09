@@ -50,7 +50,14 @@ final class StockageTests: XCTestCase {
                 if let vieille = c.bases.keys.sorted().first { c.bases.removeValue(forKey: vieille) }
                 c.connus["journees"] = c.connus["journees"]?.filter { $0.value.truncatingRemainder(dividingBy: 2) == 0 }
                 c.dernierReset = Double(k)
-            default: break
+            default:   // une séance de musculation en cours, qui avance, puis qui se termine
+                if k % 21 == 14 {
+                    c.seanceEnCours = nil
+                    c.reposEnCours = [:]
+                } else {
+                    c.seanceEnCours = ["programmeId": .nul, "debut": .nombre(Double(k)), "notes": "", "exercices": [["exerciceId": "e1", "series": [["poids": .nombre(Double(k) + 0.5), "reps": 8, "fait": true]]]]]
+                    c.reposEnCours = k % 14 == 0 ? [:] : ["0_0": Double(1_796_724_000_000 + k)]
+                }
             }
             sortie.append(c)
         }

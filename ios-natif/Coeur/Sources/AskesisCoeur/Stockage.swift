@@ -6,13 +6,18 @@ extension Coffre {
     /// Le coffre entier, tel qu'il est gardé sur l'appareil.
     public var json: JSONValeur {
         func nombres(_ d: [String: Double]) -> JSONValeur { .objet(d.mapValues { .nombre($0) }) }
-        return [
+        var j: [String: JSONValeur] = [
             "journees": .objet(journees), "profil": .objet(profil), "marques": nombres(marques), "curseurs": nombres(curseurs),
             "connus": .objet(connus.mapValues(nombres)), "bases": .objet(bases),
             "programmes": .liste(programmes), "seances": .liste(seances), "exercicesPerso": .liste(exercicesPerso),
             "tombes": .objet(tombes.mapValues(nombres)), "dernierReset": .nombre(dernierReset),
             "exercicesSupprimes": .liste(exercicesSupprimes.sorted().map { .texte($0) })
         ]
+        if let s = seanceEnCours {
+            j["seanceEnCours"] = s
+            if !reposEnCours.isEmpty { j["reposEnCours"] = nombres(reposEnCours) }
+        }
+        return .objet(j)
     }
 
     public init(json j: JSONValeur) {
@@ -30,6 +35,10 @@ extension Coffre {
         tombes = (j["tombes"]?.objet ?? [:]).mapValues { nombres($0) }
         dernierReset = j["dernierReset"]?.nombre ?? 0
         exercicesSupprimes = Set((j["exercicesSupprimes"]?.liste ?? []).compactMap(\.texte))
+        if let s = j["seanceEnCours"], s.estObjetSimple {
+            seanceEnCours = s
+            reposEnCours = nombres(j["reposEnCours"])
+        }
     }
 
     /// Ce qui a changé de `ancien` à ce coffre, ou `nil` si rien : seulement les journées touchées, le profil s'il a
@@ -72,6 +81,9 @@ extension Coffre {
         if ancien.tombes != tombes { d["tombes"] = .objet(tombes.mapValues(nombres)) }
         if ancien.dernierReset != dernierReset { d["dernierReset"] = .nombre(dernierReset) }
         if ancien.exercicesSupprimes != exercicesSupprimes { d["exercicesSupprimes"] = .liste(exercicesSupprimes.sorted().map { .texte($0) }) }
+        // La séance en cours : écrite entière à chaque geste (quelques kilo-octets), `null` quand il n'y en a plus.
+        if ancien.seanceEnCours != seanceEnCours { d["seanceEnCours"] = seanceEnCours ?? .nul }
+        if ancien.reposEnCours != reposEnCours { d["reposEnCours"] = nombres(reposEnCours) }
         return d.isEmpty ? nil : .objet(d)
     }
 
@@ -95,6 +107,8 @@ extension Coffre {
         if let t = d["tombes"]?.objet { tombes = t.mapValues { nombres($0) } }
         if let n = d["dernierReset"]?.nombre { dernierReset = n }
         if d["exercicesSupprimes"] != nil { exercicesSupprimes = Set(textes(d["exercicesSupprimes"])) }
+        if let s = d["seanceEnCours"] { seanceEnCours = s.estObjetSimple ? s : nil }
+        if d["reposEnCours"] != nil { reposEnCours = nombres(d["reposEnCours"]) }
     }
 }
 

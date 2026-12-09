@@ -56,6 +56,10 @@ public struct Coffre: Equatable, Sendable {
     public var dernierReset: Double = 0
     /// Exercices retirés par l'administration : jamais renvoyés, jamais repris.
     public var exercicesSupprimes: Set<String> = []
+    /// La séance de musculation en cours (`musculationSessionActive`) et ses minuteurs de repos. Elle reste sur
+    /// l'appareil : seule la séance terminée part au serveur.
+    public var seanceEnCours: JSONValeur?
+    public var reposEnCours: [String: Double] = [:]
 
     public init() {}
 
@@ -201,6 +205,14 @@ public final class Depot {
         poser(table, l)
         garder?(coffre)
         auChangementLocal?()
+    }
+
+    /// Garde la séance en cours sur l'appareil. Rien ne part au serveur.
+    public func garderSeance(_ seance: JSONValeur?, repos: [String: Double]) {
+        if coffre.seanceEnCours == seance && coffre.reposEnCours == repos { return }
+        coffre.seanceEnCours = seance
+        coffre.reposEnCours = repos
+        garder?(coffre)
     }
 
     /// Supprime un élément de musculation : il est retiré ici, et une marque datée partira au serveur.
