@@ -14,6 +14,7 @@ struct EcranProfil: View {
     @State private var feuillePseudo = false
     @State private var feuilleMotDePasse = false
     @State private var messageSante: String?
+    @State private var messageRappel: String?
     @State private var santeEnCours = false
     @State private var suppression = false
     @State private var suppressionEnCours = false
@@ -79,6 +80,19 @@ struct EcranProfil: View {
                 } footer: {
                     Text("Les pas des 7 derniers jours, tes pesées et ta masse grasse arrivent tout seuls. Une saisie plus haute n'est jamais écrasée, un jour déjà pesé garde sa pesée.")
                 }
+                Section {
+                    ForEach(ReglagesRappels.Sorte.allCases, id: \.self) { sorte in
+                        LigneRappel(sorte: sorte) { message in messageRappel = message }
+                    }
+                } header: {
+                    Text("Rappels")
+                } footer: {
+                    if application.notificationsCoupees {
+                        Text("Les notifications sont coupées pour Askēsis sur cet iPhone : aucun rappel ne sonnera. Active-les dans Réglages › Askēsis › Notifications.").foregroundStyle(Theme.alerte)
+                    } else {
+                        Text("Des notifications pour les 7 prochains jours, refaites à chaque repas noté : un rappel devenu inutile disparaît.")
+                    }
+                }
                 Section("Synchronisation") {
                     Label(etat.texte, systemImage: etat.symbole)
                     if let erreur = application.erreurStockage {
@@ -138,6 +152,11 @@ struct EcranProfil: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(echecSuppression ?? "")
+        }
+        .alert("Rappels", isPresented: Binding(get: { messageRappel != nil }, set: { if !$0 { messageRappel = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(messageRappel ?? "")
         }
         .alert("Apple Santé", isPresented: Binding(get: { messageSante != nil }, set: { if !$0 { messageSante = nil } })) {
             Button("OK", role: .cancel) {}
@@ -217,5 +236,46 @@ struct EcranProfil: View {
         } footer: {
             Text("Ils servent à calculer ta dépense, ton objectif et ton besoin en eau.")
         }
+    }
+}
+
+/// Un rappel : son interrupteur, et son heure quand elle se choisit.
+private struct LigneRappel: View {
+    let sorte: ReglagesRappels.Sorte
+    let message: (String) -> Void
+    @Environment(Application.self) private var application
+
+    private var reglage: ReglagesRappels.Reglage { application.reglagesRappels[sorte] }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(sorte.titre)
+                Text(sorte.precision).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            if sorte.heureParDefaut != nil {
+                DatePicker("Heure du rappel : \(sorte.titre)", selection: Binding(get: { date(reglage.heure ?? sorte.heureParDefaut ?? "18:00") }, set: { choisir(heure: $0) }), displayedComponents: .hourAndMinute)
+                    .labelsHidden()
+                    .disabled(!reglage.on)
+            }
+            Toggle("Rappel : \(sorte.titre)", isOn: Binding(get: { reglage.on }, set: { basculer($0) }))
+                .labelsHidden()
+        }
+    }
+
+    private func date(_ hhmm: String) -> Date {
+        let p = hhmm.split(separator: ":").compactMap { Int($0) }
+        return Calendar.current.date(bySettingHour: p.first ?? 18, minute: p.count > 1 ? p[1] : 0, second: 0, of: Date()) ?? Date()
+    }
+
+    private func choisir(heure d: Date) {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+        let texte = String(format: "%02d:%02d", c.hour ?? 18, c.minute ?? 0)
+        Task { if let m = await application.changerRappel(sorte, on: reglage.on, heure: texte) { message(m) } }
+    }
+
+    private func basculer(_ on: Bool) {
+        Task { if let m = await application.changerRappel(sorte, on: on) { message(m) } }
     }
 }

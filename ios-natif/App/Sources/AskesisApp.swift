@@ -43,6 +43,9 @@ final class Demarrage {
         #endif
         let a = Application(reglages: .production, garde: TrousseauSession())
         a.sourceSante = SanteHealthKit()
+        let centre = CentreNotifications()
+        centre.reception = { [weak a] extra in a?.rappelTouche = extra["rappel"] }
+        a.centreRappels = centre
         application = a
         await a.demarrer()
     }
@@ -135,6 +138,12 @@ struct Onglets: View {
             EcranProfil()
                 .tabItem { Label("Profil", systemImage: "person.crop.circle") }
                 .tag("profil")
+        }
+        .onChange(of: application.rappelTouche, initial: true) { _, type in
+            // Toucher une notification ouvre ce qu'il faut : la séance (en pause, prévue, avant), sinon Repas du jour.
+            guard let type else { return }
+            onglet = ["pause", "seance", "avant", "defi"].contains(type) ? "seance" : "repas"
+            application.rappelTouche = nil
         }
         .sheet(isPresented: $demandeDuNom, onDismiss: { application.remettreLeChoixDuPseudo() }) { FeuillePseudo() }
         .onChange(of: application.pseudoAChoisir, initial: true) { _, besoin in

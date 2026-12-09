@@ -112,6 +112,7 @@ public final class ModeleSeance {
         vue = e.vue()
         edition = e.vueEdition()
         cardio = calculs.ecranCardio()
+        application.suivreLaSeance()
     }
 
     /// Le temps passe (chaque seconde, tant que l'écran de la séance est affiché) : le chrono, les repos.
@@ -119,6 +120,7 @@ public final class ModeleSeance {
         guard let e = moteur, e.seance != nil else { return }
         if !e.tic().isEmpty { sonneries += 1 }
         vue = e.vue()
+        application.suivreLaSeance()
     }
 
     public func oublierAnnulation() { annulation = nil }

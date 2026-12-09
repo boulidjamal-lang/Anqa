@@ -25,6 +25,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Code-barres : lu par la caméra ou tapé ; notre base d'abord (aliments des utilisateurs, base d'aliments), puis OpenFoodFacts, puis ce qui a déjà été mangé | fait, mêmes demandes et mêmes règles que l'appli web ; la caméra reste à essayer sur un iPhone |
 | Recettes : les siennes (créer, modifier, supprimer, une portion d'un toucher, les ingrédients d'un aliment réglés un à un), celles que l'administration partage, et les 1 723 d'Askēsis (catégories, recherche par nom puis ingrédients, affinages « protéinées / mon reste / végétariennes », tri, fiche à ½–4 portions, source citée) | fait, mêmes valeurs, même ordre et mêmes phrases que l'appli web ; écrans écrits |
 | Apple Santé : pas des 7 derniers jours (la plus grande valeur gagne), pesées et masse grasse des 90 derniers (jamais par-dessus une saisie), à l'ouverture et à chaque retour dans l'app, une fois par minute au plus | cœur fait, mêmes journées et mêmes mesures que l'appli web sur 300 comptes au hasard ; lecture HealthKit et réglage dans Profil écrits, à essayer sur un iPhone |
+| Notifications : fin de repos (sonne écran verrouillé), séance laissée en plan 30 min après la dernière action ; rappels des 7 prochains jours — protéines, hydratation, séance prévue (1 h avant, puis si pas faite), pesée, série en danger ; réglés dans Profil | cœur fait, mêmes notifications que l'appli web (468 fins de repos, 201 rappels de pause, 2 438 rappels du jour sous 3 fuseaux) ; envoi par l'iPhone écrit, à essayer ; le rappel « défi de la semaine » attend le passe de saison |
 | Photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
 | Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
 | Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours (pavé de saisie, coche, records, repos, RIR, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
@@ -143,6 +144,9 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   la fiche, et l'éditeur d'une recette.
 - `Sante.swift` — ce que l'app fait de ce que Santé répond (pas, pesées, masse grasse) et la façon dont elle le demande
   (`SourceSante`, que HealthKit remplit dans l'app : `SanteHealthKit.swift`).
+- `Rappels.swift` — ce que l'app programme comme notifications et quand : fin de chaque repos, séance en plan, rappels
+  du jour (`ReglagesRappels`, `Calculs.rappelsPrevus`) ; `CentreDeRappels` est ce que l'iPhone remplit
+  (`CentreNotifications.swift`).
 - `ServeurSupabase.swift` — les tables du compte telles que la synchronisation les demande : lecture par pages de
   1 000 lignes, « ce qui a changé OU ces journées-là », envois qui remplacent la ligne de même clé, jeton périmé
   renouvelé en route.
@@ -211,6 +215,10 @@ d'après » l'appli web : il est vérifié contre elle.
 - `Tests/generer-sante.js` fait lire à l'appli web 300 mondes au hasard (journées et mesures déjà notées, réponses de
   Santé avec plusieurs pesées par jour, valeurs absurdes, masse grasse de 0 à 1 ou en pourcentage) ; `SanteTests`
   exige les mêmes journées, les mêmes mesures et le même nombre de journées complétées.
+- `Tests/generer-rappels-seance.js` donne à l'appli web 300 séances en cours au hasard (repos finis, signalés, exercices
+  connus ou non, dernière action récente ou ancienne) ; `Tests/generer-rappels-jour.js` reprend les comptes de
+  `calculs.json`, leur donne des réglages de rappels et une heure du jour, sous trois fuseaux : `RappelsTests` exige les
+  mêmes notifications, au même instant, avec le même texte.
 - `Tests/generer-recettes.js` donne à l'appli web 90 recettes personnelles de toutes sortes (portions décimales ou
   absentes, ingrédients en texte ou sans valeurs), les fait manger à ½, 1, 2, 4 portions, change le poids de leurs
   ingrédients, ouvre 133 fiches à chaque nombre de portions, et fait afficher 600 listes de la bibliothèque (toutes

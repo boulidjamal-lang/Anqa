@@ -88,6 +88,22 @@ public final class Application {
     public private(set) var santeConnectee = false
     @ObservationIgnored private var derniereLectureSante = 0.0
 
+    /// Les notifications : le centre de notifications de l'iPhone (donné par l'app), les rappels choisis, et si les
+    /// notifications sont coupées pour l'app dans les Réglages de l'iPhone.
+    @ObservationIgnored public var centreRappels: (any CentreDeRappels)?
+    public private(set) var reglagesRappels = ReglagesRappels()
+    public private(set) var notificationsCoupees = false
+    /// Ce que la personne a touché dans une notification (`pause`, `pesee`…) : l'écran qui convient s'ouvre, puis le oublie.
+    public var rappelTouche: String?
+    @ObservationIgnored private var autorisationRappels: Bool?
+    @ObservationIgnored private var signatureRappels = ""
+    @ObservationIgnored private var signatureRepos = ""
+    @ObservationIgnored private var signaturePause = ""
+    @ObservationIgnored private var idsRepos: [Int] = []
+    @ObservationIgnored private var pauseProgrammee = false
+    @ObservationIgnored private var minuteurRappels: Task<Void, Never>?
+    @ObservationIgnored private var chaineRappels: Task<Void, Never> = Task {}
+
     @ObservationIgnored private let transport: any Transport
     @ObservationIgnored private let horloge: @Sendable () -> Double
     @ObservationIgnored private var dossierDuCompte: URL?
@@ -101,6 +117,7 @@ public final class Application {
         self.transport = transport
         horloge = maintenant
         santeConnectee = FileManager.default.fileExists(atPath: reglages.dossier.appendingPathComponent("sante-apple").path)
+        reglagesRappels = ReglagesRappels(json: (try? Data(contentsOf: reglages.dossier.appendingPathComponent("rappels.json"))).flatMap { try? JSONValeur(donnees: $0) })
         compte = Compte(base: reglages.serveur, cle: reglages.clePublique, transport: transport, garde: garde, maintenant: maintenant)
     }
 
@@ -115,6 +132,7 @@ public final class Application {
             await chargerPseudo()
             await chargerRecettes()
             await lireSante()
+            majRappels()
         } else {
             etat = .deconnectee
         }
@@ -199,6 +217,7 @@ public final class Application {
             self.stockage?.garder(coffre)
             self.erreurStockage = self.stockage?.erreur
             self.version += 1
+            self.majRappels()
         }
         d.auChangementLocal = { [weak self] in self?.prevoirEnvoi() }
         depot = d
@@ -421,6 +440,149 @@ public final class Application {
         try? FileManager.default.removeItem(at: fichierPseudoEnAttente)
     }
 
+    // MARK: Les notifications
+
+    private func fichier(_ nom: String) -> URL { reglages.dossier.appendingPathComponent(nom) }
+
+    private func lireTexte(_ nom: String) -> String? { (try? String(contentsOf: fichier(nom), encoding: .utf8)).flatMap { $0.isEmpty ? nil : $0 } }
+
+    private func ecrireTexte(_ texte: String?, _ nom: String) {
+        try? FileManager.default.createDirectory(at: reglages.dossier, withIntermediateDirectories: true)
+        if let texte { try? Data(texte.utf8).write(to: fichier(nom), options: .atomic) } else { try? FileManager.default.removeItem(at: fichier(nom)) }
+    }
+
+    /// L'autorisation des notifications (`permissionNotifications`) ; `demander` pose la question si elle n'a pas été posée.
+    private func permissionRappels(demander: Bool) async -> Bool {
+        guard let centre = centreRappels else { return false }
+        var a = await centre.autorisation()
+        if demander && a == .inconnue {
+            _ = await centre.demander()
+            a = await centre.autorisation()
+        }
+        autorisationRappels = a == .accordee
+        return a == .accordee
+    }
+
+    /// Allume ou éteint un rappel, ou change son heure (`changerRappel`). Allumer le premier demande l'autorisation ; si
+    /// les notifications sont coupées, il reste éteint et on dit où les rallumer. Rend `nil` si tout va bien.
+    public func changerRappel(_ sorte: ReglagesRappels.Sorte, on: Bool, heure: String? = nil) async -> String? {
+        var r = reglagesRappels
+        if let heure, heure.count == 5 { r[sorte].heure = heure }
+        if on && !r[sorte].on, !(await permissionRappels(demander: true)) {
+            return "Les notifications sont coupées pour Askēsis. Active-les dans Réglages › Askēsis › Notifications, puis réessaie."
+        }
+        r[sorte].on = on
+        reglagesRappels = r
+        ecrireTexte(r.json.json, "rappels.json")
+        signatureRappels = ""
+        majRappels()
+        return nil
+    }
+
+    /// Les rappels sont refaits (800 ms après le dernier changement : un repas ajouté reprogramme tout, un rappel devenu
+    /// inutile disparaît).
+    public func majRappels() {
+        guard centreRappels != nil else { return }
+        minuteurRappels?.cancel()
+        minuteurRappels = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(800))
+            if Task.isCancelled { return }
+            self?.enchainerRappels { await $0.majRappelsMaintenant() }
+        }
+    }
+
+    /// Les appels au centre de notifications passent l'un après l'autre (annuler, puis reprogrammer).
+    private func enchainerRappels(_ travail: @escaping @MainActor (Application) async -> Void) {
+        let avant = chaineRappels
+        chaineRappels = Task { [weak self] in
+            await avant.value
+            guard let self else { return }
+            await travail(self)
+        }
+    }
+
+    private func majRappelsMaintenant() async {
+        guard let centre = centreRappels, etat == .connectee, let depot else { return }
+        let r = reglagesRappels
+        if r.unAllume { notificationsCoupees = !(await permissionRappels(demander: false)) } else { notificationsCoupees = false }
+        var prevus: [Rappels.Prevu] = []
+        var ancre = lireTexte("rappel-pesee")
+        if r.unAllume {
+            let calculs = Calculs(coffre: depot.coffre, aujourdHui: aujourdHui())
+            let plan = calculs.rappelsPrevus(maintenant: horloge() * 1000, reglages: r, ancrePesee: ancre, enSeance: entrainement?.seance != nil)
+            prevus = plan.rappels
+            ancre = plan.ancrePesee
+            if let ancre { ecrireTexte(ancre, "rappel-pesee") }
+        }
+        let signature = aujourdHui() + "#" + prevus.map { "\($0.id)@\($0.quand):\($0.texte)" }.joined(separator: "|")
+        if signature == signatureRappels { return }
+        signatureRappels = signature
+        // Tous les numéros des rappels du jour, d'un coup : ceux d'hier ou d'un réglage coupé partent aussi. Seulement s'il y
+        // en a eu : sans rappel activé, l'app ne touche pas aux notifications.
+        if lireTexte("rappels-programmes") != nil {
+            await centre.annuler(ReglagesRappels.Sorte.allCases.flatMap { s in (0..<ReglagesRappels.jours).map { s.base + $0 } })
+            ecrireTexte(nil, "rappels-programmes")
+        }
+        if prevus.isEmpty || autorisationRappels != true { return }
+        await centre.programmer(prevus)
+        ecrireTexte("1", "rappels-programmes")
+    }
+
+    /// La séance en cours : une fin de repos programmée par repos qui court, et un rappel si elle reste en plan
+    /// (`majRappelsRepos`, `majRappelSeancePause`). Appelée à chaque geste et chaque seconde d'écran de séance : seul un
+    /// changement fait travailler le centre de notifications.
+    public func suivreLaSeance() {
+        guard centreRappels != nil, let e = entrainement else { return }
+        let t = horloge() * 1000
+        let repos = e.rappelsDeRepos(maintenant: t), pause = e.rappelDePause(maintenant: t)
+        let sigRepos = repos.map { "\($0.id):\($0.quand)" }.joined(separator: ",")
+        let sigPause = pause.map { "\($0.texte)@\($0.quand)" } ?? ""
+        if sigRepos == signatureRepos && (sigPause == signaturePause || autorisationRappels != true) { return }
+        enchainerRappels { await $0.appliquerRappelsDeSeance(repos: repos, pause: pause) }
+    }
+
+    private func appliquerRappelsDeSeance(repos: [Rappels.Prevu], pause: Rappels.Prevu?) async {
+        guard let centre = centreRappels else { return }
+        let sigRepos = repos.map { "\($0.id):\($0.quand)" }.joined(separator: ",")
+        if sigRepos != signatureRepos {
+            signatureRepos = sigRepos
+            if !idsRepos.isEmpty {
+                await centre.annuler(idsRepos)
+                idsRepos = []
+            }
+            if !repos.isEmpty {
+                // L'autorisation n'est demandée qu'au premier repos.
+                if autorisationRappels == nil { _ = await permissionRappels(demander: true) }
+                if autorisationRappels == true {
+                    await centre.programmer(repos)
+                    idsRepos = repos.map(\.id)
+                }
+            }
+        }
+        // La séance laissée en plan : seulement si l'autorisation est déjà connue, jamais demandée ici.
+        let sigPause = autorisationRappels == true ? (pause.map { "\($0.texte)@\($0.quand)" } ?? "") : ""
+        if sigPause != signaturePause {
+            signaturePause = sigPause
+            if pauseProgrammee {
+                await centre.annuler([Rappels.idPause])
+                pauseProgrammee = false
+            }
+            if !sigPause.isEmpty, let pause {
+                await centre.programmer([pause])
+                pauseProgrammee = true
+            }
+        }
+    }
+
+    /// Les notifications d'un compte qui se ferme ne sonnent plus.
+    private func oublierLesRappels() {
+        guard let centre = centreRappels else { return }
+        let ids = idsRepos + (pauseProgrammee ? [Rappels.idPause] : []) + (lireTexte("rappels-programmes") != nil ? ReglagesRappels.Sorte.allCases.flatMap { s in (0..<ReglagesRappels.jours).map { s.base + $0 } } : [])
+        signatureRappels = ""; signatureRepos = ""; signaturePause = ""; idsRepos = []; pauseProgrammee = false
+        ecrireTexte(nil, "rappels-programmes")
+        if !ids.isEmpty { enchainerRappels { _ in await centre.annuler(ids) } }
+    }
+
     // MARK: Apple Santé
 
     private var fichierSante: URL { reglages.dossier.appendingPathComponent("sante-apple") }
@@ -579,6 +741,7 @@ public final class Application {
     }
 
     private func fermer() {
+        oublierLesRappels()
         envoiPrevu?.cancel()
         envoiPrevu = nil
         stockage?.vider()
@@ -660,6 +823,8 @@ public final class Application {
         depot?.rouvrir()
         await synchroniser(.auto)
         await lireSante()
+        signatureRappels = ""   // le jour a pu changer pendant l'absence
+        majRappels()
     }
 
     /// L'app passe en arrière-plan : ce qui est en mémoire descend sur le disque, et ce qui attend part tout de suite.
