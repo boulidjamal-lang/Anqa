@@ -68,6 +68,21 @@ final class ProgresTests: XCTestCase {
         return PeriodeProgres(cle: p?.texte ?? "?")
     }
 
+    /// Une plage donnée de travers reste dans les 365 jours, et son début ne dépasse jamais sa fin (dans l'appli web,
+    /// le curseur de début est ramené sur celui de fin).
+    func testUnePlageDeTravers() throws {
+        let c = try XCTUnwrap(releve()["comptes"]?.liste?.first), s = try series(c), n = SeriesProgres.profondeur
+        func bornes(_ debut: Int, _ fin: Int) -> [Int] { let b = s.bornes(.perso(debut: debut, fin: fin)); return [b.s, b.e] }
+        XCTAssertEqual(bornes(300, 200), [200, 200])
+        XCTAssertEqual(bornes(-5, 40), [0, 40])
+        XCTAssertEqual(bornes(10, 9999), [10, n - 1])
+        XCTAssertEqual(bornes(9999, 9999), [n - 1, n - 1])
+        XCTAssertEqual(bornes(-9, -3), [0, 0])
+        // La période d'avant d'une plage de travers se compte sur la plage redressée.
+        XCTAssertEqual(s.precedente(.perso(debut: 300, fin: 200)).map { [$0.s, $0.e] }, [199, 199])
+        XCTAssertNil(s.precedente(.perso(debut: -9, fin: -3)))
+    }
+
     func testLesPeriodesDeProgres() throws {
         let t = try XCTUnwrap(releve()["tables"])
         XCTAssertEqual(SeriesProgres.profondeur, Int(t["profondeur"]?.nombre ?? 0))
