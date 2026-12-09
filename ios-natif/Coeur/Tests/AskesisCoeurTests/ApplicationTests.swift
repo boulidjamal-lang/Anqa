@@ -288,15 +288,21 @@ final class ApplicationTests: XCTestCase {
             ["utilisateur": "u1", "id": "mien_2", "donnees": exo("mien_2", "Tirage en double"), "maj": 5],
             ["utilisateur": "u2", "id": "autre_1", "donnees": exo("autre_1", "Tirage des autres"), "maj": 6],
             ["utilisateur": "u2", "id": "autre_2", "donnees": ["id": "autre_2", "supprime": true, "nom": "(supprimé)", "groupe": "autres", "materiel": "autre", "perso": true], "maj": 7]])
+        let a = app(faux, garde)
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        let lues = await faux.compter("exercices_base_overrides"), deTous = await faux.compter("select=id,utilisateur,donnees")
+        XCTAssertEqual([lues, deTous], [1, 1], "les deux lectures de la bibliothèque partagée, une fois chacune")
+        // L'appareil a tout le compte : ses deux exercices, son programme tel qu'il est sur le serveur.
+        XCTAssertEqual(a.depot?.coffre.exercicesPerso.compactMap { $0["id"]?.texte }.sorted(), ["mien_1", "mien_2"])
+
+        // L'administration décide ensuite : un exercice renommé, un fusionné, un retiré — et un des exercices du compte
+        // fusionné dans l'autre. L'appareil l'apprend à sa synchronisation complète suivante.
         await faux.poser("exercices_base_overrides", [
             ["id": "e1", "donnees": ["nom": "Développé couché (corrigé)"], "maj": 1],
             ["id": "e2", "donnees": ["fusionneVers": "e1"], "maj": 2],
             ["id": "e39", "donnees": ["supprime": true], "maj": 3],
             ["id": "mien_2", "donnees": ["fusionneVers": "mien_1"], "maj": 4]])
-        let a = app(faux, garde)
-        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
-        let lues = await faux.compter("exercices_base_overrides"), deTous = await faux.compter("select=id,utilisateur,donnees")
-        XCTAssertEqual([lues, deTous], [1, 1], "les deux lectures de la bibliothèque partagée, une fois chacune")
+        await a.synchroniser(.manuel)
 
         let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
         let ecran = ModeleSeance(application: a, fuseau: utc)
