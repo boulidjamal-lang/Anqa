@@ -57,12 +57,14 @@ final class ProgresTests: XCTestCase {
     }
     /// Les séries d'un compte du relevé. Comme au lancement de l'appli, la journée d'aujourd'hui est ouverte d'abord
     /// (l'écran Repas du jour la crée, vide, si elle manque).
-    private func series(_ c: JSONValeur) throws -> SeriesProgres {
+    private func series(_ c: JSONValeur) throws -> SeriesProgres { try calculs(c).seriesProgres() }
+    private func calculs(_ c: JSONValeur) throws -> Calculs {
         let utc = try XCTUnwrap(TimeZone(identifier: "UTC")), auj = c["aujourdHui"]?.texte ?? ""
         var k = coffre(c)
         k.journees[auj] = .objet(Coffre.journeeOuverte(k.journees[auj]))
-        return Calculs(coffre: k, aujourdHui: auj, fuseau: utc).seriesProgres()
+        return Calculs(coffre: k, aujourdHui: auj, fuseau: utc)
     }
+    private func nombres(_ v: JSONValeur?) -> [Double?] { (v?.liste ?? []).map(nombre) }
     private func periode(_ p: JSONValeur?) -> PeriodeProgres {
         if let bornes = p?.liste, bornes.count == 2 { return .perso(debut: Int(bornes[0].nombre ?? 0), fin: Int(bornes[1].nombre ?? 0)) }
         return PeriodeProgres(cle: p?.texte ?? "?")
@@ -334,5 +336,93 @@ final class ProgresTests: XCTestCase {
         for attendu in ["Dans la cible:pos", "Dans la cible:att", "Dans la cible:neg", "Protéines:pos", "Protéines:att", "Eau / jour:pos", "Eau / jour:", "Jours notés:att"] {
             XCTAssertTrue(tons.contains(attendu), attendu + " — " + tons.sorted().joined(separator: ", "))
         }
+    }
+
+    /// Progrès › Cardio, période par période, avec le sport que l'appli propose puis avec un sport demandé : la
+    /// semaine en cours, le total et la moyenne, les minutes par semaine, l'allure, les records, les pas.
+    func testProgresCardio() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        var avecSeances = 0, courbes = 0, enMinutes = 0, enKmh = 0, trouves = 0, remplaces = 0, avecPas = 0, comparees = 0, vus = 0
+        var notes = Set<String>(), titres = Set<String>(), conseils = Set<String>(), sens = Set<String>()
+        func sorte(_ t: String) -> String { String(t.unicodeScalars.filter { !("0"..."9").contains($0) }) }
+        for (k, c) in comptes.enumerated() {
+            let calculs = try calculs(c), s = calculs.seriesProgres()
+            for p in c["periodes"]?.liste ?? [] {
+                let periode = periode(p["periode"]), (debut, fin) = s.bornes(periode)
+                for a in p["cardio"]?.liste ?? [] {
+                    let voulu = ouNul(a["voulu"])?.texte, ou = "compte \(k), période \(p["periode"]?.canonique ?? "?"), sport demandé : \(voulu ?? "aucun")"
+                    let mien = calculs.progresCardio(s, periode, sport: voulu)
+                    vus += 1
+                    XCTAssertEqual(mien.sport, ouNul(a["sport"])?.texte, ou)
+
+                    // La semaine en cours.
+                    let sem = a["semaine"]
+                    XCTAssertEqual([mien.semaine.pourcent, ProgresCardio.titreSemaine, lisse(mien.semaine.minutes), mien.semaine.sur, mien.semaine.conseil],
+                                   ["pourcent", "titre", "minutes", "sur", "conseil"].map { sem?[$0]?.texte ?? "?" }, ou)
+                    XCTAssertEqual(MathJS.fixe(2 * Double.pi * 31 * mien.semaine.part, 1), sem?["arc"]?.texte, ou)
+                    conseils.insert(sorte(mien.semaine.conseil))
+
+                    // Le total de la période et la moyenne par semaine.
+                    let tuiles: [JSONValeur] = mien.tuiles.map { ["titre": .texte($0.titre), "valeur": .texte(lisse($0.valeur)), "unite": .texte($0.unite), "evolution": .texte($0.evolution), "sens": .texte($0.sens)] }
+                    XCTAssertEqual(JSONValeur.liste(tuiles).canonique, a["tuiles"]?.canonique, ou)
+                    for t in mien.tuiles { sens.insert(t.titre + ":" + t.sens + ":" + sorte(t.evolution)) }
+
+                    // Les minutes semaine par semaine.
+                    let sm = a["semaines"], piles = sm?["piles"]?.liste ?? []
+                    XCTAssertEqual(mien.barres.map(\.etiquette), textes(sm?["etiquettes"]), ou)
+                    XCTAssertEqual(ProgresCardio.legende, textes(sm?["noms"]), ou)
+                    XCTAssertEqual(piles.count, 3, ou)
+                    if piles.count == 3 {
+                        XCTAssertEqual(ecrit(mien.barres.map { $0.facile }), ecrit(nombres(piles[0])), ou)
+                        XCTAssertEqual(ecrit(mien.barres.map { $0.moderee }), ecrit(nombres(piles[1])), ou)
+                        XCTAssertEqual(ecrit(mien.barres.map { $0.intense }), ecrit(nombres(piles[2])), ou)
+                    }
+                    XCTAssertEqual(ecrit(mien.barres.map { _ in mien.objectif }), ecrit(nombres(sm?["objectif"])), ou)
+                    XCTAssertEqual(Set(mien.barres.map(\.lundi)).count, mien.barres.count, ou)
+                    // L'onglet s'appelle « Séance » dans l'app, « Activité » dans l'appli web.
+                    XCTAssertEqual(mien.noteSemaines.replacingOccurrences(of: "Séance › Cardio", with: "Activité › Cardio"), a["noteSemaines"]?.texte, ou)
+                    if mien.barres.contains(where: { $0.total > 0 }) { avecSeances += 1 }
+
+                    // L'allure.
+                    let proposes = a["sports"]?.liste ?? []
+                    XCTAssertEqual(mien.sports.map { [$0.cle, $0.nom] }, proposes.map { Array(textes($0).prefix(2)) }, ou)
+                    XCTAssertEqual(mien.sports.map { $0.cle == mien.sport }, proposes.map { $0.liste?.last == .bool(true) }, ou)
+                    XCTAssertEqual(mien.sports.count < 2, a["choixCache"] == .bool(true), ou)
+                    let al = a["allure"]
+                    XCTAssertEqual(mien.allure.map(\.etiquette), textes(al?["etiquettes"]), ou)
+                    XCTAssertEqual(mien.nomAllure, al?["nom"]?.texte, ou)
+                    XCTAssertEqual(ecrit(mien.allure.map { $0.valeur }), ecrit(nombres(al?["valeurs"])), ou)
+                    XCTAssertEqual(mien.allureEnMinutes, al?["aLEnvers"] == .bool(true), ou)
+                    XCTAssertEqual(mien.allure.map { lisse($0.texte) }, textes(al?["bulles"]).map(lisse), ou)
+                    XCTAssertEqual(mien.allure.map { lisse(ProgresCardio.ecrire($0.valeur, enMinutes: mien.allureEnMinutes)) }, textes(al?["axe"]).map(lisse), ou)
+                    XCTAssertEqual(mien.allureRepliee, al?["repliee"] == .bool(true), ou)
+                    XCTAssertEqual(mien.allureRepliee, a["noteAllureVide"] == .bool(true), ou)
+                    XCTAssertEqual(lisse(mien.noteAllure), a["noteAllure"]?.texte, ou)
+                    XCTAssertEqual(mien.allure.map(\.id), Array(mien.allure.indices), ou)
+                    notes.insert(sorte(mien.noteAllure))
+                    if !mien.allureRepliee { courbes += 1; if mien.allureEnMinutes { enMinutes += 1 } else { enKmh += 1 } }
+                    if let voulu { if mien.sport == voulu { trouves += 1 } else { remplaces += 1 } }
+
+                    // Les records.
+                    XCTAssertEqual(mien.records.map { [lisse($0.valeur), $0.titre, lisse($0.sous)] }, (a["records"]?.liste ?? []).map(textes), ou)
+                    for r in mien.records { titres.insert(r.titre + (r.valeur == "—" ? " (rien)" : "")) }
+
+                    // Les pas.
+                    let pas = a["pas"]
+                    XCTAssertEqual(mien.pas.map(lisse), ouNul(pas?["valeur"])?.texte, ou)
+                    XCTAssertEqual(mien.pas == nil ? mien.pasVide : ProgresCardio.legendePas, pas?["legende"]?.texte, ou)
+                    XCTAssertEqual([lisse(mien.evolutionPas), mien.sensPas], [pas?["evolution"]?.texte ?? "?", pas?["sens"]?.texte ?? "?"], ou)
+                    XCTAssertEqual(mien.etiquettes, Array(s.etiquettes[debut...fin]), ou)
+                    XCTAssertEqual(ecrit(mien.pasParJour), ecrit(Array(s.pas[debut...fin])), ou)
+                    if mien.pas != nil { avecPas += 1 }
+                    if !mien.evolutionPas.isEmpty { comparees += 1 }
+                }
+            }
+        }
+        print("Progrès › Cardio : \(vus) relevés, \(avecSeances) avec des séances, \(courbes) courbes d'allure (\(enMinutes) en minutes, \(enKmh) en km/h), \(trouves) sports trouvés, \(remplaces) remplacés, \(avecPas) avec des pas, \(comparees) comparés")
+        print("  notes d'allure :", notes.sorted())
+        print("  records :", titres.sorted())
+        print("  conseils :", conseils.sorted())
+        print("  tuiles :", sens.sorted())
     }
 }

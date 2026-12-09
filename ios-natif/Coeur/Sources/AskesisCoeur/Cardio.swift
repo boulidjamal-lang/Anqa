@@ -129,11 +129,14 @@ extension Calculs {
         public let w: JSONValeur
     }
 
-    /// Toutes les séances cardio renseignées, la plus récente d'abord (`seancesCardio`).
-    public func seancesCardio() -> [SeanceCardio] {
+    /// Toutes les séances cardio renseignées, la plus récente d'abord (`seancesCardio`). `ouvertesDepuis` : les
+    /// journées de ce jour-là à aujourd'hui sont lues ouvertes — une journée notée à l'ancienne (un seul sport, à
+    /// plat) y a son sport. C'est ainsi que l'appli web les a en main dans Progrès, qui ouvre toutes celles de l'année.
+    public func seancesCardio(ouvertesDepuis premier: String? = nil) -> [SeanceCardio] {
         var liste: [SeanceCardio] = []
         for jour in journees.keys.sorted(by: MathJS.avant).reversed() {
-            let ws = journees[jour]?["workouts"]?.liste ?? []
+            let ouverte = premier.map { !MathJS.avant(jour, $0) && !MathJS.avant(aujourdHui, jour) } ?? false
+            let ws = (ouverte ? Coffre.journeeOuverte(journees[jour])["workouts"] : journees[jour]?["workouts"])?.liste ?? []
             for i in ws.indices.reversed() {
                 let w = ws[i]
                 if Cardio.estCardio(w) && MathJS.vrai(w["type"]) && MathJS.nombre(w["time"]) > 0 { liste.append(SeanceCardio(jour: jour, index: i, w: w)) }

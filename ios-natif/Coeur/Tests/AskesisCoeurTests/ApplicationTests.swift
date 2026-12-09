@@ -557,6 +557,77 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.cardio?.lignes.count, 11)
     }
 
+    /// Progrès › Cardio sur le compte de démonstration : la semaine, la période, l'allure en course puis à vélo.
+    @MainActor
+    func testProgresCardioDuCompteDeDemonstration() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        let ecran = ModeleProgres(application: a, fuseau: TimeZone(identifier: "UTC")!)
+        XCTAssertEqual(ModeleProgres.Onglet.allCases.map(\.nom), ["Corps", "Repas", "Cardio"])
+        var cardio = try XCTUnwrap(ecran.cardio)
+        XCTAssertEqual([cardio.semaine.pourcent, cardio.semaine.minutes, cardio.semaine.sur], ["57 %", "85", "/ 150 min"])
+        XCTAssertEqual(cardio.semaine.part, 85.0 / 150, accuracy: 1e-9)
+        XCTAssertEqual(cardio.semaine.conseil, "Encore 65 min : par exemple 2 sorties de 40 min, ou moitié moins en intense (une minute intense compte double).")
+        XCTAssertEqual(cardio.tuiles.map { [$0.titre, $0.valeur, $0.unite, $0.evolution, $0.sens] },
+                       [["Total période", "547", "min", "↗ +547 min", "bon"], ["Moyenne", "128", "min / sem", "objectif 150", "mauvais"]])
+        XCTAssertEqual(cardio.barres.map { "\($0.etiquette) : \(Int($0.facile)) + \(Int($0.moderee)) + \(Int($0.intense))" },
+                       ["9 nov. : 0 + 0 + 0", "16 nov. : 60 + 90 + 0", "23 nov. : 60 + 77 + 0", "30 nov. : 75 + 0 + 100", "7 déc. : 40 + 45 + 0"])
+        XCTAssertEqual(cardio.objectif, 150)
+        XCTAssertEqual(cardio.noteSemaines, "Objectif de 150 min atteint 2 semaines sur 5. Une minute intense compte double.")
+        // L'allure : la course d'abord (le premier sport qui a des distances), une courbe dès trois sorties.
+        XCTAssertEqual(cardio.sports.map(\.nom), ["Course", "Vélo", "Natation", "Marche", "Rameur"])
+        XCTAssertEqual([cardio.sport ?? "", cardio.nomAllure], ["course", "Allure"])
+        XCTAssertTrue(cardio.allureEnMinutes)
+        XCTAssertFalse(cardio.allureRepliee)
+        XCTAssertEqual(cardio.allure.map { $0.etiquette + " — " + $0.texte }, ["23 nov. — 5:12 /km · 10 km · 52 min", "30 nov. — 5:21 /km · 5,6 km · 30 min", "7 déc. — 5:29 /km · 8,2 km · 45 min"])
+        XCTAssertEqual(cardio.noteAllure, "Plus lent de 17 s /km entre le début et la fin de la période. Plus la courbe monte, plus tu vas vite.")
+        XCTAssertEqual(cardio.records.map { [$0.valeur, $0.titre, $0.sous] },
+                       [["5:12", "Meilleure allure", "/km · 23 nov."], ["10 km", "Plus longue sortie", "23 nov."], ["175 min", "Meilleure semaine", "du 30 nov."]])
+        XCTAssertEqual(ProgresCardio.ecrire(5.2, enMinutes: true), "5:12")
+        XCTAssertEqual(ProgresCardio.ecrire(24.56, enMinutes: false), "24,6")
+        // Les pas : rien de noté sur les 30 jours d'avant, pas d'écart à montrer.
+        XCTAssertEqual([cardio.pas ?? "", cardio.evolutionPas, cardio.sensPas], ["8\u{a0}758", "", ""])
+        XCTAssertNil(cardio.pasVide)
+        XCTAssertEqual(cardio.pasParJour.count, 30)
+
+        // À vélo : une vitesse, pas encore assez de sorties pour une courbe. Le choix tient d'une période à l'autre.
+        ecran.choisir(sport: "cyclisme")
+        cardio = try XCTUnwrap(ecran.cardio)
+        XCTAssertEqual([cardio.sport ?? "", cardio.nomAllure], ["cyclisme", "Vitesse"])
+        XCTAssertFalse(cardio.allureEnMinutes)
+        XCTAssertTrue(cardio.allureRepliee)
+        XCTAssertEqual(cardio.noteAllure, "Encore 1 sortie avec la distance pour voir ta courbe de vitesse (dernière : 26 km/h).")
+        XCTAssertEqual(cardio.records.prefix(2).map { [$0.valeur, $0.titre, $0.sous] }, [["26 km/h", "Meilleure vitesse", "5 déc."], ["32,5 km", "Plus longue sortie", "5 déc."]])
+        ecran.choisir(.tout)
+        cardio = try XCTUnwrap(ecran.cardio)
+        XCTAssertEqual(cardio.sport, "cyclisme")
+        // « Tout » : rien à quoi comparer, et les semaines partent de la première séance.
+        XCTAssertEqual(cardio.tuiles.map { [$0.valeur, $0.evolution, $0.sens] }, [["547", "", ""], ["174", "objectif 150", "bon"]])
+        XCTAssertEqual(cardio.barres.map(\.etiquette), ["16 nov.", "23 nov.", "30 nov.", "7 déc."])
+        // Un sport sans sortie sur la période : le premier qui en a le remplace.
+        ecran.choisir(sport: "yoga")
+        XCTAssertEqual(ecran.cardio?.sport, "course")
+        // Aujourd'hui seul : une nage, et rien à vélo — le choix passe à la natation.
+        ecran.choisir(sport: "cyclisme")
+        ecran.choisir(.perso(debut: 364, fin: 364))
+        cardio = try XCTUnwrap(ecran.cardio)
+        XCTAssertEqual(cardio.sport, "natation")
+        XCTAssertEqual(cardio.noteAllure, "Encore 2 sorties avec la distance pour voir ta courbe d'allure (dernière : 2:40 /100 m).")
+        XCTAssertEqual(cardio.noteSemaines, "Objectif de 150 min atteint 0 semaine sur 1. Une minute intense compte double.")
+        XCTAssertEqual(cardio.records.first.map { [$0.valeur, $0.titre, $0.sous] }, ["2:40", "Meilleure allure", "/100 m · 8 déc."])
+        // Il y a un an : rien du tout. Les records, eux, restent ceux de tout l'historique.
+        ecran.choisir(.perso(debut: 0, fin: 6))
+        cardio = try XCTUnwrap(ecran.cardio)
+        XCTAssertNil(cardio.sport)
+        XCTAssertTrue(cardio.sports.isEmpty)
+        XCTAssertEqual(cardio.noteAllure, "Indique la distance de tes séances (course, vélo, natation, marche, rameur) pour suivre ton allure.")
+        XCTAssertEqual(cardio.noteSemaines, "Aucune séance cardio sur cette période. Ajoute-en depuis Séance › Cardio.")
+        XCTAssertEqual(cardio.tuiles.map { [$0.valeur, $0.evolution, $0.sens] }, [["0", "", ""], ["0", "objectif 150", "mauvais"]])
+        XCTAssertEqual(cardio.records.map { [$0.valeur, $0.titre, $0.sous] }, [["90 min", "Plus longue séance", "21 nov."], ["10", "Séances au total", ""], ["175 min", "Meilleure semaine", "du 30 nov."]])
+        XCTAssertEqual(cardio.pasVide, "Aucun pas noté sur la période.")
+    }
+
     /// Progrès › Repas sur le compte de démonstration : ce que l'écran affiche, valeur par valeur.
     @MainActor
     func testProgresRepasDuCompteDeDemonstration() async throws {
@@ -564,7 +635,6 @@ final class DemonstrationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dossier) }
         let a = await Demonstration.application(dossier: dossier)
         let ecran = ModeleProgres(application: a, fuseau: TimeZone(identifier: "UTC")!)
-        XCTAssertEqual(ModeleProgres.Onglet.allCases.map(\.nom), ["Corps", "Repas"])
         let repas = try XCTUnwrap(ecran.repas)
         XCTAssertNil(repas.vide)
         XCTAssertEqual(repas.cles.map { [$0.titre, $0.valeur, $0.sous] }, [

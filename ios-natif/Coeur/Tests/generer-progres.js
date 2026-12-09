@@ -9,7 +9,9 @@
    - l'onglet Corps tel qu'il s'affiche : chiffres clés, note, courbe de poids (tendance et pesées), composition,
      projection vers le poids visé, mensurations ;
    - l'onglet Repas : chiffres clés et leur évolution face à la période d'avant, constat du week-end, courbes
-     (calories, macros, eau) et week-ends grisés, répartition moyenne des macros, aliments les plus mangés.
+     (calories, macros, eau) et week-ends grisés, répartition moyenne des macros, aliments les plus mangés ;
+   - l'onglet Cardio : la semaine en cours, le total et la moyenne de la période, les minutes semaine par semaine,
+     l'allure d'un sport (celui que l'appli propose, puis un sport demandé), les records, les pas.
    Le cœur Swift (Sources/AskesisCoeur/Progres.swift) doit rendre la même chose (ProgresTests).
 
    À relancer quand Progrès change dans l'appli web :
@@ -23,6 +25,37 @@ const SORTIE = path.join(__dirname, 'AskesisCoeurTests', 'Vecteurs');
 const { lancerNavigateur, ouvrirAppli } = require(path.join(SOURCE, 'tests', 'outils.js'));
 const T0 = Date.UTC(2026, 11, 8, 17, 30);
 const NB_COMPTES = Number(process.env.NB_COMPTES || 40);
+
+/* Des comptes dirigés, pour les cas que le hasard ne donne presque jamais (les seuils du cardio surtout). Leurs
+   journées sont dites en jours avant aujourd'hui ; `sport` : le sport demandé pour l'allure. */
+const seance = (type, time, distance, intensite) => Object.assign({ type, time }, distance == null ? {} : { distance }, intensite == null ? {} : { intensite });
+const sorties = (...liste) => Object.fromEntries(liste.map(([k, ...w]) => [k, { workouts: [seance(...w)] }]));
+const DIRIGES = [
+  // À vélo, une vitesse stable sur 30 jours (moins de 0,3 km/h d'écart) ; sur 3 mois, une sortie rapide d'avant la fait baisser.
+  { nom: 'vélo, vitesse stable', sport: 'cyclisme', jours: sorties([40, 'cyclisme', 60, 30], [25, 'cyclisme', 60, 24], [18, 'cyclisme', 30, 12], [10, 'cyclisme', 45, 18.1], [3, 'cyclisme', 60, 24.2]) },
+  // À vélo, +0,4 km/h : au-dessus du seuil.
+  { nom: 'vélo, un peu plus vite', sport: 'cyclisme', jours: sorties([20, 'cyclisme', 60, 24], [15, 'cyclisme', 60, 24], [8, 'cyclisme', 60, 24.4], [2, 'cyclisme', 60, 24.4]) },
+  // En course, 2 secondes d'écart au kilomètre : stable.
+  { nom: 'course, allure stable', sport: 'course', jours: sorties([22, 'course', 30, 5], [16, 'course', 30, 5], [9, 'course', 30.2, 5], [4, 'course', 30.2, 5]) },
+  // En course, 3 secondes pile : ce n'est plus stable.
+  { nom: 'course, 3 secondes de mieux', sport: 'course', jours: sorties([22, 'course', 30.25, 5], [16, 'course', 30.25, 5], [9, 'course', 30, 5], [4, 'course', 30, 5]) },
+  // Des records à égalité : la sortie la plus récente garde le record ; deux semaines aux mêmes minutes.
+  { nom: 'records à égalité', sport: 'course', jours: sorties([30, 'course', 50, 10], [16, 'course', 40, 7], [2, 'course', 50, 10]) },
+  // Sous la distance d'un record : des sorties, mais aucune assez longue pour « meilleure allure ».
+  { nom: 'sorties trop courtes pour un record', sport: 'natation', jours: sorties([12, 'natation', 10, 0.3], [5, 'natation', 12, 0.39], [1, 'course', 12, 2.9]) },
+  // La distance d'un record, pile.
+  { nom: 'un record à la distance minimale', sport: 'course', jours: sorties([12, 'course', 15, 3], [5, 'course', 13, 2.99], [9, 'rameur', 4, 1], [3, 'rameur', 3, 0.99], [2, 'marche_rapide', 20, 2], [1, 'cyclisme', 24, 10]) },
+  // Sans aucune distance : la plus longue séance (à égalité, la plus récente), le nombre de séances ; une intensité qui n'en est pas une.
+  { nom: 'sans distance', sport: 'course', jours: sorties([19, 'hiit', 40], [12, 'foot', 40, null, 2.5], [3, 'course', 40, 0], [1, 'yoga', 25, null, 1]) },
+  // Plus de deux ans d'historique : sur « Tout », les 104 dernières semaines seulement ; des dates d'autres années.
+  { nom: 'trois ans de course', sport: 'course', jours: sorties([1100, 'course', 62, 12], [800, 'course', 35, 6], [400, 'course', 30, 5.5], [364, 'course', 31, 5.5], [0, 'course', 28, 5]) },
+  // La semaine en cours : il reste 40 minutes pile (une sortie suffit), 41 (deux sorties), rien, ou l'objectif dépassé.
+  { nom: 'semaine à 110 minutes', sport: 'course', jours: sorties([0, 'marche_rapide', 110, null, 1]) },
+  { nom: 'semaine à 109 minutes', sport: 'course', jours: sorties([0, 'marche_rapide', 109, null, 1]) },
+  { nom: 'semaine à 150 minutes pile', sport: 'course', jours: sorties([0, 'hiit', 75, null, 3]) },
+  { nom: 'semaine à 200 minutes', sport: 'course', jours: sorties([0, 'cyclisme', 200, 70, 2]) },
+  { nom: 'semaine à 149,6 minutes', sport: 'course', jours: sorties([0, 'course', 149.6, 20, 2]) },
+];
 
 /* Le banc, installé une fois DANS la page de l'appli web (window.__banc). */
 function installerBanc() {
@@ -38,6 +71,47 @@ function installerBanc() {
   const net = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'number' && !Number.isFinite(x) ? String(x) : x === undefined ? null : x));
   celebrer = () => {}; vibrer = () => {}; verifierTrophees = () => {}; montrerBilanEnAttente = () => {}; animerComptes = () => {};
   donneesPretes = true;
+
+  /* ----- Un compte entre dans l'appli, qui en tire ses séries ----- */
+  const entrer = (graine, auj, journees, profil, programmes, seances) => {
+    // Le compte entre dans l'appli par son propre chemin (les fonctions de réparation).
+    document.querySelectorAll('.modal.show').forEach(x => fermerModal(x.id));
+    appData = assainirJournees(copie(journees));
+    userProfile = assainirProfil(copie(profil)) || { height: 175, age: 25, gender: 'm', weight: 70 };
+    musculationProgrammes = copie(programmes).map(assainirProgramme).filter(Boolean);
+    musculationHistorique = copie(seances).map(assainirSeance).filter(Boolean);
+    musculationExosPerso = []; musculationSessionActive = null;
+    cacheHabitudesSeance = null; cacheHabitudesProgrammes = null;
+    if (typeof invaliderHistorique === 'function') invaliderHistorique(); else invaliderAjustement();
+    const monde = { graine, aujourdHui: auj, journees: copie(appData), profil: copie(userProfile), programmes: copie(musculationProgrammes), seances: copie(musculationHistorique) };
+    // Comme au lancement de l'appli : l'objectif d'aujourd'hui est calculé d'abord (Repas du jour), et avec lui
+    // l'ajustement d'après la balance de toutes les semaines passées — sur les journées telles qu'elles sont gardées.
+    // (Calculé après coup, il compterait en plus le sport des journées notées à l'ancienne que Progrès vient d'ouvrir.)
+    computeTargets(getDay(auj), auj);
+    // Les séries, telles que l'appli les construit à l'ouverture de Progrès.
+    buildMasterArrays();
+    const a = document.getElementById('slider-start'), b = document.getElementById('slider-end');
+    a.max = b.max = globalMasterLabels.length - 1;
+    const S = { consomme: globalMasterConsumed, cible: globalMasterTarget, cibleP: globalMasterCibleP, cibleC: globalMasterCibleC, cibleF: globalMasterCibleF,
+      proteines: globalMasterProtein, glucides: globalMasterCarbs, lipides: globalMasterFat, pas: globalMasterSteps, eauBue: globalMasterEauBue,
+      poids: globalMasterWeight, rempli: globalMasterRempli, sportMin: globalMasterSportMin, grasse: globalMasterGrasse, muscle: globalMasterMuscle, os: globalMasterOs, eau: globalMasterEau };
+    Object.keys(globalMasterWorkoutData).forEach(k => { S['sport:' + k] = globalMasterWorkoutData[k]; });
+    // Les premiers jours, où rien n'est noté, ne sont pas écrits : `premier` dit où les séries commencent.
+    const n = globalMasterLabels.length, rien = v => v == null || v === false || v === 0;
+    let premier = 0;
+    while (premier < n && Object.keys(S).every(k => rien(S[k][premier]))) premier++;
+    monde.series = net(Object.assign({ taille: n, premier, etiquettes: [globalMasterLabels[0], globalMasterLabels[n - 1]], eauObjectif: globalMasterEauObjectif },
+      Object.fromEntries(Object.keys(S).map(k => [k, S[k].slice(premier)]))));
+    monde.dernierPoids = dernierPoidsConnu(auj);
+    return monde;
+  };
+
+  /* ----- Un compte donné : ses journées, dites en jours avant aujourd'hui ----- */
+  B.dirige = (nom, jours, profil) => {
+    const auj = todayStr(), journees = {};
+    Object.keys(jours).forEach(k => { journees[shiftDate(auj, -Number(k))] = jours[k]; });
+    return entrer(nom, auj, journees, profil || { height: 178, age: 30, gender: 'm', weight: 75 }, [], []);
+  };
 
   /* ----- Un compte au hasard : des mois de repas, de pesées, de pas, de sport, de mesures ----- */
   B.compte = graine => {
@@ -152,40 +226,13 @@ function installerBanc() {
       // Une journée notée à l'ancienne : un seul sport, à plat. Pas dans la semaine en cours : l'appli web ouvre ces
       // journées-là dès son lancement (la reprise de la semaine), ce qui les convertit avant tout calcul — ailleurs,
       // le sport d'une journée à l'ancienne ne compte, pour l'eau et pour l'ajustement, qu'une fois la journée ouverte.
-      if (!j.workouts && k > 7 && chance(0.03)) { j.hasWorkout = 'oui'; j.workoutType = choix(['course', 'cyclisme']); j.workoutTime = choix([30, '45']); }
+      // Pas non plus au-delà des 365 jours : Progrès n'ouvre que les journées de l'année (et, selon ce qui est noté,
+      // quelques-unes de la semaine d'avant) — celles-là resteraient à l'ancienne d'un côté et pas de l'autre.
+      if (!j.workouts && k > 7 && chance(0.03)) { const type = choix(['course', 'cyclisme']), duree = choix([30, '45']); if (k < 365) { j.hasWorkout = 'oui'; j.workoutType = type; j.workoutTime = duree; } }
       if (Object.keys(j).length || chance(0.3)) journees[d] = j;
     }
 
-    // Le compte entre dans l'appli par son propre chemin (les fonctions de réparation).
-    document.querySelectorAll('.modal.show').forEach(x => fermerModal(x.id));
-    appData = assainirJournees(copie(journees));
-    userProfile = assainirProfil(copie(profil)) || { height: 175, age: 25, gender: 'm', weight: 70 };
-    musculationProgrammes = copie(programmes).map(assainirProgramme).filter(Boolean);
-    musculationHistorique = copie(seances).map(assainirSeance).filter(Boolean);
-    musculationExosPerso = []; musculationSessionActive = null;
-    cacheHabitudesSeance = null; cacheHabitudesProgrammes = null;
-    if (typeof invaliderHistorique === 'function') invaliderHistorique(); else invaliderAjustement();
-    const monde = { graine, aujourdHui: auj, journees: copie(appData), profil: copie(userProfile), programmes: copie(musculationProgrammes), seances: copie(musculationHistorique) };
-    // Comme au lancement de l'appli : l'objectif d'aujourd'hui est calculé d'abord (Repas du jour), et avec lui
-    // l'ajustement d'après la balance de toutes les semaines passées — sur les journées telles qu'elles sont gardées.
-    // (Calculé après coup, il compterait en plus le sport des journées notées à l'ancienne que Progrès vient d'ouvrir.)
-    computeTargets(getDay(auj), auj);
-    // Les séries, telles que l'appli les construit à l'ouverture de Progrès.
-    buildMasterArrays();
-    const a = document.getElementById('slider-start'), b = document.getElementById('slider-end');
-    a.max = b.max = globalMasterLabels.length - 1;
-    const S = { consomme: globalMasterConsumed, cible: globalMasterTarget, cibleP: globalMasterCibleP, cibleC: globalMasterCibleC, cibleF: globalMasterCibleF,
-      proteines: globalMasterProtein, glucides: globalMasterCarbs, lipides: globalMasterFat, pas: globalMasterSteps, eauBue: globalMasterEauBue,
-      poids: globalMasterWeight, rempli: globalMasterRempli, sportMin: globalMasterSportMin, grasse: globalMasterGrasse, muscle: globalMasterMuscle, os: globalMasterOs, eau: globalMasterEau };
-    Object.keys(globalMasterWorkoutData).forEach(k => { S['sport:' + k] = globalMasterWorkoutData[k]; });
-    // Les premiers jours, où rien n'est noté, ne sont pas écrits : `premier` dit où les séries commencent.
-    const n = globalMasterLabels.length, rien = v => v == null || v === false || v === 0;
-    let premier = 0;
-    while (premier < n && Object.keys(S).every(k => rien(S[k][premier]))) premier++;
-    monde.series = net(Object.assign({ taille: n, premier, etiquettes: [globalMasterLabels[0], globalMasterLabels[n - 1]], eauObjectif: globalMasterEauObjectif },
-      Object.fromEntries(Object.keys(S).map(k => [k, S[k].slice(premier)]))));
-    monde.dernierPoids = dernierPoidsConnu(auj);
-    return monde;
+    return entrer(graine, auj, journees, profil, programmes, seances);
   };
 
   /* ----- Une période : nommée, ou une plage choisie à la main ----- */
@@ -264,6 +311,42 @@ function installerBanc() {
       return [texte(d.querySelector('b')), Number(/· (\d+) fois/.exec(texte(d))[1]), texte(d.querySelector('span'))]; });
     return R;
   };
+
+  /* ----- L'onglet Cardio, tel qu'il s'affiche, pour le sport choisi (rien : celui que l'appli propose) ----- */
+  B.cardio = (s, e, sport) => {
+    cardioAllureType = sport == null ? null : sport;
+    renderExtrasCardio();
+    renderStatsCardio();
+    renderPasProgres();
+    const C = { voulu: sport == null ? null : sport, sport: cardioAllureType };
+    const sem = document.getElementById('pg-cardio-semaine');
+    C.semaine = { pourcent: texte(sem.querySelector('svg text')), arc: sem.querySelectorAll('circle')[1].getAttribute('stroke-dasharray').split(' ')[0], titre: texte(sem.querySelector('small')),
+      minutes: sem.querySelector('b').firstChild.textContent.replace(/\s+/g, ' ').trim(), sur: texte(sem.querySelector('.pg-sur')), conseil: texte(sem.querySelector('p')) };
+    C.tuiles = [...document.querySelectorAll('#pg-cardio-tuiles .pg-tuile')].map(t => { const b = t.querySelector('b'), i = b.querySelector('i'), ev = t.querySelector('.pg-ev');
+      return { titre: texte(t.querySelector('small')), valeur: b.firstChild.textContent.replace(/\s+/g, ' ').trim(), unite: i ? texte(i) : '', evolution: ev ? texte(ev) : '',
+        sens: ev ? [...ev.classList].filter(x => x !== 'pg-ev').join(' ') : '' }; });
+    // Les minutes par semaine : trois piles (facile, modérée, intense comptée double) et la ligne d'objectif.
+    const sm = graphique('cardioSemainesChart');
+    C.semaines = { etiquettes: sm.data.labels.slice(), noms: sm.data.datasets.map(d => d.label), piles: net(sm.data.datasets.slice(0, 3).map(d => d.data)), objectif: net(sm.data.datasets[3].data) };
+    C.noteSemaines = texte(document.getElementById('note-cardio-semaines'));
+    // L'allure : les sports proposés, la courbe, ce que dit un point touché, l'écriture de l'axe.
+    const nav = document.getElementById('cardio-allure-nav');
+    C.sports = [...nav.querySelectorAll('button')].map(b => [/choisirAllureCardio\("(.*)"\)/.exec(b.getAttribute('onclick'))[1], texte(b), b.getAttribute('aria-pressed') === 'true']);
+    C.choixCache = nav.classList.contains('hidden');
+    const al = graphique('cardioAllureChart'), jeu = al.data.datasets[0];
+    C.allure = { etiquettes: al.data.labels.slice(), nom: jeu.label, valeurs: net(jeu.data), aLEnvers: al.options.scales.y.reverse === true,
+      bulles: jeu.data.map((v, i) => al.options.plugins.tooltip.callbacks.label({ dataIndex: i }).trim()), axe: jeu.data.map(v => al.options.scales.y.ticks.callback(v)),
+      repliee: document.getElementById('cardioAllureChart').parentElement.classList.contains('pg-replie') };
+    const na = document.getElementById('note-cardio-allure');
+    C.noteAllure = texte(na); C.noteAllureVide = na.classList.contains('pg-vide');
+    C.records = [...document.querySelectorAll('#cardio-records .cardio-record')].map(r => [texte(r.querySelector('b')), texte(r.querySelector('span')), texte(r.querySelector('small')) || '']);
+    // Les pas : la courbe ne redit que les séries.
+    const pt = document.getElementById('pg-pas-tete'), em = pt.querySelector('em');
+    C.pas = { valeur: texte(pt.querySelector('b')), legende: texte(pt.querySelector('span')), evolution: em ? texte(em) : '', sens: em ? em.className : '' };
+    const pc = graphique('stepsChart');
+    if (!pareil(pc.data.labels, globalMasterLabels.slice(s, e + 1)) || !pareil(pc.data.datasets[0].data, globalMasterSteps.slice(s, e + 1))) throw new Error('la courbe des pas ne suit pas les séries');
+    return C;
+  };
 }
 
 (async () => {
@@ -279,10 +362,10 @@ function installerBanc() {
     if (!await page.evaluate(() => typeof Chart !== 'undefined')) throw new Error('Chart.js manque dans la page');
     sortie.tables = await page.evaluate(() => ({ periodes: PERIODES_STATS, libelles: LIBELLES_PERIODE, pro: PERIODES_STATS.map(p => periodePro(p[0])), profondeur: JOURS_STATS, mensurations: MENSURATIONS.map(m => [m[0], m[2]]) }));
     sortie.comptes = [];
-    for (let k = 0; k < NB_COMPTES; k++) {
-      const t = T0 + k * 86400000 * 3 + entier(0, 20000) * 1000;
+    for (let k = 0; k < NB_COMPTES + DIRIGES.length; k++) {
+      const t = T0 + k * 86400000 * 3 + entier(0, 20000) * 1000, dirige = DIRIGES[k - NB_COMPTES];
       await page.clock.setFixedTime(t);
-      const compte = await page.evaluate(graine => __banc.compte(graine), 83000 + k * 104729);
+      const compte = dirige ? await page.evaluate(d => __banc.dirige(d.nom, d.jours, d.profil), dirige) : await page.evaluate(graine => __banc.compte(graine), 83000 + k * 104729);
       compte.t = t;
       // Toutes les périodes nommées, puis des plages choisies à la main (un seul jour, à cheval sur le début des données, tout au
       // bout) ; la dernière est celle dont la période d'avant commence pile au premier des 365 jours.
@@ -290,7 +373,10 @@ function installerBanc() {
       const plages = ['7', '30', '90', '180', '365', 'tout', [364, 364], [entier(0, 300), entier(301, 364)], [entier(200, 350), entier(351, 364)], [0, entier(0, 40)], [bord, 2 * bord - 1]];
       compte.periodes = [];
       for (const p of plages) {
-        compte.periodes.push(await page.evaluate(p => { const r = __banc.periode(p); r.corps = __banc.corps(r.s, r.e); r.repas = __banc.repas(r.s, r.e); return r; }, p));
+        // L'onglet Cardio : avec le sport que l'appli propose, puis avec un sport demandé (qu'il ait ou non des sorties).
+        const autre = dirige && dirige.sport || ['course', 'cyclisme', 'natation', 'marche_rapide', 'rameur', 'yoga'][(k + compte.periodes.length) % 6];
+        compte.periodes.push(await page.evaluate(([p, autre]) => { const r = __banc.periode(p); r.corps = __banc.corps(r.s, r.e); r.repas = __banc.repas(r.s, r.e);
+          r.cardio = [__banc.cardio(r.s, r.e, null), __banc.cardio(r.s, r.e, autre)]; return r; }, [p, autre]));
       }
       sortie.comptes.push(compte);
     }
@@ -301,12 +387,17 @@ function installerBanc() {
   fs.mkdirSync(SORTIE, { recursive: true });
   fs.writeFileSync(path.join(SORTIE, 'progres.json'), JSON.stringify(Object.assign({ appli_web: commit }, sortie)) + '\n');
   const P = sortie.comptes.flatMap(c => c.periodes);
-  console.log(`${sortie.comptes.length} comptes : ${sortie.comptes.reduce((n, c) => n + Object.keys(c.journees).length, 0)} journées, ${sortie.comptes.filter(c => c.series.poids.some(x => x != null)).length} avec des pesées, `
+  console.log(`${sortie.comptes.length} comptes (dont ${DIRIGES.length} dirigés) : ${sortie.comptes.reduce((n, c) => n + Object.keys(c.journees).length, 0)} journées, ${sortie.comptes.filter(c => c.series.poids.some(x => x != null)).length} avec des pesées, `
     + `${sortie.comptes.filter(c => c.series.grasse.some(x => x != null)).length} avec une composition`);
   console.log(`${P.length} périodes : ${P.filter(p => p.corps.cles.length).length} avec des pesées, ${P.filter(p => p.bilan.rythmeSemaine != null).length} avec un rythme, `
     + `${P.filter(p => p.corps.projection && !/^Fixer/.test(p.corps.projection)).length} projections, ${P.filter(p => p.corps.mensurations.length).length} avec des mensurations, ${P.filter(p => !p.corps.sansCompo).length} avec une composition`);
   console.log(`Repas : ${P.filter(p => p.repas.cles.length).length} périodes renseignées, ${P.filter(p => p.repas.cles.some(c => c.evolution)).length} comparées à la période d'avant, `
     + `${P.filter(p => p.repas.constat).length} constats du week-end, ${P.filter(p => p.repas.cles.length === 5).length} avec « Jours notés », ${P.filter(p => p.repas.aliments.length).length} avec des aliments`);
+  const K = P.flatMap(p => p.cardio);
+  console.log(`Cardio : ${P.filter(p => p.cardio[0].semaines.piles.some(l => l.some(v => v > 0))).length} périodes avec des séances, ${K.filter(c => c.allure.valeurs.length >= 3).length} courbes d'allure `
+    + `(${K.filter(c => c.allure.aLEnvers && c.allure.valeurs.length).length} en minutes, ${K.filter(c => !c.allure.aLEnvers && c.allure.valeurs.length).length} en km/h), `
+    + `${K.filter(c => c.voulu && c.sport === c.voulu).length} sports demandés et trouvés, ${K.filter(c => c.voulu && c.sport !== c.voulu).length} remplacés, ${P.filter(p => p.cardio[0].pas.valeur).length} périodes avec des pas, `
+    + `${P.filter(p => p.cardio[0].pas.evolution).length} comparées`);
   const sortes = {};
   P.forEach(p => { const t = (p.corps.projection || '(rien)').replace(/[\d,. ]+ kg/g, 'N kg').replace(/vers le .*\./, 'vers le J.').replace(/ Modifier$/, ''); sortes[t] = (sortes[t] || 0) + 1; });
   Object.keys(sortes).sort((a, b) => sortes[b] - sortes[a]).forEach(t => console.log(`  ${sortes[t]} × ${t}`));

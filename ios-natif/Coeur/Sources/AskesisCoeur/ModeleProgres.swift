@@ -8,13 +8,14 @@ import Observation
 public final class ModeleProgres {
     /// Les onglets de Progrès, dans l'ordre de l'appli web.
     public enum Onglet: String, CaseIterable, Sendable, Identifiable {
-        case corps, repas
+        case corps, repas, cardio
 
         public var id: String { rawValue }
         public var nom: String {
             switch self {
             case .corps: return "Corps"
             case .repas: return "Repas"
+            case .cardio: return "Cardio"
             }
         }
     }
@@ -31,10 +32,14 @@ public final class ModeleProgres {
     public private(set) var premierJour = ""
     public private(set) var corps: ProgresCorps?
     public private(set) var repas: ProgresRepas?
+    public private(set) var cardio: ProgresCardio?
 
     @ObservationIgnored private let application: Application
     @ObservationIgnored private var fuseau: TimeZone
     @ObservationIgnored private var series: SeriesProgres?
+    @ObservationIgnored private var calculs: Calculs?
+    /// Le sport dont l'allure est suivie dans l'onglet Cardio (gardé tant qu'il a des sorties sur la période).
+    @ObservationIgnored private var sportAllure: String?
 
     /// - Parameter periode: la clé de la période gardée d'une ouverture à l'autre (« 30 » par défaut).
     public init(application: Application, periode: String = "30", fuseau: TimeZone = .current) {
@@ -48,12 +53,16 @@ public final class ModeleProgres {
     public func rafraichir() {
         guard let depot = application.depot else {
             series = nil
+            calculs = nil
             corps = nil
             repas = nil
+            cardio = nil
             resume = ""
             return
         }
-        series = Calculs(coffre: depot.coffre, aujourdHui: application.aujourdHui(), fuseau: fuseau).seriesProgres()
+        let calculs = Calculs(coffre: depot.coffre, aujourdHui: application.aujourdHui(), fuseau: fuseau)
+        self.calculs = calculs
+        series = calculs.seriesProgres()
         recalculer()
     }
 
@@ -67,6 +76,14 @@ public final class ModeleProgres {
         premierJour = series.jour(0)
         corps = series.corps(s, e)
         repas = series.repas(periode, journees: application.depot?.coffre.journees ?? [:])
+        cardio = calculs?.progresCardio(series, periode, sport: sportAllure)
+        sportAllure = cardio?.sport
+    }
+
+    /// Choisit le sport dont l'allure est suivie (`choisirAllureCardio`).
+    public func choisir(sport: String) {
+        sportAllure = sport
+        recalculer()
     }
 
     /// Change de période (`choisirPeriodeStats`).

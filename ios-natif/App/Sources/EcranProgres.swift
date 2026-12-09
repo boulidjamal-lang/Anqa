@@ -42,6 +42,7 @@ struct EcranProgres: View {
             modele = ecran
             if demonstration == "mesures" { mesures = ecran.mesures() }
             if demonstration == "nutrition" || demonstration == "nutrition2" { ecran.onglet = .repas }
+            if demonstration == "activite" || demonstration == "activite2" { ecran.onglet = .cardio }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
         .onChange(of: phase) { _, nouvelle in
@@ -54,10 +55,10 @@ struct EcranProgres: View {
         ScrollViewReader { defilement in
             liste(modele)
                 .task {
-                    // Pour les captures : la suite de l'onglet (composition, mensurations ; répartition, aliments).
-                    guard demonstration == "compo" || demonstration == "nutrition2" else { return }
+                    // Pour les captures : la suite de l'onglet (composition, mensurations ; répartition, aliments ; records, pas).
+                    guard let suite = ["compo": "suite-corps", "nutrition2": "suite-repas", "activite2": "suite-cardio"][demonstration ?? ""] else { return }
                     try? await Task.sleep(for: .milliseconds(700))
-                    defilement.scrollTo(demonstration == "compo" ? "suite-corps" : "suite-repas", anchor: .top)
+                    defilement.scrollTo(suite, anchor: .top)
                 }
         }
     }
@@ -94,6 +95,10 @@ struct EcranProgres: View {
             case .repas:
                 if let repas = modele.repas {
                     SectionsRepas(repas: repas)
+                }
+            case .cardio:
+                if let cardio = modele.cardio {
+                    SectionsProgresCardio(cardio: cardio) { modele.choisir(sport: $0) }
                 }
             }
         }
@@ -703,7 +708,7 @@ struct CourbeObjectif: View {
         return (0..<5).map { (Double($0) * Double(n - 1) / 4).rounded() }
     }
 
-    private func ecrit(_ v: Double) -> String { JSONValeur.nombreFr(v, decimales: 0) + " " + unite }
+    private func ecrit(_ v: Double) -> String { JSONValeur.nombreFr(v, decimales: 0) + (unite.isEmpty ? "" : " " + unite) }
 
     var body: some View {
         Chart {
