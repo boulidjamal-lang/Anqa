@@ -24,6 +24,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), aide « pesé cuit ? » | fait, mêmes demandes et mêmes règles que l'appli web |
 | Code-barres : lu par la caméra ou tapé ; notre base d'abord (aliments des utilisateurs, base d'aliments), puis OpenFoodFacts, puis ce qui a déjà été mangé | fait, mêmes demandes et mêmes règles que l'appli web ; la caméra reste à essayer sur un iPhone |
 | Recettes : les siennes (créer, modifier, supprimer, une portion d'un toucher, les ingrédients d'un aliment réglés un à un), celles que l'administration partage, et les 1 723 d'Askēsis (catégories, recherche par nom puis ingrédients, affinages « protéinées / mon reste / végétariennes », tri, fiche à ½–4 portions, source citée) | fait, mêmes valeurs, même ordre et mêmes phrases que l'appli web ; écrans écrits |
+| Apple Santé : pas des 7 derniers jours (la plus grande valeur gagne), pesées et masse grasse des 90 derniers (jamais par-dessus une saisie), à l'ouverture et à chaque retour dans l'app, une fois par minute au plus | cœur fait, mêmes journées et mêmes mesures que l'appli web sur 300 comptes au hasard ; lecture HealthKit et réglage dans Profil écrits, à essayer sur un iPhone |
 | Photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
 | Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
 | Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours (pavé de saisie, coche, records, repos, RIR, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
@@ -140,6 +141,8 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   d'Askēsis (Wikilivres et Wikibooks sous CC BY-SA 4.0, valeurs CIQUAL 2020 de l'Anses). `RecettesBibliotheque.swift`
   — leur liste : catégorie, recherche, affinages, tri. `ModeleRecettes.swift` — la feuille « Choisir une recette »,
   la fiche, et l'éditeur d'une recette.
+- `Sante.swift` — ce que l'app fait de ce que Santé répond (pas, pesées, masse grasse) et la façon dont elle le demande
+  (`SourceSante`, que HealthKit remplit dans l'app : `SanteHealthKit.swift`).
 - `ServeurSupabase.swift` — les tables du compte telles que la synchronisation les demande : lecture par pages de
   1 000 lignes, « ce qui a changé OU ces journées-là », envois qui remplacent la ligne de même clé, jeton périmé
   renouvelé en route.
@@ -205,6 +208,9 @@ d'après » l'appli web : il est vérifié contre elle.
   à égalité ou juste sous la distance minimale, plus de deux ans de séances, semaine à 109, 110, 149, 150 minutes.
 - `Tests/generer-pseudos.js` donne près de 1 900 noms (listes, ruses, limites) à `pseudoInterdit` et
   `erreurFormatPseudo` de l'appli web ; `PseudosTests` rejoue les mêmes.
+- `Tests/generer-sante.js` fait lire à l'appli web 300 mondes au hasard (journées et mesures déjà notées, réponses de
+  Santé avec plusieurs pesées par jour, valeurs absurdes, masse grasse de 0 à 1 ou en pourcentage) ; `SanteTests`
+  exige les mêmes journées, les mêmes mesures et le même nombre de journées complétées.
 - `Tests/generer-recettes.js` donne à l'appli web 90 recettes personnelles de toutes sortes (portions décimales ou
   absentes, ingrédients en texte ou sans valeurs), les fait manger à ½, 1, 2, 4 portions, change le poids de leurs
   ingrédients, ouvre 133 fiches à chaque nombre de portions, et fait afficher 600 listes de la bibliothèque (toutes

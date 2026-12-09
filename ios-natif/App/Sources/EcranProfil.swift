@@ -13,6 +13,8 @@ struct EcranProfil: View {
     @State private var confirmation = false
     @State private var feuillePseudo = false
     @State private var feuilleMotDePasse = false
+    @State private var messageSante: String?
+    @State private var santeEnCours = false
     @State private var suppression = false
     @State private var suppressionEnCours = false
     @State private var echecSuppression: String?
@@ -49,6 +51,33 @@ struct EcranProfil: View {
                     Text("Compte")
                 } footer: {
                     if application.pseudoIndisponible { Text(Messages.sqlAbsent) }
+                }
+                Section {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Apple Santé")
+                            Text(application.santeConnectee ? "Connecté — pas, poids et masse grasse" : "Pas et poids").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if santeEnCours {
+                            ProgressView()
+                        } else if application.santeConnectee {
+                            Button("Déconnecter") { application.desactiverSante() }.buttonStyle(.bordered)
+                        } else {
+                            Button("Connecter") {
+                                santeEnCours = true
+                                Task {
+                                    messageSante = await application.activerSante()
+                                    santeEnCours = false
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                    }
+                } header: {
+                    Text("Santé")
+                } footer: {
+                    Text("Les pas des 7 derniers jours, tes pesées et ta masse grasse arrivent tout seuls. Une saisie plus haute n'est jamais écrasée, un jour déjà pesé garde sa pesée.")
                 }
                 Section("Synchronisation") {
                     Label(etat.texte, systemImage: etat.symbole)
@@ -109,6 +138,11 @@ struct EcranProfil: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(echecSuppression ?? "")
+        }
+        .alert("Apple Santé", isPresented: Binding(get: { messageSante != nil }, set: { if !$0 { messageSante = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(messageSante ?? "")
         }
         .sheet(isPresented: $feuillePseudo) { FeuillePseudo() }
         .sheet(isPresented: $feuilleMotDePasse) { FeuilleMotDePasse() }

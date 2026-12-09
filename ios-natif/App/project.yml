@@ -18,12 +18,18 @@ targets:
       - Ressources
     dependencies:
       - package: AskesisCoeur
+    entitlements:
+      path: Askesis.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
     info:
       path: Info.plist
       properties:
         # Sur l'écran d'accueil, à côté de l'app actuelle (« Askēsis ») tant que les deux coexistent.
         CFBundleDisplayName: Askēsis natif
         NSCameraUsageDescription: L'appareil photo sert à lire le code-barres d'un produit.
+        NSHealthShareUsageDescription: Askēsis lit tes pas, ton poids et ta masse grasse dans Santé pour compléter tes journées. Rien n'est écrit dans Santé.
         LSRequiresIPhoneOS: true
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

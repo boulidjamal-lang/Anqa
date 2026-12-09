@@ -83,6 +83,11 @@ public final class Application {
     /// La musculation du compte connecté (séance en cours, programmes, séances passées) ; `nil` sans compte.
     @ObservationIgnored public private(set) var entrainement: Entrainement?
 
+    /// Apple Santé : l'accès à HealthKit (donné par l'app), et si ce téléphone est relié à Santé.
+    @ObservationIgnored public var sourceSante: (any SourceSante)?
+    public private(set) var santeConnectee = false
+    @ObservationIgnored private var derniereLectureSante = 0.0
+
     @ObservationIgnored private let transport: any Transport
     @ObservationIgnored private let horloge: @Sendable () -> Double
     @ObservationIgnored private var dossierDuCompte: URL?
@@ -95,6 +100,7 @@ public final class Application {
         self.reglages = reglages
         self.transport = transport
         horloge = maintenant
+        santeConnectee = FileManager.default.fileExists(atPath: reglages.dossier.appendingPathComponent("sante-apple").path)
         compte = Compte(base: reglages.serveur, cle: reglages.clePublique, transport: transport, garde: garde, maintenant: maintenant)
     }
 
@@ -108,6 +114,7 @@ public final class Application {
             await synchroniser(.connexion)
             await chargerPseudo()
             await chargerRecettes()
+            await lireSante()
         } else {
             etat = .deconnectee
         }
@@ -414,6 +421,44 @@ public final class Application {
         try? FileManager.default.removeItem(at: fichierPseudoEnAttente)
     }
 
+    // MARK: Apple Santé
+
+    private var fichierSante: URL { reglages.dossier.appendingPathComponent("sante-apple") }
+
+    /// Relie ce téléphone à Apple Santé (`activerSante`) : demande l'accès, puis lit tout de suite. Rend ce qu'il faut dire.
+    public func activerSante() async -> String {
+        guard let s = sourceSante, await s.disponible() else { return "Apple Santé n'est pas disponible sur cet appareil." }
+        await s.demanderAcces()
+        try? FileManager.default.createDirectory(at: reglages.dossier, withIntermediateDirectories: true)
+        try? Data("1".utf8).write(to: fichierSante, options: .atomic)
+        santeConnectee = true
+        let n = await lireSante(forcer: true)
+        return n > 0 ? "Apple Santé est connecté : \(n) journée\(n > 1 ? "s" : "") complétée\(n > 1 ? "s" : "")."
+                     : "Apple Santé est connecté. Si rien n'arrive, vérifie l'accès dans Santé › Partage › Apps › Askēsis."
+    }
+
+    public func desactiverSante() {
+        try? FileManager.default.removeItem(at: fichierSante)
+        santeConnectee = false
+    }
+
+    /// Lit les pas des 7 derniers jours, les pesées et la masse grasse des 90 derniers, et les fusionne dans les journées
+    /// (`lireSante`). Pas plus d'une fois par minute, sauf demande expresse. Rend le nombre de journées complétées.
+    @discardableResult
+    public func lireSante(forcer: Bool = false) async -> Int {
+        guard santeConnectee, let s = sourceSante, let depot, etat == .connectee else { return 0 }
+        if !forcer && horloge() - derniereLectureSante < Sante.delaiEntreLectures { return 0 }
+        derniereLectureSante = horloge()
+        let auj = aujourdHui()
+        let pas = await s.pas(depuis: Jours.decaler(auj, 1 - Sante.joursDePas))
+        let depuis = Jours.decaler(auj, -Sante.joursDePesees)
+        let poids = await s.pesees(depuis: depuis, limite: Sante.limite)
+        let gras = await s.masseGrasse(depuis: depuis, limite: Sante.limite)
+        // Le compte a changé pendant la lecture : ce que Santé a répondu n'est plus pour lui.
+        guard self.depot === depot else { return 0 }
+        return depot.importerSante(pas: pas, poids: poids, gras: gras)
+    }
+
     // MARK: Les recettes
 
     private static func lireRecettes(_ dossier: URL) -> [JSONValeur] {
@@ -614,6 +659,7 @@ public final class Application {
         guard etat == .connectee else { return }
         depot?.rouvrir()
         await synchroniser(.auto)
+        await lireSante()
     }
 
     /// L'app passe en arrière-plan : ce qui est en mémoire descend sur le disque, et ce qui attend part tout de suite.

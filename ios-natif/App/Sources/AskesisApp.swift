@@ -42,6 +42,7 @@ final class Demarrage {
         }
         #endif
         let a = Application(reglages: .production, garde: TrousseauSession())
+        a.sourceSante = SanteHealthKit()
         application = a
         await a.demarrer()
     }

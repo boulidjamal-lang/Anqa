@@ -1,0 +1,105 @@
+import Foundation
+
+/// Apple Santé : ce que l'app lit de Santé (pas, poids, masse grasse) et ce qu'elle en fait (`lireSante` de l'appli web).
+///
+/// Les pas d'un jour prennent la plus grande des deux valeurs (une saisie plus haute, d'une montre par exemple, n'est
+/// jamais écrasée) ; une pesée de Santé ne remplit qu'un jour encore sans pesée ; un % de masse grasse ne remplit qu'un
+/// jour sans mesure de masse grasse. L'accès à Santé lui-même est dans l'app (HealthKit) : le cœur ne reçoit que des
+/// valeurs, rangées par jour de l'appareil.
+public enum Sante {
+    /// Une valeur lue dans Santé : le jour de l'appareil où elle a été prise, et sa valeur.
+    public struct Echantillon: Equatable, Sendable {
+        public var jour: String
+        public var valeur: Double
+        public init(jour: String, valeur: Double) {
+            self.jour = jour
+            self.valeur = valeur
+        }
+    }
+
+    /// Ce que l'app demande à lire (`SANTE_LECTURE`).
+    public static let lecture = ["steps", "weight", "bodyFat"]
+    /// Les pas des 7 derniers jours ; les pesées et le % de masse grasse des 90 derniers jours.
+    public static let joursDePas = 7
+    public static let joursDePesees = 90
+    /// Au plus 500 pesées (ou mesures de masse grasse), les plus récentes d'abord.
+    public static let limite = 500
+
+    /// Santé n'est pas relue plus d'une fois par minute, sauf demande expresse.
+    public static let delaiEntreLectures: Double = 60
+}
+
+/// Là où l'app lit Santé (HealthKit sur l'iPhone) : le cœur ne connaît que ces cinq demandes.
+public protocol SourceSante: Sendable {
+    func disponible() async -> Bool
+    /// Demande l'accès en lecture aux pas, au poids et à la masse grasse.
+    func demanderAcces() async
+    /// Les pas de chaque jour (la somme du jour) depuis ce jour inclus (AAAA-MM-JJ, jour de l'appareil).
+    func pas(depuis jour: String) async -> [Sante.Echantillon]
+    /// Les pesées en kilos, la plus récente d'abord, depuis ce jour inclus.
+    func pesees(depuis jour: String, limite: Int) async -> [Sante.Echantillon]
+    /// La masse grasse de 0 à 1, la plus récente d'abord, depuis ce jour inclus.
+    func masseGrasse(depuis jour: String, limite: Int) async -> [Sante.Echantillon]
+}
+
+extension Depot {
+    /// Fusionne ce que Santé a répondu dans les journées et les mesures du compte. Rend le nombre de journées complétées.
+    ///
+    /// - Parameters:
+    ///   - poids: les pesées, la plus récente d'un jour en premier (c'est elle qui est gardée).
+    ///   - gras: les mesures de masse grasse, les plus récentes d'abord ; Santé les donne de 0 à 1.
+    @discardableResult
+    public func importerSante(pas: [Sante.Echantillon], poids: [Sante.Echantillon], gras: [Sante.Echantillon]) -> Int {
+        // Les pas : la plus grande des deux valeurs.
+        var nouveauxPas: [String: Double] = [:]
+        for e in pas {
+            let n = MathJS.arrondi(e.valeur.isNaN ? 0 : e.valeur)
+            let actuel = nouveauxPas[e.jour] ?? MathJS.nombre(coffre.journees[e.jour]?["steps"], ou: 0)
+            if n > actuel { nouveauxPas[e.jour] = n }
+        }
+
+        // Les pesées : la plus récente de chaque jour, dans une plage plausible, dans un jour encore sans pesée.
+        var mesures: [String: JSONValeur] = coffre.profil["mesures"].flatMap { $0.estVraiJS ? $0.objet : nil } ?? [:]
+        var nouveauxPoids: [String: Double] = [:]
+        var vus = Set<String>()
+        for e in poids {
+            let kg = MathJS.arrondi(e.valeur * 10) / 10
+            if vus.contains(e.jour) || !(kg > 20 && kg < 400) { continue }
+            vus.insert(e.jour)
+            if MathJS.nombre(Coffre.journeeOuverte(coffre.journees[e.jour])["weight"]) > 0 { continue }
+            nouveauxPoids[e.jour] = kg
+            var m = mesures[e.jour].flatMap { $0.estVraiJS ? $0.objet : nil } ?? [:]
+            m["poids"] = .nombre(kg)
+            mesures[e.jour] = .objet(m)
+        }
+
+        // La masse grasse (de 0 à 1 chez Santé) : seulement les jours qui n'en ont pas.
+        var nouveauxGras = Set<String>()
+        var vusGras = Set<String>()
+        for e in gras {
+            var v = e.valeur
+            if v > 0 && v <= 1 { v *= 100 }
+            v = MathJS.arrondi(v * 10) / 10
+            if vusGras.contains(e.jour) || !(v > 2 && v < 70) { continue }
+            vusGras.insert(e.jour)
+            if let m = mesures[e.jour], m.estVraiJS, let g = m["grassePct"], !g.estNul { continue }
+            var m = mesures[e.jour].flatMap { $0.estVraiJS ? $0.objet : nil } ?? [:]
+            m["grassePct"] = .nombre(v)
+            mesures[e.jour] = .objet(m)
+            nouveauxGras.insert(e.jour)
+        }
+
+        let tous = Set(nouveauxPas.keys).union(nouveauxPoids.keys).union(nouveauxGras)
+        if tous.isEmpty { return 0 }
+        for jour in Set(nouveauxPas.keys).union(nouveauxPoids.keys).sorted() {
+            modifierJournee(jour) { j in
+                if let n = nouveauxPas[jour] { j["steps"] = .nombre(n) }
+                if let kg = nouveauxPoids[jour] { j["weight"] = .nombre(kg) }
+            }
+        }
+        if !nouveauxPoids.isEmpty || !nouveauxGras.isEmpty {
+            modifierProfil { p in p["mesures"] = .objet(mesures) }
+        }
+        return tous.count
+    }
+}
