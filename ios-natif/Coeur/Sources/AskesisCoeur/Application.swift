@@ -10,6 +10,9 @@ public struct Reglages: Sendable {
     public var dossier: URL
     /// Le temps laissé après un geste avant d'envoyer (d'autres gestes suivent souvent) : 2,5 s, comme l'appli web.
     public var delaiEnvoi: Duration = .milliseconds(2500)
+    /// Où mènent les liens reçus par email (confirmer son adresse, choisir un nouveau mot de passe) : le site d'Askēsis.
+    /// L'adresse doit figurer parmi celles que le projet accepte.
+    public var retourEmail = "https://boulidjamal-lang.github.io/mon-coach/"
 
     public init(serveur: URL, clePublique: String, dossier: URL) {
         self.serveur = serveur
@@ -52,6 +55,14 @@ public final class Application {
     public private(set) var version = 0
     /// L'enregistrement sur l'appareil a échoué (plus de place) : ce qui est noté n'y est pas encore.
     public private(set) var erreurStockage: String?
+    /// Le nom d'utilisateur du compte connecté ; `nil` tant qu'il n'en a pas (ou qu'on ne l'a pas encore lu).
+    public private(set) var pseudo: String?
+    /// Le compte n'a pas de nom d'utilisateur : l'écran le demande une fois (comme l'appli web à la connexion).
+    public private(set) var pseudoAChoisir = false
+    /// Le serveur n'a pas encore ce qu'il faut pour les noms d'utilisateur (le SQL n'est pas exécuté).
+    public private(set) var pseudoIndisponible = false
+    /// Si le compte partage ses séances avec ses gymbros (par défaut oui).
+    public private(set) var partageSeances = true
 
     public let reglages: Reglages
     public let compte: Compte
@@ -69,6 +80,7 @@ public final class Application {
     @ObservationIgnored public private(set) var entrainement: Entrainement?
 
     @ObservationIgnored private let transport: any Transport
+    @ObservationIgnored private let horloge: @Sendable () -> Double
     @ObservationIgnored private var dossierDuCompte: URL?
     @ObservationIgnored private var stockage: Stockage?
     @ObservationIgnored private var envoiPrevu: Task<Void, Never>?
@@ -78,6 +90,7 @@ public final class Application {
                 maintenant: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 }) {
         self.reglages = reglages
         self.transport = transport
+        horloge = maintenant
         compte = Compte(base: reglages.serveur, cle: reglages.clePublique, transport: transport, garde: garde, maintenant: maintenant)
     }
 
@@ -89,6 +102,7 @@ public final class Application {
         if let s = await compte.session {
             ouvrir(s)
             await synchroniser(.connexion)
+            await chargerPseudo()
         } else {
             etat = .deconnectee
         }
@@ -103,6 +117,7 @@ public final class Application {
             avis = nil
             ouvrir(s)
             await synchroniser(.connexion)
+            await chargerPseudo()
             return nil
         } catch {
             return Messages.compte(error)
@@ -114,7 +129,10 @@ public final class Application {
         do {
             let s = try await compte.renouveler()
             ouvrir(s)
-            if etat == .connectee { await synchroniser(.connexion) }
+            if etat == .connectee {
+                await synchroniser(.connexion)
+                await chargerPseudo()
+            }
             return etat == .connectee ? nil : "Les conditions ne sont pas encore acceptées pour ce compte."
         } catch {
             await constaterSession()
@@ -182,6 +200,174 @@ public final class Application {
         etat = .connectee
     }
 
+    // MARK: Créer un compte, mot de passe
+
+    /// Ce qui suit une demande de création de compte.
+    public enum SuiteCreation: Equatable, Sendable {
+        /// Rien n'a été créé : la phrase dit pourquoi, le formulaire reste.
+        case refus(String)
+        /// Le compte est actif tout de suite : l'app est ouverte dessus.
+        case connecte
+        /// Le compte attend la confirmation de l'adresse : retour à « Se connecter », adresse et mot de passe gardés.
+        case aConfirmer(String)
+        /// Cette adresse a déjà un compte : retour à « Se connecter », mot de passe vidé.
+        case existeDeja(String)
+    }
+
+    /// Crée un compte (`creerCompte` de l'appli web, mêmes vérifications dans le même ordre, mêmes phrases). Le nom
+    /// d'utilisateur choisi est gardé sur l'appareil et enregistré à la première connexion.
+    public func creerCompte(email: String, motDePasse: String, pseudo brut: String, conditions: Bool, sante: Bool) async -> SuiteCreation {
+        let adresse = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Le remplissage automatique de Safari mettait parfois l'email dans le nom.
+        let pseudoSaisi = Pseudo.normaliser(brut.contains("@") ? "" : brut)
+        if adresse.isEmpty || motDePasse.isEmpty { return .refus("Renseigne une adresse email et un mot de passe.") }
+        if motDePasse.utf16.count < 6 { return .refus(Application.motDePasseCourt) }
+        let erreur = Pseudo.erreurFormat(pseudoSaisi)
+        if !erreur.isEmpty { return .refus(erreur) }
+        if !(conditions && sante) { return .refus("Coche les deux cases pour créer ton compte.") }
+        if await compte.pseudoDisponible(pseudoSaisi) == false { return .refus("Ce nom d'utilisateur est déjà pris : choisis-en un autre.") }
+        let accord: JSONValeur = ["conditions": 1, "sante": true, "le": .texte(Application.instantISO(horloge()))]
+        do {
+            switch try await compte.creerCompte(email: adresse, motDePasse: motDePasse, consentement: accord, retour: reglages.retourEmail) {
+            case .existeDeja:
+                return .existeDeja("Un compte existe déjà avec cette adresse : connecte-toi, ou touche « Mot de passe oublié ? ».")
+            case .connecte(let s):
+                gardePseudoEnAttente(pseudoSaisi, pour: adresse)
+                avis = nil
+                ouvrir(s)
+                await synchroniser(.connexion)
+                await chargerPseudo()
+                return .connecte
+            case .aConfirmer:
+                gardePseudoEnAttente(pseudoSaisi, pour: adresse)
+                return .aConfirmer("Compte créé : ouvre le lien reçu par email pour confirmer ton adresse, puis reviens ici toucher « Se connecter ».")
+            }
+        } catch {
+            return .refus(Messages.compte(error))
+        }
+    }
+
+    public static let motDePasseCourt = "Mot de passe trop court (6 caractères minimum)."
+    public static let motDePasseMisAJour = "Mot de passe mis à jour : ton compte utilise maintenant ce nouveau mot de passe."
+
+    /// « Mot de passe oublié ? » : demande l'email qui permet d'en choisir un nouveau, après avoir fait confirmer
+    /// l'adresse (`confirmer`). Rend la phrase à afficher, ou `nil` si la personne a renoncé.
+    public func motDePasseOublie(email: String, confirmer: @MainActor (String) async -> Bool) async -> String? {
+        let adresse = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if adresse.isEmpty { return "Tape d'abord ton adresse email, puis touche « Mot de passe oublié ? »." }
+        guard await confirmer(adresse) else { return nil }
+        do {
+            try await compte.motDePasseOublie(email: adresse, retour: reglages.retourEmail)
+            return "Email envoyé à \(adresse) : suis le lien pour choisir un nouveau mot de passe."
+        } catch {
+            return Messages.compte(error)
+        }
+    }
+
+    /// Choisir un nouveau mot de passe depuis le compte connecté. Rend `nil` si c'est fait, sinon la phrase à afficher.
+    public func changerMotDePasse(_ motDePasse: String) async -> String? {
+        if motDePasse.utf16.count < 6 { return Application.motDePasseCourt }
+        do {
+            try await compte.changerMotDePasse(motDePasse)
+            return nil
+        } catch {
+            await constaterSession()
+            return Messages.compte(error)
+        }
+    }
+
+    /// Un instant dans la forme de `toISOString` : « 2026-12-09T20:57:16.718Z ».
+    static func instantISO(_ secondes: Double) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.string(from: Date(timeIntervalSince1970: secondes))
+    }
+
+    // MARK: Le nom d'utilisateur
+
+    /// Lit le nom d'utilisateur du compte (`chargerMonPseudo`). Sans nom sur le serveur : celui choisi à la création du
+    /// compte, gardé sur l'appareil, est enregistré ; s'il manque ou est refusé, l'écran le demande.
+    func chargerPseudo() async {
+        guard etat == .connectee else { return }
+        let moi = utilisateur
+        do {
+            let ligne = try await compte.serveur().lirePseudo()
+            guard etat == .connectee, utilisateur == moi else { return }
+            pseudoIndisponible = false
+            if let l = ligne {
+                pseudo = l.pseudo
+                partageSeances = l.partageSeances
+                pseudoAChoisir = false
+                return
+            }
+            pseudo = nil
+            if let attente = lirePseudoEnAttente(), attente.email == email.lowercased(), await enregistrerPseudo(attente.pseudo).isEmpty { return }
+            guard etat == .connectee, utilisateur == moi, !pseudoIndisponible else { return }
+            pseudoAChoisir = true
+        } catch {
+            guard utilisateur == moi else { return }
+            // Hors ligne ou serveur en peine : on ne sait pas, on ne demande rien.
+            if Messages.sqlManquant(error) { pseudoIndisponible = true }
+        }
+    }
+
+    /// Enregistre le nom d'utilisateur. Rend « » si c'est fait, sinon la phrase qui dit pourquoi (`enregistrerPseudo`).
+    public func enregistrerPseudo(_ brut: String) async -> String {
+        let p = Pseudo.normaliser(brut)
+        let erreur = Pseudo.erreurFormat(p)
+        if !erreur.isEmpty { return erreur }
+        guard etat == .connectee else { return "Connecte-toi d'abord." }
+        let moi = utilisateur
+        do {
+            try await compte.serveur().ecrirePseudo(p, partageSeances: partageSeances)
+            guard utilisateur == moi else { return "" }
+            pseudo = p
+            pseudoAChoisir = false
+            effacerPseudoEnAttente()
+            version += 1
+            return ""
+        } catch {
+            if case .refus(_, let code, let message)? = error as? ErreurServeur {
+                if message.range(of: "pseudo_interdit") != nil { return Pseudo.erreurInterdit }
+                if code == "23505" || message.range(of: "duplicate|unique", options: [.regularExpression, .caseInsensitive]) != nil {
+                    return "Ce nom d'utilisateur est déjà pris (ou un nom presque identique, à un point ou tiret bas près)."
+                }
+            }
+            if Messages.sqlManquant(error) {
+                pseudoIndisponible = true
+                return Messages.sqlAbsent
+            }
+            if case .reseau? = error as? ErreurServeur { return Messages.compte(error) }
+            if case .refus(_, _, let message)? = error as? ErreurServeur { return "Erreur : " + message }
+            return "Erreur : \(error)"
+        }
+    }
+
+    /// La personne ferme la demande de nom d'utilisateur sans en choisir : elle ne revient qu'à la prochaine connexion.
+    public func remettreLeChoixDuPseudo() { pseudoAChoisir = false }
+
+    private struct PseudoEnAttente { var email: String; var pseudo: String }
+
+    private var fichierPseudoEnAttente: URL { reglages.dossier.appendingPathComponent("pseudo-en-attente.json") }
+
+    /// Le nom choisi à la création du compte, avec l'adresse du compte (pour ne pas le donner à un autre compte
+    /// connecté plus tard sur cet appareil).
+    private func gardePseudoEnAttente(_ pseudo: String, pour email: String) {
+        try? FileManager.default.createDirectory(at: reglages.dossier, withIntermediateDirectories: true)
+        let j: JSONValeur = ["email": .texte(email.lowercased()), "pseudo": .texte(pseudo)]
+        try? Data(j.json.utf8).write(to: fichierPseudoEnAttente, options: .atomic)
+    }
+
+    private func lirePseudoEnAttente() -> PseudoEnAttente? {
+        guard let d = try? Data(contentsOf: fichierPseudoEnAttente), let j = try? JSONValeur(donnees: d),
+              let e = j["email"]?.texte, let p = j["pseudo"]?.texte, !p.isEmpty else { return nil }
+        return PseudoEnAttente(email: e, pseudo: p)
+    }
+
+    private func effacerPseudoEnAttente() {
+        try? FileManager.default.removeItem(at: fichierPseudoEnAttente)
+    }
+
     // MARK: Les noms retenus par code-barres
 
     /// Retient le nom actuel d'un produit (`retenirNomParCode`) ; gardé sur l'appareil, dans le dossier du compte.
@@ -228,6 +414,10 @@ public final class Application {
         dossierDuCompte = nil
         stockage = nil
         utilisateur = ""
+        pseudo = nil
+        pseudoAChoisir = false
+        pseudoIndisponible = false
+        partageSeances = true
         synchro = .aJour
         version += 1
     }

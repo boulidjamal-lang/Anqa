@@ -17,7 +17,7 @@ struct Demo {
     func application() async -> Application {
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("demonstration-\(UUID().uuidString)", isDirectory: true)
         switch ecran {
-        case "connexion": return await Demonstration.application(dossier: dossier, connectee: false)
+        case "connexion", "creation", "oubli": return await Demonstration.application(dossier: dossier, connectee: false)
         case "accord": return await Demonstration.application(dossier: dossier, accord: false)
         default: return await Demonstration.application(dossier: dossier)
         }

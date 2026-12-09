@@ -110,6 +110,23 @@ public struct ServeurSupabase: ServeurSynchro {
         return (try? JSONValeur(donnees: r.corps)) ?? .nul
     }
 
+    // MARK: Le nom d'utilisateur
+
+    /// Le nom d'utilisateur du compte et s'il partage ses séances (`chargerMonPseudo`) ; `nil` s'il n'en a pas encore.
+    public func lirePseudo() async throws -> (pseudo: String, partageSeances: Bool)? {
+        let r = try await demander("GET", "/rest/v1/pseudos", [("select", "pseudo,partage_seances"), ("utilisateur", "eq." + utilisateur)])
+        guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible("pseudos") }
+        guard let l = lignes.first, let pseudo = l["pseudo"]?.texte else { return nil }
+        return (pseudo, l["partage_seances"] != .bool(false))
+    }
+
+    /// Enregistre le nom d'utilisateur du compte (celui qui existe est remplacé). Le serveur refuse un nom pris (ou
+    /// presque identique, à un point ou tiret bas près) ou interdit.
+    public func ecrirePseudo(_ pseudo: String, partageSeances: Bool) async throws {
+        let ligne: JSONValeur = ["utilisateur": .texte(utilisateur), "pseudo": .texte(pseudo), "partage_seances": .bool(partageSeances)]
+        _ = try await demander("POST", "/rest/v1/pseudos", [("on_conflict", "utilisateur")], corps: Data(ligne.json.utf8), plus: ["Prefer": "resolution=merge-duplicates"])
+    }
+
     // MARK: Les demandes
 
     /// Toutes les lignes d'une lecture, par pages : chacune reprend après la dernière clé de la précédente (une ligne

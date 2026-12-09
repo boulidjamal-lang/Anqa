@@ -3,7 +3,8 @@
    L'appli web tourne avec la VRAIE bibliothèque du serveur (supabase-js, celle de la page) face au faux serveur
    HTTP de ses propres tests (dépôt mon-coach, tests/faux-supabase.js) : connexion, première synchronisation d'un
    compte de plus de 1 000 journées (lecture par pages), gestes puis envois, synchronisation suivante (« ce qui a
-   changé OU ces journées-là »), renouvellement du jeton, déconnexion.
+   changé OU ces journées-là »), renouvellement du jeton, déconnexion ; et, avant, la création d'un compte, le mot
+   de passe oublié, puis le nom d'utilisateur et le changement de mot de passe.
    Le client Swift doit envoyer les mêmes (Tests/AskesisCoeurTests/DemandesTests.swift) : c'est ce que le vrai
    serveur comprend aujourd'hui, en production.
 
@@ -62,6 +63,8 @@ const jourMoins = k => new Date(Date.now() - k * 86400000).toISOString().slice(0
           try { corps = req.postDataJSON(); } catch (e) { corps = null; }
           demandes.push({ etape, methode: req.method(), chemin: url.pathname, parametres: [...url.searchParams.entries()], entetes: req.headers(), corps });
         }
+        // Une photo de progression dans le stockage du compte (le faux serveur n'en a jamais) : sa suppression est demandée aussi.
+        if (/^\/storage\/v1\/object\/list\//.test(url.pathname)) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ name: 'avant.jpg' }]) });
         return srv.route(r);
       }
       return r.abort();
@@ -77,6 +80,26 @@ const jourMoins = k => new Date(Date.now() - k * 86400000).toISOString().slice(0
       const fin = Date.now() + 20000;
       while (!condition()) { if (Date.now() > fin) throw new Error('jamais arrivé : ' + quoi); await new Promise(ok => setTimeout(ok, 50)); }
     };
+
+    // 0. Un compte à créer (l'adresse est à confirmer : le serveur ne rend pas de session), puis un mot de passe oublié.
+    //    Le nom choisi attend la première connexion (il est enregistré alors, sous le compte qui se connecte).
+    etape = 'création';
+    srv.etat.confirmationEmail = true;
+    await page.evaluate(() => choisirModeCompte('creation'));
+    await page.fill('#compte-email-input', 'nouveau@exemple.test');
+    await page.fill('#compte-mdp-input', 'mot-de-passe-neuf');
+    await page.fill('#compte-pseudo-input', 'Nouveau.Compte');
+    await page.check('#compte-accord-conditions');
+    await page.check('#compte-accord-sante');
+    await page.click('#compte-bouton');
+    await page.waitForFunction(() => /Compte créé/.test(document.getElementById('note-compte').textContent), null, { timeout: 15000 });
+    etape = 'oubli';
+    await page.fill('#compte-email-input', EMAIL);
+    await page.evaluate(() => { motDePasseOublie(); });
+    await page.waitForFunction(() => document.getElementById('modal-creer-compte').classList.contains('show'));
+    await page.evaluate(() => validerConfirmationCompte());
+    await page.waitForFunction(() => /Email envoyé/.test(document.getElementById('note-compte').textContent), null, { timeout: 15000 });
+    srv.etat.confirmationEmail = false;
 
     // 1. Connexion, puis la première synchronisation (complète : toutes les journées, par pages).
     etape = 'connexion';
@@ -114,6 +137,18 @@ const jourMoins = k => new Date(Date.now() - k * 86400000).toISOString().slice(0
     await jusqua(() => (srv.table('journees').find(l => l.jour === jourMoins(2)) || { donnees: {} }).donnees.eauMl === 500, 'l\'envoi de la journée en attente');
     await synchroFinie();
 
+    // 3 bis. Le nom d'utilisateur (enregistré à la connexion, puis changé), et le mot de passe changé.
+    etape = 'nom';
+    await page.evaluate(async () => { const err = await enregistrerPseudo('Autre.Nom'); if (err) throw new Error(err); });
+    etape = 'mot de passe';
+    await page.evaluate(async () => { const { error } = await supa.auth.updateUser({ password: 'un-autre-mot-de-passe' }); if (error) throw error; });
+
+    // 3 ter. Supprimer son compte : les photos du compte sont listées puis effacées, puis la fonction du serveur est
+    // appelée. Le serveur refuse ici (un abonnement est en cours) : la session reste ouverte pour la suite du relevé.
+    etape = 'suppression';
+    srv.rpc.supprimer_mon_compte = () => ({ __erreur: { code: 'P0001', message: 'abonnement_actif' }, __statut: 400 });
+    await page.evaluate(async () => { window.confirmer = async () => true; window.informer = async () => {}; await supprimerMonCompte(); });
+
     // 4. Le jeton est renouvelé, puis la personne se déconnecte.
     etape = 'renouvellement';
     await page.evaluate(async () => { const { error } = await supa.auth.refreshSession(); if (error) throw error; });
@@ -128,9 +163,10 @@ const jourMoins = k => new Date(Date.now() - k * 86400000).toISOString().slice(0
   const cle = (demandes.find(d => d.entetes.apikey) || { entetes: {} }).entetes.apikey;
   const role = v => v === 'Bearer ' + cle ? 'Bearer CLE' : /^Bearer /.test(v || '') ? 'Bearer JETON' : v;
   const gardees = demandes.filter(d => {
-    if (d.chemin === '/auth/v1/token' || d.chemin === '/auth/v1/logout') return true;
+    if (['/auth/v1/token', '/auth/v1/logout', '/auth/v1/signup', '/auth/v1/recover', '/auth/v1/user', '/rest/v1/rpc/pseudo_disponible', '/rest/v1/rpc/supprimer_mon_compte', '/storage/v1/object/list/photos-progression', '/storage/v1/object/photos-progression'].includes(d.chemin)) return true;
     const m = /^\/rest\/v1\/(\w+)$/.exec(d.chemin);
-    if (!m || !TABLES.includes(m[1])) return false;
+    if (!m || ![...TABLES, 'pseudos'].includes(m[1])) return false;
+    if (m[1] === 'pseudos') return d.methode === 'POST' || (d.methode === 'GET' && (d.parametres.find(p => p[0] === 'select') || [])[1] === 'pseudo,partage_seances');
     if (d.methode === 'POST') return true;
     return d.methode === 'GET' && SELECTIONS.includes((d.parametres.find(p => p[0] === 'select') || [])[1]);
   }).map(d => ({

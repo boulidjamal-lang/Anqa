@@ -24,6 +24,10 @@ actor FauxSupabase: Transport {
     /// L'heure du serveur (secondes) : sert à dater l'expiration des jetons.
     var maintenant: Double = 1_796_724_000
     var dureeJeton: Double = 3600
+    /// Le serveur demande de confirmer l'adresse avant d'ouvrir un compte neuf (comme celui d'Askēsis).
+    var confirmationParEmail = true
+    /// Les emails de réinitialisation du mot de passe demandés : adresse et adresse de retour.
+    private(set) var reinitialisations: [(email: String, retour: String)] = []
     static let maxLignes = 1000
 
     /// Les tables répondent par cette erreur (serveur en panne, base indisponible…).
@@ -57,6 +61,10 @@ actor FauxSupabase: Transport {
     func couper(_ oui: Bool) { panne = oui }
     func avancer(_ secondes: Double) { maintenant += secondes }
     /// Tous les jetons d'accès cessent de valoir (comme au bout d'une heure) ; les jetons de renouvellement restent.
+    func confirmationParEmail(_ oui: Bool) { confirmationParEmail = oui }
+    /// L'adresse a été confirmée (le lien reçu par email a été ouvert).
+    func confirmer(_ email: String) { comptes[email.lowercased()]?.confirme = true }
+    func motDePasse(_ email: String) -> String? { comptes[email.lowercased()]?.motDePasse }
     func perimerLesJetons() { acces = [:] }
     /// La session est révoquée : plus aucun jeton ne vaut.
     func revoquer() { acces = [:]; renouvellements = [:] }
@@ -111,6 +119,40 @@ actor FauxSupabase: Transport {
             return Reponse(statut: 204)
         }
 
+        if chemin == "/auth/v1/signup" {
+            let email = (corps?["email"]?.texte ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+            guard email.contains("@") else { return json(400, ["code": 400, "error_code": "validation_failed", "msg": "Unable to validate email address: invalid format"]) }
+            guard (corps?["password"]?.texte ?? "").utf16.count >= 6 else { return json(422, ["code": 422, "error_code": "weak_password", "msg": "Password should be at least 6 characters."]) }
+            if let existant = comptes[email] {
+                // Comme le vrai serveur : pas d'erreur (on ne révèle pas quelles adresses ont un compte), mais un compte sans identité.
+                return json(200, ["id": .texte(existant.id), "email": .texte(email), "identities": [], "user_metadata": [:]])
+            }
+            numero += 1
+            let id = "nouveau-\(numero)-0000-4000-8000-000000000000"
+            let meta = corps?["data"] ?? [:]
+            comptes[email] = Entree(motDePasse: corps?["password"]?.texte ?? "", id: id, confirme: !confirmationParEmail, meta: meta)
+            if !confirmationParEmail { return json(200, session(id, email)) }
+            return json(200, ["id": .texte(id), "email": .texte(email), "identities": [["provider": "email"]], "user_metadata": meta])
+        }
+        if chemin == "/auth/v1/recover" {
+            reinitialisations.append((corps?["email"]?.texte ?? "", parametres.first { $0.0 == "redirect_to" }?.1 ?? ""))
+            return json(200, [:])   // le serveur répond de même pour une adresse sans compte
+        }
+        if chemin == "/auth/v1/user" {
+            guard let id = uid, let email = comptes.first(where: { $0.value.id == id })?.key else { return json(401, ["code": 401, "error_code": "bad_jwt", "msg": "invalid JWT"]) }
+            guard let nouveau = corps?["password"]?.texte else { return json(400, ["msg": "demande inconnue du faux serveur"]) }
+            if nouveau.utf16.count < 6 { return json(422, ["code": 422, "error_code": "weak_password", "msg": "Password should be at least 6 characters."]) }
+            if nouveau == comptes[email]?.motDePasse { return json(422, ["code": 422, "error_code": "same_password", "msg": "New password should be different from the old password."]) }
+            comptes[email]?.motDePasse = nouveau
+            return json(200, ["id": .texte(id), "email": .texte(email)])
+        }
+        if chemin == "/rest/v1/rpc/pseudo_disponible" {
+            // Appelée avant que le compte existe : la clé publique suffit.
+            if let r = fonctions["pseudo_disponible"] { return json(200, r) }
+            let voulu = FauxSupabase.pseudoNu(corps?["p"]?.texte ?? "")
+            return json(200, .bool(!(tables["pseudos"] ?? []).contains { FauxSupabase.pseudoNu($0["pseudo"]?.texte ?? "") == voulu }))
+        }
+
         guard chemin.hasPrefix("/rest/v1/") else { return json(404, ["message": .texte("route inconnue du faux serveur : " + chemin)]) }
         guard uid != nil, !toujours401 else { return json(401, ["code": "PGRST301", "message": "JWT expired"]) }
         if let e = erreurTables { return json(e.statut, ["code": .texte(e.code), "message": "erreur du faux serveur"]) }
@@ -147,8 +189,15 @@ actor FauxSupabase: Transport {
             let conflit = (parametres.first { $0.0 == "on_conflict" }?.1 ?? "id").split(separator: ",").map(String.init)
             guard (d.entetes["Prefer"] ?? "").contains("resolution=merge-duplicates") else { return json(400, ["message": "envoi sans « merge-duplicates »"]) }
             var t = tables[table] ?? []
-            for l in corps?.liste ?? [] {
+            for l in corps?.liste ?? (corps.map { [$0] } ?? []) {
                 guard let o = l.objet else { continue }
+                if table == "pseudos", let p = o["pseudo"]?.texte {
+                    // Le serveur refuse un nom interdit, et un nom pris par un autre compte (à un point ou tiret bas près).
+                    if Pseudo.interdit(p) { return json(400, ["code": "P0001", "message": "pseudo_interdit"]) }
+                    if t.contains(where: { $0["utilisateur"] != o["utilisateur"] && FauxSupabase.pseudoNu($0["pseudo"]?.texte ?? "") == FauxSupabase.pseudoNu(p) }) {
+                        return json(409, ["code": "23505", "message": "duplicate key value violates unique constraint \"pseudos_pseudo_nu_key\""])
+                    }
+                }
                 if let i = t.firstIndex(where: { x in conflit.allSatisfy { x[$0] == o[$0] } }) { t[i] = o } else { t.append(o) }
             }
             tables[table] = t
@@ -156,6 +205,9 @@ actor FauxSupabase: Transport {
         }
         return json(405, ["message": "méthode inconnue du faux serveur"])
     }
+
+    /// Un nom d'utilisateur sans points ni tirets bas : deux noms qui n'en diffèrent que par là sont le même.
+    static func pseudoNu(_ p: String) -> String { p.lowercased().filter { $0 != "." && $0 != "_" } }
 
     /// « maj.gt.5,jour.in.(a,b) » → [(maj, gt.5), (jour, in.(a,b))] : les virgules entre parenthèses ne séparent pas.
     private static func termes(_ s: String) -> [(String, String)] {

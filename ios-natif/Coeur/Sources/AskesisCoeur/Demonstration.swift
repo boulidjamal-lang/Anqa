@@ -137,6 +137,7 @@ public enum Demonstration {
         await faux.ajouterCompte(email, motDePasse, id: utilisateur, accord: accord)
         await faux.poser("profil", [["utilisateur": .texte(utilisateur), "donnees": ["height": 178, "age": 29, "gender": "m", "weight": 75, "pasHabituels": 8000, "poidsVise": 72, "mesures": .objet(mesures()), "maj": 1_790_000_000_000], "maj": 1_790_000_000_000]])
         await faux.poser("journees", journees().map { ["utilisateur": .texte(utilisateur), "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
+        await faux.poser("pseudos", [["utilisateur": .texte(utilisateur), "pseudo": "alex.fit", "partage_seances": true]])
         await faux.poser("aliments_base", base())
         await faux.repondre("chercher_aliments", [["id": "d1", "nom": "Riz sauté aux légumes", "kcal100": 142, "p100": 3.4, "c100": 24, "f100": 3.6, "code_barre": "", "est_mien": false, "valide": true]])
         let m = musculation()

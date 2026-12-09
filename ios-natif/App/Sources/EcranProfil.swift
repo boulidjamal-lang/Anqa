@@ -11,6 +11,8 @@ struct EcranProfil: View {
     @Environment(Application.self) private var application
     @State private var modele: ModeleProfil?
     @State private var confirmation = false
+    @State private var feuillePseudo = false
+    @State private var feuilleMotDePasse = false
     @FocusState private var champ: Champ?
 
     private var etat: (symbole: String, texte: String) {
@@ -29,8 +31,21 @@ struct EcranProfil: View {
                     objectif(modele)
                     corps(modele)
                 }
-                Section("Compte") {
+                Section {
                     LabeledContent("Adresse", value: application.email)
+                    if application.pseudoIndisponible {
+                        LabeledContent("Nom d'utilisateur", value: "—")
+                    } else {
+                        Button { feuillePseudo = true } label: {
+                            LabeledContent("Nom d'utilisateur", value: application.pseudo.map { "@" + $0 } ?? "Pas encore choisi")
+                        }
+                        .foregroundStyle(.primary)
+                    }
+                    Button("Changer mon mot de passe") { feuilleMotDePasse = true }
+                } header: {
+                    Text("Compte")
+                } footer: {
+                    if application.pseudoIndisponible { Text(Messages.sqlAbsent) }
                 }
                 Section("Synchronisation") {
                     Label(etat.texte, systemImage: etat.symbole)
@@ -69,6 +84,8 @@ struct EcranProfil: View {
                 Button("Annuler", role: .cancel) {}
             }
         }
+        .sheet(isPresented: $feuillePseudo) { FeuillePseudo() }
+        .sheet(isPresented: $feuilleMotDePasse) { FeuilleMotDePasse() }
         .task {
             if modele == nil { modele = ModeleProfil(application: application) }
         }

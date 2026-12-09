@@ -8,6 +8,15 @@ public enum Messages {
         texte.range(of: motif, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
+    /// Ce que le serveur dit quand une table ou une fonction n'est pas installée (le SQL n'a pas été exécuté).
+    public static let sqlAbsent = "Cette fonction n'est pas encore activée sur le serveur : l'administrateur doit exécuter le SQL « Nom d'utilisateur, Gymbro et photos » (Administration › Serveur et SQL)."
+
+    /// La table ou la fonction demandée n'existe pas sur le serveur (`estErreurSqlManquant`).
+    public static func sqlManquant(_ erreur: Error) -> Bool {
+        guard case .refus(_, let code, let message)? = erreur as? ErreurServeur else { return false }
+        return contient(message + " " + code, "42P01|PGRST20[0-9]|42883|does not exist|could not find|schema cache|bucket not found")
+    }
+
     /// Le message d'une erreur du compte (connexion, renouvellement).
     public static func compte(_ erreur: Error) -> String {
         switch erreur as? ErreurServeur {

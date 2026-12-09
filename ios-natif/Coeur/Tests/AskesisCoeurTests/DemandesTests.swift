@@ -35,7 +35,8 @@ final class DemandesTests: XCTestCase {
     func testLesTablesSontDemandeesCommeLeFaitLAppliWeb() async throws {
         let releve = try releve()
         let utilisateur = try XCTUnwrap(releve["utilisateur"]?.texte)
-        let web = (releve["demandes"]?.liste ?? []).filter { ($0["chemin"]?.texte ?? "").hasPrefix("/rest/v1/") }
+        // Le nom d'utilisateur a son propre test (testLesComptesSontCreesCommeLeFaitLAppliWeb).
+        let web = (releve["demandes"]?.liste ?? []).filter { ($0["chemin"]?.texte ?? "").hasPrefix("/rest/v1/") && !($0["chemin"]?.texte ?? "").contains("pseudo") }
         var vues: [String: Int] = [:]
         var i = 0
         while i < web.count {
@@ -172,5 +173,71 @@ final class DemandesTests: XCTestCase {
         // sur cet appareil seulement (« local »). C'est voulu : se déconnecter du téléphone ne déconnecte pas le site.
         XCTAssertEqual(parametres(deconnexion), [["scope", "global"]])
         XCTAssertEqual(envoyees[2].parametres, [["scope", "local"]])
+    }
+
+    /// Créer un compte, demander un nouveau mot de passe, le changer, lire et écrire son nom d'utilisateur : les
+    /// demandes de l'appli web, au caractère près là où le serveur y regarde.
+    func testLesComptesSontCreesCommeLeFaitLAppliWeb() async throws {
+        let web = (try releve()["demandes"]?.liste ?? [])
+        func trouver(_ methode: String, _ chemin: String, etape: String? = nil) throws -> JSONValeur {
+            try XCTUnwrap(web.first { $0["methode"]?.texte == methode && $0["chemin"]?.texte == chemin && (etape == nil || $0["etape"]?.texte == etape) }, "\(methode) \(chemin)")
+        }
+        let dispo = try trouver("POST", "/rest/v1/rpc/pseudo_disponible")
+        let creation = try trouver("POST", "/auth/v1/signup")
+        let oubli = try trouver("POST", "/auth/v1/recover")
+        let changement = try trouver("PUT", "/auth/v1/user")
+        let lecture = try trouver("GET", "/rest/v1/pseudos")
+        let ecriture = try trouver("POST", "/rest/v1/pseudos", etape: "connexion")
+        let autreNom = try trouver("POST", "/rest/v1/pseudos", etape: "nom")
+
+        let session: JSONValeur = ["access_token": "JETON", "refresh_token": "R", "expires_in": 3600, "user": ["id": "u1", "email": "moi@exemple.test"]]
+        let transport = Enregistreur { d, _ in
+            switch d.url.path {
+            case "/auth/v1/token": return Reponse(statut: 200, corps: Data(session.json.utf8))
+            case "/auth/v1/signup": return Reponse(statut: 200, corps: Data(#"{"id":"u2","identities":[{}]}"#.utf8))
+            case "/rest/v1/rpc/pseudo_disponible": return Reponse(statut: 200, corps: Data("true".utf8))
+            default: return Reponse(statut: 200, corps: Data("[]".utf8))
+            }
+        }
+        let compte = Compte(base: Self.base, cle: "CLE", transport: transport)
+        let retour = try XCTUnwrap(parametre(creation, "redirect_to"))
+        let nom = try XCTUnwrap(dispo["corps"]?["p"]?.texte)
+        let donnees = try XCTUnwrap(creation["corps"]?["data"]?["consentement"])
+
+        // Sans compte : le nom est-il libre, créer le compte, demander l'email de réinitialisation.
+        let libre = await compte.pseudoDisponible(nom)
+        XCTAssertEqual(libre, true)
+        let suite = try await compte.creerCompte(email: creation["corps"]?["email"]?.texte ?? "", motDePasse: creation["corps"]?["password"]?.texte ?? "", consentement: donnees, retour: retour)
+        XCTAssertEqual(suite, .aConfirmer)
+        try await compte.motDePasseOublie(email: oubli["corps"]?["email"]?.texte ?? "", retour: try XCTUnwrap(parametre(oubli, "redirect_to")))
+        // Connecté : changer le mot de passe, lire et écrire le nom.
+        try await compte.connecter(email: "moi@exemple.test", motDePasse: "x")
+        try await compte.changerMotDePasse(changement["corps"]?["password"]?.texte ?? "")
+        let serveur = ServeurSupabase(base: Self.base, cle: "CLE", utilisateur: try XCTUnwrap(lecture["parametres"]?.liste?.last?.liste?.last?.texte).replacingOccurrences(of: "eq.", with: ""), transport: transport) { _ in "JETON" }
+        _ = try await serveur.lirePseudo()
+        try await serveur.ecrirePseudo(ecriture["corps"]?["pseudo"]?.texte ?? "", partageSeances: ecriture["corps"]?["partage_seances"] != .bool(false))
+        try await serveur.ecrirePseudo(autreNom["corps"]?["pseudo"]?.texte ?? "", partageSeances: true)
+
+        let envoyees = await transport.demandes.map(forme).filter { $0.chemin != "/auth/v1/token" }
+        let attendues = [dispo, creation, oubli, changement, lecture, ecriture, autreNom]
+        XCTAssertEqual(envoyees.count, attendues.count)
+        for (f, attendue) in zip(envoyees, attendues) {
+            let ou = (attendue["methode"]?.texte ?? "") + " " + (attendue["chemin"]?.texte ?? "")
+            XCTAssertEqual(f.methode, attendue["methode"]?.texte, ou)
+            XCTAssertEqual(f.chemin, attendue["chemin"]?.texte, ou)
+            XCTAssertEqual(f.parametres, parametres(attendue), ou)
+            XCTAssertEqual(f.entetes["apikey"], attendue["entetes"]?["apikey"]?.texte, ou)
+            XCTAssertEqual(f.entetes["authorization"], attendue["entetes"]?["authorization"]?.texte, ou)
+            XCTAssertEqual(f.entetes["prefer"], attendue["entetes"]?["prefer"]?.texte, ou)
+            XCTAssertEqual(f.entetes["x-supabase-api-version"], attendue["entetes"]?["x-supabase-api-version"]?.texte, ou)
+            // Le corps : l'appli web y joint des champs vides pour les captchas et le lien « PKCE », que le serveur
+            // n'exige pas ; tout le reste est identique.
+            var attenduCorps = attendue["corps"]
+            if var o = attenduCorps?.objet, attendue["chemin"]?.texte?.hasPrefix("/auth/v1/") == true {
+                for cle in ["gotrue_meta_security", "code_challenge", "code_challenge_method"] { o[cle] = nil }
+                attenduCorps = .objet(o)
+            }
+            XCTAssertEqual(f.corps?.canonique, attenduCorps.flatMap { $0 == .nul ? nil : $0.canonique }, ou)
+        }
     }
 }

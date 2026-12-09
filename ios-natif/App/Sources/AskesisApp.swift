@@ -113,8 +113,12 @@ struct Racine: View {
 }
 
 struct Onglets: View {
+    @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
     @State private var onglet = "repas"
+    /// Le compte n'a pas de nom d'utilisateur : une fois connecté, on le demande (comme le site), puis plus rien
+    /// avant la prochaine connexion.
+    @State private var demandeDuNom = false
 
     var body: some View {
         TabView(selection: $onglet) {
@@ -130,6 +134,10 @@ struct Onglets: View {
             EcranProfil()
                 .tabItem { Label("Profil", systemImage: "person.crop.circle") }
                 .tag("profil")
+        }
+        .sheet(isPresented: $demandeDuNom, onDismiss: { application.remettreLeChoixDuPseudo() }) { FeuillePseudo() }
+        .onChange(of: application.pseudoAChoisir, initial: true) { _, besoin in
+            demandeDuNom = besoin
         }
         .onAppear {
             if demonstration == "profil" { onglet = "profil" }

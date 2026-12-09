@@ -41,6 +41,16 @@ public struct Session: Equatable, Sendable {
     }
 }
 
+/// Ce que le serveur répond à la création d'un compte.
+public enum Inscription: Equatable, Sendable {
+    /// Le compte est actif tout de suite (le serveur ne demande pas de confirmer l'adresse) : la session est ouverte.
+    case connecte(Session)
+    /// Le compte existe, il attend que l'adresse soit confirmée par le lien reçu par email.
+    case aConfirmer
+    /// Cette adresse a déjà un compte : rien n'a été créé (le serveur le dit par une liste d'identités vide).
+    case existeDeja
+}
+
 /// Là où la session est gardée entre deux ouvertures de l'app (le trousseau de l'iPhone).
 public protocol GardeSession: Sendable {
     func lire() -> JSONValeur?
@@ -82,6 +92,48 @@ public actor Compte {
         let r = try await demander("/auth/v1/token", [("grant_type", "password")], corps: ["email": .texte(email), "password": .texte(motDePasse)])
         renouvellementEnCours = nil   // celui d'une session précédente ne concerne plus ce compte
         return try poser(r)
+    }
+
+    /// Création d'un compte (`signUp` de l'appli web) : l'adresse, le mot de passe, et l'accord donné (conditions et
+    /// données de santé) gardé dans le compte. Le lien de confirmation reçu par email ramène à `retour`.
+    public func creerCompte(email: String, motDePasse: String, consentement: JSONValeur, retour: String) async throws -> Inscription {
+        let r = try await demander("/auth/v1/signup", [("redirect_to", retour)],
+                                   corps: ["email": .texte(email), "password": .texte(motDePasse), "data": ["consentement": consentement]])
+        let j = try? JSONValeur(donnees: r.corps)
+        if j?["access_token"] != nil {
+            renouvellementEnCours = nil
+            return .connecte(try poser(r))
+        }
+        // Sans session, le serveur rend le compte lui-même ; avec une adresse déjà prise, il en rend un sans identité.
+        if let identites = (j?["user"] ?? j)?["identities"]?.liste, identites.isEmpty { return .existeDeja }
+        return .aConfirmer
+    }
+
+    /// Ce nom d'utilisateur est-il libre ? La question se pose avant que le compte existe, avec la seule clé publique
+    /// (`pseudo_disponible`). Rend `nil` quand le serveur ne répond pas clairement (la fonction n'est pas installée,
+    /// réseau lent…) : la création continue, et le nom sera enregistré à la première connexion.
+    public func pseudoDisponible(_ pseudo: String) async -> Bool? {
+        let entetes = ["apikey": cle, "Authorization": "Bearer " + cle, "Content-Type": "application/json", "Accept": "application/json"]
+        guard let url = try? Adresse.url(base, "/rest/v1/rpc/pseudo_disponible"),
+              let r = try? await transport.envoyer(Demande(methode: "POST", url: url, entetes: entetes, corps: Data(JSONValeur.objet(["p": .texte(pseudo)]).json.utf8))),
+              (200..<300).contains(r.statut), let v = try? JSONValeur(donnees: r.corps) else { return nil }
+        return v == .bool(true) ? true : v == .bool(false) ? false : nil
+    }
+
+    /// Demande l'email qui permet de choisir un nouveau mot de passe (`resetPasswordForEmail`).
+    public func motDePasseOublie(email: String, retour: String) async throws {
+        _ = try await demander("/auth/v1/recover", [("redirect_to", retour)], corps: ["email": .texte(email)])
+    }
+
+    /// Change le mot de passe du compte connecté (`updateUser`). Les autres appareils restent connectés.
+    public func changerMotDePasse(_ motDePasse: String) async throws {
+        let acces = try await jeton()
+        do {
+            _ = try await demander("/auth/v1/user", [], corps: ["password": .texte(motDePasse)], jeton: acces, methode: "PUT")
+        } catch ErreurServeur.refus(401, _, _) {
+            // Jeton refusé (périmé entre-temps) : un autre est demandé, une seule fois — si la session est révoquée, elle se ferme.
+            _ = try await demander("/auth/v1/user", [], corps: ["password": .texte(motDePasse)], jeton: try await jeton(refuse: acces), methode: "PUT")
+        }
     }
 
     /// Les tables du compte connecté, telles que la synchronisation les demande : chaque demande porte le jeton du
@@ -153,11 +205,11 @@ public actor Compte {
         return s
     }
 
-    private func demander(_ chemin: String, _ parametres: [(String, String)], corps: JSONValeur, jeton: String? = nil) async throws -> Reponse {
+    private func demander(_ chemin: String, _ parametres: [(String, String)], corps: JSONValeur, jeton: String? = nil, methode: String = "POST") async throws -> Reponse {
         // La version demandée est celle de l'appli web : le serveur répond aux deux dans la même forme.
         var entetes = ["apikey": cle, "Content-Type": "application/json", "Accept": "application/json", "X-Supabase-Api-Version": "2024-01-01"]
         entetes["Authorization"] = "Bearer " + (jeton ?? cle)
-        let r = try await transport.envoyer(Demande(methode: "POST", url: try Adresse.url(base, chemin, parametres), entetes: entetes, corps: Data(corps.json.utf8)))
+        let r = try await transport.envoyer(Demande(methode: methode, url: try Adresse.url(base, chemin, parametres), entetes: entetes, corps: Data(corps.json.utf8)))
         guard (200..<300).contains(r.statut) else { throw ErreurServeur.deReponse(r) }
         return r
     }
