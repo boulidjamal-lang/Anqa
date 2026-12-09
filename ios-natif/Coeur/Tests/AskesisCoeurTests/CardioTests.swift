@@ -187,6 +187,22 @@ final class CardioTests: XCTestCase {
         XCTAssertGreaterThan(vides, 3)
         XCTAssertGreaterThan(atteints, 5)
         XCTAssertGreaterThan(enTete, garnis, "des comptes ont des séances sur plusieurs mois")
+
+        // Les comptes faits pour les seuils, que le hasard ne donne presque jamais.
+        func ecran(_ nom: String) throws -> Calculs.EcranCardio {
+            let c = try XCTUnwrap(comptes.first { ($0["dirige"]?.texte ?? "").hasPrefix(nom) }, nom)
+            return Calculs(coffre: coffre(c), aujourdHui: c["aujourdHui"]?.texte ?? "", fuseau: utc).ecranCardio()
+        }
+        let fin = " Recommandé : 150 à 300 min par semaine, 1 min intense compte double."
+        XCTAssertEqual(try ecran("300 minutes").phrase, "Plus de 300 min : excellent pour la santé et l'endurance. 0 % en facile : vise plutôt 80 % pour progresser en endurance." + fin)
+        XCTAssertEqual(try ecran("300 minutes").part, 1)
+        XCTAssertEqual(try ecran("150 minutes").phrase, "Objectif atteint. Jusqu'à 300 min, c'est encore mieux. 75 % en facile : bon équilibre pour progresser." + fin)
+        XCTAssertEqual(try ecran("120 minutes").phrase, "Encore 30 min pour l'objectif de la semaine. 65 % en facile : bon équilibre pour progresser." + fin)
+        XCTAssertEqual(try ecran("119 minutes").phrase, "Encore 31 min pour l'objectif de la semaine." + fin)
+        XCTAssertEqual(try ecran("des minutes à virgule").phrase, "Encore 140 min pour l'objectif de la semaine." + fin)
+        let allure = try XCTUnwrap(try ecran("la meilleure allure").tuiles.last)
+        XCTAssertEqual([allure.titre, allure.valeur, allure.unite, allure.detail], ["Meilleure allure", "4:00", "/km", "Course · 1 km"])
+        XCTAssertGreaterThanOrEqual(comptes.filter { $0["dirige"] != nil }.count, 7)
     }
 
     /// La fenêtre « Séance cardio », geste par geste : ce qu'elle montre, ce qu'elle dit, et les journées qui changent.

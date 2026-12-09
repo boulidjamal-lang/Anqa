@@ -27,10 +27,11 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Recettes, photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
 | Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
 | Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours (pavé de saisie, coche, records, repos, RIR, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
-| Séance : créer, modifier, dupliquer, supprimer ses programmes ; la bibliothèque (recherche, muscle, matériel, déjà pratiqués, exercices proches) ; ses propres exercices (nom, muscles, matériel, au temps, photo) | fait, mêmes règles et même ordre que l'appli web ; écrans écrits |
+| Séance : créer, modifier, dupliquer, supprimer ses programmes ; la bibliothèque (recherche, muscle, matériel, onglets Tous / Pratiqués / Niveau, exercices proches) ; ses propres exercices (nom, muscles, matériel, au temps, photo) | fait, mêmes règles et même ordre que l'appli web ; écrans écrits |
 | Séance : la fiche d'un exercice — photos, muscles, faisceaux, consignes ; chiffres, courbe de progression, records, niveau de force ; toutes les séances où il a été fait | fait, mêmes textes et mêmes chiffres que l'appli web ; écran écrit |
 | Séance : la bibliothèque partagée — exercices renommés, retirés, fusionnés ou restaurés dans Administration, exercices créés par les autres comptes — lue à chaque synchronisation complète, gardée sur l'appareil | fait, mêmes demandes et mêmes règles que l'appli web |
-| Séance : cardio ; vidéos de démonstration ; onglet « Niveau » de la bibliothèque | à faire |
+| Séance › Cardio : les minutes de la semaine face à l'objectif (150 à 300 min, une minute intense compte double), les dernières séances mois par mois, plus longue sortie, meilleure allure, minutes par jour ; la fenêtre « Séance cardio » (activité, durée, distance, intensité, jour, note ; dépense et allure en direct ; modifier, déplacer, supprimer, annuler) | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
+| Séance : vidéos de démonstration | à faire |
 | Progrès | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
@@ -101,6 +102,9 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   à chaque geste et reprise après fermeture de l'app ; la fin de séance (historique, sport du jour, bilan) ; les
   exercices fusionnés de la bibliothèque réécrits dans les données du compte. `VueSeance.swift` — ce que son
   écran montre. `ModeleSeance.swift` — l'onglet Séance sans son dessin.
+- `Cardio.swift` — le cardio : les séances hors musculation notées dans les journées (intensité, minutes qui
+  comptent, allure dans l'unité de chaque sport, garde-fous), la semaine face à l'objectif, l'écran Séance › Cardio
+  et la fenêtre « Séance cardio » (ouvrir, enregistrer, déplacer d'un jour à l'autre, supprimer, annuler).
 - `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
   geste, au retour au premier plan, tout de suite en arrière-plan). `ModeleRepas.swift` — l'écran Repas du jour.
 - `Demonstration.swift`, `FauxSupabase.swift` — un compte de démonstration et son faux serveur, pour les tests et
@@ -158,6 +162,12 @@ d'après » l'appli web : il est vérifié contre elle.
   renommés, retirés, fusionnés, restaurés, décisions qui se contredisent) passés par les deux lectures de l'appli
   web, avec les exercices de plusieurs comptes — la bibliothèque qui en sort, le compte réécrit, les exercices
   renommés à leur place dans la liste.
+- `Tests/generer-cardio.js` relève le cardio de l'appli web : ses calculs sur une grille de valeurs (intensité,
+  minutes comptées, allures, distances, garde-fous, semaines en dates), puis, sur des comptes au hasard et des
+  comptes faits pour les seuils (150 et 300 minutes, 120 minutes dont 65 % en facile…), la liste des séances, le
+  bilan de la semaine et l'écran Séance › Cardio tel qu'il s'affiche ; enfin sa fenêtre « Séance cardio » jouée
+  geste par geste (plus de 1 500 gestes : champs remplis, activité changée, refus, question quand la vitesse
+  étonne, séance déplacée, supprimée, remise) avec les journées qui en résultent (`CardioTests`).
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
   jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
@@ -175,6 +185,7 @@ node ios-natif/Coeur/Tests/generer-scenarios.js <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-calculs.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-demandes.js  <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-seances.js   <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-cardio.js    <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-saisies.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-habitudes.js <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-recherches.js <dossier du dépôt mon-coach>
@@ -209,6 +220,8 @@ Les différences voulues avec l'appli web :
 - les corrections de la bibliothèque repartent toujours de la bibliothèque de l'app (l'appli web, elle, les empile
   sur ce qu'elle a déjà corrigé depuis l'ouverture de la page : une correction retirée du serveur n'y disparaît
   qu'au rechargement) ; une vidéo ajoutée dans Administration n'est pas encore montrée ;
+- en cardio, la pastille « Modérée » est un peu plus foncée en thème clair (le blanc s'y lit mieux), et la durée
+  ne se tape qu'en chiffres ;
 - la fiche d'un exercice montre ses photos (départ, arrivée) là où l'appli web montre une vidéo : l'app n'embarque
   pas ces vidéos ;
 - sous une photo, l'app dit toujours d'où elle vient ; l'appli web ne reconnaît pas le dépôt free-exercise-db quand

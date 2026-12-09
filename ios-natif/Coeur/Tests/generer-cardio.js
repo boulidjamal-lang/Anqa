@@ -4,9 +4,10 @@
    l'appli web (dépôt mon-coach) et relève, dans sa propre page :
    - ses calculs : intensité d'une séance, minutes comptées (une minute intense compte double), allure, distance,
      semaine en dates, garde-fous (durée très longue, vitesse impossible) ;
-   - sur des comptes tirés au hasard : la liste des séances cardio, le bilan de la semaine, et l'écran Séance › Cardio
-     tel qu'il s'affiche (minutes actives, phrase, séances par mois, plus longue sortie, meilleure allure, minutes par
-     jour) ;
+   - sur des comptes tirés au hasard, et sur quelques comptes faits pour les seuils (300 minutes tout juste, 120
+     minutes dont 65 % en facile, des minutes à virgule, une course d'un kilomètre tout juste) : la liste des séances
+     cardio, le bilan de la semaine, et l'écran Séance › Cardio tel qu'il s'affiche (minutes actives, phrase, séances
+     par mois, plus longue sortie, meilleure allure, minutes par jour) ;
    - sa fenêtre « Séance cardio » jouée geste par geste : séance ouverte (neuve ou à modifier), champs remplis,
      activité et intensité changées, enregistrement (refus, question, déplacement d'un jour à l'autre), suppression
      et annulation — et les journées qui en résultent.
@@ -81,11 +82,13 @@ function installerBanc() {
     if (r < 0.16) return { type: 'musculation', time: choix([45, 60]) };
     if (r < 0.19) return { type: choix(['yoga', '', 'escalade']), time: 40 };
     const type = choix(CARDIO_TYPES);
-    const w = { type, time: choix([20, 30, 45, 60, 75, 90, 25, 38, '50', 0, 12.5]) };
+    const w = { type, time: choix([20, 30, 45, 60, 75, 90, 25, 38, '50', 0, 12.5, 10.8]) };
     if (chance(0.7)) w.intensite = choix([1, 2, 3, 1, 2, '3', 0, 5]);
     if (CARDIO_UNITE_DISTANCE[type] && chance(0.75)) w.distance = type === 'natation' ? choix([0.75, 1, 1.5, 2, '1.2']) : type === 'rameur' ? choix([2, 5, 7.5]) : type === 'cyclisme' ? choix([15, 32.5, 60, 101.3])
       : choix([3, 5, 8.2, 10, 12.25, 21.1, 0.8, 0, '6']);
     if (chance(0.3)) w.note = choix(NOTES);
+    // Ce qu'une autre source a noté en plus : une séance modifiée le garde.
+    if (chance(0.25)) w.fc = entier(110, 175);
     if (chance(0.04)) delete w.type;
     return w;
   };
@@ -165,35 +168,51 @@ function installerBanc() {
     return e;
   };
   const micro = () => new Promise(ok => setTimeout(ok, 0));
-  B.geste = async () => {
-    const g = {};
+  /* Un geste tiré au hasard, selon que la fenêtre est ouverte ou non. */
+  B.tirer = () => {
     const ouverte = champ('modal-cardio').classList.contains('show');
     const r = alea();
-    if (B.annuler && chance(0.5)) { const f = B.annuler; B.annuler = null; f(); g.quoi = 'annuler'; return g; }
+    if (B.annuler && chance(0.5)) return { quoi: 'annuler' };
     if (!ouverte) {
-      B.annuler = chance(0.5) ? B.annuler : null;
+      // L'annulation proposée s'efface au bout de quelques secondes.
+      if (!chance(0.5)) B.annuler = null;
       const toutes = [];
       Object.keys(appData).forEach(j => ((appData[j] && appData[j].workouts) || []).forEach((w, i) => toutes.push([j, i])));
       if (toutes.length && r < 0.55) {
         // Une séance de la liste — ou, parfois, n'importe quel sport d'une journée (la musculation, un sport inconnu), ou un rang qui n'existe pas.
         const liste = seancesCardio();
-        const [jour, index] = liste.length && chance(0.8) ? (s => [s.date, s.index])(choix(liste)) : chance(0.85) ? choix(toutes) : [choix(toutes)[0], 9];
-        g.quoi = 'ouvrir'; g.jour = jour; g.index = index;
-        ouvrirCardio(jour, index);
-      } else { g.quoi = 'nouvelle'; ouvrirCardio(); }
-      return g;
+        const [jour, index] = liste.length && chance(0.8) ? (x => [x.date, x.index])(choix(liste)) : chance(0.85) ? choix(toutes) : [choix(toutes)[0], 9];
+        return { quoi: 'ouvrir', jour, index };
+      }
+      return { quoi: 'nouvelle' };
     }
-    if (r < 0.2) { g.quoi = 'duree'; g.valeur = choix(['30', '45', '', '0', '400', '12.6', '90', '61', '1', '-5', '1500']); champ('cardio-duree').value = g.valeur; majCalculsCardio(); return g; }
-    if (r < 0.38) { g.quoi = 'distance'; g.valeur = choix(['', '5', '10,5', '2500', 'abc', '0', '8.2', ' 12 ', '1,5,2', '42,195', '750', '300', '-3']); champ('cardio-distance').value = g.valeur; majCalculsCardio(); return g; }
-    if (r < 0.52) { g.quoi = 'type'; g.type = choix(CARDIO_TYPES); choisirTypeCardio(g.type); return g; }
-    if (r < 0.62) { g.quoi = 'intensite'; g.n = choix([1, 2, 3]); choisirIntensiteCardio(g.n); return g; }
-    if (r < 0.72) { g.quoi = 'jour'; g.valeur = choix([todayStr(), shiftDate(todayStr(), -1), shiftDate(todayStr(), -3), shiftDate(todayStr(), 2), '', shiftDate(todayStr(), -40)]);
-      champ('cardio-date').value = g.valeur; majCalculsCardio(); return g; }
-    if (r < 0.78) { g.quoi = 'note'; g.valeur = choix(['', 'Sortie longue', '  fractionné  ', 'x'.repeat(78) + 'éàü', 'Avec Léa — « tranquille »']); champ('cardio-note').value = g.valeur; return g; }
-    if (r < 0.83) { g.quoi = 'fermer'; fermerModal('modal-cardio'); return g; }
-    if (r < 0.9 && cardioEdition) { g.quoi = 'supprimer'; supprimerCardio(); return g; }
-    g.quoi = 'enregistrer'; g.reponse = B.reponse = chance(0.6);
-    enregistrerCardio(); await micro(); await micro();
+    if (r < 0.2) return { quoi: 'duree', valeur: choix(['30', '45', '', '0', '400', '12.6', '90', '61', '1', '-5', '1500']) };
+    if (r < 0.38) return { quoi: 'distance', valeur: choix(['', '5', '10,5', '2500', 'abc', '0', '8.2', ' 12 ', '1,5,2', '42,195', '750', '300', '-3', '1,005']) };
+    if (r < 0.52) return { quoi: 'type', type: choix(CARDIO_TYPES) };
+    if (r < 0.62) return { quoi: 'intensite', n: choix([1, 2, 3]) };
+    if (r < 0.72) return { quoi: 'jour', valeur: choix([todayStr(), shiftDate(todayStr(), -1), shiftDate(todayStr(), -3), shiftDate(todayStr(), 2), '', shiftDate(todayStr(), -40)]) };
+    if (r < 0.78) return { quoi: 'note', valeur: choix(['', 'Sortie longue', '  fractionné  ', 'x'.repeat(78) + 'éàü', 'Avec Léa — « tranquille »']) };
+    if (r < 0.83) return { quoi: 'fermer' };
+    if (r < 0.9 && cardioEdition) return { quoi: 'supprimer' };
+    return { quoi: 'enregistrer', reponse: chance(0.6) };
+  };
+  /* Le geste, fait comme la personne le ferait. */
+  B.faire = async g => {
+    switch (g.quoi) {
+      case 'annuler': { const f = B.annuler; B.annuler = null; f(); break; }
+      case 'ouvrir': ouvrirCardio(g.jour, g.index); break;
+      case 'nouvelle': ouvrirCardio(); break;
+      case 'duree': champ('cardio-duree').value = g.valeur; majCalculsCardio(); break;
+      case 'distance': champ('cardio-distance').value = g.valeur; majCalculsCardio(); break;
+      case 'type': choisirTypeCardio(g.type); break;
+      case 'intensite': choisirIntensiteCardio(g.n); break;
+      case 'jour': champ('cardio-date').value = g.valeur; majCalculsCardio(); break;
+      case 'note': champ('cardio-note').value = g.valeur; break;
+      case 'fermer': fermerModal('modal-cardio'); break;
+      case 'supprimer': supprimerCardio(); break;
+      case 'enregistrer': B.reponse = g.reponse; enregistrerCardio(); await micro(); await micro(); break;
+      default: throw new Error('geste inconnu : ' + g.quoi);
+    }
     return g;
   };
 }
@@ -213,24 +232,56 @@ function installerBanc() {
     sortie.calculs = await page.evaluate(() => __banc.calculs());
     // Des comptes au hasard : ce que l'appli web y lit, puis sa fenêtre jouée geste par geste, l'horloge avançant.
     sortie.comptes = [];
-    for (let k = 0; k < NB_COMPTES; k++) {
-      let t = T0 + k * 86400000 * 2 + entier(0, 20000) * 1000;
-      await page.clock.setFixedTime(t);
-      // Le profil entier (celui de départ, plus le poids et le sexe tirés) : il entre dans la dépense estimée d'une séance.
-      const compte = await page.evaluate(graine => { const m = __banc.monde(graine);
-        return Object.assign({}, m, { profil: JSON.parse(JSON.stringify(userProfile)), lectures: __banc.lectures(), depart: __banc.etat() }); }, 61000 + k * 7919);
-      compte.t = t;
+    const lire = () => page.evaluate(() => ({ profil: JSON.parse(JSON.stringify(userProfile)), lectures: __banc.lectures(), depart: __banc.etat() }));
+    const jouer = async (compte, t, gestes) => {
       compte.etapes = [];
-      for (let i = 0; i < NB_GESTES; i++) {
-        t += entier(2, 400) * 1000 + (alea() < 0.04 ? 86400000 : 0);
+      for (let i = 0; i < gestes.length; i++) {
+        t += entier(2, 400) * 1000 + (gestes[i] === null && alea() < 0.04 ? 86400000 : 0);
         await page.clock.setFixedTime(t);
-        const etape = await page.evaluate(async () => { const geste = await __banc.geste(); return { geste, etat: __banc.etat(), aujourdHui: todayStr() }; });
+        const etape = await page.evaluate(async g => { const geste = await __banc.faire(g || __banc.tirer()); return { geste, etat: __banc.etat(), aujourdHui: todayStr() }; }, gestes[i]);
         etape.t = t;
         compte.etapes.push(etape);
       }
       // L'écran après tous ces gestes.
       compte.fin = await page.evaluate(() => { document.querySelectorAll('.modal.show').forEach(x => fermerModal(x.id)); return __banc.lectures(); });
       sortie.comptes.push(compte);
+    };
+    for (let k = 0; k < NB_COMPTES; k++) {
+      const t = T0 + k * 86400000 * 2 + entier(0, 20000) * 1000;
+      await page.clock.setFixedTime(t);
+      // Le profil entier (celui de départ, plus le poids et le sexe tirés) : il entre dans la dépense estimée d'une séance.
+      const monde = await page.evaluate(graine => __banc.monde(graine), 61000 + k * 7919);
+      await jouer(Object.assign({}, monde, await lire(), { t }), t, new Array(NB_GESTES).fill(null));
+    }
+    // Des comptes faits pour les seuils, un mardi 8 décembre 2026 : ce que le hasard ne donne presque jamais.
+    const journee = sports => ({ weight: null, goal: null, steps: 0, workouts: sports, meals: { breakfast: [], lunch: [], snack: [], dinner: [] } });
+    const DIRIGES = [
+      { nom: '300 minutes tout juste : le haut de la fourchette est dépassé', journees: { '2026-12-07': [{ type: 'course', time: 100, intensite: 2 }], '2026-12-08': [{ type: 'hiit', time: 100, intensite: 3 }] } },
+      { nom: '150 minutes tout juste : l\'objectif est atteint', journees: { '2026-12-07': [{ type: 'cyclisme', time: 90, intensite: 1, distance: 30 }], '2026-12-08': [{ type: 'course', time: 30, intensite: 3, distance: 6 }] } },
+      { nom: '120 minutes dont 65 % en facile', journees: { '2026-12-07': [{ type: 'marche_rapide', time: 78, intensite: 1 }], '2026-12-08': [{ type: 'course', time: 42, intensite: 2 }] } },
+      { nom: '119 minutes : pas encore de part du facile', journees: { '2026-12-07': [{ type: 'marche_rapide', time: 78, intensite: 1 }], '2026-12-08': [{ type: 'course', time: 41, intensite: 2 }] } },
+      { nom: 'des minutes à virgule : ce qui reste s\'arrondit au-dessus', journees: { '2026-12-08': [{ type: 'rameur', time: 10.8 }] } },
+      { nom: 'la meilleure allure sur un kilomètre tout juste', journees: { '2026-12-01': [{ type: 'course', time: 4, distance: 1 }], '2026-11-25': [{ type: 'course', time: 2, distance: 0.8 }], '2026-11-20': [{ type: 'course', time: 30, distance: 5 }] } },
+      { nom: 'la fenêtre, cas par cas',
+        journees: { '2026-12-06': [{ type: 'natation', time: 35, distance: 1.005, intensite: 1, fc: 128, source: 'montre' }, { type: 'course', time: 0, distance: 3 }, { type: 'cyclisme', time: 50, distance: 20.5, note: 'Vélotaf', fc: 141 }] },
+        gestes: [
+          // Une séance sans durée : son champ reste vide.
+          { quoi: 'ouvrir', jour: '2026-12-06', index: 1 }, { quoi: 'fermer' },
+          // Une natation dont les mètres ne tombent pas rond (1,005 km) : « 1005 » dans le champ. Modifiée, elle garde ce qu'elle portait d'autre.
+          { quoi: 'ouvrir', jour: '2026-12-06', index: 0 }, { quoi: 'duree', valeur: '40' }, { quoi: 'enregistrer', reponse: true },
+          // Changer d'activité convertit la distance tapée : des km en mètres, puis des mètres en km (sans espace de milliers).
+          { quoi: 'nouvelle' }, { quoi: 'distance', valeur: '1,005' }, { quoi: 'type', type: 'natation' }, { quoi: 'distance', valeur: '1234567' }, { quoi: 'type', type: 'cyclisme' }, { quoi: 'type', type: 'rameur' },
+          { quoi: 'type', type: 'hiit' }, { quoi: 'fermer' },
+          // Le vélo passe à la veille en gardant sa note et ce que la montre avait noté.
+          { quoi: 'ouvrir', jour: '2026-12-06', index: 2 }, { quoi: 'jour', valeur: '2026-12-05' }, { quoi: 'enregistrer', reponse: true }
+        ] }
+    ];
+    for (const d of DIRIGES) {
+      await page.clock.setFixedTime(T0);
+      const journees = {};
+      Object.keys(d.journees).forEach(j => { journees[j] = journee(d.journees[j]); });
+      await page.evaluate(m => { __banc.g = 7; __banc.poser(m); }, { journees, profil: {} });
+      await jouer(Object.assign({ dirige: d.nom, aujourdHui: '2026-12-08', journees }, await lire(), { t: T0 }), T0, d.gestes || []);
     }
     if (erreurs.length) throw new Error('erreurs JavaScript dans la page : ' + erreurs.join(' | '));
   } finally { await navigateur.close(); }
@@ -241,7 +292,7 @@ function installerBanc() {
   const c = sortie.calculs, E = sortie.comptes.flatMap(x => x.etapes), par = {};
   E.forEach(e => { par[e.geste.quoi] = (par[e.geste.quoi] || 0) + 1; });
   console.log(`calculs : ${c.seances.length} séances jugées, ${c.allures.length} allures, ${c.minSec.length} durées, ${c.resumes.length} résumés, ${c.alertes.length} garde-fous (${c.alertes.filter(a => a.rendu).length} alertes), ${c.semaines.length} semaines`);
-  console.log(`${sortie.comptes.length} comptes : ${sortie.comptes.reduce((n, x) => n + x.lectures.seances.length, 0)} séances cardio, ${sortie.comptes.filter(x => x.lectures.ecran.tuiles.length).length} écrans garnis, `
+  console.log(`${sortie.comptes.length} comptes (dont ${sortie.comptes.filter(x => x.dirige).length} faits pour les seuils) : ${sortie.comptes.reduce((n, x) => n + x.lectures.seances.length, 0)} séances cardio, ${sortie.comptes.filter(x => x.lectures.ecran.tuiles.length).length} écrans garnis, `
     + `${sortie.comptes.filter(x => x.lectures.bilan.total > 0).length} semaines en cours actives`);
   console.log(`${E.length} gestes : ` + Object.keys(par).sort((a, b) => par[b] - par[a]).map(k => k + ' ' + par[k]).join(', '));
   console.log(`  ${E.reduce((n, e) => n + e.etat.dit.alertes.length, 0)} refus, ${E.reduce((n, e) => n + e.etat.dit.questions.length, 0)} questions, ${E.reduce((n, e) => n + e.etat.dit.annulations.length, 0)} suppressions annulables, `

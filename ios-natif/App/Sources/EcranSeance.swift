@@ -22,6 +22,18 @@ struct EcranSeance: View {
     @State private var bibliotheque = false
     @State private var fiche: ExerciceOuvert?
     @State private var perso: ModeleSeance.ExercicePerso?
+    /// Musculation ou cardio : le choix est gardé d'une ouverture à l'autre.
+    @AppStorage("seance_mode") private var mode = "muscu"
+    /// Pour les captures : le mode montré, sans toucher au choix gardé.
+    @State private var modeDeDemonstration: String?
+    /// La séance cardio ouverte dans sa fenêtre.
+    @State private var saisieCardio: SaisieCardio?
+
+    private var modeAffiche: Binding<String> {
+        Binding(get: { modeDeDemonstration ?? mode }, set: { choix in
+            if modeDeDemonstration != nil { modeDeDemonstration = choix } else { mode = choix }
+        })
+    }
 
     var body: some View {
         NavigationStack {
@@ -68,6 +80,16 @@ struct EcranSeance: View {
             exemple.secondaires = ["biceps"]
             exemple.materiel = "poulie"
             perso = exemple
+        case "cardio":
+            modeDeDemonstration = "cardio"
+        case "saisiecardio":
+            modeDeDemonstration = "cardio"
+            if var exemple = ecran.saisieCardio() {
+                exemple.duree = "45"
+                exemple.distance = "8,2"
+                exemple.note = "Sortie longue"
+                saisieCardio = exemple
+            }
         case "encours", "exercices", "bilan":
             ecran.demarrer(programme: "p-haut")
             ecran.appliquerSuggestion(0)
@@ -89,6 +111,15 @@ struct EcranSeance: View {
     @ViewBuilder
     private func contenu(_ modele: ModeleSeance) -> some View {
         List {
+            Section {
+                Picker("Type de séance", selection: modeAffiche) {
+                    Text("Musculation").tag("muscu")
+                    Text("Cardio").tag("cardio")
+                }
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
             if let vue = modele.vue {
                 Section {
                     Button {
@@ -101,6 +132,85 @@ struct EcranSeance: View {
                     .listRowBackground(Color.clear)
                 }
             }
+            if modeAffiche.wrappedValue == "cardio", let cardio = modele.cardio {
+                SectionsCardio(ecran: cardio) {
+                    saisieCardio = modele.saisieCardio()
+                } ouvrir: { ligne in
+                    saisieCardio = modele.saisieCardio(jour: ligne.jour, index: ligne.index)
+                }
+            } else {
+                musculation(modele)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                TemoinSynchro(synchro: application.synchro)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let annulation = modele.annulationCardio {
+                HStack(spacing: 12) {
+                    Text(annulation.texte).font(.subheadline).lineLimit(1)
+                    Spacer()
+                    Button("Annuler") {
+                        withAnimation { modele.annulerCardio() }
+                    }
+                    .fontWeight(.semibold)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: annulation) {
+                    // L'annulation reste proposée quelques secondes, puis s'efface.
+                    try? await Task.sleep(for: .seconds(6))
+                    if !Task.isCancelled { withAnimation { modele.oublierAnnulationCardio() } }
+                }
+            }
+        }
+        .animation(.default, value: modele.annulationCardio)
+        .sheet(item: $saisieCardio) { saisie in
+            FeuilleCardio(modele: modele, saisie: saisie)
+        }
+        .sheet(item: $apercu) { programme in
+            FeuilleProgramme(modele: modele, apercu: programme) {
+                apercu = nil
+                demarrer(programme.id, modele)
+            } modifier: {
+                apercu = nil
+                modele.modifierProgramme(programme.id)
+            }
+        }
+        .sheet(item: $passee) { seance in
+            FeuilleSeancePassee(detail: seance.detail) {
+                passee = nil
+                if let id = seance.detail.id { modele.demanderSuppression(seance: id) }
+            }
+        }
+        .sheet(isPresented: Binding(get: { modele.edition != nil && !enGrand }, set: { ouvert in if !ouvert { modele.fermerEdition() } })) {
+            EcranProgramme(modele: modele)
+        }
+        .sheet(isPresented: $bibliotheque) {
+            ChoixExercice(modele: modele, choisir: nil)
+        }
+        .ficheExercice(modele, $fiche)
+        .sheet(item: $perso) { exercice in
+            FeuilleExercicePerso(modele: modele, exercice: exercice)
+        }
+        .fullScreenCover(isPresented: $enGrand) {
+            EcranSeanceEnCours(modele: modele) { enGrand = false }
+        }
+        .questionDeSeance(modele, active: !enGrand) {
+            if modele.enCours { enGrand = true }
+        }
+    }
+
+    /// Séance › Musculation : la séance à faire, les programmes, la bibliothèque, les séances passées.
+    @ViewBuilder
+    private func musculation(_ modele: ModeleSeance) -> some View {
             Section {
                 if let duJour = modele.duJour {
                     CarteSeanceDuJour(seance: duJour) {
@@ -191,44 +301,6 @@ struct EcranSeance: View {
                     }
                 }
             }
-        }
-        .listStyle(.insetGrouped)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                TemoinSynchro(synchro: application.synchro)
-            }
-        }
-        .sheet(item: $apercu) { programme in
-            FeuilleProgramme(modele: modele, apercu: programme) {
-                apercu = nil
-                demarrer(programme.id, modele)
-            } modifier: {
-                apercu = nil
-                modele.modifierProgramme(programme.id)
-            }
-        }
-        .sheet(item: $passee) { seance in
-            FeuilleSeancePassee(detail: seance.detail) {
-                passee = nil
-                if let id = seance.detail.id { modele.demanderSuppression(seance: id) }
-            }
-        }
-        .sheet(isPresented: Binding(get: { modele.edition != nil && !enGrand }, set: { ouvert in if !ouvert { modele.fermerEdition() } })) {
-            EcranProgramme(modele: modele)
-        }
-        .sheet(isPresented: $bibliotheque) {
-            ChoixExercice(modele: modele, choisir: nil)
-        }
-        .ficheExercice(modele, $fiche)
-        .sheet(item: $perso) { exercice in
-            FeuilleExercicePerso(modele: modele, exercice: exercice)
-        }
-        .fullScreenCover(isPresented: $enGrand) {
-            EcranSeanceEnCours(modele: modele) { enGrand = false }
-        }
-        .questionDeSeance(modele, active: !enGrand) {
-            if modele.enCours { enGrand = true }
-        }
     }
 
     private func demarrer(_ programme: String?, _ modele: ModeleSeance) {
