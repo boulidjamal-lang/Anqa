@@ -65,6 +65,8 @@ public final class Application {
     public var nomsParCode: [(code: String, nom: String)] = []
     /// La recherche d'aliments en ligne du compte connecté ; `nil` sans compte.
     @ObservationIgnored public private(set) var recherche: RechercheEnLigne?
+    /// La musculation du compte connecté (séance en cours, programmes, séances passées) ; `nil` sans compte.
+    @ObservationIgnored public private(set) var entrainement: Entrainement?
 
     @ObservationIgnored private let transport: any Transport
     @ObservationIgnored private var dossierDuCompte: URL?
@@ -168,6 +170,11 @@ public final class Application {
         }
         d.auChangementLocal = { [weak self] in self?.prevoirEnvoi() }
         depot = d
+        let e = Entrainement(depot: d)
+        entrainement = e
+        // Les exercices fusionnés dans la bibliothèque depuis la dernière ouverture : les programmes et les séances
+        // gardés ici passent sur l'exercice gardé.
+        d.appliquerRedirections(e.carnet.biblio)
         dossierDuCompte = dossier
         nomsParCode = Application.lireNoms(dossier)
         recherche = RechercheEnLigne(application: self, transport: transport)
@@ -215,6 +222,7 @@ public final class Application {
         depot?.auChangementLocal = nil
         depot?.changerDeCompte()
         depot = nil
+        entrainement = nil
         recherche = nil
         nomsParCode = []
         dossierDuCompte = nil
@@ -256,8 +264,10 @@ public final class Application {
         synchro = .enCours
         do {
             let serveur = try await compte.serveur()
-            _ = try await depot.synchroniser(serveur: serveur, raison: raison)
+            let bilan = try await depot.synchroniser(serveur: serveur, raison: raison)
             guard self.depot === depot else { return }
+            // Une synchronisation complète a pu rapporter d'un autre appareil des exercices fusionnés depuis.
+            if bilan?.complete == true, let e = entrainement { depot.appliquerRedirections(e.carnet.biblio) }
             synchro = .aJour
             if depot.syncRedemandee { prevoirEnvoi() }
         } catch {

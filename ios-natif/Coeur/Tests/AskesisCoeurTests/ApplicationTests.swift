@@ -301,6 +301,91 @@ final class ApplicationTests: XCTestCase {
 /// Le compte de démonstration (celui des captures d'écran) : ce que les écrans doivent montrer.
 final class DemonstrationTests: XCTestCase {
     @MainActor
+    /// L'onglet Séance sur le compte de démonstration : la séance du jour, une séance faite de bout en bout.
+    func testLaSeanceDuCompteDeDemonstration() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        let ecran = ModeleSeance(application: a, fuseau: TimeZone(identifier: "UTC")!)
+        // Un mardi, après six semaines de séances : le haut du corps est la séance du jour.
+        let duJour = try XCTUnwrap(ecran.duJour)
+        XCTAssertEqual([duJour.titre, duJour.programme.nom, duJour.programme.exercices, duJour.derniere], ["Séance du jour", "Haut du corps", "5 exercices", "sam. 5 déc."])
+        XCTAssertEqual(duJour.programme.groupes, ["Pectoraux", "Dos", "Épaules", "Biceps", "Triceps"])
+        XCTAssertEqual(ecran.programmes.map(\.derniere), ["Dernière : sam. 5 déc.", "Dernière : jeu. 3 déc."])
+        XCTAssertEqual(ecran.seances.count, 18)
+        XCTAssertEqual(ecran.seances.first?.meta, "5 exercices · 15 séries · 62 min")
+        XCTAssertEqual(ecran.semaine, "")   // mardi : pas encore de séance cette semaine
+        let apercu = try XCTUnwrap(ecran.apercu(0))
+        XCTAssertEqual(apercu.puces, ["5 exercices", "15 séries", "≈ 38 min"])
+        XCTAssertEqual(apercu.lignes.first?.detail, "Pectoraux · 3 × 8–12 · 60 kg")
+        let detail = try XCTUnwrap(ecran.detail(0))
+        XCTAssertEqual([detail.titre, detail.date, detail.temps, detail.volume], ["Haut du corps", "sam. 5 décembre 2026 · 18:30–19:32", "62 min", "6\u{202f}420 kg"])
+        XCTAssertEqual(detail.blocs.first?.exercices.first?.lignes.first?.cellules, ["1", "60 × 12", "84", "720"])
+
+        // La bibliothèque : chercher sans accents, filtrer par muscle.
+        XCTAssertEqual(ecran.exercices().count, Bibliotheque.base.count)
+        XCTAssertTrue(ecran.exercices(recherche: "developpe couche barre").contains { $0.id == "e1" })
+        XCTAssertTrue(ecran.exercices(recherche: "bench press").contains { $0.id == "e1" })
+        XCTAssertTrue(ecran.exercices(groupe: "mollets").allSatisfy { $0.detail.hasPrefix("Mollets") })
+        XCTAssertEqual(ecran.exercices(recherche: "zzzz").count, 0)
+
+        // La séance : la dernière fois, le développé couché a atteint 12 répétitions partout — une charge est proposée.
+        ecran.demarrer(programme: "p-haut")
+        var vue = try XCTUnwrap(ecran.vue)
+        XCTAssertEqual([vue.titre, vue.progression], ["Haut du corps", "0/15 séries · exo 1/5"])
+        XCTAssertEqual(vue.exercices.map(\.replie), [false, true, true, true, true])
+        XCTAssertEqual(vue.exercices[0].bandeau?.texte, "La dernière fois, toutes tes séries ont atteint 12 répétitions : monte de 2,5 kg.")
+        var pave = try XCTUnwrap(vue.exercices[0].series[0].pave)
+        XCTAssertEqual([pave.titre, pave.prec ?? "", pave.poids ?? "", pave.reps, pave.unite, pave.disques?.texte ?? ""], ["Série 1", "Préc. 60kg×12", "60", "12", "8–12", "Par côté :20"])
+        ecran.appliquerSuggestion(0)
+        vue = try XCTUnwrap(ecran.vue)
+        pave = try XCTUnwrap(vue.exercices[0].series[0].pave)
+        XCTAssertEqual([pave.poids ?? "", pave.disques?.texte ?? ""], ["62,5", "Par côté :201,25"])
+        XCTAssertNil(vue.exercices[0].bandeau)
+        // Une série validée à 62,5 kg : un record, le repos qui part, le RIR demandé.
+        ecran.valider(0, 0)
+        XCTAssertEqual(ecran.fete, Entrainement.Fete(titre: "Nouveau record !", detail: "Développé couché avec barre · 62,5 kg × 12"))
+        vue = try XCTUnwrap(ecran.vue)
+        let faite = vue.exercices[0].series[0]
+        XCTAssertEqual(faite.record, "Nouveau record · 88 kg estimés sur 1 répétition")
+        XCTAssertEqual(faite.repos?.libelle, "Repos")
+        XCTAssertEqual(faite.choixRir?.count, 6)
+        XCTAssertEqual(vue.progression, "1/15 séries · exo 1/5")
+        ecran.choisirRir(0, 0, 2)
+        XCTAssertEqual(ecran.vue?.exercices[0].series[0].rir, "R2")
+        // La séance est gardée sur l'appareil : un autre écran la retrouve.
+        XCTAssertEqual(ModeleSeance(application: a).vue?.progression, "1/15 séries · exo 1/5")
+        // Une seconde séance demandée pendant celle-ci : la question, et « Annuler » ne change rien.
+        ecran.demarrer(programme: "p-jambes")
+        XCTAssertEqual(ecran.question?.texte, "Une séance (Haut du corps) est déjà en cours. L’abandonner pour démarrer celle-ci ?")
+        ecran.repondre(false)
+        XCTAssertEqual(ecran.vue?.titre, "Haut du corps")
+
+        // Terminer : la séance est rangée, comptée dans le sport du jour, et partira au serveur.
+        ecran.valider(0, 1)
+        ecran.terminer()
+        let bilan = try XCTUnwrap(ecran.bilan)
+        XCTAssertEqual([bilan.titre, bilan.tonnage, bilan.unite, bilan.duree], ["Haut du corps", "1\u{a0}500", "kg soulevés", "< 1"])
+        XCTAssertEqual(bilan.series, 2)
+        XCTAssertEqual(bilan.records, [Entrainement.Bilan.Record(nom: "Développé couché avec barre", texte: "62,5 kg × 12")])
+        XCTAssertNil(ecran.vue)
+        XCTAssertEqual(ecran.seances.count, 19)
+        XCTAssertEqual(ecran.seances.first?.nom, "Haut du corps")
+        let coffre = try XCTUnwrap(a.depot?.coffre)
+        XCTAssertNil(coffre.seanceEnCours)
+        let rangee = try XCTUnwrap(coffre.seances.first)
+        let sport = try XCTUnwrap(coffre.journees[rangee["date"]?.texte ?? ""]?["workouts"]?.liste?.last)
+        XCTAssertEqual([sport["type"], sport["source"], sport["nom"], sport["seriesFaites"]], ["musculation", "seance", "Haut du corps", 2])
+        await a.synchroniser()
+        XCTAssertEqual(a.synchro, .aJour)
+        // Une séance passée se supprime, après confirmation.
+        ecran.demanderSuppression(seance: rangee["id"]?.texte ?? "")
+        XCTAssertEqual(ecran.question?.ok, "Supprimer")
+        ecran.repondre(true)
+        XCTAssertEqual(ecran.seances.count, 18)
+    }
+
+    @MainActor
     func testLeCompteDeDemonstration() async throws {
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dossier) }

@@ -20,7 +20,7 @@ const SORTIE = path.join(__dirname, 'AskesisCoeurTests', 'Vecteurs');
 const SWIFT = path.join(__dirname, '..', 'Sources', 'AskesisCoeur', 'BibliothequeBase.swift');
 const { lancerNavigateur, ouvrirAppli } = require(path.join(SOURCE, 'tests', 'outils.js'));
 const T0 = Date.UTC(2026, 11, 8, 17, 30);
-const NB_COMPTES = Number(process.env.NB_COMPTES || 40), NB_SCENARIOS = Number(process.env.NB_SCENARIOS || 60);
+const NB_COMPTES = Number(process.env.NB_COMPTES || 60), NB_SCENARIOS = Number(process.env.NB_SCENARIOS || 60);
 
 /* La bibliothèque, telle que l'appli web la tient une fois chargée (doublons fusionnés). */
 function releverBibliotheque() {
@@ -202,6 +202,12 @@ function installerBanc() {
     if (chance(0.5)) reglages.demanderRir = chance(0.5);
     if (chance(0.4)) reglages.reposDefaut = choix([60, 120, '75', 0]);
     if (chance(0.4)) reglages.incrementsCharge = choix([{ barre: 5 }, { haltere: 1, machine: 2.5 }, { poids_corps: 5, poulie: 0 }]);
+    // Les jours de séance : appris des séances (rien de réglé), choisis à la main, ou désactivés.
+    if (chance(0.35)) {
+      reglages.seancesPrevues = choix([{ mode: 'jours', jours: [1, 3, 5] }, { mode: 'jours', jours: [0, 2, 4, 6] }, { mode: 'off' }, { mode: 'jours', jours: [] }, { mode: 'auto' }, { mode: 'jours', jours: [1, 2, 3, 4, 5, 6, 0] }]);
+      if (programmes.length && chance(0.5)) reglages.seancesPrevues.programmes = { [String(entier(0, 6))]: choix(programmes).id, [String(entier(0, 6))]: 'programme-disparu' };
+      if (chance(0.3)) reglages.seancesPrevues.exceptions = { [auj]: chance(0.5), [shiftDate(auj, 1)]: chance(0.5), [shiftDate(auj, 2)]: true };
+    }
     return B.poser({ graine, aujourdHui: auj, programmes, historique, perso, reglages, ids });
   };
   B.poser = m => {
@@ -228,8 +234,14 @@ function installerBanc() {
     L.programmes = musculationProgrammes.map((p, i) => {
       hote.innerHTML = vignetteProgramme(p, i);
       const der = dernierePerfProgramme(p.id);
+      apercuProgramme(p.id);
+      const heros = document.getElementById('apercu-programme-heros');
+      const apercu = { surtitre: texte(heros.querySelector('.fen-heros > small')), titre: texte(heros.querySelector('.fen-heros > b')), groupes: texte(heros.querySelector('.fen-heros > p')) || '',
+        puces: [...heros.querySelectorAll('.prog-heros-puces span')].map(texte),
+        lignes: [...document.querySelectorAll('#apercu-programme-container .apx-ligne')].map(l => [texte(l.querySelector('b')), texte(l.querySelector('.apx-txt > span'))]) };
+      fermerModal('apercu-programme-modal');
       return { exercices: copie(construireExercicesSession(p)), groupes: Object.entries(groupesProgramme(p)), derniere: der ? der.id : null,
-        series: p.exercices.map(e => normaliserSeriesProgramme(e).length),
+        series: p.exercices.map(e => normaliserSeriesProgramme(e).length), apercu,
         carte: { tag: texte(hote.querySelector('.tag')), nom: texte(hote.querySelector('b')), sous: texte(hote.querySelector('small')) } };
     });
     hote.id = 'banc-historique'; document.body.appendChild(hote);
@@ -263,6 +275,8 @@ function installerBanc() {
       const exo = { exerciceId: id, plage, ...(vue ? { suggestionVue: true } : {}) };
       L.suggestions.push({ exo, rendu: copie(suggestionChargeSession(exo)) });
     })));
+    const aFaire = seanceAAfficher();
+    L.aAfficher = aFaire ? { id: aFaire.p.id, d: aFaire.d, titre: aFaire.titre } : null;
     L.dates = [0, -1, -2, -6, -7, -30, -40, -75, -200, -340].map(d => { const j = shiftDate(m.aujourdHui, d - (m.graine % 9)); return { j, proche: formatDateDisplay(j), longue: dateLongueSeance(j) }; });
     return L;
   };

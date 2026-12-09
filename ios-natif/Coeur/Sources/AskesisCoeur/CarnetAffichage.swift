@@ -26,6 +26,50 @@ extension Carnet {
                               groupes: g, series: Carnet.exercices(p).reduce(0) { $0 + Carnet.seriesProgramme($1).count })
     }
 
+    /// L'aperçu d'un programme avant de le démarrer (`apercuProgramme`).
+    public struct ApercuProgramme: Equatable, Sendable, Identifiable {
+        public struct Ligne: Equatable, Sendable, Identifiable {
+            public var id: Int { rang }
+            public let rang: Int
+            public let exerciceId: String
+            public let nom: String
+            public let groupe: String
+            /// « Pectoraux · 3 × 8–12 · 60 kg ».
+            public let detail: String
+        }
+        public let id: String
+        /// « Dernière fois hier », « Première fois ».
+        public let surtitre: String
+        public let titre: String
+        /// Les quatre groupes musculaires les plus présents.
+        public let groupes: String
+        /// « 5 exercices », « 15 séries », « ≈ 38 min ».
+        public let puces: [String]
+        public let lignes: [Ligne]
+    }
+
+    public func apercu(programme rang: Int, aujourdHui: String) -> ApercuProgramme {
+        let p = programmes[rang]
+        let exos = Carnet.exercices(p)
+        let derniere = derniereSeance(programme: p["id"])
+        let cles = groupes(p).enumerated().sorted { a, b in a.element.n != b.element.n ? a.element.n > b.element.n : a.offset < b.offset }.map { Bibliotheque.nomGroupe($0.element.groupe) }
+        let series = exos.reduce(0) { $0 + Carnet.seriesProgramme($1).count }
+        let lignes: [ApercuProgramme.Ligne] = exos.enumerated().compactMap { i, pe in
+            guard let exo = trouver(pe["exerciceId"]) else { return nil }
+            let l = Carnet.seriesProgramme(pe), mesure = Mesure(exo)
+            var reps = Series.textePlage(pe["plage"])
+            if reps.isEmpty, let premier = l.first, MathJS.vrai(premier["reps"]) { reps = premier["reps"]!.chaineJS }
+            let charges = l.map { MathJS.nombre($0["poids"]) }.filter { $0 > 0 }
+            let meta = ["\(l.count) × " + (reps.isEmpty ? "—" : reps + (mesure.temps ? " s" : "")),
+                        charges.isEmpty ? "" : (mesure.sansCharge ? "+" : "") + JSONValeur.nombreFr(charges.reduce(-.infinity, MathJS.max)) + " kg"].filter { !$0.isEmpty }.joined(separator: " · ")
+            return ApercuProgramme.Ligne(rang: i, exerciceId: exo.id, nom: exo.nom, groupe: exo.groupe, detail: "\(Bibliotheque.nomsGroupes[exo.groupe] ?? "") · \(meta)")
+        }
+        return ApercuProgramme(id: p["id"]?.texte ?? MathJS.cle(p["id"]),
+                               surtitre: derniere.map { "Dernière fois " + DatesFr.proche($0["date"]?.texte ?? MathJS.cle($0["date"]), aujourdHui: aujourdHui).lowercased() } ?? "Première fois",
+                               titre: MathJS.cle(p["nom"]), groupes: cles.prefix(4).joined(separator: ", "),
+                               puces: ["\(exos.count) exercice\(exos.count > 1 ? "s" : "")", "\(series) série\(series > 1 ? "s" : "")", "≈ \(JSONValeur.chaineJS(MathJS.arrondi(Double(series) * 2.5))) min"], lignes: lignes)
+    }
+
     /// « 1 séance », « 3 séances » (`accord`).
     static func accord(_ n: Double, _ mot: String) -> String { JSONValeur.nombreFr(n) + " " + (abs(n) >= 2 ? mot + "s" : mot) }
 

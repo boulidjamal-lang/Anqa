@@ -121,10 +121,16 @@ struct Onglets: View {
             EcranRepas()
                 .tabItem { Label("Repas", systemImage: "fork.knife") }
                 .tag("repas")
+            EcranSeance()
+                .tabItem { Label("Séance", systemImage: "dumbbell.fill") }
+                .tag("seance")
             EcranProfil()
                 .tabItem { Label("Profil", systemImage: "person.crop.circle") }
                 .tag("profil")
         }
-        .onAppear { if demonstration == "profil" { onglet = "profil" } }
+        .onAppear {
+            if demonstration == "profil" { onglet = "profil" }
+            if ["seance", "programme", "passee", "encours", "exercices", "bilan"].contains(demonstration ?? "") { onglet = "seance" }
+        }
     }
 }

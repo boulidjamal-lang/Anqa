@@ -1,0 +1,401 @@
+import SwiftUI
+import UIKit
+import AskesisCoeur
+
+/// Une valeur en cours de saisie : la charge ou les répétitions d'une série, un palier, la plage visée, le tempo, une note.
+struct ValeurASaisir: Identifiable {
+    enum Cible {
+        case serie(ei: Int, si: Int, champ: Entrainement.Champ)
+        case palier(ei: Int, si: Int, pi: Int, champ: Entrainement.Champ)
+        case plage(ei: Int)
+        case tempo(ei: Int)
+        case note(ei: Int)
+        case notesSeance
+    }
+
+    let id = UUID()
+    let titre: String
+    let depart: String
+    /// Ce qu'on attend : « kg », « répétitions », « secondes, ou 1:30 »…
+    let aide: String
+    let clavier: UIKeyboardType
+    var longue = false
+    let cible: Cible
+}
+
+/// Le choix d'un exercice dans la bibliothèque : pour l'ajouter, ou pour en remplacer un.
+struct ChoixDExercice: Identifiable {
+    let id = UUID()
+    let remplace: Int?
+}
+
+/// Des exercices à faire à la suite : un seul, ou plusieurs liés en superset.
+struct GroupeDExercices: Identifiable {
+    let exercices: [Entrainement.VueExercice]
+    var id: Int { exercices.first?.id ?? -1 }
+}
+
+/// La séance en train de se faire, en plein écran : les exercices, la série à faire en grand, le repos, puis le bilan.
+struct EcranSeanceEnCours: View {
+    let modele: ModeleSeance
+    let fermer: () -> Void
+    @Environment(\.ecranDeDemonstration) private var demonstration
+    @State private var valeur: ValeurASaisir?
+    @State private var choix: ChoixDExercice?
+    @State private var touches = 0
+    private let horloge = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let bilan = modele.bilan {
+                    VueBilan(bilan: bilan) {
+                        modele.bilan = nil
+                        fermer()
+                    }
+                } else if let vue = modele.vue {
+                    seance(vue)
+                } else {
+                    Color.clear.onAppear(perform: fermer)
+                }
+            }
+        }
+        .onReceive(horloge) { _ in modele.tic() }
+        .questionDeSeance(modele, active: true)
+        .alert("Séance", isPresented: Binding(get: { modele.message != nil }, set: { _ in modele.message = nil })) {
+            Button("OK", role: .cancel) { modele.message = nil }
+        } message: {
+            Text(modele.message ?? "")
+        }
+        .sensoryFeedback(.success, trigger: modele.sonneries)
+        .sensoryFeedback(.impact(weight: .light), trigger: touches)
+        .sheet(item: $valeur) { saisie in
+            FeuilleValeur(valeur: saisie) { texte in appliquer(saisie, texte) }
+        }
+        .sheet(item: $choix) { demande in
+            ChoixExercice(modele: modele) { id in
+                if let rang = demande.remplace { modele.remplacerExercice(rang, par: id) } else { modele.ajouterExercice(id) }
+            }
+        }
+        .task {
+            // Pour les captures : la bibliothèque ouverte.
+            if demonstration == "exercices" { choix = ChoixDExercice(remplace: nil) }
+        }
+    }
+
+    private func appliquer(_ saisie: ValeurASaisir, _ texte: String) {
+        switch saisie.cible {
+        case .serie(let ei, let si, let champ): modele.saisir(ei, si, champ, texte)
+        case .palier(let ei, let si, let pi, let champ): modele.modifierPalier(ei, si, pi, champ, texte)
+        case .plage(let ei): modele.changerPlage(ei, texte)
+        case .tempo(let ei): modele.changerTempo(ei, texte)
+        case .note(let ei): modele.noter(ei, texte)
+        case .notesSeance: modele.noterSeance(texte)
+        }
+    }
+
+    private func groupes(_ vue: Entrainement.Vue) -> [GroupeDExercices] {
+        var sortie: [GroupeDExercices] = []
+        var i = 0
+        for taille in vue.blocs {
+            let fin = min(i + taille, vue.exercices.count)
+            if i < fin { sortie.append(GroupeDExercices(exercices: Array(vue.exercices[i..<fin]))) }
+            i = fin
+        }
+        return sortie
+    }
+
+    @ViewBuilder
+    private func seance(_ vue: Entrainement.Vue) -> some View {
+        ScrollViewReader { defilement in
+            ScrollView {
+                LazyVStack(spacing: 14) {
+                    EnTeteSeance(vue: vue)
+                    if vue.exercices.isEmpty {
+                        Text("Ajoute un premier exercice pour commencer.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .padding(.vertical, 24)
+                    }
+                    ForEach(groupes(vue)) { groupe in
+                        if groupe.exercices.count > 1 {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Label("Superset — enchaîne les exercices sans repos entre eux", systemImage: "link")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Theme.lipides)
+                                ForEach(groupe.exercices) { exercice in
+                                    bloc(exercice, vue)
+                                }
+                            }
+                            .padding(10)
+                            .background(Theme.lipides.opacity(0.10), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        } else {
+                            ForEach(groupe.exercices) { exercice in
+                                bloc(exercice, vue)
+                            }
+                        }
+                    }
+                    Button {
+                        choix = ChoixDExercice(remplace: nil)
+                    } label: {
+                        Label("Ajouter un exercice", systemImage: "plus")
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.bordered)
+                    Button {
+                        valeur = ValeurASaisir(titre: "Note de séance", depart: vue.notes, aide: "Sensations, forme du jour…", clavier: .default, longue: true, cible: .notesSeance)
+                    } label: {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "note.text")
+                            Text(vue.notes.isEmpty ? "Note de séance" : vue.notes)
+                                .multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(vue.notes.isEmpty ? Color.secondary : Color.primary)
+                        .padding(14)
+                        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    Button {
+                        modele.terminer()
+                    } label: {
+                        Label("Terminer la séance", systemImage: "flag.checkered")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Theme.surAccent)
+                    .padding(.top, 6)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+            }
+            .onChange(of: modele.aMontrer) { _, rang in
+                guard let rang else { return }
+                withAnimation { defilement.scrollTo("exercice-\(rang)", anchor: .top) }
+                modele.oublierAMontrer()
+            }
+        }
+        .background(Theme.fond.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: fermer) {
+                    Image(systemName: "chevron.down")
+                }
+                .accessibilityLabel("Réduire la séance")
+            }
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 1) {
+                    Text(vue.titre).font(.headline).lineLimit(1)
+                    Text(vue.chrono).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    if vue.exercices.count > 1 {
+                        Button { modele.replierTous(true) } label: { Label("Tout replier", systemImage: "rectangle.compress.vertical") }
+                        Button { modele.replierTous(false) } label: { Label("Tout déplier", systemImage: "rectangle.expand.vertical") }
+                    }
+                    Button(role: .destructive) { modele.demanderAbandon() } label: { Label("Abandonner la séance", systemImage: "trash") }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel("Options de la séance")
+            }
+        }
+        .overlay(alignment: .top) {
+            if let fete = modele.fete {
+                HStack(spacing: 12) {
+                    Image(systemName: "trophy.fill").font(.title3).foregroundStyle(Theme.glucides)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(fete.titre).font(.subheadline.weight(.bold))
+                        Text(fete.detail).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .task(id: fete) {
+                    try? await Task.sleep(for: .seconds(4))
+                    if !Task.isCancelled { withAnimation { modele.oublierFete() } }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let annulation = modele.annulation {
+                HStack(spacing: 12) {
+                    Text(annulation.message).font(.subheadline).lineLimit(1)
+                    Spacer()
+                    Button("Annuler") {
+                        withAnimation { modele.annuler() }
+                    }
+                    .fontWeight(.semibold)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: annulation) {
+                    try? await Task.sleep(for: .seconds(6))
+                    if !Task.isCancelled { withAnimation { modele.oublierAnnulation() } }
+                }
+            }
+        }
+        .animation(.default, value: modele.annulation)
+        .animation(.default, value: modele.fete)
+    }
+
+    private func bloc(_ exercice: Entrainement.VueExercice, _ vue: Entrainement.Vue) -> some View {
+        BlocExercice(modele: modele, exercice: exercice, dernier: exercice.rang == vue.exercices.count - 1) { saisie in
+            valeur = saisie
+        } remplacer: {
+            choix = ChoixDExercice(remplace: exercice.rang)
+        } touche: {
+            touches += 1
+        }
+        .id("exercice-\(exercice.rang)")
+    }
+}
+
+/// Le haut de l'écran : où en est la séance.
+struct EnTeteSeance: View {
+    let vue: Entrainement.Vue
+
+    var body: some View {
+        if !vue.progression.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(vue.progression).font(.subheadline.weight(.semibold)).monospacedDigit()
+                GeometryReader { geometrie in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.primary.opacity(0.08))
+                        Capsule().fill(Theme.accent).frame(width: max(6, geometrie.size.width * vue.avancement))
+                    }
+                }
+                .frame(height: 8)
+                .animation(.easeOut(duration: 0.3), value: vue.avancement)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// Une valeur à taper : un champ, « OK ».
+struct FeuilleValeur: View {
+    let valeur: ValeurASaisir
+    let valider: (String) -> Void
+    @Environment(\.dismiss) private var fermer
+    @State private var texte = ""
+    @FocusState private var actif: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    if valeur.longue {
+                        TextField(valeur.aide, text: $texte, axis: .vertical)
+                            .lineLimit(3...8)
+                            .focused($actif)
+                    } else {
+                        TextField(valeur.aide, text: $texte)
+                            .keyboardType(valeur.clavier)
+                            .font(.title2)
+                            .monospacedDigit()
+                            .focused($actif)
+                            .onSubmit(terminer)
+                    }
+                } footer: {
+                    if !valeur.longue { Text(valeur.aide) }
+                }
+            }
+            .navigationTitle(valeur.titre)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Annuler") { fermer() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("OK", action: terminer).fontWeight(.semibold)
+                }
+            }
+        }
+        .presentationDetents(valeur.longue ? [.medium] : [.height(230)])
+        .onAppear {
+            texte = valeur.depart
+            actif = true
+        }
+    }
+
+    private func terminer() {
+        valider(texte)
+        fermer()
+    }
+}
+
+/// La bibliothèque d'exercices : chercher, filtrer par groupe musculaire, choisir.
+struct ChoixExercice: View {
+    let modele: ModeleSeance
+    let choisir: (String) -> Void
+    @Environment(\.dismiss) private var fermer
+    @State private var recherche = ""
+    @State private var groupe: String?
+
+    var body: some View {
+        NavigationStack {
+            let resultats = modele.exercices(recherche: recherche, groupe: groupe)
+            List {
+                Section {
+                    ForEach(resultats) { exercice in
+                        Button {
+                            choisir(exercice.id)
+                            fermer()
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(exercice.nom)
+                                Text(exercice.detail).font(.footnote).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    Text(resultats.count > 1 ? "\(resultats.count) exercices" : "\(resultats.count) exercice")
+                }
+            }
+            .listStyle(.plain)
+            .searchable(text: $recherche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chercher un exercice")
+            .navigationTitle(groupe.map(Bibliotheque.nomGroupe) ?? "Exercices")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Fermer") { fermer() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button { groupe = nil } label: {
+                            if groupe == nil { Label("Tous les muscles", systemImage: "checkmark") } else { Text("Tous les muscles") }
+                        }
+                        ForEach(Bibliotheque.groupes.map { $0.cle }, id: \.self) { cle in
+                            Button { groupe = cle } label: {
+                                if groupe == cle { Label(Bibliotheque.nomGroupe(cle), systemImage: "checkmark") } else { Text(Bibliotheque.nomGroupe(cle)) }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: groupe == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                    }
+                    .accessibilityLabel("Filtrer par muscle")
+                }
+            }
+        }
+    }
+}

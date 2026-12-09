@@ -152,6 +152,7 @@ extension SeancesTests {
         XCTAssertGreaterThanOrEqual(comptes.count, 30)
         let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
         var programmes = 0, seances = 0, records = 0, suggestions = 0, horsTravail = 0
+        var titres = Set<String>()
         for monde in comptes {
             let carnet = Carnet(coffre: coffre(monde)), auj = monde["aujourdHui"]?.texte ?? ""
             let L = try XCTUnwrap(monde["lectures"]), ou = "compte \(monde["graine"]?.canonique ?? "?")"
@@ -187,6 +188,10 @@ extension SeancesTests {
                 XCTAssertEqual(carnet.groupes(prog).map { "\($0.groupe)=\($0.n)" }, (p["groupes"]?.liste ?? []).map { "\($0.liste?[0].texte ?? "?")=\($0.liste?[1].canonique ?? "?")" }, "\(ou), groupes du programme \(i)")
                 XCTAssertEqual(carnet.derniereSeance(programme: prog["id"])?["id"]?.texte, p["derniere"]?.texte, "\(ou), dernière séance du programme \(i)")
                 XCTAssertEqual(Carnet.exercices(prog).map { Double(Carnet.seriesProgramme($0).count) }, (p["series"]?.liste ?? []).compactMap(\.nombre), "\(ou), séries du programme \(i)")
+                let ap = carnet.apercu(programme: i, aujourdHui: auj), wa = try XCTUnwrap(p["apercu"])
+                XCTAssertEqual([ap.surtitre, ap.titre, ap.groupes].map(lisse), [wa["surtitre"]?.texte ?? "?", wa["titre"]?.texte ?? "?", wa["groupes"]?.texte ?? "?"], "\(ou), aperçu du programme \(i)")
+                XCTAssertEqual(ap.puces.map(lisse), (wa["puces"]?.liste ?? []).compactMap(\.texte), "\(ou), puces du programme \(i)")
+                XCTAssertEqual(ap.lignes.map { [lisse($0.nom), lisse($0.detail)] }, (wa["lignes"]?.liste ?? []).map { ($0.liste ?? []).compactMap(\.texte) }, "\(ou), exercices de l'aperçu du programme \(i)")
                 let carte = carnet.carte(programme: i, aujourdHui: auj)
                 XCTAssertEqual([carte.exercices, carte.nom, carte.derniere].map(lisse), [p["carte"]?["tag"]?.texte ?? "?", p["carte"]?["nom"]?.texte ?? "?", p["carte"]?["sous"]?.texte ?? "?"], "\(ou), carte du programme \(i)")
             }
@@ -238,6 +243,11 @@ extension SeancesTests {
                 XCTAssertEqual(rendu.canonique, ouNul(x["rendu"]), "\(ou), charge proposée \(x["exo"]?.canonique ?? "?")")
                 if sug != nil { suggestions += 1 }
             }
+            // La carte « Séance du jour ».
+            let proposee = Calculs(coffre: coffre(monde), aujourdHui: auj, fuseau: utc).seanceAAfficher()
+            let carteDuJour: JSONValeur = proposee.map { ["id": carnet.programmes[$0.rang]["id"] ?? .nul, "d": .texte($0.derniere), "titre": .texte($0.titre)] } ?? .nul
+            XCTAssertEqual(carteDuJour.canonique, ouNul(L["aAfficher"]), "\(ou), la séance du jour")
+            if let t = proposee?.titre { titres.insert(t.hasPrefix("Prochaine") ? "prochaine" : t) }
             for x in L["dates"]?.liste ?? [] {
                 let j = x["j"]?.texte ?? ""
                 XCTAssertEqual(lisse(DatesFr.proche(j, aujourdHui: auj)), x["proche"]?.texte, j)
@@ -249,6 +259,7 @@ extension SeancesTests {
         XCTAssertGreaterThan(records, 100)
         XCTAssertGreaterThan(suggestions, 40)
         XCTAssertGreaterThan(horsTravail, 100)
+        XCTAssertEqual(titres, ["Séance du jour", "prochaine"])
     }
 
     /// Dans le relevé de l'écran, ce qui est vide ou faux n'est pas écrit.

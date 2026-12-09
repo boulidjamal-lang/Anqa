@@ -26,7 +26,9 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Code-barres : lu par la caméra ou tapé ; notre base d'abord (aliments des utilisateurs, base d'aliments), puis OpenFoodFacts, puis ce qui a déjà été mangé | fait, mêmes demandes et mêmes règles que l'appli web ; la caméra reste à essayer sur un iPhone |
 | Recettes, photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
 | Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
-| Autres écrans : Séance, Progrès | à faire |
+| Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours (pavé de saisie, coche, records, repos, RIR, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
+| Séance : créer et modifier ses programmes, exercices personnalisés, fiches d'exercices, cardio | à faire |
+| Progrès | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
 ## L'app (`App/`)
@@ -79,6 +81,16 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   nom (celles de la table CIQUAL comprises), lire ses lignes, celles des aliments d'utilisateurs et d'USDA, réunir
   le tout sans doublon, renommer dans les repas passés un produit que la base connaît sous un autre nom.
   `RechercheEnLigne.swift` — les trois demandes, en même temps, et ce qui est gardé pour ne pas redemander.
+- `Exercices.swift`, `BibliothequeBase.swift` — la bibliothèque d'exercices de l'appli web, embarquée (le second
+  fichier est écrit par `Tests/generer-seances.js`), et ce qu'on note pour une série selon l'exercice : charge, lest,
+  tenue au temps ; durées, plages de répétitions, tempos, disques à charger sur la barre.
+- `Carnet.swift`, `CarnetAffichage.swift` — ce qu'on lit des programmes et des séances passées : dernière
+  performance, records, séries de travail, séance bâtie d'un programme, charge proposée ; cartes, aperçu d'un
+  programme, détail d'une séance. `SeanceDuJour.swift` — le programme à proposer aujourd'hui.
+- `Seance.swift` — la séance en cours (`Entrainement`), geste pour geste comme l'appli web, gardée sur l'appareil
+  à chaque geste et reprise après fermeture de l'app ; la fin de séance (historique, sport du jour, bilan) ; les
+  exercices fusionnés de la bibliothèque réécrits dans les données du compte. `VueSeance.swift` — ce que son
+  écran montre. `ModeleSeance.swift` — l'onglet Séance sans son dessin.
 - `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
   geste, au retour au premier plan, tout de suite en arrière-plan). `ModeleRepas.swift` — l'écran Repas du jour.
 - `Demonstration.swift`, `FauxSupabase.swift` — un compte de démonstration et son faux serveur, pour les tests et
@@ -122,6 +134,13 @@ d'après » l'appli web : il est vérifié contre elle.
   face à un faux OpenFoodFacts (trouvé chez nous, chez lui, dans l'historique, introuvable, tables en panne ou trop
   lentes, hors ligne, fiche sans calories) et les produits ajoutés au repas. Le cœur Swift doit envoyer les mêmes
   demandes et, aux mêmes réponses, rendre la même chose (`RecherchesTests`).
+- `Tests/generer-seances.js` relève la bibliothèque d'exercices de l'appli web, ses calculs d'une série, ce qu'elle
+  lit de 60 comptes au hasard (dernières performances, records, séances bâties des programmes, charges proposées,
+  cartes, détails), puis lui fait jouer 60 séances entières dans sa page — plus de 2 000 gestes, l'horloge avançant
+  d'un geste à l'autre : séries réglées et validées, repos, records, questions, exercices ajoutés ou retirés,
+  appli fermée puis rouverte, séance laissée en plan, fin de séance. Le cœur Swift rejoue les mêmes gestes et doit
+  retrouver, après chacun, la même séance, les mêmes minuteurs, les mêmes questions et le même écran — et à la fin
+  la même séance rangée, le même sport du jour et le même bilan (`SeancesTests`).
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
   jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
@@ -138,6 +157,7 @@ node ios-natif/Coeur/Tests/generer-vecteurs.js  <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-scenarios.js <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-calculs.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-demandes.js  <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-seances.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-saisies.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-habitudes.js <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-recherches.js <dossier du dépôt mon-coach>
@@ -162,6 +182,14 @@ Les différences voulues avec l'appli web :
   la même : l'historique, sinon « Pas de réseau ») ; un produit en attente chez un autre utilisateur n'est jamais
   montré (l'appli web le montre au compte administrateur) ;
 - un produit scanné ajouté au repas ne part pas encore vers la base des utilisateurs (à faire, avec le reste des
-  aliments nouveaux).
+  aliments nouveaux) ;
+- en séance, la demande « Reps en réserve ? » est oubliée avec la séance (l'appli web la garde d'une séance à la
+  suivante : elle peut s'afficher sur une série de la nouvelle séance) ;
+- les valeurs d'une série se tapent dans une petite feuille (un champ, « OK »), y compris hors du pavé : les mêmes
+  règles de lecture que le pavé de l'appli web (virgule ou point, « 1:30 » pour une tenue) ;
+- un exercice se retire, se remplace ou se déplace par son menu « ⋯ » (l'appli web : glisser l'en-tête, appui long) ;
+  une série se supprime par le menu de son numéro (l'appli web : glisser la ligne) ;
+- les corrections de la bibliothèque décidées dans Administration (exercice renommé, fusionné, retiré) et les
+  exercices créés par d'autres comptes ne sont pas encore lus (à faire avec la bibliothèque).
 
 Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester le cœur de l'app iPhone pure ».

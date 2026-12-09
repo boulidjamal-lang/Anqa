@@ -1,0 +1,374 @@
+import SwiftUI
+import UIKit
+import AskesisCoeur
+
+/// Une séance passée ouverte en détail.
+struct SeancePassee: Identifiable {
+    let rang: Int
+    let detail: Carnet.DetailSeance
+    var id: Int { rang }
+}
+
+/// L'onglet « Séance » : la séance à faire, les programmes, les séances passées — et la séance en cours.
+struct EcranSeance: View {
+    @Environment(Application.self) private var application
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.ecranDeDemonstration) private var demonstration
+    @State private var modele: ModeleSeance?
+    @State private var apercu: Carnet.ApercuProgramme?
+    @State private var passee: SeancePassee?
+    /// La séance en cours, en plein écran.
+    @State private var enGrand = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let modele {
+                    contenu(modele)
+                } else {
+                    ProgressView()
+                }
+            }
+            .navigationTitle("Séance")
+        }
+        .task {
+            guard modele == nil else { return }
+            let ecran = ModeleSeance(application: application)
+            modele = ecran
+            preparerDemonstration(ecran)
+        }
+        .onChange(of: application.version) { _, _ in modele?.rafraichir() }
+        .onChange(of: phase) { _, nouvelle in
+            guard nouvelle == .active else { return }
+            modele?.rafraichir()
+            modele?.auRetour()
+        }
+    }
+
+    /// Pour les captures : un programme ouvert, une séance en cours, son bilan, une séance passée.
+    private func preparerDemonstration(_ ecran: ModeleSeance) {
+        switch demonstration {
+        case "programme":
+            apercu = ecran.apercu(0)
+        case "passee":
+            if let d = ecran.detail(0) { passee = SeancePassee(rang: 0, detail: d) }
+        case "encours", "exercices", "bilan":
+            ecran.demarrer(programme: "p-haut")
+            ecran.appliquerSuggestion(0)
+            ecran.valider(0, 0)
+            ecran.choisirRir(0, 0, 2)
+            ecran.valider(0, 1)
+            if demonstration == "bilan" {
+                for ei in 0..<5 {
+                    for si in 0..<3 where !(ei == 0 && si < 2) { ecran.valider(ei, si) }
+                }
+                ecran.terminer()
+            }
+            enGrand = true
+        default:
+            break
+        }
+    }
+
+    @ViewBuilder
+    private func contenu(_ modele: ModeleSeance) -> some View {
+        List {
+            if let vue = modele.vue {
+                Section {
+                    Button {
+                        enGrand = true
+                    } label: {
+                        CarteSeanceEnCours(vue: vue)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
+            }
+            Section {
+                if let duJour = modele.duJour {
+                    CarteSeanceDuJour(seance: duJour) {
+                        apercu = modele.apercu(duJour.programme.rang)
+                    } demarrer: {
+                        demarrer(duJour.programme.id, modele)
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                } else {
+                    CartePremiereSeance { demarrer(nil, modele) }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
+            Section {
+                if modele.programmes.isEmpty {
+                    Text("Aucun programme pour l’instant. Lance une séance vide : tu pourras en faire un programme à la fin.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 12) {
+                            ForEach(modele.programmes) { programme in
+                                Button {
+                                    apercu = modele.apercu(programme.rang)
+                                } label: {
+                                    VignetteProgramme(programme: programme)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 2)
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
+                Button {
+                    demarrer(nil, modele)
+                } label: {
+                    Label("Séance vide", systemImage: "plus")
+                }
+            } header: {
+                Text("Mes programmes")
+            }
+            Section {
+                if modele.seances.isEmpty {
+                    Text("Tes séances terminées s'afficheront ici.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(modele.seances) { seance in
+                    Button {
+                        if let d = modele.detail(seance.rang) { passee = SeancePassee(rang: seance.rang, detail: d) }
+                    } label: {
+                        LigneSeancePassee(seance: seance)
+                    }
+                    .buttonStyle(.plain)
+                }
+            } header: {
+                HStack {
+                    Text("Séances passées")
+                    Spacer()
+                    if !modele.semaine.isEmpty {
+                        Text("Cette semaine : \(modele.semaine)")
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                TemoinSynchro(synchro: application.synchro)
+            }
+        }
+        .sheet(item: $apercu) { programme in
+            FeuilleProgramme(apercu: programme) {
+                apercu = nil
+                demarrer(programme.id, modele)
+            }
+        }
+        .sheet(item: $passee) { seance in
+            FeuilleSeancePassee(detail: seance.detail) {
+                passee = nil
+                if let id = seance.detail.id { modele.demanderSuppression(seance: id) }
+            }
+        }
+        .fullScreenCover(isPresented: $enGrand) {
+            EcranSeanceEnCours(modele: modele) { enGrand = false }
+        }
+        .questionDeSeance(modele, active: !enGrand) {
+            if modele.enCours { enGrand = true }
+        }
+    }
+
+    private func demarrer(_ programme: String?, _ modele: ModeleSeance) {
+        modele.demarrer(programme: programme)
+        if modele.question == nil && modele.enCours { enGrand = true }
+    }
+}
+
+extension View {
+    /// La question que la séance pose (« une séance est déjà en cours », « aucune série cochée »…), et sa réponse.
+    func questionDeSeance(_ modele: ModeleSeance, active: Bool, apres: @escaping () -> Void = {}) -> some View {
+        alert("Séance", isPresented: Binding(get: { active && modele.question != nil }, set: { _ in }), presenting: modele.question) { question in
+            Button(question.ok, role: question.danger ? .destructive : nil) {
+                modele.repondre(true)
+                apres()
+            }
+            Button(question.refus, role: .cancel) {
+                modele.repondre(false)
+                apres()
+            }
+        } message: { question in
+            Text(question.texte)
+        }
+    }
+}
+
+/// Les dégradés des cartes de programmes, ceux de l'appli web.
+enum TeintesProgrammes {
+    static let couleurs: [(UInt32, UInt32)] = [(0xBE185D, 0x7C3AED), (0x1D4ED8, 0x0891B2), (0xEA580C, 0xCA8A04), (0x047857, 0x0E7490), (0x6D28D9, 0xDB2777), (0x334155, 0x0F766E)]
+
+    static func degrade(_ rang: Int) -> LinearGradient {
+        let (a, b) = couleurs[((rang % couleurs.count) + couleurs.count) % couleurs.count]
+        return LinearGradient(colors: [Color(uiColor: UIColor(hexa: a)), Color(uiColor: UIColor(hexa: b))], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+struct CarteSeanceEnCours: View {
+    let vue: Entrainement.Vue
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "figure.strengthtraining.traditional")
+                .font(.title2)
+                .foregroundStyle(Theme.surAccent)
+                .frame(width: 48, height: 48)
+                .background(Theme.accent, in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Séance en cours").font(.caption).foregroundStyle(.secondary)
+                Text(vue.titre).font(.headline)
+                Text(vue.progression.isEmpty ? vue.chrono : "\(vue.progression) · \(vue.chrono)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            Spacer(minLength: 8)
+            Text("Reprendre")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+        }
+        .padding(16)
+        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Rouvre la séance en cours")
+    }
+}
+
+struct CarteSeanceDuJour: View {
+    let seance: ModeleSeance.SeanceDuJour
+    let ouvrir: () -> Void
+    let demarrer: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(seance.titre.uppercased())
+                .font(.caption.weight(.semibold))
+                .opacity(0.85)
+            Text(seance.programme.nom)
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+            if !seance.programme.groupes.isEmpty {
+                Text(seance.programme.groupes.prefix(3).joined(separator: ", "))
+                    .font(.subheadline)
+                    .opacity(0.9)
+            }
+            HStack(spacing: 8) {
+                Puce(texte: seance.programme.exercices)
+                Puce(texte: "\(seance.programme.series) séries")
+                Puce(texte: seance.derniere)
+                Spacer(minLength: 4)
+                Button(action: demarrer) {
+                    Image(systemName: "play.fill")
+                        .font(.title3)
+                        .foregroundStyle(Color.black)
+                        .frame(width: 52, height: 52)
+                        .background(Color.white, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Commencer \(seance.programme.nom) maintenant")
+            }
+        }
+        .foregroundStyle(Color.white)
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(TeintesProgrammes.degrade(seance.programme.rang), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture(perform: ouvrir)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+struct CartePremiereSeance: View {
+    let demarrer: () -> Void
+
+    var body: some View {
+        Button(action: demarrer) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("PREMIÈRE SÉANCE").font(.caption.weight(.semibold)).opacity(0.85)
+                Text("C'est parti").font(.system(size: 28, weight: .bold, design: .rounded))
+                Text("Lance une séance vide et ajoute tes exercices au fil de l'eau.").font(.subheadline).opacity(0.9)
+                HStack {
+                    Puce(texte: "Séance vide")
+                    Spacer()
+                    Image(systemName: "play.fill")
+                        .font(.title3)
+                        .foregroundStyle(Color.black)
+                        .frame(width: 52, height: 52)
+                        .background(Color.white, in: Circle())
+                }
+            }
+            .foregroundStyle(Color.white)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(TeintesProgrammes.degrade(3), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct Puce: View {
+    let texte: String
+
+    var body: some View {
+        Text(texte)
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.white.opacity(0.2), in: Capsule())
+    }
+}
+
+struct VignetteProgramme: View {
+    let programme: Carnet.CarteProgramme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Puce(texte: programme.exercices)
+            Spacer(minLength: 18)
+            Text(programme.nom)
+                .font(.headline)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            Text(programme.derniere)
+                .font(.caption)
+                .opacity(0.9)
+                .lineLimit(1)
+        }
+        .foregroundStyle(Color.white)
+        .padding(14)
+        .frame(width: 168, height: 150, alignment: .leading)
+        .background(TeintesProgrammes.degrade(programme.rang), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Voir et démarrer")
+    }
+}
+
+struct LigneSeancePassee: View {
+    let seance: Carnet.CarteSeance
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(seance.nom).font(.body.weight(.medium))
+                Spacer(minLength: 8)
+                Text(seance.date).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Text(seance.meta).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}

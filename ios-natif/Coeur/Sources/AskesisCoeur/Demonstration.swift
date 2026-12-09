@@ -42,23 +42,40 @@ public enum Demonstration {
     }
 
     /// Deux programmes, et six semaines de séances le mardi, le jeudi et le samedi : aujourd'hui (un mardi), une
-    /// séance est prévue.
+    /// séance est prévue. Les charges montent doucement d'une quinzaine à l'autre ; à la dernière séance du haut du
+    /// corps, le développé couché a atteint le haut de sa plage sur toutes ses séries : une charge est à proposer.
     static func musculation() -> (programmes: [JSONValeur], seances: [JSONValeur]) {
-        func programme(_ id: String, _ nom: String, _ exercices: [String]) -> JSONValeur {
+        /// Un exercice de programme : identifiant dans la bibliothèque, charge du moment, plage visée.
+        typealias Exo = (id: String, poids: Double, plage: String)
+        let haut: [Exo] = [("e1", 60, "8-12"), ("sw-tirage-vertical-a-la-poulie", 50, "8-12"), ("e39", 35, "6-10"), ("e56", 25, "10-12"), ("e69", 20, "10-15")]
+        let jambes: [Exo] = [("e265", 80, "6-10"), ("e82", 140, "8-12"), ("e84", 16, "10-12"), ("e94", 35, "10-15"), ("e108", 60, "12-15")]
+        func programme(_ id: String, _ nom: String, _ exos: [Exo]) -> JSONValeur {
             ["id": .texte(id), "nom": .texte(nom), "maj": 1_790_000_000_000,
-             "exercices": .liste(exercices.map { ["exerciceId": .texte($0), "series": [["poids": 40, "reps": 10], ["poids": 40, "reps": 10], ["poids": 40, "reps": 8]]] })]
+             "exercices": .liste(exos.map { e in
+                 let bas = Series.plage(.texte(e.plage))?.min ?? 10
+                 return ["exerciceId": .texte(e.id), "plage": .texte(e.plage), "series": .liste((0..<3).map { _ in ["poids": .nombre(e.poids), "reps": .nombre(bas)] })]
+             })]
         }
-        let programmes = [programme("p-haut", "Haut du corps", ["developpe-couche", "tirage-vertical", "developpe-militaire", "curl-barre", "extension-triceps"]),
-                          programme("p-jambes", "Jambes", ["squat", "presse", "fentes", "leg-curl", "mollets"])]
+        let listes = [haut, jambes]
+        let programmes = [programme("p-haut", "Haut du corps", haut), programme("p-jambes", "Jambes", jambes)]
         var seances: [JSONValeur] = []
+        var hautFait = false
         for k in 1...42 {
             let jour = Jours.decaler(aujourdHui, -k)
             guard let w = Calculs.jourSemaine(jour), [2, 4, 6].contains(w) else { continue }
-            let p = programmes[w == 4 ? 1 : 0]
+            let rang = w == 4 ? 1 : 0, p = programmes[rang]
             let debut = (Double(Jours.numero(jour) ?? 0) * 86_400 + 18.5 * 3600) * 1000
+            // La dernière séance du haut du corps : le développé couché au haut de sa plage partout.
+            let auHaut = rang == 0 && !hautFait
+            if rang == 0 { hautFait = true }
+            let exercices: [JSONValeur] = listes[rang].enumerated().map { i, e in
+                let haut = Series.plage(.texte(e.plage))?.max ?? 12
+                let poids = e.poids - (e.poids >= 40 ? 2.5 : 1) * Double(k / 14)
+                let reps: [Double] = auHaut && i == 0 ? [haut, haut, haut] : [haut, haut - 1, haut - 2]
+                return ["exerciceId": .texte(e.id), "plage": .texte(e.plage), "series": .liste(reps.map { ["poids": .nombre(poids), "reps": .nombre($0), "fait": true, "technique": .nul] })]
+            }
             seances.append(["id": .texte("s-\(k)"), "date": .texte(jour), "programmeId": p["id"] ?? .nul, "programmeNom": p["nom"] ?? .nul, "debut": .nombre(debut), "fin": .nombre(debut + 62 * 60_000),
-                            "dureeMin": 62, "maj": .nombre(debut),
-                            "exercices": .liste((p["exercices"]?.liste ?? []).map { ["exerciceId": $0["exerciceId"] ?? .nul, "series": [["poids": 40, "reps": 10, "fait": true], ["poids": 40, "reps": 10, "fait": true], ["poids": 40, "reps": 8, "fait": true]]] })])
+                            "dureeMin": 62, "maj": .nombre(debut), "exercices": .liste(exercices)])
         }
         return (programmes, seances)
     }
