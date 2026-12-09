@@ -1,0 +1,121 @@
+import Foundation
+import Observation
+
+/// L'onglet « Progrès », sans son dessin : la période regardée (la même pour tous ses onglets), et ce que chaque
+/// onglet en dit. Les écrans lisent cet état et appellent ces gestes ; les calculs sont dans `SeriesProgres`.
+@MainActor
+@Observable
+public final class ModeleProgres {
+    /// Les onglets de Progrès, dans l'ordre de l'appli web.
+    public enum Onglet: String, CaseIterable, Sendable, Identifiable {
+        case corps
+
+        public var id: String { rawValue }
+        public var nom: String {
+            switch self {
+            case .corps: return "Corps"
+            }
+        }
+    }
+
+    public var onglet: Onglet = .corps
+    public private(set) var periode: PeriodeProgres
+    /// « 8 nov. → 8 déc. · comparé aux 30 jours d'avant ».
+    public private(set) var resume = ""
+    /// « 30 jours » : la durée d'une plage choisie à la main.
+    public private(set) var duree = ""
+    /// Les jours de la période (pour les sélecteurs de date d'une plage choisie à la main).
+    public private(set) var debut = ""
+    public private(set) var fin = ""
+    public private(set) var premierJour = ""
+    public private(set) var corps: ProgresCorps?
+
+    @ObservationIgnored private let application: Application
+    @ObservationIgnored private var fuseau: TimeZone
+    @ObservationIgnored private var series: SeriesProgres?
+
+    /// - Parameter periode: la clé de la période gardée d'une ouverture à l'autre (« 30 » par défaut).
+    public init(application: Application, periode: String = "30", fuseau: TimeZone = .current) {
+        self.application = application
+        self.fuseau = fuseau
+        self.periode = PeriodeProgres(cle: periode)
+        rafraichir()
+    }
+
+    /// Relit les données (à appeler quand `application.version` bouge).
+    public func rafraichir() {
+        guard let depot = application.depot else {
+            series = nil
+            corps = nil
+            resume = ""
+            return
+        }
+        series = Calculs(coffre: depot.coffre, aujourdHui: application.aujourdHui(), fuseau: fuseau).seriesProgres()
+        recalculer()
+    }
+
+    private func recalculer() {
+        guard let series else { return }
+        let (s, e) = series.bornes(periode)
+        resume = series.resume(periode)
+        duree = series.duree(periode)
+        debut = series.jour(s)
+        fin = series.jour(e)
+        premierJour = series.jour(0)
+        corps = series.corps(s, e)
+    }
+
+    /// Change de période (`choisirPeriodeStats`).
+    public func choisir(_ p: PeriodeProgres) {
+        periode = p
+        recalculer()
+    }
+
+    /// Passe à une plage choisie à la main, sur la période affichée.
+    public func choisirPerso() {
+        guard let series else { return }
+        let (s, e) = series.bornes(periode)
+        choisir(.perso(debut: s, fin: e))
+    }
+
+    /// Déplace le début ou la fin d'une plage choisie à la main ; les deux bouts ne se croisent pas : celui qu'on
+    /// déplace pousse l'autre.
+    public func regler(debut jour: String) { regler(jour, leDebut: true) }
+    public func regler(fin jour: String) { regler(jour, leDebut: false) }
+
+    private func regler(_ jour: String, leDebut: Bool) {
+        guard let series, let ecart = Jours.ecart(de: series.jour(0), a: jour) else { return }
+        let rang = max(0, min(series.taille - 1, ecart))
+        var (s, e) = series.bornes(periode)
+        if leDebut { s = rang; e = max(e, rang) } else { e = rang; s = min(s, rang) }
+        choisir(.perso(debut: s, fin: e))
+    }
+
+    // MARK: Ce qu'on peut noter depuis Progrès
+
+    /// Le poids visé, prêt à être réglé.
+    public func saisiePoidsVise() -> SaisieRapide? {
+        let auj = application.aujourdHui()
+        return application.depot?.saisieRapide(.poidsVise, jour: auj, aujourdHui: auj)
+    }
+
+    /// Enregistre une saisie rapide — sauf valeur impossible (refus) ou étonnante (question : `verifie` la confirme).
+    public func valider(_ s: SaisieRapide, verifie: Bool = false) -> Depot.SuiteSaisie {
+        guard let depot = application.depot else { return .invalide }
+        let auj = application.aujourdHui()
+        let suite = depot.valider(s, jour: auj, aujourdHui: auj, verifie: verifie)
+        rafraichir()
+        return suite
+    }
+
+    /// La fenêtre « Mesures » d'aujourd'hui : le poids, la composition, les mensurations.
+    public func mesures() -> SaisieMesures? {
+        let auj = application.aujourdHui()
+        return application.depot?.ouvrirMesures(jour: auj, aujourdHui: auj)
+    }
+
+    public func enregistrer(_ s: SaisieMesures) {
+        application.depot?.enregistrer(s)
+        rafraichir()
+    }
+}

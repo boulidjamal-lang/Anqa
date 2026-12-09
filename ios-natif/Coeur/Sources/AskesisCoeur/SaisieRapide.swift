@@ -1,10 +1,10 @@
 import Foundation
 
-/// La saisie rapide d'un nombre du jour (`SAISIES_RAPIDES`) : la pesée, les pas, une quantité d'eau. « − » et « + »
-/// règlent la valeur d'un pas à la fois, le clavier fait le reste ; elle part de la dernière valeur connue.
+/// La saisie rapide d'un nombre (`SAISIES_RAPIDES`) : la pesée, les pas, une quantité d'eau, le poids visé. « − » et
+/// « + » règlent la valeur d'un pas à la fois, le clavier fait le reste ; elle part de la dernière valeur connue.
 public struct SaisieRapide: Equatable, Sendable, Identifiable {
     public enum Mode: String, Sendable, CaseIterable {
-        case poids, pas, eau
+        case poids, pas, eau, poidsVise
     }
 
     /// Ce qui cloche dans la valeur : un refus (elle n'est pas possible), ou une question (on la garde, ou on corrige).
@@ -23,12 +23,13 @@ public struct SaisieRapide: Equatable, Sendable, Identifiable {
         case .poids: return "Pesée du jour"
         case .pas: return "Pas du jour"
         case .eau: return "Eau bue"
+        case .poidsVise: return "Poids visé"
         }
     }
 
     public var unite: String {
         switch mode {
-        case .poids: return "kg"
+        case .poids, .poidsVise: return "kg"
         case .pas: return "pas"
         case .eau: return "ml"
         }
@@ -39,6 +40,7 @@ public struct SaisieRapide: Equatable, Sendable, Identifiable {
         case .poids: return "Idéalement le matin, à jeun."
         case .pas: return "Le nombre affiché par ton téléphone ou ta montre."
         case .eau: return "Ajouté à ce que tu as déjà bu aujourd’hui."
+        case .poidsVise: return "Le poids que tu veux atteindre : Progrès te dira quand, à ton rythme. 0 pour l’effacer."
         }
     }
 
@@ -48,6 +50,7 @@ public struct SaisieRapide: Equatable, Sendable, Identifiable {
         case .poids: return 0.1
         case .pas: return 500
         case .eau: return 50
+        case .poidsVise: return 0.5
         }
     }
 
@@ -135,6 +138,11 @@ extension Depot {
             return SaisieRapide(mode: mode, depart: MathJS.nombre(coffre.journees[jour]?["steps"], ou: 0))
         case .eau:
             return SaisieRapide(mode: mode, depart: 330)
+        case .poidsVise:
+            // Le poids déjà visé, sinon le dernier poids connu, arrondi au kilo.
+            let vise = MathJS.nombre(coffre.profil["poidsVise"])
+            let connu = Calculs(coffre: coffre, aujourdHui: aujourdHui).dernierPoidsConnu(aujourdHui)
+            return SaisieRapide(mode: mode, depart: vise > 0 ? vise : MathJS.arrondi(connu.isNaN || connu == 0 ? 70 : connu))
         }
     }
 
@@ -161,6 +169,15 @@ extension Depot {
             let total = MathJS.max(0, MathJS.nombre(coffre.journees[jour]?["eauMl"], ou: 0)) + v
             if v > 2000 { return .init(texte: fr(v, 0) + " ml d'un coup, c'est beaucoup. Faute de frappe ?", refus: false) }
             if total > 6000 { return .init(texte: "Cela ferait " + fr(total / 1000) + " L aujourd'hui. Au-delà de 6 L, boire trop peut devenir dangereux. Tu confirmes ?", refus: false) }
+        case .poidsVise:
+            guard v > 0 else { return nil }
+            if v < 30 || v > 300 { return .init(texte: fr(v) + " kg, ce n'est pas possible : vérifie la saisie (le poids est en kg).", refus: true) }
+            // Un poids visé qui donnerait un IMC de maigreur : la question est posée.
+            let t = MathJS.nombre(coffre.profil["height"]) / 100
+            let imc = t > 1 ? v / (t * t) : 0
+            if imc != 0 && imc < 18.5 {
+                return .init(texte: "Avec " + fr(t, 2) + " m, " + fr(v) + " kg donnerait un IMC de " + fr(imc) + " : en dessous de 18,5, c'est de la maigreur, déconseillé pour la santé. Tu gardes cet objectif ?", refus: false)
+            }
         }
         return nil
     }
@@ -179,7 +196,7 @@ extension Depot {
 
     /// Enregistre la valeur tapée (`validerSaisieRapide`) — sauf si elle n'est pas possible ou si elle étonne (à moins
     /// qu'elle vienne d'être confirmée : `verifie`). La pesée va à aujourd'hui (la journée et les mesures du profil) ;
-    /// les pas et l'eau, au jour affiché. Une pesée ou une quantité d'eau à zéro ne note rien.
+    /// les pas et l'eau, au jour affiché ; le poids visé, au profil. Une pesée ou une quantité d'eau à zéro ne note rien.
     @discardableResult
     public func valider(_ s: SaisieRapide, jour: String, aujourdHui: String, verifie: Bool = false) -> SuiteSaisie {
         let v = s.valeur
@@ -203,6 +220,9 @@ extension Depot {
         case .eau:
             guard v > 0 else { return .faite }
             ajouterEau(MathJS.arrondi(v), jour: jour, verifie: true)
+        case .poidsVise:
+            // 0 l'efface.
+            modifierProfil { p in p["poidsVise"] = v > 0 ? .nombre(MathJS.arrondi(v * 10) / 10) : .nul }
         }
         return .faite
     }

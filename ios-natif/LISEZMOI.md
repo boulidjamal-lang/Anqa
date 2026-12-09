@@ -32,6 +32,8 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Séance : la bibliothèque partagée — exercices renommés, retirés, fusionnés ou restaurés dans Administration, exercices créés par les autres comptes — lue à chaque synchronisation complète, gardée sur l'appareil | fait, mêmes demandes et mêmes règles que l'appli web |
 | Séance › Cardio : les minutes de la semaine face à l'objectif (150 à 300 min, une minute intense compte double), les dernières séances mois par mois, plus longue sortie, meilleure allure, minutes par jour ; la fenêtre « Séance cardio » (activité, durée, distance, intensité, jour, note ; dépense et allure en direct ; modifier, déplacer, supprimer, annuler) | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
 | Séance : vidéos de démonstration | à faire |
+| Progrès : la période (7 jours … tout, ou une plage choisie), les séries sur 365 jours (l'objectif de chaque jour, calories, macros, eau, pas, pesées, composition, sport), le bilan d'une période ; l'onglet Corps (tendance et rythme du poids, courbe, composition, projection vers le poids visé, mensurations) ; le poids visé et la fenêtre « Mesures » | fait, mêmes chiffres que l'appli web ; écrans écrits |
+| Progrès : onglets Résumé, Repas, Cardio, Muscu ; photos avant / après ; bilan de la période par l'IA | à faire |
 | Progrès | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
@@ -105,6 +107,10 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
 - `Cardio.swift` — le cardio : les séances hors musculation notées dans les journées (intensité, minutes qui
   comptent, allure dans l'unité de chaque sport, garde-fous), la semaine face à l'objectif, l'écran Séance › Cardio
   et la fenêtre « Séance cardio » (ouvrir, enregistrer, déplacer d'un jour à l'autre, supprimer, annuler).
+- `Progres.swift` — Progrès : les séries des 365 derniers jours (`SeriesProgres`, une valeur par jour), la période
+  et ses bornes, le bilan d'une période (moyennes, journées dans la cible, tendance et rythme du poids), l'onglet
+  Corps. `Mesures.swift` — la fenêtre « Mesures » (poids, composition, mensurations), gardées dans le profil.
+  `ModeleProgres.swift` — l'onglet Progrès sans son dessin.
 - `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
   geste, au retour au premier plan, tout de suite en arrière-plan). `ModeleRepas.swift` — l'écran Repas du jour.
 - `Demonstration.swift`, `FauxSupabase.swift` — un compte de démonstration et son faux serveur, pour les tests et
@@ -168,6 +174,11 @@ d'après » l'appli web : il est vérifié contre elle.
   bilan de la semaine et l'écran Séance › Cardio tel qu'il s'affiche ; enfin sa fenêtre « Séance cardio » jouée
   geste par geste (plus de 1 500 gestes : champs remplis, activité changée, refus, question quand la vitesse
   étonne, séance déplacée, supprimée, remise) avec les journées qui en résultent (`CardioTests`).
+- `Tests/generer-progres.js` donne 40 comptes au hasard (jusqu'à plus d'un an de repas, de pesées, de mesures et
+  de sport) à l'appli web et relève ses séries jour par jour, puis, pour dix périodes par compte (les six nommées
+  et quatre plages à la main), ses bornes, la phrase qui la résume, le bilan, et l'onglet Corps tel qu'il
+  s'affiche (`ProgresTests`) : l'objectif de chacun des 365 jours doit être le même des deux côtés. Le compte y
+  entre comme au lancement de l'appli : l'objectif du jour est calculé d'abord.
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
   jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
@@ -186,6 +197,7 @@ node ios-natif/Coeur/Tests/generer-calculs.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-demandes.js  <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-seances.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-cardio.js    <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-progres.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-saisies.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-habitudes.js <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-recherches.js <dossier du dépôt mon-coach>
@@ -220,6 +232,12 @@ Les différences voulues avec l'appli web :
 - les corrections de la bibliothèque repartent toujours de la bibliothèque de l'app (l'appli web, elle, les empile
   sur ce qu'elle a déjà corrigé depuis l'ouverture de la page : une correction retirée du serveur n'y disparaît
   qu'au rechargement) ; une vidéo ajoutée dans Administration n'est pas encore montrée ;
+- une journée notée à l'ancienne (un seul sport, à plat) : son sport ne compte, pour l'eau à boire et pour
+  l'ajustement d'après la balance, qu'une fois la journée rouverte — l'appli web rouvre d'elle-même celles de la
+  semaine en cours à son lancement, et toutes celles de l'année dès qu'on passe par Progrès ; l'app, elle, ne
+  réécrit rien en lisant (ce format n'est plus écrit depuis longtemps : sans effet sur un compte d'aujourd'hui) ;
+- dans Progrès, une plage se choisit par ses deux dates (l'appli web : deux curseurs sur une barre) ; la fenêtre
+  « Mesures » s'ouvre sur aujourd'hui ;
 - en cardio, la pastille « Modérée » est un peu plus foncée en thème clair (le blanc s'y lit mieux), et la durée
   ne se tape qu'en chiffres ;
 - la fiche d'un exercice montre ses photos (départ, arrivée) là où l'appli web montre une vidéo : l'app n'embarque

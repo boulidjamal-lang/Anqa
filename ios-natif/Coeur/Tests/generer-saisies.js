@@ -145,17 +145,24 @@ async function dansLaPage() {
   // jamais la main à la page (ni minuteur ni défilement, qui ramèneraient l'appli au jour de la roulette) — seules les
   // suites des questions passent.
   const suites = async () => { for (let k = 0; k < 6; k++) await Promise.resolve(); };
-  const TAPES = { poids: [74.3, 80, 29.9, 30, 300, 300.1, 0, '', 66.6, 77.2, 71.05, 250, 12, 68.35], pas: [0, 8000, 60000, 60001, 100000, 100001, 12345.6, '', 250000, 7499.5], eau: [0, 200, 2000, 2001, 330.4, 4500, '', 750, 0.4] };
+  const TAPES = { poids: [74.3, 80, 29.9, 30, 300, 300.1, 0, '', 66.6, 77.2, 71.05, 250, 12, 68.35], pas: [0, 8000, 60000, 60001, 100000, 100001, 12345.6, '', 250000, 7499.5], eau: [0, 200, 2000, 2001, 330.4, 4500, '', 750, 0.4],
+    poidsVise: [70, 55.5, 49.9, 29.9, 30, 300, 300.1, 0, '', 61.25, 250, 12, 68.35, 56, 57.9, 47, 66.5, 0] };
   // Les valeurs tout juste à la limite (300 kg, 3 kg d'écart avec la veille à 77 kg, 60 000 pas, 2 l, 6 l pile), sur un
   // compte simple ; puis les comptes au hasard.
   const BORNES = [{ mode: 'poids', tape: 300 }, { mode: 'poids', tape: 300.1 }, { mode: 'poids', tape: 30 }, { mode: 'poids', tape: 29.9 }, { mode: 'poids', tape: 80 }, { mode: 'poids', tape: 80.1 },
     { mode: 'poids', tape: 74 }, { mode: 'poids', tape: 73.9 }, { mode: 'poids', tape: 0 }, { mode: 'pas', tape: 60000 }, { mode: 'pas', tape: 60001 }, { mode: 'pas', tape: 100000 }, { mode: 'pas', tape: 100001 },
+    // Le poids visé : les mêmes bornes que la pesée, et l'IMC de 18,5 tout juste (74 kg pour 2 m).
+    { mode: 'poidsVise', tape: 300 }, { mode: 'poidsVise', tape: 300.1 }, { mode: 'poidsVise', tape: 30, taille: 120 }, { mode: 'poidsVise', tape: 29.9 }, { mode: 'poidsVise', tape: 0, vise: 68 },
+    { mode: 'poidsVise', tape: 74, taille: 200 }, { mode: 'poidsVise', tape: 73.9, taille: 200 }, { mode: 'poidsVise', tape: 45, taille: 100 }, { mode: 'poidsVise', tape: 45, taille: null },
     { mode: 'eau', tape: 2000, eau: 4000 }, { mode: 'eau', tape: 2000, eau: 4001 }, { mode: 'eau', tape: 2001, eau: 0 }, { mode: 'eau', tape: 1000, eau: 5000 }, { mode: 'eau', tape: 1000, eau: 5001 },
     { boutons: [1000], eau: 5000 }, { boutons: [1000, 250], eau: 5000 }, { boutons: [500, 500, -250, 250], eau: 5500 }, { boutons: [1000], eau: 6000 }, { boutons: [250], eau: 5750 }, { boutons: [250, 250], eau: 5750 }];
   for (let i = 0; i < 420 + BORNES.length; i++) {
     const borne = BORNES[i];
     const profil = { height: choix([160, 175, 190]), age: choix([19, 29, 30, 42, 54, 55, 64, 65, 80, '33', null]), gender: choix(['m', 'f', 'f']), weight: choix([70, 58.4, 91, '66', null, 0]) };
     if (chance(0.3)) profil.mesures = chance(0.5) ? { [auj]: { tour: 80, poids: 71 } } : { [shiftDate(auj, -3)]: { poids: 70, grasse: 18 } };
+    if (chance(0.25)) profil.poidsVise = choix([68, 72.5, 0, null, '65', 81.3]);
+    if (borne && borne.taille !== undefined) profil.height = borne.taille;
+    if (borne && borne.vise !== undefined) profil.poidsVise = borne.vise;
     const journees = {};
     for (let k = entier(0, 4); k > 0; k--) journees[shiftDate(auj, -choix([1, 1, 2, 3, 7, 13, 14, 15, 30, 200]))] = { weight: choix([70, 74.1, 68.35, 80.25, 77, null, 0, '72.5']), steps: choix([0, 4000]) };
     if (borne) { Object.keys(journees).forEach(d => { delete journees[d]; }); journees[shiftDate(auj, -1)] = { weight: 77, steps: 0 }; }
@@ -185,7 +192,7 @@ async function dansLaPage() {
         cas.boutons.push({ geste: g, eau: appData[currentDate].eauMl, dit });
       }
     } else {
-      const mode = borne ? borne.mode : choix(['poids', 'poids', 'pas', 'eau', 'eau']);
+      const mode = borne ? borne.mode : choix(['poids', 'poids', 'pas', 'eau', 'eau', 'poidsVise', 'poidsVise']);
       ouvrirSaisieRapide(mode);
       const sr = { mode, ouverte: { titre: document.getElementById('saisie-rapide-titre').textContent, unite: document.getElementById('saisie-rapide-unite').textContent,
         note: document.getElementById('saisie-rapide-note').textContent, champ: champR.value }, gestes: [] };
@@ -209,6 +216,51 @@ async function dansLaPage() {
     sortie.rapides.push(cas);
   }
   confirmer = confirmerDuBanc; informer = informerDuBanc;
+
+  // La fenêtre « Mesures » : le poids, la composition du corps et les mensurations d'un jour — ouverte sur le jour
+  // affiché, quelques champs changés, vidés ou mis à zéro, puis enregistrée.
+  sortie.mesures = [];
+  const CHAMPS_MESURES = { poids: 'mes-poids', grassePct: 'mes-grasse-pct', muscleKg: 'mes-muscle-kg', osKg: 'mes-os-kg', eauPct: 'mes-eau-pct', tailleCm: 'mes-taille-cm', hanchesCm: 'mes-hanches-cm',
+    poitrineCm: 'mes-poitrine-cm', brasCm: 'mes-bras-cm', cuisseCm: 'mes-cuisse-cm' };
+  const lireMesures = () => Object.fromEntries(Object.keys(CHAMPS_MESURES).map(k => [k, document.getElementById(CHAMPS_MESURES[k]).value]));
+  for (let i = 0; i < 180; i++) {
+    const affiche = chance(0.6) ? auj : shiftDate(auj, -entier(1, 5));
+    const profil = { height: 175, age: 30, gender: choix(['m', 'f']), weight: 70 };
+    if (chance(0.75)) {
+      profil.mesures = {};
+      [affiche, shiftDate(affiche, -7)].forEach(d => {
+        if (!chance(0.65)) return;
+        const m = {};
+        if (chance(0.7)) m.poids = choix([71.2, 80, null, '69.5', 0]);
+        if (chance(0.7)) m.grassePct = choix([18.4, 22, null, '19.5', 0]);
+        if (chance(0.5)) m.muscleKg = choix([31.5, 28]);
+        if (chance(0.3)) m.osKg = 3.2;
+        if (chance(0.4)) m.eauPct = choix([55.5, 60]);
+        if (chance(0.5)) m.tailleCm = choix([82, 91.5, '80']);
+        if (chance(0.3)) m.hanchesCm = 98;
+        if (chance(0.3)) m.brasCm = 35.5;
+        // Une clé venue d'ailleurs : elle ne survit pas à l'enregistrement (les mesures du jour sont remplacées).
+        if (chance(0.2)) m.tour = 80;
+        profil.mesures[d] = m;
+      });
+      if (chance(0.08)) profil.mesures = null;
+    }
+    const journees = {};
+    if (chance(0.7)) journees[affiche] = { weight: choix([null, 72.4, '71', 0, 68.35]), steps: choix([0, 4000]) };
+    if (chance(0.3)) journees[shiftDate(affiche, -1)] = { weight: 73, steps: 0 };
+    appData = assainirJournees(copie(journees));
+    userProfile = assainirProfil(copie(profil)) || { height: 175, age: 25, gender: 'm', weight: 70 };
+    currentDate = affiche;
+    const cas = { aujourdHui: auj, jour: affiche, journees: copie(appData), profil: copie(userProfile) };
+    ouvrirMesuresModal();
+    cas.ouverte = { titre: document.getElementById('titre-mesures').textContent.replace(/\s+/g, ' ').trim(), champs: lireMesures(), journees: copie(appData) };
+    Object.keys(CHAMPS_MESURES).forEach(k => { if (chance(0.45)) document.getElementById(CHAMPS_MESURES[k]).value = choix(['', '', '72.4', '18.5', '0', '-2', '33', '81.5', '3.1', '56']); });
+    cas.tape = lireMesures();
+    enregistrerMesures();
+    if (document.getElementById('mesures-modal').classList.contains('show')) throw new Error('la fenêtre des mesures est restée ouverte');
+    cas.rendu = { journees: copie(appData), profil: copie(userProfile) };
+    sortie.mesures.push(cas);
+  }
 
   // Le profil : l'objectif (il vaut à partir d'aujourd'hui), l'ajustement d'après la balance, le sexe, l'âge et la
   // taille — les champs et les fonctions de l'appli elle-même.
@@ -280,8 +332,9 @@ async function dansLaPage() {
   const gp = sortie.profils.flatMap(c => c.gestes);
   console.log(`${sortie.profils.length} profils : ${gp.filter(g => g.quoi === 'objectif').length} objectifs choisis, ${gp.filter(g => g.quoi === 'balance').length} réglages de l'ajustement, ${gp.filter(g => g.quoi === 'corps').length} saisies du sexe, de l'âge et de la taille`);
   const sr = sortie.rapides.filter(c => c.saisie);
+  console.log(`${sortie.mesures.length} fenêtres de mesures : ${sortie.mesures.filter(c => c.tape.poids !== '').length} avec un poids, ${sortie.mesures.filter(c => Object.keys(c.tape).some(k => /Cm$/.test(k) && c.tape[k] !== '')).length} avec des mensurations`);
   console.log(`${sortie.rapides.length} comptes pour l'eau, la pesée et les pas : ${sortie.rapides.length - sr.length} aux boutons de la carte Eau, ${sr.filter(c => c.saisie.mode === 'poids').length} pesées, `
-    + `${sr.filter(c => c.saisie.mode === 'pas').length} saisies de pas, ${sr.filter(c => c.saisie.mode === 'eau').length} quantités d'eau ; ${sr.filter(c => c.saisie.dit && c.saisie.dit.boutons).length} questions, `
+    + `${sr.filter(c => c.saisie.mode === 'pas').length} saisies de pas, ${sr.filter(c => c.saisie.mode === 'eau').length} quantités d'eau, ${sr.filter(c => c.saisie.mode === 'poidsVise').length} poids visés ; ${sr.filter(c => c.saisie.dit && c.saisie.dit.boutons).length} questions, `
     + `${sr.filter(c => c.saisie.dit && !c.saisie.dit.boutons).length} refus, ${sortie.rapides.filter(c => c.boutons && c.boutons.some(b => b.dit)).length} messages des 6 L ; ${sortie.nombresFr.length} nombres à la française`);
   console.log(`${sortie.manuels.length} saisies à la main (${notes.length} notées, dont ${notes.filter(c => c.rendu.aliment.eauMl).length} boissons comptées en eau), ${sortie.nombres.length} nombres, ${sortie.densites.length} noms, `
     + `${sortie.messages.length} messages (appli web ${commit}) → ${path.relative(process.cwd(), path.join(SORTIE, 'saisies.json'))} (${Math.round(fs.statSync(path.join(SORTIE, 'saisies.json')).size / 1024)} Ko)`);

@@ -124,12 +124,16 @@ struct Onglets: View {
             EcranSeance()
                 .tabItem { Label("Séance", systemImage: "dumbbell.fill") }
                 .tag("seance")
+            EcranProgres()
+                .tabItem { Label("Progrès", systemImage: "chart.line.uptrend.xyaxis") }
+                .tag("progres")
             EcranProfil()
                 .tabItem { Label("Profil", systemImage: "person.crop.circle") }
                 .tag("profil")
         }
         .onAppear {
             if demonstration == "profil" { onglet = "profil" }
+            if ["corps", "compo", "mesures"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }

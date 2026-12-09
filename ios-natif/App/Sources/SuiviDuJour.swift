@@ -123,10 +123,11 @@ struct LignePesee: View {
     }
 }
 
-/// La saisie rapide d'un nombre du jour — la pesée, les pas, une quantité d'eau : « − » et « + » règlent la valeur, le
-/// clavier fait le reste. Une valeur impossible est refusée ; une valeur qui étonne demande confirmation.
+/// La saisie rapide d'un nombre — la pesée, les pas, une quantité d'eau, le poids visé : « − » et « + » règlent la
+/// valeur, le clavier fait le reste. Une valeur impossible est refusée ; une valeur qui étonne demande confirmation.
 struct FeuilleSaisieRapide: View {
-    let modele: ModeleRepas
+    /// Enregistre la valeur (le second paramètre : elle vient d'être confirmée) et dit ce qu'elle est devenue.
+    let valider: (SaisieRapide, Bool) -> Depot.SuiteSaisie
     @State private var saisie: SaisieRapide
     @State private var question: String?
     @State private var refus: String?
@@ -134,7 +135,11 @@ struct FeuilleSaisieRapide: View {
     @FocusState private var actif: Bool
 
     init(saisie: SaisieRapide, modele: ModeleRepas) {
-        self.modele = modele
+        self.init(saisie: saisie) { saisie, verifie in modele.valider(saisie, verifie: verifie) }
+    }
+
+    init(saisie: SaisieRapide, valider: @escaping (SaisieRapide, Bool) -> Depot.SuiteSaisie) {
+        self.valider = valider
         _saisie = State(initialValue: saisie)
     }
 
@@ -150,7 +155,7 @@ struct FeuilleSaisieRapide: View {
                     .accessibilityLabel("Moins")
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         TextField("0", text: $saisie.champ)
-                            .keyboardType(saisie.mode == .poids ? .decimalPad : .numberPad)
+                            .keyboardType(saisie.mode == .poids || saisie.mode == .poidsVise ? .decimalPad : .numberPad)
                             .multilineTextAlignment(.center)
                             .font(.system(size: 44, weight: .bold, design: .rounded))
                             .monospacedDigit()
@@ -219,7 +224,7 @@ struct FeuilleSaisieRapide: View {
     }
 
     private func enregistrer(verifie: Bool) {
-        switch modele.valider(saisie, verifie: verifie) {
+        switch valider(saisie, verifie) {
         case .faite: fermer()
         case .invalide: actif = true
         case .refus(let texte): refus = texte

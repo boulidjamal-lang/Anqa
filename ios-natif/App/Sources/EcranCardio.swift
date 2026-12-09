@@ -202,6 +202,7 @@ struct BarresCardio: View {
                     VStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
                             .fill(barre.minutes == 0 ? Color.primary.opacity(0.12) : Theme.accent)
+                            .frame(maxWidth: 22)
                             .frame(height: barre.hauteur)
                         Text(barre.lettre)
                             .font(.caption2.weight(.semibold))
@@ -481,12 +482,19 @@ struct FeuilleCardio: View {
         return Button {
             saisie.choisir(type: type)
         } label: {
-            Label(Cardio.noms[type] ?? type, systemImage: SportsCardio.symbole(type))
-                .font(.subheadline.weight(.medium))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .foregroundStyle(choisie ? Theme.surAccent : Color.primary)
-                .background(choisie ? Theme.accent : Color.primary.opacity(0.08), in: Capsule())
+            // Une icône et un nom côte à côte, à leur taille : dans une ligne de formulaire, un « Label » range son
+            // titre dans la colonne des titres de la liste, et la pastille s'étire en hauteur.
+            HStack(spacing: 6) {
+                Image(systemName: SportsCardio.symbole(type))
+                Text(Cardio.noms[type] ?? type)
+            }
+            .font(.subheadline.weight(.medium))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .foregroundStyle(choisie ? Theme.surAccent : Color.primary)
+            .background(choisie ? Theme.accent : Color.primary.opacity(0.08), in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(choisie ? .isSelected : [])

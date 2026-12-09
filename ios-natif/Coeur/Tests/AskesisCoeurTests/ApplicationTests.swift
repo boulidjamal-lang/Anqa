@@ -557,6 +557,72 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.cardio?.lignes.count, 11)
     }
 
+    /// L'onglet Progrès sur le compte de démonstration : la période, la tendance du poids, la projection vers le poids
+    /// visé, la composition, les mensurations — puis un poids visé changé et des mesures notées.
+    @MainActor
+    func testProgresDuCompteDeDemonstration() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        let ecran = ModeleProgres(application: a, fuseau: TimeZone(identifier: "UTC")!)
+        XCTAssertEqual(ecran.periode, .jours30)
+        XCTAssertEqual(ecran.resume, "9 nov. → 8 déc. · comparé aux 30 jours d’avant")
+        XCTAssertEqual([ecran.debut, ecran.fin], ["2026-11-09", "2026-12-08"])
+        var corps = try XCTUnwrap(ecran.corps)
+        // Trois semaines de pesées qui descendent doucement : 0,3 kg par semaine, un rythme durable.
+        XCTAssertNil(corps.vide)
+        XCTAssertEqual(corps.cles.map { [$0.titre, $0.valeur, $0.sous] }, [["Tendance", "74,3 kg", "−0,8 kg sur la période"], ["Rythme", "−0,3 kg/sem.", "0,4 % du poids par semaine — rythme durable"]])
+        XCTAssertEqual(corps.cles.last?.ton, .bon)
+        XCTAssertEqual(corps.pesees.compactMap { $0 }.count, 8)
+        XCTAssertEqual(corps.etiquettes.count, 30)
+        XCTAssertEqual([corps.projection, corps.actionProjection ?? ""], ["À ce rythme, objectif 72 kg vers le 29 janv. 2027.", "Modifier"])
+        XCTAssertEqual(corps.compo.map { [$0.nom, $0.texte, $0.ecart ?? ""] }, [["Masse grasse", "18 %", "−0,9 pt"], ["Muscle", "77,8 %", "+1,6 pt"]])
+        XCTAssertFalse(corps.sansCompo)
+        XCTAssertEqual(corps.mensurations.map { [$0.nom, $0.valeur, $0.ecart, $0.sens] }, [["Tour de taille", "84,5 cm", "−1,5 cm", "bon"], ["Poitrine", "101,5 cm", "+0,5 cm", "bon"], ["Bras", "36 cm", "+0,5 cm", "bon"]])
+
+        // Sept jours : deux pesées seulement, pas encore de tendance sur la période.
+        ecran.choisir(.jours7)
+        XCTAssertEqual(ecran.resume, "2 déc. → 8 déc. · comparé aux 7 jours d’avant")
+        XCTAssertEqual(ecran.corps?.etiquettes.count, 7)
+        // Tout : depuis le premier jour noté.
+        ecran.choisir(.tout)
+        XCTAssertEqual(ecran.resume, "17 nov. → 8 déc. · tout l’historique")
+        // Une plage choisie à la main : le début poussé après la fin emmène la fin avec lui.
+        ecran.choisirPerso()
+        ecran.regler(fin: "2026-11-30")
+        XCTAssertEqual([ecran.debut, ecran.fin, ecran.duree], ["2026-11-17", "2026-11-30", "14 jours"])
+        ecran.regler(debut: "2026-12-04")
+        XCTAssertEqual([ecran.debut, ecran.fin, ecran.duree], ["2026-12-04", "2026-12-04", "1 jour"])
+        XCTAssertEqual(ecran.resume, "4 déc. → 4 déc. · comparé à la veille")
+        ecran.choisir(.jours30)
+
+        // Le poids visé : un poids de maigreur pose la question, 0 l'efface.
+        var vise = try XCTUnwrap(ecran.saisiePoidsVise())
+        XCTAssertEqual([vise.titre, vise.champ, vise.unite], ["Poids visé", "72", "kg"])
+        vise.champ = "55"
+        guard case .question(let question) = ecran.valider(vise) else { return XCTFail("une question était attendue") }
+        XCTAssertEqual(question, "Avec 1,78 m, 55 kg donnerait un IMC de 17,4 : en dessous de 18,5, c'est de la maigreur, déconseillé pour la santé. Tu gardes cet objectif ?")
+        XCTAssertEqual(a.depot?.coffre.profil["poidsVise"], 72)
+        vise.champ = "76"
+        XCTAssertEqual(ecran.valider(vise), .faite)
+        XCTAssertEqual(ecran.corps?.projection, "Attention : à ce rythme, tu t'éloignes de ton objectif de 76 kg.")
+        vise.champ = "0"
+        XCTAssertEqual(ecran.valider(vise), .faite)
+        XCTAssertEqual(a.depot?.coffre.profil["poidsVise"], JSONValeur.nul)
+        XCTAssertEqual([ecran.corps?.projection ?? "?", ecran.corps?.actionProjection ?? "?", ecran.corps?.suiteProjection ?? "?"], ["", "Fixer un poids visé", "pour voir quand tu l'atteins à ce rythme."])
+
+        // Les mesures d'aujourd'hui : le poids de la journée, un tour de taille.
+        var mesures = try XCTUnwrap(ecran.mesures())
+        XCTAssertEqual([mesures.titre, mesures.poids, mesures.champs["tailleCm"] ?? "?"], ["Mesures — Aujourd'hui", "74,1", ""])
+        mesures.champs["tailleCm"] = "83,5"
+        mesures.champs["grassePct"] = "17,8"
+        ecran.enregistrer(mesures)
+        corps = try XCTUnwrap(ecran.corps)
+        XCTAssertEqual(corps.mensurations.first.map { [$0.nom, $0.valeur, $0.ecart] }, ["Tour de taille", "83,5 cm", "−2,5 cm"])
+        XCTAssertEqual(corps.compo.first?.texte, "17,8 %")
+        XCTAssertEqual(a.depot?.coffre.profil["mesures"]?[Demonstration.aujourdHui], ["poids": 74.1, "grassePct": 17.8, "muscleKg": .nul, "osKg": .nul, "eauPct": .nul, "tailleCm": 83.5])
+    }
+
     @MainActor
     func testLeCompteDeDemonstration() async throws {
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
@@ -571,8 +637,8 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.sections[0].aliments.map(\.nom), ["Skyr nature", "Flocons d'avoine", "Banane"])
         XCTAssertEqual(ecran.totaux.kcal, 1068)
         XCTAssertEqual(ecran.cibles.objectif, "seche")
-        XCTAssertEqual(ecran.cibles.cible, 1976)   // en sèche : la dépense du jour (natation du matin et séance prévue comprises) moins 20 %
-        XCTAssertEqual(ecran.reste, 908)
+        XCTAssertEqual(ecran.cibles.cible, 1948)   // en sèche : la dépense du jour (natation du matin et séance prévue comprises) moins 20 %
+        XCTAssertEqual(ecran.reste, 880)
         // Un mardi, après six semaines de séances le mardi : une séance est prévue ce soir, et elle compte déjà.
         let prevue = try XCTUnwrap(ecran.cibles.seancePrevue)
         XCTAssertEqual(prevue.programmeNom, "Haut du corps")
@@ -581,12 +647,13 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertGreaterThan(ecran.cibles.prevueObjectif, 100)
         XCTAssertEqual(ecran.cibles.poids, 74.1)
 
-        // « Ta journée » : d'où vient l'objectif, ligne par ligne.
-        XCTAssertEqual(ecran.depense, "Dépense estimée : 2\u{a0}470 kcal")
+        // « Ta journée » : d'où vient l'objectif, ligne par ligne. La balance du compte mesure la masse grasse : le
+        // métabolisme de base se calcule sur la masse maigre (370 + 21,6 × 60,8 kg).
+        XCTAssertEqual(ecran.depense, "Dépense estimée : 2\u{a0}435 kcal")
         XCTAssertEqual(ecran.detail.lignes.map(\.libelle), ["Métabolisme de base", "Vie courante (× 1,2)", "Pas au-delà de 4 000", "Séances de sport (dont Haut du corps, prévue)",
                                                            "Ajustement d'après ta balance", "Dépense totale estimée", "Objectif (sèche −20 %)"])
-        XCTAssertEqual(ecran.detail.lignes.map(\.valeur), ["1\u{a0}714 kcal", "343 kcal", "+ 70 kcal", "+ 444 kcal", "− 100 kcal", "2\u{a0}470 kcal", "1\u{a0}976 kcal"])
-        XCTAssertEqual(ecran.detail.note, "D'après tes repas et ta balance des 4 dernières semaines, tu dépenses environ 1\u{202f}923\u{a0}kcal par jour ; la formule en prévoyait 2\u{202f}360. "
+        XCTAssertEqual(ecran.detail.lignes.map(\.valeur), ["1\u{a0}682 kcal", "336 kcal", "+ 70 kcal", "+ 446 kcal", "− 100 kcal", "2\u{a0}435 kcal", "1\u{a0}948 kcal"])
+        XCTAssertEqual(ecran.detail.note, "D'après tes repas et ta balance des 4 dernières semaines, tu dépenses environ 1\u{202f}920\u{a0}kcal par jour ; la formule en prévoyait 2\u{202f}352. "
             + "Recalculé chaque lundi, 100\u{a0}kcal d'écart au plus d'une semaine à l'autre.")
         XCTAssertEqual(ecran.detail.lignes.map(\.total), [false, false, false, false, false, true, true])
         XCTAssertEqual(ecran.detail.eau.valeur, "3\u{202f}000 ml")

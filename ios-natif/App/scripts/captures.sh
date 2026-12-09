@@ -7,7 +7,7 @@ set -euo pipefail
 APP="$1"
 SORTIE="$2"
 BUNDLE="com.jambou.askesis.natif"
-ECRANS="connexion accord repas journee suivi pesee quantite ajout portion recherche trouve code manuel profil seance programme edition encours exercices bilan passee fiche consignes perso cardio saisiecardio"
+ECRANS="connexion accord repas journee suivi pesee quantite ajout portion recherche trouve code manuel profil seance programme edition encours exercices bilan passee fiche consignes perso cardio saisiecardio corps compo mesures"
 mkdir -p "$SORTIE"
 
 # L'indexation Spotlight du Mac s'emballe quand le simulateur s'installe : elle ne sert à rien ici.

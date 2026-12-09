@@ -213,7 +213,7 @@ final class SaisiesTests: XCTestCase {
             j["maj"] = nil
             return JSONValeur.objet(j).canonique
         }
-        var pesees = 0, questions = 0, refus = 0, sixLitres = 0, aBoutons = 0, corrigees = 0, quotas = Set<Double>()
+        var pesees = 0, questions = 0, refus = 0, sixLitres = 0, aBoutons = 0, corrigees = 0, quotas = Set<Double>(), vises = 0, maigreurs = 0, effaces = 0
         for c in cas {
             var coffre = Coffre()
             coffre.journees = c["journees"]?.objet ?? [:]
@@ -259,6 +259,7 @@ final class SaisiesTests: XCTestCase {
                 switch suite {
                 case .question(let texte):
                     XCTAssertEqual(texte, dit?["texte"]?.texte, ou)
+                    if texte.contains("IMC") { maigreurs += 1 }
                     XCTAssertEqual(dit?["boutons"], ["Garder", "Corriger"], ou)
                     questions += 1
                     if s["garde"] == true { suite = depot.valider(fiche, jour: jour, aujourdHui: auj, verifie: true) } else { corrigees += 1 }
@@ -271,6 +272,11 @@ final class SaisiesTests: XCTestCase {
                 }
                 XCTAssertEqual(suite == .faite, s["fermee"]?.bool, "la feuille se ferme : " + ou)
                 if mode == .poids && suite == .faite { pesees += 1 }
+                // Le poids visé va au profil ; 0 l'efface.
+                if mode == .poidsVise && suite == .faite {
+                    vises += 1
+                    if depot.coffre.profil["poidsVise"] == .nul { effaces += 1 }
+                }
             }
             // Les journées (une journée absente vaut une journée vide) et le profil.
             let attendues = c["rendu"]?["journees"]?.objet ?? [:]
@@ -284,11 +290,77 @@ final class SaisiesTests: XCTestCase {
         }
         XCTAssertGreaterThan(aBoutons, 100)
         XCTAssertGreaterThan(pesees, 30)
+        XCTAssertGreaterThan(vises, 40)
+        XCTAssertGreaterThan(maigreurs, 5)
+        XCTAssertGreaterThan(effaces, 3)
         XCTAssertGreaterThan(questions, 50)
         XCTAssertGreaterThan(corrigees, 15)
         XCTAssertGreaterThan(refus, 10)
         XCTAssertGreaterThan(sixLitres, 20)
         XCTAssertGreaterThan(quotas.count, 8)
+    }
+
+    /// La fenêtre « Mesures » : ce qu'elle montre à l'ouverture, puis les mesures gardées au profil et le poids copié
+    /// sur la journée.
+    @MainActor
+    func testLaFenetreDesMesures() async throws {
+        let cas = try XCTUnwrap(releve()["mesures"]?.liste)
+        XCTAssertGreaterThanOrEqual(cas.count, 180)
+        func sansVersion(_ o: [String: JSONValeur]) -> String {
+            var j = o
+            j["maj"] = nil
+            return JSONValeur.objet(j).canonique
+        }
+        func virgule(_ t: String) -> String { t.replacingOccurrences(of: ".", with: ",") }
+        var pesees = 0, mensurations = 0, remplacees = 0, creees = 0
+        for (k, c) in cas.enumerated() {
+            var coffre = Coffre()
+            coffre.journees = c["journees"]?.objet ?? [:]
+            coffre.profil = c["profil"]?.objet ?? [:]
+            let depot = Depot(coffre: coffre)
+            depot.maintenant = { 1_796_727_600_000 }
+            let auj = c["aujourdHui"]?.texte ?? "", jour = c["jour"]?.texte ?? "", ou = "cas \(k) : " + (c["tape"]?.canonique ?? "?") + " le " + jour
+            var s = depot.ouvrirMesures(jour: jour, aujourdHui: auj)
+            // À l'ouverture : le titre, les champs, et la journée ouverte (créée vide si elle manquait).
+            XCTAssertEqual(s.titre, c["ouverte"]?["titre"]?.texte, ou)
+            let cles = ["grassePct", "muscleKg", "osKg", "eauPct", "tailleCm", "hanchesCm", "poitrineCm", "brasCm", "cuisseCm"]
+            XCTAssertEqual((SaisieMesures.composition + SaisieMesures.mensurations).map(\.cle), cles)
+            XCTAssertEqual([s.poids] + cles.map { s.champs[$0] ?? "?" }, (["poids"] + cles).map { virgule(c["ouverte"]?["champs"]?[$0]?.texte ?? "?") }, ou)
+            let ouvertes = c["ouverte"]?["journees"]?.objet ?? [:]
+            XCTAssertEqual(Set(depot.coffre.journees.keys), Set(ouvertes.keys), ou)
+            if coffre.journees[jour] == nil { creees += 1 }
+            XCTAssertEqual(depot.coffre.journees[jour], ouvertes[jour], ou)
+            XCTAssertNil(depot.coffre.marques[jour], "ouvrir la fenêtre ne marque pas la journée : " + ou)
+            // Ce qui est tapé : avec la virgule du clavier français une fois sur deux.
+            let tape = try XCTUnwrap(c["tape"])
+            func texte(_ cle: String) -> String { k % 2 == 0 ? virgule(tape[cle]?.texte ?? "") : (tape[cle]?.texte ?? "") }
+            s.poids = texte("poids")
+            for cle in cles { s.champs[cle] = texte(cle) }
+            depot.enregistrer(s)
+            let attendues = c["rendu"]?["journees"]?.objet ?? [:]
+            // Les journées, telles qu'on les ouvre : en enregistrant, l'appli web rouvre toutes les journées du compte
+            // (elle refait ses séries de Progrès), ce qui complète celles qui n'avaient pas encore leur liste de sports.
+            for jourla in Set(attendues.keys).union(depot.coffre.journees.keys) {
+                XCTAssertEqual(sansVersion(Coffre.journeeOuverte(depot.coffre.journees[jourla])), sansVersion(Coffre.journeeOuverte(attendues[jourla])), "la journée du " + jourla + " : " + ou)
+                if jourla != jour { XCTAssertEqual(depot.coffre.journees[jourla], c["journees"]?[jourla], "les autres journées ne bougent pas : " + ou) }
+            }
+            XCTAssertEqual(depot.coffre.journees[jour]?["maj"], attendues[jour]?["maj"], "la version de la journée : " + ou)
+            XCTAssertEqual(sansVersion(depot.coffre.profil), sansVersion(c["rendu"]?["profil"]?.objet ?? [:]), "le profil : " + ou)
+            if !(tape["poids"]?.texte ?? "").isEmpty {
+                pesees += 1
+                XCTAssertNotNil(depot.coffre.marques[jour], "la journée pesée partira au serveur : " + ou)
+            }
+            let gardees = depot.coffre.profil["mesures"]?[jour]?.objet ?? [:]
+            mensurations += gardees.keys.filter { $0.hasSuffix("Cm") }.count
+            if c["profil"]?["mesures"]?[jour]?["tour"] != nil {
+                remplacees += 1
+                XCTAssertNil(gardees["tour"], ou)
+            }
+        }
+        XCTAssertGreaterThan(pesees, 80)
+        XCTAssertGreaterThan(mensurations, 150)
+        XCTAssertGreaterThan(remplacees, 5)
+        XCTAssertGreaterThan(creees, 20)
     }
 
     /// Le profil : l'objectif (à partir d'aujourd'hui), l'ajustement d'après la balance, le sexe, l'âge et la taille —
