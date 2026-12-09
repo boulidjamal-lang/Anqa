@@ -616,6 +616,50 @@ extension SeancesTests {
         XCTAssertGreaterThan(refus, 15)
     }
 
+    /// Un exercice personnalisé créé ou modifié : la même fiche que dans la fenêtre de l'appli web.
+    @MainActor
+    func testLesExercicesPersonnalises() async throws {
+        let cas = try XCTUnwrap(releve()["persos"]?.liste)
+        XCTAssertGreaterThanOrEqual(cas.count, 50)
+        var crees = 0, modifies = 0, refuses = 0
+        for (k, c) in cas.enumerated() {
+            var coffre = Coffre()
+            coffre.exercicesPerso = c["avant"]?.liste ?? []
+            let depot = Depot(coffre: coffre)
+            depot.maintenant = { 1_796_751_004_242 }
+            let e = Entrainement(depot: depot)
+            let modifie = c["modifie"].flatMap { $0.estNul ? nil : $0.texte }
+            let message = e.enregistrerExercice(modifie, nom: c["nom"]?.texte ?? "", groupe: c["groupe"]?.texte ?? "", secondaires: (c["secondaires"]?.liste ?? []).compactMap(\.texte),
+                                                materiel: c["materiel"]?.texte ?? "", auTemps: c["temps"] == true)
+            XCTAssertEqual(message.map { [$0] } ?? [], (c["dit"]?.liste ?? []).compactMap(\.texte), "cas \(k)")
+            XCTAssertEqual(Entrainement.secondairesProposes(c["groupe"]?.texte ?? ""), (c["proposes"]?.liste ?? []).compactMap(\.texte), "cas \(k)")
+            // La même liste d'exercices, à l'identifiant près pour celui qui vient d'être créé.
+            let miens = depot.coffre.exercicesPerso, web = c["apres"]?.liste ?? []
+            XCTAssertEqual(miens.count, web.count, "cas \(k)")
+            for (a, b) in zip(miens, web) {
+                var x = a.objet ?? [:], y = b.objet ?? [:]
+                if x["id"] != y["id"] {
+                    XCTAssertTrue((x["id"]?.texte ?? "").hasPrefix("perso_") && x["id"]?.texte?.count == y["id"]?.texte?.count, "cas \(k) : l'identifiant")
+                    x["id"] = nil
+                    y["id"] = nil
+                }
+                XCTAssertEqual(JSONValeur.objet(x).canonique, JSONValeur.objet(y).canonique, "cas \(k) (\(c.canonique))")
+            }
+            if message != nil { refuses += 1 } else if modifie != nil { modifies += 1 } else { crees += 1 }
+            // L'exercice créé est dans la bibliothèque, à sa place alphabétique, avec ce qu'on note pour ses séries.
+            if message == nil, let fiche = miens.last, modifie == nil {
+                let biblio = Bibliotheque(perso: miens)
+                let exo = try XCTUnwrap(biblio.trouver(fiche["id"]?.texte), "cas \(k)")
+                XCTAssertTrue(exo.perso)
+                XCTAssertEqual(exo.mesure.temps, c["temps"] == true)
+                XCTAssertEqual(biblio.exercices.count, Bibliotheque.base.count + miens.count)
+            }
+        }
+        XCTAssertGreaterThan(crees, 15)
+        XCTAssertGreaterThan(modifies, 8)
+        XCTAssertGreaterThan(refuses, 8)
+    }
+
     /// Les exercices fusionnés de la bibliothèque : programmes, séances passées et séance en cours passent sur
     /// l'exercice gardé, comme dans l'appli web.
     @MainActor

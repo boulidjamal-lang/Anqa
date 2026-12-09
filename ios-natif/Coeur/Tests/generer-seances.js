@@ -664,6 +664,26 @@ function installerBanc() {
     if (r < 0.93) { fermerEditionProgramme(); B.annuler = null; return fin('fermer'); }
     validerProgramme(); if (!programmeEnEdition) B.annuler = null; return fin('enregistrer');
   };
+  /* Un exercice personnalisé créé ou modifié dans la fenêtre de l'appli web. */
+  B.exercicePerso = graine => {
+    B.g = graine;
+    const c = { avant: PERSO.filter(() => chance(0.5)), nom: choix(['Tirage maison', '  Curl élastique  ', '', '   ', 'Chaise au mur', 'Écarté câble bas']), groupe: choix(ORDRE_GROUPES),
+      materiel: choix(ORDRE_MATERIELS), temps: chance(0.3), secondaires: ORDRE_GROUPES.filter(g => ZONES_VOLUME_DEFAUT[g] && chance(0.2)) };
+    c.secondaires = c.secondaires.filter(g => g !== c.groupe);
+    c.proposes = ORDRE_GROUPES.filter(g => ZONES_VOLUME_DEFAUT[g] && g !== c.groupe);
+    musculationExosPerso = copie(c.avant);
+    c.modifie = c.avant.length && chance(0.5) ? choix(c.avant).id : null;
+    if (c.modifie) ouvrirEditionExercicePerso(c.modifie); else ouvrirCreationExercicePerso();
+    document.getElementById('perso-nom').value = c.nom; document.getElementById('perso-groupe').value = c.groupe; document.getElementById('perso-materiel').value = c.materiel;
+    document.getElementById('perso-mesure').value = c.temps ? 'temps' : 'reps';
+    renderChoixSecondaires('perso-secondaires', c.groupe, c.secondaires);
+    pickerMode = 'bibliotheque';
+    validerExercicePerso();
+    c.apres = copie(musculationExosPerso); c.dit = B.dit.alertes; B.vider();
+    document.querySelectorAll('.modal.show').forEach(x => fermerModal(x.id));
+    musculationExosPerso = [];
+    return c;
+  };
   B.tombes = () => Object.keys((tombesMuscu().programmes_musculation) || {}).sort();
   B.programmes = () => JSON.stringify(musculationProgrammes);
   return { pool: POOL };
@@ -747,6 +767,9 @@ enum BibliothequeBase {
       }
       sortie.scenarios.push(scenario);
     }
+    await page.clock.setFixedTime(T0 + 4242);
+    sortie.persos = [];
+    for (let k = 0; k < 60; k++) sortie.persos.push(await page.evaluate(graine => __banc.exercicePerso(graine), 88000 + k * 331));
     // Des programmes créés, modifiés, dupliqués, supprimés, geste par geste.
     sortie.editions = [];
     for (let k = 0; k < NB_EDITIONS; k++) {

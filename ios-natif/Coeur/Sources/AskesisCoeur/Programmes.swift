@@ -297,6 +297,42 @@ extension Entrainement {
         if edition?.id == id { edition = nil }
     }
 
+    // MARK: Exercices personnalisés
+
+    /// Les muscles secondaires qu'on peut cocher pour un exercice : ceux dont le volume est suivi, sauf le muscle principal.
+    public static func secondairesProposes(_ principal: String) -> [String] {
+        Bibliotheque.groupes.map(\.cle).filter { Entrainement.groupesSuivis.contains($0) && $0 != principal }
+    }
+    static let groupesSuivis: Set<String> = ["pectoraux", "dos", "epaules", "biceps", "triceps", "quadriceps", "ischios", "fessiers", "adducteurs", "mollets", "abdos", "lombaires", "avant_bras", "trapezes"]
+
+    /// Crée un exercice personnalisé, ou modifie le sien (`validerExercicePerso`) — même identifiant, pour ne pas
+    /// perdre l'historique de ses séances. Rend le message à dire s'il manque un nom.
+    @discardableResult
+    public func enregistrerExercice(_ id: String? = nil, nom: String, groupe: String, secondaires: [String], materiel: String, auTemps: Bool) -> String? {
+        let propre = Repas.rogner(nom)
+        if propre.isEmpty { return "Donne un nom à cet exercice." }
+        let t = depot.maintenant()
+        let sec = JSONValeur.liste(secondaires.map { .texte($0) })
+        depot.modifierCollection("exercices_perso_musculation") { liste in
+            if let id {
+                guard let i = liste.firstIndex(where: { $0["id"] == .texte(id) }), var e = liste[i].objet else { return }
+                e["nom"] = .texte(propre)
+                e["groupe"] = .texte(groupe)
+                e["secondaires"] = sec
+                e["materiel"] = .texte(materiel)
+                e["maj"] = .nombre(t)
+                e["temps"] = auTemps ? true : nil
+                liste[i] = .objet(e)
+            } else {
+                var e: [String: JSONValeur] = ["id": .texte(Entrainement.idUnique("perso", t)), "nom": .texte(propre), "groupe": .texte(groupe), "secondaires": sec, "materiel": .texte(materiel),
+                                               "perso": true, "maj": .nombre(t)]
+                if auTemps { e["temps"] = true }
+                liste.append(.objet(e))
+            }
+        }
+        return nil
+    }
+
     // MARK: Ce que l'éditeur montre
 
     public struct VueEdition: Equatable, Sendable {
