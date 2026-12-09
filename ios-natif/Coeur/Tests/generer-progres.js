@@ -33,6 +33,19 @@ const NB_COMPTES = Number(process.env.NB_COMPTES || 40);
 const seance = (type, time, distance, intensite) => Object.assign({ type, time }, distance == null ? {} : { distance }, intensite == null ? {} : { intensite });
 const sorties = (...liste) => Object.fromEntries(liste.map(([k, ...w]) => [k, { workouts: [seance(...w)] }]));
 const DIRIGES = [
+  // Les zones de volume : un muscle pile à chaque seuil (semaine après semaine), des demi-séries (muscles secondaires), des séries qui ne comptent pas.
+  { nom: 'zones : un muscle à chaque seuil', sport: 'course', jours: {}, seances: [
+    [0, [['e1', 8, 60, 8]]], [7, [['e1', 22, 60, 8]]], [14, [['e1', 12, 60, 8]]], [21, [['e1', 4, 60, 8]]], [28, [['e1', 3, 60, 8]]], [35, [['e1', 15, 60, 8]]], [42, [['e1', 21, 60, 8]]], [49, [['e1', 2, 60, 8]]]] },
+  // Des alertes sur les faisceaux : du rowing sans tirage vertical, du développé sans oiseau, des curls sans marteau, des squats sans leg extension.
+  { nom: 'zones : des faisceaux déséquilibrés', sport: 'course', jours: {}, seances: [
+    [0, [['e24', 6, 60, 8], ['e161', 6, 40, 8], ['e57', 6, 20, 10], ['e179', 6, 100, 5], ['e29', 4, 100, 5]]], [3, [['e1', 5, 60, 8]]], [9, [['e1', 9, 60, 8], ['e24', 8, 60, 8]]]] },
+  // Ce qui ne compte pas : échauffements, séries trop légères d'après le 1RM récent, RIR noté, échec, dégressif ; deux séances le même jour.
+  { nom: 'zones : séries qui ne comptent pas', sport: 'course', jours: {}, seances: [
+    [0, [['e1', 3, 20, 8, { technique: 'echauffement' }], ['e1', 4, 40, 8], ['e1', 3, 60, 8], ['e1', 2, 30, 5, { rir: 2 }], ['e1', 2, 60, 8, { rir: 6 }], ['e1', 2, 30, 8, { technique: 'echec' }], ['e1', 1, 30, 8, { technique: 'degressif' }]]],
+    [0, [['e22', 5, 50, 10, { rir: '' }], ['e22', 2, 20, 10, { rir: null }]]], [8, [['e29', 5, 100, 5]]]] },
+  // Des zones personnalisées : seuils partiels, en texte, absents.
+  { nom: 'zones : des seuils personnalisés', sport: 'course', jours: {}, profil: { height: 178, age: 30, gender: 'f', weight: 62, zonesPerso: { pectoraux: { mv: '3', mev: 5 }, dos: { mrv: 'abc' }, triceps: { mav: null }, epaules: {} } }, seances: [
+    [0, [['e1', 10, 60, 8], ['e24', 12, 60, 8], ['e161', 7, 40, 8]]], [7, [['e1', 6, 60, 8], ['e24', 14, 60, 8]]]] },
   // À vélo, une vitesse stable sur 30 jours (moins de 0,3 km/h d'écart) ; sur 3 mois, une sortie rapide d'avant la fait baisser.
   { nom: 'vélo, vitesse stable', sport: 'cyclisme', jours: sorties([40, 'cyclisme', 60, 30], [25, 'cyclisme', 60, 24], [18, 'cyclisme', 30, 12], [10, 'cyclisme', 45, 18.1], [3, 'cyclisme', 60, 24.2]) },
   // À vélo, +0,4 km/h : au-dessus du seuil.
@@ -58,6 +71,9 @@ const DIRIGES = [
   { nom: 'semaine à 200 minutes', sport: 'course', jours: sorties([0, 'cyclisme', 200, 70, 2]) },
   { nom: 'semaine à 149,6 minutes', sport: 'course', jours: sorties([0, 'course', 149.6, 20, 2]) },
   { nom: 'semaine à 149 minutes', sport: 'course', jours: sorties([0, 'marche_rapide', 149, null, 1]) },
+  // Une minute d'écart avec la période d'avant (ni stable ni rien) ; une moyenne de 149,8 minutes par semaine, qui s'arrondit à l'objectif.
+  { nom: 'une minute de moins que la période d\'avant', sport: 'course', jours: sorties([5, 'course', 30], [40, 'course', 31]) },
+  { nom: 'moyenne à 149,8 minutes', sport: 'course', jours: sorties([3, 'course', 300], [10, 'course', 342]) },
 ];
 
 /* Le banc, installé une fois DANS la page de l'appli web (window.__banc). */
@@ -110,10 +126,13 @@ function installerBanc() {
   };
 
   /* ----- Un compte donné : ses journées, dites en jours avant aujourd'hui ----- */
-  B.dirige = (nom, jours, profil) => {
+  B.dirige = (nom, jours, profil, seances) => {
     const auj = todayStr(), journees = {};
     Object.keys(jours).forEach(k => { journees[shiftDate(auj, -Number(k))] = jours[k]; });
-    return entrer(nom, auj, journees, profil || { height: 178, age: 30, gender: 'm', weight: 75 }, [], []);
+    // Les séances : [jours avant aujourd'hui, [[exercice, nombre de séries, poids, répétitions, ce qu'on ajoute à chaque série], …]], la plus récente d'abord.
+    const histo = (seances || []).map(([k, exos]) => ({ id: 'd' + k, date: shiftDate(auj, -k), debut: Date.now() - k * 86400000, fin: Date.now() - k * 86400000 + 3600000, dureeMin: 60, maj: 1,
+      exercices: exos.map(([id, n, poids, reps, extra]) => ({ exerciceId: id, series: Array.from({ length: n }, () => Object.assign({ poids, reps, fait: true }, extra || {})) })) }));
+    return entrer(nom, auj, journees, profil || { height: 178, age: 30, gender: 'm', weight: 75 }, [], histo);
   };
 
   // Des exercices de la bibliothèque (grands mouvements, poids du corps, tenues) et d'autres qu'elle ne connaît pas (leur
@@ -134,6 +153,8 @@ function installerBanc() {
     if (chance(0.8)) profil.weight = choix([52, 64.5, 78, 95, 121]);
     if (chance(0.5)) profil.pasHabituels = choix([0, 5000, 7500, 11000, '9000']);
     if (chance(0.25)) profil.ajustementBalance = choix([true, false]);
+    // Des zones de volume personnalisées, pour quelques muscles (et pas toujours des nombres propres).
+    if (chance(0.2)) profil.zonesPerso = choix([{ pectoraux: { mev: 6, mav: 10 }, dos: { mv: '5', mrv: 30 } }, { epaules: { mv: 3, mev: 5, mav: 9, mrv: 15 }, mollets: { mv: 2 }, biceps: {} }, { quadriceps: { mrv: null }, triceps: { mv: 'x' } }]);
     const poidsDepart = choix([54, 63, 72, 84, 97, 118]), pente = (alea() - 0.55) * 0.1;
     const kcalHabituelles = choix([1500, 1900, 2300, 2800, 3300]);
     // Le poids visé : près du poids de départ, déjà atteint, à l'opposé de la tendance, effacé.
@@ -183,7 +204,7 @@ function installerBanc() {
       if (p && chance(0.6)) s.programmeNom = p.nom;
       const exos = p && chance(0.85) ? p.exercices.map(e => e.exerciceId) : Array.from({ length: entier(1, 5) }, () => chance(0.5) ? choix(REELS) : chance(0.35) ? choix(Object.keys(PERSOS)) : 'e' + entier(0, 11));
       s.exercices = exos.map(id => {
-        const x = { exerciceId: id, series: Array.from({ length: entier(1, 5) }, () => ({ poids: chance(0.05) ? choix([0, null, '55']) : choix([40, 42.5, 60, 80, 100]), reps: chance(0.04) ? choix([0, null, '8']) : entier(5, 12), fait: chance(0.92) })) };
+        const x = { exerciceId: id, series: Array.from({ length: entier(1, 5) }, () => ({ poids: chance(0.05) ? choix([0, null, '55']) : choix([40, 42.5, 60, 80, 100]), reps: chance(0.04) ? choix([0, null, '8']) : entier(5, 12), fait: chance(0.92), ...(chance(0.1) ? { technique: choix(['echauffement', 'echec', 'degressif', 'normal']) } : {}), ...(chance(0.15) ? { rir: choix([0, 1, 2, 3, 5, 6, 8, '2', '', null]) } : {}) })) };
         // Un exercice que la bibliothèque ne connaît pas garde le nom noté dans la séance ; pour les autres, la bibliothèque l'emporte.
         if (PERSOS[id]) x.nom = PERSOS[id]; else if (!REELS.includes(id)) x.nom = 'Exercice ' + id; else if (chance(0.2)) x.nom = 'ancien nom';
         return x;
@@ -366,6 +387,37 @@ function installerBanc() {
     return M;
   };
 
+  /* ----- Séries par muscle (8 semaines) et semaine en cours, telles qu'elles s'affichent ----- */
+  B.zones = () => {
+    const q = (el, s) => el.querySelector(s);
+    const lireGrille = () => { const g = document.getElementById('pg-grille-muscu');
+      return { vide: texte(q(g, '.pg-vide')), tete: [...g.querySelectorAll('.zones-grille-tete [role=columnheader]')].map(texte), encours: [...g.querySelectorAll('.zones-grille-tete .zones-grille-encours')].length,
+        lignes: [...g.querySelectorAll('.zones-grille-ligne')].filter(l => !l.classList.contains('zones-grille-tete')).map(l => ({ nom: texte(q(l, '[role=rowheader]')),
+          cases: [...l.querySelectorAll('.zones-case')].map(c => ({ texte: texte(c), zone: [...c.classList].filter(x => x.startsWith('zones-case--')).map(x => x.slice(12))[0] || 'vide', aria: c.getAttribute('aria-label') })) })),
+        bouton: texte(q(g, '.zones-grille-plus')), legende: [...g.querySelectorAll('.zones-grille-legende span')].map(texte), note: texte(q(g, '.pg-legende-note')) }; };
+    const Z = {};
+    grilleMuscuComplete = false; renderGrilleMuscu('pg-grille-muscu'); Z.grille = lireGrille();
+    grilleMuscuComplete = true; renderGrilleMuscu('pg-grille-muscu'); Z.grilleComplete = lireGrille();
+    grilleMuscuComplete = false;
+    renderZonesMuscu('muscu-zones-container');
+    const z = document.getElementById('muscu-zones-container');
+    const ligne = l => ({ nom: texte(q(l, '.zone-ligne-tete span')), resume: texte(q(l, '.zone-ligne-tete span:nth-child(2)')), phrase: texte(q(l, '.zone-ligne-note')),
+      segs: [...l.querySelectorAll('.zone-seg')].map(sg => [sg.style.flexGrow, q(sg, 'b').style.width]) });
+    const detail = d => ({ titre: texte(q(d, 'summary')), lignes: [...d.querySelectorAll('.faisceau-ligne')].map(f => [texte(q(f, '.faisceau-tete span:nth-child(1)')), texte(q(f, '.faisceau-tete span:nth-child(2)')), q(f, '.faisceau-barre b').style.width]),
+      alertes: [...d.querySelectorAll('.alerte-volume-seance span')].map(texte), notes: [...d.querySelectorAll('.faisceaux-note')].map(texte) });
+    Z.titre = texte(q(z, '.titre-section')); Z.note = texte(q(z, 'p.note'));
+    Z.actifs = []; Z.inactifs = null; Z.aucun = null;
+    for (const e of z.children) {
+      if (e.classList.contains('zone-ligne')) Z.actifs.push({ ligne: ligne(e), detail: null });
+      else if (e.classList.contains('faisceaux')) Z.actifs[Z.actifs.length - 1].detail = detail(e);
+      else if (e.tagName === 'DETAILS') Z.inactifs = { titre: texte(q(e, 'summary')), lignes: [...e.querySelectorAll('.zone-ligne')].map(ligne) };
+      else if (e.tagName === 'P' && /Aucune série faite/.test(e.textContent)) Z.aucun = texte(e);
+    }
+    Z.titres = [...z.querySelectorAll(':scope > .titre-section')].map(texte);
+    Z.legendeZones = [...z.querySelectorAll('.zones-legende-item')].map(i => [texte(q(i, 'b')), texte(q(i, '.zones-sigle')), texte(q(i, 'small'))]);
+    return Z;
+  };
+
   /* ----- L'onglet Cardio, tel qu'il s'affiche, pour le sport choisi (rien : celui que l'appli propose) ----- */
   B.cardio = (s, e, sport) => {
     cardioAllureType = sport == null ? null : sport;
@@ -419,8 +471,9 @@ function installerBanc() {
     for (let k = 0; k < NB_COMPTES + DIRIGES.length; k++) {
       const t = T0 + k * 86400000 * 3 + entier(0, 20000) * 1000, dirige = DIRIGES[k - NB_COMPTES];
       await page.clock.setFixedTime(t);
-      const compte = dirige ? await page.evaluate(d => __banc.dirige(d.nom, d.jours, d.profil), dirige) : await page.evaluate(graine => __banc.compte(graine), 83000 + k * 104729);
+      const compte = dirige ? await page.evaluate(d => __banc.dirige(d.nom, d.jours, d.profil, d.seances), dirige) : await page.evaluate(graine => __banc.compte(graine), 83000 + k * 104729);
       compte.t = t;
+      compte.zones = await page.evaluate(() => __banc.zones());
       // Toutes les périodes nommées, puis des plages choisies à la main (un seul jour, à cheval sur le début des données, tout au
       // bout) ; la dernière est celle dont la période d'avant commence pile au premier des 365 jours.
       const bord = 3 + (k * 7) % 120;

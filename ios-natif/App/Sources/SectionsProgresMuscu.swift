@@ -6,6 +6,7 @@ import AskesisCoeur
 /// force, les séances par mois et par groupe, les programmes.
 struct SectionsProgresMuscu: View {
     let muscu: ProgresMuscu
+    var zones: ProgresZones?
     let choisir: (String) -> Void
 
     /// « hausse », « baisse » → la couleur d'une évolution ; le reste, discret.
@@ -34,6 +35,9 @@ struct SectionsProgresMuscu: View {
             Text(ProgresMuscu.titreForce)
         } footer: {
             if !muscu.force.isEmpty { Text(ProgresMuscu.legendeForce) }
+        }
+        if let zones {
+            SectionsZones(zones: zones)
         }
         Section(ProgresMuscu.titreProgression) {
             if muscu.exercices.isEmpty {

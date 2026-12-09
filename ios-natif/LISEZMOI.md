@@ -35,7 +35,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Progrès › Repas : la moyenne par jour face à l'objectif, les journées dans la cible, les protéines par kilo, l'eau, chacun avec son évolution face à la période d'avant ; l'écart du week-end ; les courbes calories, protéines, glucides, lipides et eau face à l'objectif de chaque jour ; la répartition moyenne ; les aliments les plus mangés | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
 | Progrès › Cardio : la semaine en cours face à l'objectif (anneau, ce qu'il reste), le total et la moyenne de la période, les minutes semaine par semaine (facile, modérée, intense comptée double), l'allure d'un sport au choix, les records, les pas | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
 | Progrès › Muscu : les chiffres de la période (séances, volume, force) face à la période d'avant, ta force exercice par exercice (1RM estimé et sa courbe), la progression d'un exercice au choix, les records, le niveau de force, les séances par mois et par groupe musculaire, les programmes | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
-| Progrès › Muscu : séries par muscle (8 dernières semaines), la semaine en cours muscle par muscle avec ses zones et ses faisceaux | à faire |
+| Progrès › Muscu : séries par muscle sur les 8 dernières semaines (une case par semaine, colorée selon sa zone de volume), la semaine en cours muscle par muscle (barre, ce qu'il reste à faire, détail par faisceau et points à surveiller), les quatre zones | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit ; les zones personnalisées (réglages de l'appli web) sont lues, pas encore modifiables |
 | Progrès : onglet Résumé ; photos avant / après ; bilan de la période par l'IA ; l'icône de chaque aliment | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
@@ -115,7 +115,8 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   répartition moyenne, aliments les plus mangés). `ProgresCardio.swift` — l'onglet Cardio (semaine en cours,
   total et moyenne de la période, minutes par semaine, allure, records, pas). `ProgresMuscu.swift` — l'onglet
   Muscu (chiffres de la période, ta force, records, niveau de force, séances par mois et par groupe, programmes,
-  progression d'un exercice). `Mesures.swift` — la fenêtre « Mesures » (poids, composition,
+  progression d'un exercice). `ProgresZones.swift` — les zones de volume (MV / MEV / MAV / MRV), les séries de
+  travail par muscle et par faisceau, la grille des 8 semaines, la semaine en cours. `Mesures.swift` — la fenêtre « Mesures » (poids, composition,
   mensurations), gardées dans le profil.
   `ModeleProgres.swift` — l'onglet Progrès sans son dessin.
 - `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
@@ -186,7 +187,7 @@ d'après » l'appli web : il est vérifié contre elle.
   l'appli web et relève ses séries jour par jour, puis, pour onze périodes par compte (les six nommées et cinq
   plages à la main), ses bornes, la phrase qui la résume, le bilan, et les onglets Corps, Repas, Cardio et Muscu
   tels qu'ils s'affichent (`ProgresTests`) : l'objectif de chacun des 365 jours doit être le même des deux côtés.
-  Le compte y entre comme au lancement de l'appli : l'objectif du jour est calculé d'abord. Quinze comptes
+  Le compte y entre comme au lancement de l'appli : l'objectif du jour est calculé d'abord. Dix-sept comptes
   dirigés y ajoutent les cas que le hasard ne donne presque jamais : seuils d'allure et de vitesse stables, records
   à égalité ou juste sous la distance minimale, plus de deux ans de séances, semaine à 109, 110, 149, 150 minutes.
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
@@ -248,7 +249,8 @@ Les différences voulues avec l'appli web :
   réécrit rien en lisant (ce format n'est plus écrit depuis longtemps : sans effet sur un compte d'aujourd'hui) ;
 - dans Progrès, une plage se choisit par ses deux dates (l'appli web : deux curseurs sur une barre) ; la fenêtre
   « Mesures » s'ouvre sur aujourd'hui ; dans l'onglet Repas, les aliments les plus mangés portent tous le même
-  symbole (l'appli web donne à chacun son icône) ; dans l'onglet Cardio, la note « Ajoute-en depuis Activité › Cardio »
+  symbole (l'appli web donne à chacun son icône) ; le détail par faisceau n'a pas la figure du corps, seulement ses
+  barres ; dans l'onglet Cardio, la note « Ajoute-en depuis Activité › Cardio »
   dit « Séance › Cardio » (l'onglet s'appelle Séance dans l'app) ;
 - en cardio, la pastille « Modérée » est un peu plus foncée en thème clair (le blanc s'y lit mieux), et la durée
   ne se tape qu'en chiffres ;

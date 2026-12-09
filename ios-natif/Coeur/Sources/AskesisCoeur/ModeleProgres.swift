@@ -35,11 +35,14 @@ public final class ModeleProgres {
     public private(set) var repas: ProgresRepas?
     public private(set) var cardio: ProgresCardio?
     public private(set) var muscu: ProgresMuscu?
+    /// Séries par muscle sur 8 semaines et semaine en cours : elles ne dépendent pas de la période.
+    public private(set) var zones: ProgresZones?
 
     @ObservationIgnored private let application: Application
     @ObservationIgnored private var fuseau: TimeZone
     @ObservationIgnored private var series: SeriesProgres?
     @ObservationIgnored private var calculs: Calculs?
+    @ObservationIgnored private var carnet: Carnet?
     /// Le sport dont l'allure est suivie dans l'onglet Cardio (gardé tant qu'il a des sorties sur la période).
     @ObservationIgnored private var sportAllure: String?
     /// L'exercice dont la progression est suivie dans l'onglet Muscu (gardé tant qu'il a des séances sur la période).
@@ -58,6 +61,8 @@ public final class ModeleProgres {
         guard let depot = application.depot else {
             series = nil
             calculs = nil
+            carnet = nil
+            zones = nil
             corps = nil
             repas = nil
             cardio = nil
@@ -67,6 +72,9 @@ public final class ModeleProgres {
         }
         let calculs = Calculs(coffre: depot.coffre, aujourdHui: application.aujourdHui(), fuseau: fuseau)
         self.calculs = calculs
+        let carnet = Carnet(coffre: depot.coffre)
+        self.carnet = carnet
+        zones = carnet.progresZones(aujourdHui: application.aujourdHui())
         series = calculs.seriesProgres()
         recalculer()
     }
@@ -83,9 +91,9 @@ public final class ModeleProgres {
         repas = series.repas(periode, journees: application.depot?.coffre.journees ?? [:])
         cardio = calculs?.progresCardio(series, periode, sport: sportAllure)
         sportAllure = cardio?.sport
-        if let depot = application.depot {
+        if let carnet {
             let auj = application.aujourdHui()
-            muscu = Carnet(coffre: depot.coffre).progresMuscu(debut: periode == .tout ? "0000-01-01" : series.jour(s), fin: series.jour(e), exercice: exerciceSuivi,
+            muscu = carnet.progresMuscu(debut: periode == .tout ? "0000-01-01" : series.jour(s), fin: series.jour(e), exercice: exerciceSuivi,
                                                              poidsCorps: calculs?.dernierPoidsConnu(auj) ?? 70, aujourdHui: auj)
             exerciceSuivi = muscu?.exercice
         }

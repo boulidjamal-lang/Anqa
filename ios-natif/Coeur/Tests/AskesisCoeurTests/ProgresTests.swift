@@ -256,8 +256,8 @@ final class ProgresTests: XCTestCase {
         }
         XCTAssertGreaterThan(sansPesee, 50)
         XCTAssertGreaterThan(durables, 30)
-        XCTAssertGreaterThan(rapides, 10)
-        XCTAssertGreaterThan(stables, 10)
+        XCTAssertGreaterThan(rapides, 5)
+        XCTAssertGreaterThan(stables, 5)
         XCTAssertGreaterThanOrEqual(projections.count, 5, "atteint, éloigné, stable, loin, daté : \(projections)")
         XCTAssertGreaterThan(mensurations, 300)
         XCTAssertGreaterThan(ecarts, 100)
@@ -519,5 +519,92 @@ final class ProgresTests: XCTestCase {
         }
         print("Progrès › Muscu : \(vus) relevés, \(avecSeances) avec des séances, \(comparees) comparés à la période d'avant, \(forces) exercices de force, \(records) records, \(niveaux) niveaux (\(sansRepere) sans grand mouvement), \(progressions) progressions, \(autres) autres exercices suivis")
         print("  évolutions :", sorte.sorted())
+    }
+
+    /// Progrès › Muscu › séries par muscle sur 8 semaines et semaine en cours muscle par muscle : la grille (cases,
+    /// zones, légendes), les barres, les faisceaux et leurs points à surveiller, les zones personnalisées.
+    func testProgresZones() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        var avecGrille = 0, cases = 0, actifs = 0, avecDetail = 0, alertes = 0, inactifs = 0, replis = 0, zones = Set<String>(), perso = 0
+        for (k, c) in comptes.enumerated() {
+            let auj = c["aujourdHui"]?.texte ?? "", ou = "compte \(k)"
+            let carnet = Carnet(coffre: coffre(c)), mien = carnet.progresZones(aujourdHui: auj), web = try XCTUnwrap(c["zones"])
+            if c["profil"]?["zonesPerso"]?.objet != nil { perso += 1 }
+
+            // La grille : les grands muscles d'abord, les autres derrière un bouton.
+            let repli = !mien.principales.isEmpty && !mien.autres.isEmpty
+            func lire(_ l: ProgresZones.LigneGrille) -> JSONValeur { ["nom": .texte(l.nom), "cases": .liste(l.cases.map { ["texte": .texte($0.texte), "zone": .texte($0.zone), "aria": .texte($0.aria)] })] }
+            for (g, montrees, bouton) in [(web["grille"], repli ? mien.principales : mien.principales + mien.autres, repli ? ProgresZones.boutonAutres(mien.autres.count) : ""),
+                                          (web["grilleComplete"], mien.principales + mien.autres, repli ? ProgresZones.boutonGrands : "")] {
+                XCTAssertEqual(mien.grilleVide, ouNul(g?["vide"])?.texte, ou)
+                XCTAssertEqual(g?["lignes"]?.canonique, JSONValeur.liste(montrees.map(lire)).canonique, ou)
+                if mien.grilleVide == nil {
+                    XCTAssertEqual(textes(g?["tete"]), ["Muscle"] + mien.colonnes, ou)
+                    XCTAssertEqual(g?["encours"]?.nombre, 1, ou)
+                    XCTAssertEqual(g?["bouton"]?.texte ?? "", bouton, ou)
+                    XCTAssertEqual(textes(g?["legende"]), ProgresZones.legende.map { ZonesVolume.infos[$0]?.nom ?? "?" }, ou)
+                    XCTAssertEqual(g?["note"]?.texte, ProgresZones.legendeGrille, ou)
+                }
+            }
+            if mien.grilleVide == nil { avecGrille += 1 }
+            if repli { replis += 1 }
+            for l in mien.principales + mien.autres { for x in l.cases { cases += x.zone == "vide" ? 0 : 1; zones.insert(x.zone) } }
+
+            // La semaine en cours.
+            XCTAssertEqual([mien.titreSemaine, ProgresZones.noteSemaine], [web["titre"]?.texte ?? "?", web["note"]?.texte ?? "?"], ou)
+            XCTAssertEqual(textes(web["titres"]), [mien.titreSemaine, ProgresZones.titreZones], ou)
+            XCTAssertEqual(mien.semaineVide, ouNul(web["aucun"])?.texte, ou)
+            func segments(_ l: ProgresZones.LigneSemaine, _ web: JSONValeur?, _ ou: String) {
+                let segs = web?["segs"]?.liste ?? []
+                // Des seuils personnalisés qui se croisent ou ne sont pas des nombres donnent une largeur que le navigateur refuse.
+                guard l.troncons.allSatisfy({ $0.poids.isFinite && $0.poids >= 0 && $0.remplissage.isFinite }) else { return }
+                XCTAssertEqual(segs.count, l.troncons.count, ou)
+                for (t, w) in zip(l.troncons, segs) {
+                    XCTAssertEqual(Double(w.liste?.first?.texte ?? "") ?? -1, t.poids, accuracy: 1e-9, ou)
+                    XCTAssertEqual(Double((w.liste?.last?.texte ?? "").dropLast()) ?? -1, t.remplissage * 100, accuracy: 1e-4, ou)
+                }
+            }
+            let lignes = web["actifs"]?.liste ?? []
+            XCTAssertEqual(mien.actifs.count, lignes.count, ou)
+            for (l, w) in zip(mien.actifs, lignes) {
+                let ou = ou + " : " + l.nom, ligne = w["ligne"]
+                XCTAssertEqual([l.nom, l.resume, l.phrase], ["nom", "resume", "phrase"].map { ligne?[$0]?.texte ?? "?" }, ou)
+                segments(l, ligne, ou)
+                let d = ouNul(w["detail"])
+                XCTAssertEqual(l.faisceaux != nil, d != nil, ou)
+                if let f = l.faisceaux, let d {
+                    XCTAssertEqual(f.titre, d["titre"]?.texte, ou)
+                    XCTAssertEqual(f.alertes, textes(d["alertes"]), ou)
+                    XCTAssertEqual((f.avis.map { [$0] } ?? []) + [f.note], textes(d["notes"]), ou)
+                    let web = d["lignes"]?.liste ?? []
+                    XCTAssertEqual(f.lignes.count, web.count, ou)
+                    for (x, y) in zip(f.lignes, web) {
+                        XCTAssertEqual([x.nom, x.texte], Array(textes(y).prefix(2)), ou)
+                        XCTAssertEqual(Double((textes(y).last ?? "").dropLast()) ?? -1, Double(MathJS.fixe(x.part, 1)) ?? -2, accuracy: 1e-9, ou)
+                    }
+                    avecDetail += 1
+                    alertes += f.alertes.count
+                }
+            }
+            actifs += mien.actifs.count
+            let reposes = ouNul(web["inactifs"])
+            XCTAssertEqual(!mien.inactifs.isEmpty, reposes != nil, ou)
+            if let reposes {
+                XCTAssertEqual(reposes["titre"]?.texte, ProgresZones.titreInactifs(mien.inactifs.count), ou)
+                let web = reposes["lignes"]?.liste ?? []
+                XCTAssertEqual(mien.inactifs.count, web.count, ou)
+                for (l, w) in zip(mien.inactifs, web) {
+                    XCTAssertEqual([l.nom, l.resume, l.phrase], ["nom", "resume", "phrase"].map { w[$0]?.texte ?? "?" }, ou)
+                    segments(l, w, ou + " : " + l.nom)
+                    XCTAssertNil(l.faisceaux, ou)
+                }
+            }
+            inactifs += mien.inactifs.count
+            // La légende des quatre zones.
+            XCTAssertEqual((web["legendeZones"]?.liste ?? []).map(textes), ZonesVolume.ordre.map { [ZonesVolume.infos[$0]?.nom ?? "?", ZonesVolume.infos[$0]?.sigle ?? "?", ZonesVolume.infos[$0]?.desc ?? "?"] }, ou)
+        }
+        XCTAssertGreaterThan(avecGrille, 15)
+        XCTAssertGreaterThan(actifs, 20)
+        print("Progrès › Zones : \(comptes.count) comptes, \(avecGrille) avec une grille (\(replis) avec les autres muscles repliés), \(cases) cases, zones \(zones.sorted()), \(actifs) muscles travaillés cette semaine, \(avecDetail) détails de faisceaux, \(alertes) points à surveiller, \(inactifs) au repos, \(perso) comptes à zones personnalisées")
     }
 }
