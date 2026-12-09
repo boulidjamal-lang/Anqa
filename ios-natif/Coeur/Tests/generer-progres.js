@@ -11,7 +11,9 @@
    - l'onglet Repas : chiffres clés et leur évolution face à la période d'avant, constat du week-end, courbes
      (calories, macros, eau) et week-ends grisés, répartition moyenne des macros, aliments les plus mangés ;
    - l'onglet Cardio : la semaine en cours, le total et la moyenne de la période, les minutes semaine par semaine,
-     l'allure d'un sport (celui que l'appli propose, puis un sport demandé), les records, les pas.
+     l'allure d'un sport (celui que l'appli propose, puis un sport demandé), les records, les pas ;
+   - l'onglet Muscu : les chiffres de la période, ta force exercice par exercice, les records, le niveau de force, les
+     séances par mois et par groupe, les programmes, la progression d'un exercice (celui que l'appli propose, puis un autre).
    Le cœur Swift (Sources/AskesisCoeur/Progres.swift) doit rendre la même chose (ProgresTests).
 
    À relancer quand Progrès change dans l'appli web :
@@ -55,6 +57,7 @@ const DIRIGES = [
   { nom: 'semaine à 150 minutes pile', sport: 'course', jours: sorties([0, 'hiit', 75, null, 3]) },
   { nom: 'semaine à 200 minutes', sport: 'course', jours: sorties([0, 'cyclisme', 200, 70, 2]) },
   { nom: 'semaine à 149,6 minutes', sport: 'course', jours: sorties([0, 'course', 149.6, 20, 2]) },
+  { nom: 'semaine à 149 minutes', sport: 'course', jours: sorties([0, 'marche_rapide', 149, null, 1]) },
 ];
 
 /* Le banc, installé une fois DANS la page de l'appli web (window.__banc). */
@@ -112,6 +115,11 @@ function installerBanc() {
     Object.keys(jours).forEach(k => { journees[shiftDate(auj, -Number(k))] = jours[k]; });
     return entrer(nom, auj, journees, profil || { height: 178, age: 30, gender: 'm', weight: 75 }, [], []);
   };
+
+  // Des exercices de la bibliothèque (grands mouvements, poids du corps, tenues) et d'autres qu'elle ne connaît pas (leur
+  // nom est celui noté dans la séance) : tout ce qui change ce que dit Progrès › Muscu.
+  const REELS = ['e1', 'e179', 'e156', 'e29', 'e24', 'e22', 'e57', 'e161', 'e115', 'e226', 'e200', 'e123', 'e1101'];
+  const PERSOS = { zz1: 'Écarté poulie', zz2: 'élévation frontale', zz3: 'Abdo roue', zz4: 'Curl marteau', zz5: 'Étirement 90/90', zz6: 'Zottman curl', zz7: 'Tractions (lestées)', zz8: 'Tirage 2' };
 
   /* ----- Un compte au hasard : des mois de repas, de pesées, de pas, de sport, de mesures ----- */
   B.compte = graine => {
@@ -173,8 +181,13 @@ function installerBanc() {
       const s = { id: 'h' + k, date: d, debut, fin: debut + duree * 60000, dureeMin: chance(0.9) ? duree : choix([0, null]), maj: debut };
       if (p && chance(0.7)) s.programmeId = p.id;
       if (p && chance(0.6)) s.programmeNom = p.nom;
-      const exos = p && chance(0.85) ? p.exercices.map(e => e.exerciceId) : Array.from({ length: entier(1, 5) }, () => 'e' + entier(0, 11));
-      s.exercices = exos.map(id => ({ exerciceId: id, series: Array.from({ length: entier(1, 5) }, () => ({ poids: choix([40, 42.5, 60, 80]), reps: entier(5, 12), fait: chance(0.92) })) }));
+      const exos = p && chance(0.85) ? p.exercices.map(e => e.exerciceId) : Array.from({ length: entier(1, 5) }, () => chance(0.5) ? choix(REELS) : chance(0.35) ? choix(Object.keys(PERSOS)) : 'e' + entier(0, 11));
+      s.exercices = exos.map(id => {
+        const x = { exerciceId: id, series: Array.from({ length: entier(1, 5) }, () => ({ poids: chance(0.05) ? choix([0, null, '55']) : choix([40, 42.5, 60, 80, 100]), reps: chance(0.04) ? choix([0, null, '8']) : entier(5, 12), fait: chance(0.92) })) };
+        // Un exercice que la bibliothèque ne connaît pas garde le nom noté dans la séance ; pour les autres, la bibliothèque l'emporte.
+        if (PERSOS[id]) x.nom = PERSOS[id]; else if (!REELS.includes(id)) x.nom = 'Exercice ' + id; else if (chance(0.2)) x.nom = 'ancien nom';
+        return x;
+      });
       seances.unshift(s);
       joursDeSeance[d] = s;
     }
@@ -312,6 +325,47 @@ function installerBanc() {
     return R;
   };
 
+  /* ----- L'onglet Muscu, tel qu'il s'affiche ; `choix` : 0 = l'exercice que l'appli propose, 1 = un autre de la liste ----- */
+  B.muscu = (choix) => {
+    const { debut, fin } = bornesMuscuIso();
+    const sel = document.getElementById('muscu-exo-select');
+    sel.innerHTML = ''; sel.value = '';
+    renderStatsMuscu(debut, fin);
+    if (choix) {
+      const options = [...sel.options];
+      if (options.length) { sel.value = options[(debut.length + fin.charCodeAt(9) + options.length) % options.length].value; renderStatsMuscu(debut, fin); }
+    }
+    const M = { debut, fin, choix };
+    const q = (el, s) => el.querySelector(s);
+    M.cles = [...document.querySelectorAll('#muscu-stats-totaux > div')].map(c => { const ev = q(c, '.cle-evol');
+      return { titre: texte(q(c, 'small')), valeur: texte(q(c, '.stats-valeur')), evolution: ev ? texte(ev) : '', sens: ev ? [...ev.classList].filter(x => x !== 'cle-evol').join(' ') : '' }; });
+    const f = document.getElementById('pg-force');
+    M.forceVide = texte(q(f, '.pg-vide'));
+    M.force = [...f.querySelectorAll('.pg-lift')].map(l => { const em = q(l, 'em'), i = q(em, 'i'), sp = q(l, 'svg.pg-mini');
+      return { nom: texte(q(l, 'b')), serie: texte(q(l, ':scope > div > span')), valeur: [...em.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(),
+        evolution: i ? texte(i) : '', sens: i ? i.className : '', spark: sp ? sp.querySelectorAll('path')[1].getAttribute('d') : null }; });
+    M.legendeForce = texte(q(f, '.pg-legende-note'));
+    const rc = document.getElementById('muscu-stats-records');
+    M.recordsVide = texte(q(rc, '.vide'));
+    M.records = [...rc.children].filter(d => q(d, 'strong')).map(d => [texte(q(d, 'span')), texte(q(d, 'strong'))]);
+    const nf = document.getElementById('muscu-force-container');
+    M.niveauxNotes = [...nf.querySelectorAll(':scope > .note')].map(texte);
+    M.niveaux = [...nf.querySelectorAll('.force-carte')].map(c => ({ nom: texte(q(c, '.force-carte-titre')), titre: texte(q(c, '.jauge-force-texte')), notes: [...c.querySelectorAll('.note')].map(texte),
+      paliers: [...c.querySelectorAll('.jauge-force-legende > div')].map(d => [texte(q(d, 'b')), texte(q(d, 'small'))]), position: q(c, '.jauge-force-marqueur') ? q(c, '.jauge-force-marqueur').style.left : null }));
+    const inst = nom => window[nom] ? { etiquettes: window[nom].data.labels.slice(), valeurs: net(window[nom].data.datasets[0].data), nom: window[nom].data.datasets[0].label } : null;
+    M.mois = inst('muscuParMoisChartInstance');
+    M.groupes = inst('muscuGroupeChartInstance');
+    const pr = document.getElementById('muscu-stats-programmes');
+    M.programmesVide = texte(q(pr, '.vide'));
+    M.programmes = [...pr.querySelectorAll('.historique-carte')].map(b => [JSON.parse(/voirDetailProgramme\((.*)\)/.exec(b.getAttribute('onclick'))[1]), texte(q(b, '.historique-carte-nom')), texte(q(b, '.historique-carte-date')), texte(q(b, '.historique-carte-meta'))]);
+    M.exercices = [...sel.options].map(o => [o.value, o.text]);
+    M.exercice = sel.value || null;
+    M.progression = inst('muscuProgressionChartInstance');
+    const pv = document.getElementById('muscu-progression-vide');
+    M.progressionVide = pv.style.display === 'block' ? texte(pv) : null;
+    return M;
+  };
+
   /* ----- L'onglet Cardio, tel qu'il s'affiche, pour le sport choisi (rien : celui que l'appli propose) ----- */
   B.cardio = (s, e, sport) => {
     cardioAllureType = sport == null ? null : sport;
@@ -376,7 +430,7 @@ function installerBanc() {
         // L'onglet Cardio : avec le sport que l'appli propose, puis avec un sport demandé (qu'il ait ou non des sorties).
         const autre = dirige && dirige.sport || ['course', 'cyclisme', 'natation', 'marche_rapide', 'rameur', 'yoga'][(k + compte.periodes.length) % 6];
         compte.periodes.push(await page.evaluate(([p, autre]) => { const r = __banc.periode(p); r.corps = __banc.corps(r.s, r.e); r.repas = __banc.repas(r.s, r.e);
-          r.cardio = [__banc.cardio(r.s, r.e, null), __banc.cardio(r.s, r.e, autre)]; return r; }, [p, autre]));
+          r.cardio = [__banc.cardio(r.s, r.e, null), __banc.cardio(r.s, r.e, autre)]; r.muscu = [__banc.muscu(0), __banc.muscu(1)]; return r; }, [p, autre]));
       }
       sortie.comptes.push(compte);
     }

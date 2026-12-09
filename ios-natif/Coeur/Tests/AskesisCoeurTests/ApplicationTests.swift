@@ -557,6 +557,62 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.cardio?.lignes.count, 11)
     }
 
+    /// Progrès › Muscu sur le compte de démonstration : les chiffres, la force, les records, les mois, les programmes.
+    @MainActor
+    func testProgresMuscuDuCompteDeDemonstration() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        let ecran = ModeleProgres(application: a, fuseau: TimeZone(identifier: "UTC")!)
+        XCTAssertEqual(ModeleProgres.Onglet.allCases.map(\.nom), ["Corps", "Repas", "Cardio", "Muscu"])
+        var muscu = try XCTUnwrap(ecran.muscu)
+        XCTAssertEqual(muscu.cles.map { [$0.titre, $0.valeur, $0.evolution, $0.sens] },
+                       [["Séances", "12", "↗ +6", "hausse"], ["Volume", "93 t", "↗ +112 %", "hausse"], ["Force", "+9 %", "1RM est. moyen", "hausse"]])
+        // Les quatre exercices les plus pratiqués, avec leur courbe de 1RM estimé et ce qu'ils ont gagné.
+        XCTAssertEqual(muscu.force.map { [$0.nom, $0.serie, $0.valeur, $0.evolution, $0.sens] }, [
+            ["Développé couché avec barre", "meilleure série 60 kg × 12", "84 kg", "↗ +9 %", "bon"],
+            ["Tirage vertical à la poulie", "meilleure série 50 kg × 12", "70 kg", "↗ +11 %", "bon"],
+            ["Développé militaire", "meilleure série 35 kg × 10", "47 kg", "↗ +6 %", "bon"],
+            ["Curl biceps à la barre EZ", "meilleure série 25 kg × 12", "35 kg", "↗ +9 %", "bon"],
+        ])
+        XCTAssertEqual(muscu.force.first?.courbe.count, 8)
+        XCTAssertEqual(muscu.records.count, 10)
+        XCTAssertEqual(muscu.records.first.map { [$0.nom, $0.valeur] }, ["Développé couché avec barre", "60 kg × 12"])
+        XCTAssertEqual(muscu.mois.map { "\($0.etiquette) : \($0.n)" }, ["nov. 26 : 9", "déc. 26 : 3"])
+        XCTAssertEqual(muscu.groupes.map { "\($0.etiquette) : \($0.n)" },
+                       ["Pectoraux : 8", "Dos : 8", "Épaules : 8", "Biceps : 8", "Triceps : 8", "Quadriceps : 4", "Ischio-jambiers : 4", "Mollets : 4"])
+        XCTAssertEqual(muscu.programmes.map { [$0.nom, $0.fois] }, [["Haut du corps", "8 fois"], ["Jambes", "4 fois"]])
+        XCTAssertEqual(muscu.programmes.first?.meta, "Dernière fois sam. 5 déc. · volume moyen 6\u{202f}062 kg · durée moyenne 62 min")
+        // La progression : le premier exercice de la liste (alphabétique), puis celui qu'on choisit — le choix tient.
+        XCTAssertEqual(muscu.exercices.count, 10)
+        XCTAssertEqual([muscu.exercice ?? "", muscu.mesure], ["e56", "Meilleure série (kg)"])
+        XCTAssertEqual(muscu.progression.first.map { [$0.etiquette, String($0.valeur)] }, ["mar. 10 nov.", "23.0"])
+        ecran.choisir(exercice: "e1")
+        muscu = try XCTUnwrap(ecran.muscu)
+        XCTAssertEqual(muscu.exercice, "e1")
+        XCTAssertEqual(muscu.progression.count, 8)
+        // Les grands mouvements ont leur niveau, du plus haut au plus bas.
+        XCTAssertEqual(muscu.niveaux.first.map { [$0.nom, $0.jauge.titre ?? ""] }, ["Développé couché avec barre", "Intermédiaire · plus fort que ~58 % des pratiquants"])
+        XCTAssertNil(muscu.niveauxVide)
+        // Sept jours : deux séances, un volume en baisse, la force à égalité.
+        ecran.choisir(.jours7)
+        muscu = try XCTUnwrap(ecran.muscu)
+        XCTAssertEqual(muscu.cles.map { [$0.valeur, $0.evolution, $0.sens] }, [["2", "↘ −1", "baisse"], ["17,7 t", "↘ −25 %", "baisse"], ["0 %", "1RM est. moyen", "hausse"]])
+        XCTAssertEqual(muscu.force.first?.evolution, "= 0 %")
+        XCTAssertEqual(muscu.force.first?.sens, "")
+        XCTAssertEqual(muscu.exercice, "e1", "l'exercice choisi reste suivi quand il a des séances sur la période")
+        // Un seul jour sans séance : tout est dit vide.
+        ecran.choisir(.perso(debut: 0, fin: 0))
+        muscu = try XCTUnwrap(ecran.muscu)
+        XCTAssertEqual(muscu.cles.map(\.valeur), ["0", "0 kg", "—"])
+        XCTAssertEqual(muscu.forceVide, "Aucune séance de musculation sur la période. Ta force exercice par exercice apparaîtra ici.")
+        XCTAssertEqual(muscu.programmesVide, "Pas encore de séance enregistrée.")
+        XCTAssertEqual(muscu.progressionVide, ProgresMuscu.progressionAucun)
+        XCTAssertTrue(muscu.exercices.isEmpty)
+        XCTAssertNil(muscu.exercice)
+        XCTAssertEqual(muscu.recordsVide, "Pas encore de record enregistré.")
+    }
+
     /// Progrès › Cardio sur le compte de démonstration : la semaine, la période, l'allure en course puis à vélo.
     @MainActor
     func testProgresCardioDuCompteDeDemonstration() async throws {
@@ -564,7 +620,6 @@ final class DemonstrationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dossier) }
         let a = await Demonstration.application(dossier: dossier)
         let ecran = ModeleProgres(application: a, fuseau: TimeZone(identifier: "UTC")!)
-        XCTAssertEqual(ModeleProgres.Onglet.allCases.map(\.nom), ["Corps", "Repas", "Cardio"])
         var cardio = try XCTUnwrap(ecran.cardio)
         XCTAssertEqual([cardio.semaine.pourcent, cardio.semaine.minutes, cardio.semaine.sur], ["57 %", "85", "/ 150 min"])
         XCTAssertEqual(cardio.semaine.part, 85.0 / 150, accuracy: 1e-9)

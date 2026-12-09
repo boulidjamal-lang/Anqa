@@ -425,4 +425,99 @@ final class ProgresTests: XCTestCase {
         print("  conseils :", conseils.sorted())
         print("  tuiles :", sens.sorted())
     }
+
+    /// Progrès › Muscu, période par période, avec l'exercice que l'appli propose puis un autre : les chiffres de la
+    /// période, ta force, les records, le niveau de force, les séances par mois et par groupe, les programmes, la
+    /// progression d'un exercice.
+    func testProgresMuscu() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        var vus = 0, avecSeances = 0, comparees = 0, forces = 0, records = 0, niveaux = 0, sansRepere = 0, progressions = 0, autres = 0, sorte = Set<String>()
+        for (k, c) in comptes.enumerated() {
+            let calculs = try calculs(c), s = calculs.seriesProgres(), auj = c["aujourdHui"]?.texte ?? ""
+            let carnet = Carnet(coffre: coffre(c)), poidsCorps = calculs.dernierPoidsConnu(auj)
+            for p in c["periodes"]?.liste ?? [] {
+                let periode = periode(p["periode"]), (premier, dernier) = s.bornes(periode)
+                let debut = periode == .tout ? "0000-01-01" : s.jour(premier), fin = s.jour(dernier)
+                for a in p["muscu"]?.liste ?? [] {
+                    let choix = a["choix"]?.nombre ?? 0, ou = "compte \(k), période \(p["periode"]?.canonique ?? "?"), choix \(Int(choix))"
+                    XCTAssertEqual([debut, fin], [a["debut"]?.texte ?? "?", a["fin"]?.texte ?? "?"], ou)
+                    // L'exercice suivi : le premier de la liste, ou celui que l'appli web avait retenu.
+                    let voulu = choix == 0 ? nil : ouNul(a["exercice"])?.texte
+                    let m = carnet.progresMuscu(debut: debut, fin: fin, exercice: voulu, poidsCorps: poidsCorps, aujourdHui: auj)
+                    vus += 1
+                    XCTAssertEqual(m.exercice, ouNul(a["exercice"])?.texte, ou)
+                    XCTAssertEqual(m.exercices.map { [$0.id, lisse($0.nom)] }, (a["exercices"]?.liste ?? []).map { textes($0).map(lisse) }, ou)
+
+                    // Les trois chiffres de la période.
+                    let cles: [JSONValeur] = m.cles.map { ["titre": .texte($0.titre), "valeur": .texte(lisse($0.valeur)), "evolution": .texte($0.evolution), "sens": .texte($0.sens)] }
+                    XCTAssertEqual(JSONValeur.liste(cles).canonique, a["cles"]?.canonique, ou)
+                    for c in m.cles where !c.evolution.isEmpty { sorte.insert(c.titre + ":" + c.sens) }
+                    if m.cles.first?.valeur != "0" { avecSeances += 1 }
+                    if m.cles.contains(where: { !$0.evolution.isEmpty && $0.titre != "Force" }) { comparees += 1 }
+
+                    // Ta force.
+                    XCTAssertEqual(m.forceVide, ouNul(a["forceVide"])?.texte, ou)
+                    let lifts = a["force"]?.liste ?? []
+                    XCTAssertEqual(m.force.count, lifts.count, ou)
+                    for (mien, web) in zip(m.force, lifts) {
+                        XCTAssertEqual([mien.nom, lisse(mien.serie), lisse(mien.valeur), mien.evolution, mien.sens],
+                                       ["nom", "serie", "valeur", "evolution", "sens"].map { lisse(web[$0]?.texte ?? "?") }, ou + " : " + mien.nom)
+                        // La petite courbe : ses points, à la même échelle (le tracé n'écrit qu'un dixième de pixel).
+                        let tracé = ouNul(web["spark"])?.texte
+                        XCTAssertEqual(tracé != nil, mien.courbe.count >= 2, ou)
+                        if let tracé, mien.courbe.count >= 2 {
+                            let ys = tracé.split(whereSeparator: { "ML ".contains($0) }).enumerated().filter { $0.offset % 2 == 1 }.compactMap { Double($0.element) }
+                            let (bas, haut) = (mien.courbe.min() ?? 0, mien.courbe.max() ?? 0)
+                            XCTAssertEqual(ys.count, mien.courbe.count, ou)
+                            for (y, v) in zip(ys, mien.courbe) { XCTAssertEqual(34 - 3 - (v - bas) / ((haut - bas) == 0 ? 1 : (haut - bas)) * (34 - 8), y, accuracy: 0.06, ou) }
+                        }
+                    }
+                    XCTAssertEqual(!m.force.isEmpty ? ProgresMuscu.legendeForce : nil, ouNul(a["legendeForce"])?.texte, ou)
+                    forces += m.force.count
+
+                    // Les records.
+                    XCTAssertEqual(m.recordsVide, ouNul(a["recordsVide"])?.texte, ou)
+                    XCTAssertEqual(m.records.map { [lisse($0.nom), lisse($0.valeur)] }, (a["records"]?.liste ?? []).map { textes($0).map(lisse) }, ou)
+                    records += m.records.count
+
+                    // Le niveau de force.
+                    let notes = textes(a["niveauxNotes"])
+                    XCTAssertEqual([m.niveauxIntro] + (m.niveauxVide.map { [$0] } ?? []), notes.map(lisse).map { $0 }, ou)
+                    let cartes = a["niveaux"]?.liste ?? []
+                    XCTAssertEqual(m.niveaux.count, cartes.count, ou)
+                    for (mien, web) in zip(m.niveaux, cartes) {
+                        XCTAssertEqual(mien.nom, web["nom"]?.texte, ou)
+                        XCTAssertEqual(mien.jauge.titre ?? "", web["titre"]?.texte ?? "?", ou)
+                        XCTAssertEqual([mien.jauge.note], textes(web["notes"]), ou)
+                        XCTAssertEqual(mien.jauge.paliers.map { [$0.nom, $0.charge] }, (web["paliers"]?.liste ?? []).map(textes), ou)
+                        // Le navigateur écrit « 100% » pour « 100.0% » : les deux se comparent en nombres.
+                        XCTAssertEqual(mien.jauge.position.flatMap { Double(MathJS.fixe($0, 1)) }, ouNul(web["position"])?.texte.flatMap { Double($0.dropLast()) }, ou)
+                    }
+                    niveaux += m.niveaux.count
+                    if m.niveauxVide != nil { sansRepere += 1 }
+
+                    // Les séances par mois et par groupe.
+                    XCTAssertEqual(m.mois.map(\.etiquette), textes(a["mois"]?["etiquettes"]), ou)
+                    XCTAssertEqual(ecrit(m.mois.map { Double($0.n) }), ecrit(nombres(a["mois"]?["valeurs"])), ou)
+                    XCTAssertEqual(m.groupes.map(\.etiquette), textes(ouNul(a["groupes"])?["etiquettes"]), ou)
+                    XCTAssertEqual(ecrit(m.groupes.map { Double($0.n) }), ecrit(nombres(ouNul(a["groupes"])?["valeurs"])), ou)
+
+                    // Les programmes.
+                    XCTAssertEqual(m.programmesVide, ouNul(a["programmesVide"])?.texte, ou)
+                    XCTAssertEqual(m.programmes.map { [$0.id, $0.nom, $0.fois, lisse($0.meta)] }, (a["programmes"]?.liste ?? []).map { textes($0).map(lisse) }, ou)
+
+                    // La progression de l'exercice suivi.
+                    XCTAssertEqual(m.progressionVide, ouNul(a["progressionVide"])?.texte, ou)
+                    let pg = ouNul(a["progression"])
+                    XCTAssertEqual(m.progression.map(\.etiquette), textes(pg?["etiquettes"]), ou)
+                    XCTAssertEqual(ecrit(m.progression.map { $0.valeur }), ecrit(nombres(pg?["valeurs"])), ou)
+                    if pg != nil { XCTAssertEqual(m.mesure, pg?["nom"]?.texte, ou) }
+                    if !m.progression.isEmpty { progressions += 1 }
+                    if choix != 0 && m.exercices.count > 1 && m.exercice != m.exercices.first?.id { autres += 1 }
+                }
+            }
+        }
+        print("Progrès › Muscu : \(vus) relevés, \(avecSeances) avec des séances, \(comparees) comparés à la période d'avant, \(forces) exercices de force, \(records) records, \(niveaux) niveaux (\(sansRepere) sans grand mouvement), \(progressions) progressions, \(autres) autres exercices suivis")
+        print("  évolutions :", sorte.sorted())
+    }
 }

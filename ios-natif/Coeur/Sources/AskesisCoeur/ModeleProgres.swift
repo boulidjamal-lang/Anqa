@@ -8,7 +8,7 @@ import Observation
 public final class ModeleProgres {
     /// Les onglets de Progrès, dans l'ordre de l'appli web.
     public enum Onglet: String, CaseIterable, Sendable, Identifiable {
-        case corps, repas, cardio
+        case corps, repas, cardio, muscu
 
         public var id: String { rawValue }
         public var nom: String {
@@ -16,6 +16,7 @@ public final class ModeleProgres {
             case .corps: return "Corps"
             case .repas: return "Repas"
             case .cardio: return "Cardio"
+            case .muscu: return "Muscu"
             }
         }
     }
@@ -33,6 +34,7 @@ public final class ModeleProgres {
     public private(set) var corps: ProgresCorps?
     public private(set) var repas: ProgresRepas?
     public private(set) var cardio: ProgresCardio?
+    public private(set) var muscu: ProgresMuscu?
 
     @ObservationIgnored private let application: Application
     @ObservationIgnored private var fuseau: TimeZone
@@ -40,6 +42,8 @@ public final class ModeleProgres {
     @ObservationIgnored private var calculs: Calculs?
     /// Le sport dont l'allure est suivie dans l'onglet Cardio (gardé tant qu'il a des sorties sur la période).
     @ObservationIgnored private var sportAllure: String?
+    /// L'exercice dont la progression est suivie dans l'onglet Muscu (gardé tant qu'il a des séances sur la période).
+    @ObservationIgnored private var exerciceSuivi: String?
 
     /// - Parameter periode: la clé de la période gardée d'une ouverture à l'autre (« 30 » par défaut).
     public init(application: Application, periode: String = "30", fuseau: TimeZone = .current) {
@@ -57,6 +61,7 @@ public final class ModeleProgres {
             corps = nil
             repas = nil
             cardio = nil
+            muscu = nil
             resume = ""
             return
         }
@@ -78,6 +83,18 @@ public final class ModeleProgres {
         repas = series.repas(periode, journees: application.depot?.coffre.journees ?? [:])
         cardio = calculs?.progresCardio(series, periode, sport: sportAllure)
         sportAllure = cardio?.sport
+        if let depot = application.depot {
+            let auj = application.aujourdHui()
+            muscu = Carnet(coffre: depot.coffre).progresMuscu(debut: periode == .tout ? "0000-01-01" : series.jour(s), fin: series.jour(e), exercice: exerciceSuivi,
+                                                             poidsCorps: calculs?.dernierPoidsConnu(auj) ?? 70, aujourdHui: auj)
+            exerciceSuivi = muscu?.exercice
+        }
+    }
+
+    /// Choisit l'exercice dont la progression est suivie (`afficherProgressionExercice`).
+    public func choisir(exercice: String) {
+        exerciceSuivi = exercice
+        recalculer()
     }
 
     /// Choisit le sport dont l'allure est suivie (`choisirAllureCardio`).

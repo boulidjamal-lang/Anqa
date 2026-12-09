@@ -34,7 +34,9 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Progrès : la période (7 jours … tout, ou une plage choisie), les séries sur 365 jours (l'objectif de chaque jour, calories, macros, eau, pas, pesées, composition, sport), le bilan d'une période ; l'onglet Corps (tendance et rythme du poids, courbe, composition, projection vers le poids visé, mensurations) ; le poids visé et la fenêtre « Mesures » | fait, mêmes chiffres que l'appli web ; écrans écrits |
 | Progrès › Repas : la moyenne par jour face à l'objectif, les journées dans la cible, les protéines par kilo, l'eau, chacun avec son évolution face à la période d'avant ; l'écart du week-end ; les courbes calories, protéines, glucides, lipides et eau face à l'objectif de chaque jour ; la répartition moyenne ; les aliments les plus mangés | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
 | Progrès › Cardio : la semaine en cours face à l'objectif (anneau, ce qu'il reste), le total et la moyenne de la période, les minutes semaine par semaine (facile, modérée, intense comptée double), l'allure d'un sport au choix, les records, les pas | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
-| Progrès : onglets Résumé, Muscu ; photos avant / après ; bilan de la période par l'IA ; l'icône de chaque aliment | à faire |
+| Progrès › Muscu : les chiffres de la période (séances, volume, force) face à la période d'avant, ta force exercice par exercice (1RM estimé et sa courbe), la progression d'un exercice au choix, les records, le niveau de force, les séances par mois et par groupe musculaire, les programmes | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
+| Progrès › Muscu : séries par muscle (8 dernières semaines), la semaine en cours muscle par muscle avec ses zones et ses faisceaux | à faire |
+| Progrès : onglet Résumé ; photos avant / après ; bilan de la période par l'IA ; l'icône de chaque aliment | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
 ## L'app (`App/`)
@@ -111,7 +113,9 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   et ses bornes, le bilan d'une période (moyennes, journées dans la cible, tendance et rythme du poids), l'onglet
   Corps. `ProgresRepas.swift` — l'onglet Repas (chiffres clés et leur évolution, écart du week-end, courbes,
   répartition moyenne, aliments les plus mangés). `ProgresCardio.swift` — l'onglet Cardio (semaine en cours,
-  total et moyenne de la période, minutes par semaine, allure, records, pas). `Mesures.swift` — la fenêtre « Mesures » (poids, composition,
+  total et moyenne de la période, minutes par semaine, allure, records, pas). `ProgresMuscu.swift` — l'onglet
+  Muscu (chiffres de la période, ta force, records, niveau de force, séances par mois et par groupe, programmes,
+  progression d'un exercice). `Mesures.swift` — la fenêtre « Mesures » (poids, composition,
   mensurations), gardées dans le profil.
   `ModeleProgres.swift` — l'onglet Progrès sans son dessin.
 - `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
@@ -177,13 +181,14 @@ d'après » l'appli web : il est vérifié contre elle.
   bilan de la semaine et l'écran Séance › Cardio tel qu'il s'affiche ; enfin sa fenêtre « Séance cardio » jouée
   geste par geste (plus de 1 500 gestes : champs remplis, activité changée, refus, question quand la vitesse
   étonne, séance déplacée, supprimée, remise) avec les journées qui en résultent (`CardioTests`).
-- `Tests/generer-progres.js` donne 40 comptes au hasard (jusqu'à plus d'un an de repas, de pesées, de mesures et
-  de sport) à l'appli web et relève ses séries jour par jour, puis, pour dix périodes par compte (les six nommées
-  et cinq plages à la main), ses bornes, la phrase qui la résume, le bilan, et les onglets Corps, Repas et Cardio
+- `Tests/generer-progres.js` donne 40 comptes au hasard (jusqu'à plus d'un an de repas, de pesées, de mesures, de
+  sport et de séances de musculation, avec des exercices de la bibliothèque et d'autres qu'elle ne connaît pas) à
+  l'appli web et relève ses séries jour par jour, puis, pour onze périodes par compte (les six nommées et cinq
+  plages à la main), ses bornes, la phrase qui la résume, le bilan, et les onglets Corps, Repas, Cardio et Muscu
   tels qu'ils s'affichent (`ProgresTests`) : l'objectif de chacun des 365 jours doit être le même des deux côtés.
-  Le compte y entre comme au lancement de l'appli : l'objectif du jour est calculé d'abord. Quatorze comptes
+  Le compte y entre comme au lancement de l'appli : l'objectif du jour est calculé d'abord. Quinze comptes
   dirigés y ajoutent les cas que le hasard ne donne presque jamais : seuils d'allure et de vitesse stables, records
-  à égalité ou juste sous la distance minimale, plus de deux ans de séances, semaine à 109, 110, 150 minutes.
+  à égalité ou juste sous la distance minimale, plus de deux ans de séances, semaine à 109, 110, 149, 150 minutes.
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
   jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps

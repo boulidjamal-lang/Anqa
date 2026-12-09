@@ -43,6 +43,7 @@ struct EcranProgres: View {
             if demonstration == "mesures" { mesures = ecran.mesures() }
             if demonstration == "nutrition" || demonstration == "nutrition2" { ecran.onglet = .repas }
             if demonstration == "activite" || demonstration == "activite2" { ecran.onglet = .cardio }
+            if demonstration == "muscu" || demonstration == "muscu2" { ecran.onglet = .muscu }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
         .onChange(of: phase) { _, nouvelle in
@@ -56,7 +57,7 @@ struct EcranProgres: View {
             liste(modele)
                 .task {
                     // Pour les captures : la suite de l'onglet (composition, mensurations ; répartition, aliments ; records, pas).
-                    guard let suite = ["compo": "suite-corps", "nutrition2": "suite-repas", "activite2": "suite-cardio"][demonstration ?? ""] else { return }
+                    guard let suite = ["compo": "suite-corps", "nutrition2": "suite-repas", "activite2": "suite-cardio", "muscu2": "suite-muscu"][demonstration ?? ""] else { return }
                     try? await Task.sleep(for: .milliseconds(700))
                     defilement.scrollTo(suite, anchor: .top)
                 }
@@ -99,6 +100,10 @@ struct EcranProgres: View {
             case .cardio:
                 if let cardio = modele.cardio {
                     SectionsProgresCardio(cardio: cardio) { modele.choisir(sport: $0) }
+                }
+            case .muscu:
+                if let muscu = modele.muscu {
+                    SectionsProgresMuscu(muscu: muscu) { modele.choisir(exercice: $0) }
                 }
             }
         }

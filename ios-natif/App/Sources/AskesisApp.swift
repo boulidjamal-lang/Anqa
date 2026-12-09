@@ -133,7 +133,7 @@ struct Onglets: View {
         }
         .onAppear {
             if demonstration == "profil" { onglet = "profil" }
-            if ["corps", "compo", "mesures", "nutrition", "nutrition2", "activite", "activite2"].contains(demonstration ?? "") { onglet = "progres" }
+            if ["corps", "compo", "mesures", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
