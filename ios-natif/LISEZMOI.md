@@ -23,7 +23,8 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
 | Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), aide « pesé cuit ? » | fait, mêmes demandes et mêmes règles que l'appli web |
 | Code-barres : lu par la caméra ou tapé ; notre base d'abord (aliments des utilisateurs, base d'aliments), puis OpenFoodFacts, puis ce qui a déjà été mangé | fait, mêmes demandes et mêmes règles que l'appli web ; la caméra reste à essayer sur un iPhone |
-| Recettes, photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
+| Recettes : les siennes (créer, modifier, supprimer, une portion d'un toucher, les ingrédients d'un aliment réglés un à un), celles que l'administration partage, et les 1 723 d'Askēsis (catégories, recherche par nom puis ingrédients, affinages « protéinées / mon reste / végétariennes », tri, fiche à ½–4 portions, source citée) | fait, mêmes valeurs, même ordre et mêmes phrases que l'appli web ; écrans écrits |
+| Photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
 | Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
 | Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours (pavé de saisie, coche, records, repos, RIR, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
 | Séance : créer, modifier, dupliquer, supprimer ses programmes ; la bibliothèque (recherche, muscle, matériel, onglets Tous / Pratiqués / Niveau, exercices proches) ; ses propres exercices (nom, muscles, matériel, au temps, photo) | fait, mêmes règles et même ordre que l'appli web ; écrans écrits |
@@ -134,6 +135,11 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   mot de passe oublié, changement de mot de passe, nom d'utilisateur libre ou non.
 - `Pseudo.swift` — la forme d'un nom d'utilisateur (3 à 20 caractères) et la liste des noms refusés, la même que le
   serveur : mêmes mots, mêmes ruses (chiffres pour lettres, lettres répétées).
+- `Recettes.swift` — les valeurs d'une recette par portion, l'aliment noté en en mangeant, le poids d'un ingrédient
+  changé après coup, la fiche (portions, note, source) ; `Ressources/recettes-askesis.json` — les 1 723 recettes
+  d'Askēsis (Wikilivres et Wikibooks sous CC BY-SA 4.0, valeurs CIQUAL 2020 de l'Anses). `RecettesBibliotheque.swift`
+  — leur liste : catégorie, recherche, affinages, tri. `ModeleRecettes.swift` — la feuille « Choisir une recette »,
+  la fiche, et l'éditeur d'une recette.
 - `ServeurSupabase.swift` — les tables du compte telles que la synchronisation les demande : lecture par pages de
   1 000 lignes, « ce qui a changé OU ces journées-là », envois qui remplacent la ligne de même clé, jeton périmé
   renouvelé en route.
@@ -199,6 +205,11 @@ d'après » l'appli web : il est vérifié contre elle.
   à égalité ou juste sous la distance minimale, plus de deux ans de séances, semaine à 109, 110, 149, 150 minutes.
 - `Tests/generer-pseudos.js` donne près de 1 900 noms (listes, ruses, limites) à `pseudoInterdit` et
   `erreurFormatPseudo` de l'appli web ; `PseudosTests` rejoue les mêmes.
+- `Tests/generer-recettes.js` donne à l'appli web 90 recettes personnelles de toutes sortes (portions décimales ou
+  absentes, ingrédients en texte ou sans valeurs), les fait manger à ½, 1, 2, 4 portions, change le poids de leurs
+  ingrédients, ouvre 133 fiches à chaque nombre de portions, et fait afficher 600 listes de la bibliothèque (toutes
+  catégories, recherches, affinages, tris, calories restantes) : `RecettesTests` exige les mêmes valeurs, le même
+  ordre et les mêmes phrases.
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : création de compte, mot de passe oublié, connexion, synchronisation d'un compte de plus de 1 000
   journées, envois, nom d'utilisateur, changement de mot de passe, suppression du compte (photos puis fonction du

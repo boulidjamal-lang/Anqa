@@ -138,6 +138,11 @@ public enum Demonstration {
         await faux.poser("profil", [["utilisateur": .texte(utilisateur), "donnees": ["height": 178, "age": 29, "gender": "m", "weight": 75, "pasHabituels": 8000, "poidsVise": 72, "mesures": .objet(mesures()), "maj": 1_790_000_000_000], "maj": 1_790_000_000_000]])
         await faux.poser("journees", journees().map { ["utilisateur": .texte(utilisateur), "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
         await faux.poser("pseudos", [["utilisateur": .texte(utilisateur), "pseudo": "alex.fit", "partage_seances": true]])
+        await faux.poser("recettes_perso", [["utilisateur": .texte(utilisateur), "id": "demo-porridge", "maj": 1, "donnees": ["id": "demo-porridge", "nom": "Porridge protéiné", "portions": 2, "ingredients": [
+            ["nom": "Flocons d'avoine", "grammes": 80, "kcal100": 370, "p100": 13, "c100": 60, "f100": 7],
+            ["nom": "Lait demi-écrémé", "grammes": 300, "kcal100": 46, "p100": 3.2, "c100": 4.8, "f100": 1.5],
+            ["nom": "Whey vanille", "grammes": 30, "kcal100": 380, "p100": 78, "c100": 6, "f100": 5],
+        ]]]])
         await faux.poser("aliments_base", base())
         await faux.repondre("chercher_aliments", [["id": "d1", "nom": "Riz sauté aux légumes", "kcal100": 142, "p100": 3.4, "c100": 24, "f100": 3.6, "code_barre": "", "est_mien": false, "valide": true]])
         let m = musculation()

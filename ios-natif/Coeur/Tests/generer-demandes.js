@@ -149,6 +149,17 @@ const jourMoins = k => new Date(Date.now() - k * 86400000).toISOString().slice(0
     srv.rpc.supprimer_mon_compte = () => ({ __erreur: { code: 'P0001', message: 'abonnement_actif' }, __statut: 400 });
     await page.evaluate(async () => { window.confirmer = async () => true; window.informer = async () => {}; await supprimerMonCompte(); });
 
+    // 3 quater. Les recettes du compte : enregistrer, relire les siennes et celles que l'administration a partagées,
+    // supprimer.
+    etape = 'recettes';
+    await page.evaluate(async () => {
+      const r = { id: 'recette-1', nom: 'Bol de riz', portions: 2, ingredients: [{ nom: 'Riz', grammes: 200, kcal100: 130, p100: 2.7, c100: 28, f100: 0.3 }] };
+      if (!(await enregistrerRecettePersoDistant(r))) throw new Error('enregistrement de la recette');
+      await chargerRecettesPerso();
+      await chargerRecettesPartagees();
+      if (!(await supprimerRecettePersoDistant('recette-1'))) throw new Error('suppression de la recette');
+    });
+
     // 4. Le jeton est renouvelé, puis la personne se déconnecte.
     etape = 'renouvellement';
     await page.evaluate(async () => { const { error } = await supa.auth.refreshSession(); if (error) throw error; });
@@ -163,7 +174,7 @@ const jourMoins = k => new Date(Date.now() - k * 86400000).toISOString().slice(0
   const cle = (demandes.find(d => d.entetes.apikey) || { entetes: {} }).entetes.apikey;
   const role = v => v === 'Bearer ' + cle ? 'Bearer CLE' : /^Bearer /.test(v || '') ? 'Bearer JETON' : v;
   const gardees = demandes.filter(d => {
-    if (['/auth/v1/token', '/auth/v1/logout', '/auth/v1/signup', '/auth/v1/recover', '/auth/v1/user', '/rest/v1/rpc/pseudo_disponible', '/rest/v1/rpc/supprimer_mon_compte', '/storage/v1/object/list/photos-progression', '/storage/v1/object/photos-progression'].includes(d.chemin)) return true;
+    if (['/auth/v1/token', '/auth/v1/logout', '/auth/v1/signup', '/auth/v1/recover', '/auth/v1/user', '/rest/v1/rpc/pseudo_disponible', '/rest/v1/rpc/supprimer_mon_compte', '/storage/v1/object/list/photos-progression', '/storage/v1/object/photos-progression'].includes(d.chemin) || d.chemin === '/rest/v1/recettes_perso') return true;
     const m = /^\/rest\/v1\/(\w+)$/.exec(d.chemin);
     if (!m || ![...TABLES, 'pseudos'].includes(m[1])) return false;
     if (m[1] === 'pseudos') return d.methode === 'POST' || (d.methode === 'GET' && (d.parametres.find(p => p[0] === 'select') || [])[1] === 'pseudo,partage_seances');

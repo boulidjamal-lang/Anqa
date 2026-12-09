@@ -290,7 +290,7 @@ final class ApplicationTests: XCTestCase {
             ["utilisateur": "u2", "id": "autre_2", "donnees": ["id": "autre_2", "supprime": true, "nom": "(supprimé)", "groupe": "autres", "materiel": "autre", "perso": true], "maj": 7]])
         let a = app(faux, garde)
         _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
-        let lues = await faux.compter("exercices_base_overrides"), deTous = await faux.compter("select=id,utilisateur,donnees")
+        let lues = await faux.compter("exercices_base_overrides"), deTous = await faux.compter("exercices_perso_musculation?select=id,utilisateur,donnees")
         XCTAssertEqual([lues, deTous], [1, 1], "les deux lectures de la bibliothèque partagée, une fois chacune")
         // L'appareil a tout le compte : ses deux exercices, son programme tel qu'il est sur le serveur.
         XCTAssertEqual(a.depot?.coffre.exercicesPerso.compactMap { $0["id"]?.texte }.sorted(), ["mien_1", "mien_2"])

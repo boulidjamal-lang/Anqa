@@ -231,6 +231,13 @@ actor FauxSupabase: Transport {
             tables[table] = t
             return Reponse(statut: 201)
         }
+        if d.methode == "DELETE" {
+            // Les lignes qui passent tous les filtres sont retirées.
+            let filtres = parametres.filter { !["select", "order", "limit"].contains($0.0) }
+            guard !filtres.isEmpty else { return json(400, ["message": "suppression sans filtre refusée par le faux serveur"]) }
+            tables[table] = (tables[table] ?? []).filter { l in !filtres.allSatisfy { FauxSupabase.vrai(l, $0.0, $0.1) } }
+            return Reponse(statut: 204)
+        }
         return json(405, ["message": "méthode inconnue du faux serveur"])
     }
 
@@ -256,7 +263,9 @@ actor FauxSupabase: Transport {
     private static func vrai(_ l: [String: JSONValeur], _ colonne: String, _ filtre: String) -> Bool {
         guard let p = filtre.firstIndex(of: ".") else { return true }
         let op = String(filtre[filtre.startIndex..<p]), brut = String(filtre[filtre.index(after: p)...])
-        let v = l[colonne]
+        // « donnees->>partagee » : un champ de l'objet de la colonne, lu comme du texte.
+        var v = l[colonne]
+        if let c = colonne.range(of: "->>") { v = l[String(colonne[colonne.startIndex..<c.lowerBound])]?[String(colonne[c.upperBound...])] }
         switch op {
         case "eq": return (v?.chaineJS ?? "") == brut
         case "gt":

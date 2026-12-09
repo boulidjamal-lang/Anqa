@@ -127,6 +127,42 @@ public struct ServeurSupabase: ServeurSynchro {
         _ = try await demander("POST", "/rest/v1/pseudos", [("on_conflict", "utilisateur")], corps: Data(ligne.json.utf8), plus: ["Prefer": "resolution=merge-duplicates"])
     }
 
+    // MARK: Les recettes du compte
+
+    /// Les recettes du compte (`chargerRecettesPerso`) : chacune est ce que le serveur garde (`donnees`), avec son `id`.
+    public func lireRecettes() async throws -> [JSONValeur] {
+        let r = try await demander("GET", "/rest/v1/recettes_perso", [("select", "id,donnees"), ("utilisateur", "eq." + utilisateur)])
+        guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible("recettes_perso") }
+        return lignes.compactMap { l in
+            guard var o = l["donnees"]?.objet, l["donnees"]?.estVraiJS == true else { return nil }
+            o["id"] = l["id"] ?? .nul
+            return .objet(o)
+        }
+    }
+
+    /// Les recettes que l'administration a rendues accessibles à tous (`chargerRecettesPartagees`), sans les siennes ;
+    /// chacune porte `partageePar` (le compte qui l'a créée).
+    public func lireRecettesPartagees() async throws -> [JSONValeur] {
+        let r = try await demander("GET", "/rest/v1/recettes_perso", [("select", "id,utilisateur,donnees"), ("donnees->>partagee", "eq.true")])
+        guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible("recettes_perso") }
+        return lignes.compactMap { l in
+            guard var o = l["donnees"]?.objet, MathJS.vrai(l["donnees"]?["partagee"]), l["utilisateur"]?.texte != utilisateur else { return nil }
+            o["id"] = l["id"] ?? .nul
+            o["partageePar"] = l["utilisateur"] ?? .nul
+            return .objet(o)
+        }
+    }
+
+    /// Enregistre une recette du compte (celle de même `id` est remplacée).
+    public func ecrireRecette(_ recette: JSONValeur, maj: Double) async throws {
+        let ligne: JSONValeur = ["utilisateur": .texte(utilisateur), "id": recette["id"] ?? .nul, "donnees": recette, "maj": .nombre(maj)]
+        _ = try await demander("POST", "/rest/v1/recettes_perso", [("on_conflict", "utilisateur,id")], corps: Data(ligne.json.utf8), plus: ["Prefer": "resolution=merge-duplicates"])
+    }
+
+    public func supprimerRecette(id: String) async throws {
+        _ = try await demander("DELETE", "/rest/v1/recettes_perso", [("utilisateur", "eq." + utilisateur), ("id", "eq." + id)])
+    }
+
     // MARK: Supprimer le compte
 
     /// Le stockage des photos de progression : un dossier par compte, nommé d'après son identifiant.

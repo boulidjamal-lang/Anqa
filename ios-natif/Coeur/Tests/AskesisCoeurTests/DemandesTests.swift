@@ -36,7 +36,7 @@ final class DemandesTests: XCTestCase {
         let releve = try releve()
         let utilisateur = try XCTUnwrap(releve["utilisateur"]?.texte)
         // Le nom d'utilisateur et la suppression du compte ont leur propre test (testLesComptesSontCreesCommeLeFaitLAppliWeb).
-        let web = (releve["demandes"]?.liste ?? []).filter { ($0["chemin"]?.texte ?? "").hasPrefix("/rest/v1/") && !($0["chemin"]?.texte ?? "").contains("pseudo") && !($0["chemin"]?.texte ?? "").contains("supprimer_mon_compte") }
+        let web = (releve["demandes"]?.liste ?? []).filter { ($0["chemin"]?.texte ?? "").hasPrefix("/rest/v1/") && !($0["chemin"]?.texte ?? "").contains("pseudo") && !($0["chemin"]?.texte ?? "").contains("supprimer_mon_compte") && !($0["chemin"]?.texte ?? "").contains("recettes_perso") }
         var vues: [String: Int] = [:]
         var i = 0
         while i < web.count {
@@ -247,6 +247,40 @@ final class DemandesTests: XCTestCase {
                 attenduCorps = .objet(o)
             }
             XCTAssertEqual(f.corps?.canonique, attenduCorps.flatMap { $0 == .nul ? nil : $0.canonique }, ou)
+        }
+    }
+
+    /// Les recettes du compte : lire les siennes et celles que l'administration a partagées, enregistrer, supprimer.
+    func testLesRecettesSontDemandeesCommeLeFaitLAppliWeb() async throws {
+        let web = (try releve()["demandes"]?.liste ?? []).filter { $0["chemin"]?.texte == "/rest/v1/recettes_perso" }
+        func trouver(_ methode: String, select: String? = nil) throws -> JSONValeur {
+            try XCTUnwrap(web.first { $0["methode"]?.texte == methode && (select == nil || parametre($0, "select") == select) }, "\(methode) \(select ?? "")")
+        }
+        let siennes = try trouver("GET", select: "id,donnees")
+        let partagees = try trouver("GET", select: "id,utilisateur,donnees")
+        let ecriture = try trouver("POST")
+        let suppression = try trouver("DELETE")
+        let utilisateur = try XCTUnwrap(releve()["utilisateur"]?.texte)
+        let recette = try XCTUnwrap(ecriture["corps"]?["donnees"])
+        let transport = Enregistreur { _, _ in Reponse(statut: 200, corps: Data("[]".utf8)) }
+        let serveur = ServeurSupabase(base: Self.base, cle: "CLE", utilisateur: utilisateur, transport: transport) { _ in "JETON" }
+        _ = try await serveur.lireRecettes()
+        _ = try await serveur.lireRecettesPartagees()
+        try await serveur.ecrireRecette(recette, maj: ecriture["corps"]?["maj"]?.nombre ?? 0)
+        try await serveur.supprimerRecette(id: try XCTUnwrap(recette["id"]?.texte))
+
+        let envoyees = await transport.demandes.map(forme)
+        let attendues = [siennes, partagees, ecriture, suppression]
+        XCTAssertEqual(envoyees.count, attendues.count)
+        for (f, attendue) in zip(envoyees, attendues) {
+            let ou = (attendue["methode"]?.texte ?? "") + " " + (attendue["chemin"]?.texte ?? "")
+            XCTAssertEqual(f.methode, attendue["methode"]?.texte, ou)
+            XCTAssertEqual(f.chemin, attendue["chemin"]?.texte, ou)
+            XCTAssertEqual(f.parametres, parametres(attendue), ou)
+            XCTAssertEqual(f.entetes["apikey"], attendue["entetes"]?["apikey"]?.texte, ou)
+            XCTAssertEqual(f.entetes["authorization"], attendue["entetes"]?["authorization"]?.texte, ou)
+            XCTAssertEqual(f.entetes["prefer"], attendue["entetes"]?["prefer"]?.texte, ou)
+            XCTAssertEqual(f.corps?.canonique, attendue["corps"].flatMap { $0 == .nul ? nil : $0.canonique }, ou)
         }
     }
 }

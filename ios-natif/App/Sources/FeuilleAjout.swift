@@ -21,6 +21,8 @@ struct FeuilleAjout: View {
     @State private var saisie: SaisieOuverte?
     /// L'écran du code-barres, par-dessus la feuille.
     @State private var codeBarres = false
+    /// La liste des recettes, qui prend la place de la feuille.
+    @State private var recettes: RecettesOuvertes?
     @State private var touches = 0
     @FocusState private var quantiteActive: Bool
 
@@ -82,6 +84,9 @@ struct FeuilleAjout: View {
                         codeBarres = false
                     }
                 }
+                .navigationDestination(item: $recettes) { ouvertes in
+                    FeuilleRecettes(modele: ouvertes.modele) { fermer() }
+                }
                 .navigationDestination(item: $saisie) { ouverte in
                     AjoutManuel(depart: ouverte.saisie, repas: Repas.libelles[modele.repas] ?? "") { remplie in
                         let refus = modele.noter(remplie)
@@ -112,6 +117,8 @@ struct FeuilleAjout: View {
             switch demonstration {
             case "code":
                 codeBarres = true
+            case "recettes", "fiche-recette", "editeur-recette":
+                recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
             case "recherche", "trouve":
                 modele.chercher("riz")
             case "portion":
@@ -266,6 +273,12 @@ struct FeuilleAjout: View {
                     codeBarres = true
                 } label: {
                     Label("Lire un code-barres", systemImage: "barcode.viewfinder")
+                }
+                Button {
+                    quantiteActive = false
+                    recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
+                } label: {
+                    Label("Choisir une recette", systemImage: "book.closed")
                 }
                 Button {
                     quantiteActive = false

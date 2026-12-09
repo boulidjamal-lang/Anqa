@@ -11,6 +11,8 @@ struct EcranRepas: View {
     @State private var ajout: ModeleAjout?
     /// La quantité d'un aliment noté, en cours de modification.
     @State private var quantite: EditionQuantite?
+    /// Les ingrédients d'un aliment venu d'une recette, à régler.
+    @State private var ingredients: IngredientsOuverts?
     /// La pesée, les pas ou une quantité d'eau, en cours de saisie.
     @State private var saisie: SaisieRapide?
     /// « Ta journée » : d'où vient l'objectif.
@@ -33,7 +35,7 @@ struct EcranRepas: View {
                 let ecran = ModeleRepas(application: application)
                 modele = ecran
                 // Pour les captures : la feuille d'ajout ouverte sur le dîner.
-                if ["ajout", "portion", "manuel", "recherche", "trouve", "code"].contains(demonstration ?? "") {
+                if ["ajout", "portion", "manuel", "recherche", "trouve", "code", "recettes", "fiche-recette", "editeur-recette"].contains(demonstration ?? "") {
                     ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
                 }
                 // … ou la quantité du premier aliment du déjeuner.
@@ -41,6 +43,13 @@ struct EcranRepas: View {
                 // … ou la pesée du jour.
                 if demonstration == "pesee" { saisie = ecran.saisie(.poids) }
                 if demonstration == "journee" { journee = true }
+                // … ou les ingrédients d'une portion de recette, notée au dîner.
+                if demonstration == "ingredients" {
+                    application.noterPortion(recette: "demo-porridge", jour: ecran.jour, repas: "dinner")
+                    ecran.rafraichir()
+                    let n = ecran.sections.first { $0.id == "dinner" }?.aliments.count ?? 1
+                    ingredients = IngredientsOuverts(repas: "dinner", rang: n - 1)
+                }
             }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
@@ -171,6 +180,9 @@ struct EcranRepas: View {
         .sheet(item: $quantite) { fiche in
             FicheQuantite(fiche: fiche, modele: modele)
         }
+        .sheet(item: $ingredients) { ouvert in
+            FicheIngredients(repas: ouvert.repas, rang: ouvert.rang, modele: modele)
+        }
         .sheet(item: $saisie) { rapide in
             FeuilleSaisieRapide(saisie: rapide, modele: modele)
         }
@@ -189,12 +201,17 @@ struct EcranRepas: View {
     /// Un appui long montre les trois.
     private func ligne(_ aliment: ModeleRepas.Aliment, _ modele: ModeleRepas) -> some View {
         Button {
-            quantite = modele.edition(repas: aliment.repas, rang: aliment.rang)
+            // Un aliment venu d'une recette : son poids découle de ses ingrédients, qu'on règle un à un.
+            if aliment.ingredients.isEmpty {
+                quantite = modele.edition(repas: aliment.repas, rang: aliment.rang)
+            } else {
+                ingredients = IngredientsOuverts(repas: aliment.repas, rang: aliment.rang)
+            }
         } label: {
             LigneAliment(aliment: aliment).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Modifie la quantité")
+        .accessibilityHint(aliment.ingredients.isEmpty ? "Modifie la quantité" : "Règle le poids des ingrédients")
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) {
                 withAnimation { modele.retirer(repas: aliment.repas, rang: aliment.rang) }
@@ -211,10 +228,18 @@ struct EcranRepas: View {
             .tint(Theme.accent)
         }
         .contextMenu {
-            Button {
-                quantite = modele.edition(repas: aliment.repas, rang: aliment.rang)
-            } label: {
-                Label("Modifier la quantité", systemImage: "scalemass")
+            if aliment.ingredients.isEmpty {
+                Button {
+                    quantite = modele.edition(repas: aliment.repas, rang: aliment.rang)
+                } label: {
+                    Label("Modifier la quantité", systemImage: "scalemass")
+                }
+            } else {
+                Button {
+                    ingredients = IngredientsOuverts(repas: aliment.repas, rang: aliment.rang)
+                } label: {
+                    Label("Régler les ingrédients", systemImage: "list.bullet")
+                }
             }
             Button {
                 dupliquer(aliment, modele)
@@ -361,6 +386,13 @@ struct BarreMacro: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(nom) : \(ModeleRepas.nombre(mange)) grammes sur \(ModeleRepas.nombre(objectif))")
     }
+}
+
+/// L'aliment d'une recette dont on règle les ingrédients : son repas et son rang.
+struct IngredientsOuverts: Identifiable {
+    let repas: String
+    let rang: Int
+    var id: String { "\(repas)-\(rang)" }
 }
 
 struct LigneAliment: View {

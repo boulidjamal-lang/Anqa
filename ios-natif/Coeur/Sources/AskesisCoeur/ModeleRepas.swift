@@ -16,6 +16,15 @@ public final class ModeleRepas {
         /// « 150 g », « 25 cl »…
         public let quantite: String
         public let kcal: Double
+        /// Les ingrédients d'un aliment venu d'une recette : son poids découle d'eux, c'est eux qu'on ajuste.
+        public var ingredients: [Ingredient] = []
+
+        public struct Ingredient: Identifiable, Equatable, Sendable {
+            public let id: Int
+            public let nom: String
+            /// Son poids en grammes, tel qu'on le tape : « 75 », « 12,5 ».
+            public let grammes: String
+        }
     }
 
     public struct Section: Identifiable, Equatable, Sendable {
@@ -106,7 +115,7 @@ public final class ModeleRepas {
             let liste = journee["meals"]?[repas]?.liste ?? []
             return Section(id: repas, titre: Repas.libelles[repas] ?? repas, kcal: Calculs.kcalRepas(journee, repas), aliments: liste.enumerated().map { rang, a in
                 Aliment(id: "\(repas)-\(rang)-\(a.canonique.hashValue)", repas: repas, rang: rang, nom: a["name"]?.texte.flatMap { $0.isEmpty ? nil : $0 } ?? "Aliment",
-                        quantite: ModeleRepas.quantite(a), kcal: MathJS.arrondi(MathJS.nombre(a["kcal"], ou: 0)))
+                        quantite: ModeleRepas.quantite(a), kcal: MathJS.arrondi(MathJS.nombre(a["kcal"], ou: 0)), ingredients: ModeleRepas.ingredients(a))
             })
         }
         (titre, sousTitre) = ModeleRepas.titres(jour, aujourdHui: aujourdHui)
@@ -115,6 +124,13 @@ public final class ModeleRepas {
         pas = Pas(MathJS.nombre(journee["steps"], ou: 0))
         let poids = MathJS.nombre(coffre.journees[aujourdHui]?["weight"])
         pesee = poids.isFinite && poids > 0 ? poids : nil
+    }
+
+    /// Les ingrédients d'un aliment venu d'une recette (`renderMeals`).
+    nonisolated static func ingredients(_ aliment: JSONValeur) -> [Aliment.Ingredient] {
+        (aliment["ingredients"]?.liste ?? []).enumerated().map { j, ing in
+            Aliment.Ingredient(id: j, nom: ing["nom"]?.chaineJS ?? "", grammes: ing["grammes"].map { nombre($0.nombreJS.isNaN ? 0 : $0.nombreJS, decimales: 1).replacingOccurrences(of: "\u{202f}", with: "").replacingOccurrences(of: "\u{a0}", with: "") } ?? "")
+        }
     }
 
     /// La quantité d'un aliment telle qu'on la lit : « 150 g », « 82,5 g », « 250 ml ».
@@ -201,6 +217,14 @@ public final class ModeleRepas {
         }
         rafraichir()
         return true
+    }
+
+    /// Change le poids d'un ingrédient d'un aliment venu d'une recette (`modifierPoidsIngredientAliment`) : le poids de
+    /// l'aliment et ses valeurs suivent. Un texte qui n'est pas un nombre compte pour 0.
+    public func changerIngredient(repas: String, rang: Int, ingredient: Int, texte: String) {
+        let grammes = MathJS.max(0, Repas.nombreSaisi(texte))
+        application.depot?.changerIngredient(jour: jour, repas: repas, rang: rang, ingredient: ingredient, grammes: grammes)
+        rafraichir()
     }
 
     /// Duplique un aliment, juste sous lui.

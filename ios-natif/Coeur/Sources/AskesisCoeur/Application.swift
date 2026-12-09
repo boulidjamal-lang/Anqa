@@ -63,6 +63,10 @@ public final class Application {
     public private(set) var pseudoIndisponible = false
     /// Si le compte partage ses séances avec ses gymbros (par défaut oui).
     public private(set) var partageSeances = true
+    /// Les recettes du compte, gardées sur l'appareil (lues à chaque connexion), et celles que l'administration a rendues
+    /// accessibles à tous.
+    public private(set) var recettesPerso: [JSONValeur] = []
+    public private(set) var recettesPartagees: [JSONValeur] = []
 
     public let reglages: Reglages
     public let compte: Compte
@@ -103,6 +107,7 @@ public final class Application {
             ouvrir(s)
             await synchroniser(.connexion)
             await chargerPseudo()
+            await chargerRecettes()
         } else {
             etat = .deconnectee
         }
@@ -118,6 +123,7 @@ public final class Application {
             ouvrir(s)
             await synchroniser(.connexion)
             await chargerPseudo()
+            await chargerRecettes()
             return nil
         } catch {
             return Messages.compte(error)
@@ -132,6 +138,7 @@ public final class Application {
             if etat == .connectee {
                 await synchroniser(.connexion)
                 await chargerPseudo()
+                await chargerRecettes()
             }
             return etat == .connectee ? nil : "Les conditions ne sont pas encore acceptées pour ce compte."
         } catch {
@@ -195,6 +202,7 @@ public final class Application {
         d.appliquerRedirections(e.carnet.biblio)
         dossierDuCompte = dossier
         nomsParCode = Application.lireNoms(dossier)
+        recettesPerso = Application.lireRecettes(dossier)
         recherche = RechercheEnLigne(application: self, transport: transport)
         version += 1
         etat = .connectee
@@ -237,6 +245,7 @@ public final class Application {
                 ouvrir(s)
                 await synchroniser(.connexion)
                 await chargerPseudo()
+                await chargerRecettes()
                 return .connecte
             case .aConfirmer:
                 gardePseudoEnAttente(pseudoSaisi, pour: adresse)
@@ -405,6 +414,94 @@ public final class Application {
         try? FileManager.default.removeItem(at: fichierPseudoEnAttente)
     }
 
+    // MARK: Les recettes
+
+    private static func lireRecettes(_ dossier: URL) -> [JSONValeur] {
+        guard let d = try? Data(contentsOf: dossier.appendingPathComponent("recettes-perso.json")), let liste = (try? JSONValeur(donnees: d))?.liste else { return [] }
+        return liste.filter { $0.estObjetSimple }
+    }
+
+    private func garderRecettes() {
+        guard let dossier = dossierDuCompte else { return }
+        try? Data(JSONValeur.liste(recettesPerso).json.utf8).write(to: dossier.appendingPathComponent("recettes-perso.json"), options: .atomic)
+    }
+
+    /// Une recette par son identifiant : les siennes, celles partagées, puis celles d'Askēsis (`trouverRecette`).
+    public func recette(_ id: String) -> JSONValeur? {
+        recettesPerso.first { Recettes.id($0) == id } ?? recettesPartagees.first { Recettes.id($0) == id } ?? Recettes.askesis.first { Recettes.id($0) == id }
+    }
+
+    /// Relit les recettes du compte, puis celles qui sont partagées (`chargerRecettesPerso`). Sans réseau, celles gardées
+    /// sur l'appareil restent.
+    func chargerRecettes() async {
+        guard etat == .connectee else { return }
+        let moi = utilisateur
+        if let siennes = try? await compte.serveur().lireRecettes(), etat == .connectee, utilisateur == moi {
+            recettesPerso = siennes
+            garderRecettes()
+            version += 1
+        }
+        await chargerRecettesPartagees()
+    }
+
+    /// Relit les recettes que l'administration a rendues accessibles à tous (à chaque ouverture de la liste : une recette
+    /// qui vient d'être partagée apparaît tout de suite).
+    public func chargerRecettesPartagees() async {
+        guard etat == .connectee else { return }
+        let moi = utilisateur
+        if let l = try? await compte.serveur().lireRecettesPartagees(), etat == .connectee, utilisateur == moi { recettesPartagees = l }
+    }
+
+    /// Enregistre une recette du compte (`enregistrerRecettePersoDistant`) : sur le serveur d'abord, puis sur l'appareil.
+    /// Rend `nil` si c'est fait, sinon la phrase qui dit pourquoi.
+    public func enregistrerRecette(_ recette: JSONValeur) async -> String? {
+        guard etat == .connectee else { return "Connecte-toi pour enregistrer une recette." }
+        let moi = utilisateur
+        do {
+            try await compte.serveur().ecrireRecette(recette, maj: MathJS.arrondi(horloge() * 1000))
+        } catch {
+            return "Enregistrement de la recette impossible : " + Application.phrase(error)
+        }
+        guard utilisateur == moi else { return nil }
+        if let i = recettesPerso.firstIndex(where: { Recettes.id($0) == Recettes.id(recette) }) { recettesPerso[i] = recette } else { recettesPerso.append(recette) }
+        garderRecettes()
+        version += 1
+        return nil
+    }
+
+    /// Supprime une recette du compte (`supprimerRecettePersoDistant`) : sur le serveur d'abord, puis sur l'appareil.
+    public func supprimerRecette(id: String) async -> String? {
+        guard etat == .connectee else { return "Connecte-toi d'abord." }
+        let moi = utilisateur
+        do {
+            try await compte.serveur().supprimerRecette(id: id)
+        } catch {
+            return "Suppression de la recette impossible : " + Application.phrase(error)
+        }
+        guard utilisateur == moi else { return nil }
+        recettesPerso.removeAll { Recettes.id($0) == id }
+        garderRecettes()
+        version += 1
+        return nil
+    }
+
+    /// Ce que dit le serveur d'une erreur, en une phrase.
+    static func phrase(_ erreur: Error) -> String {
+        switch erreur as? ErreurServeur {
+        case .refus(_, _, let message)?: return message.isEmpty ? "le serveur a refusé" : message
+        case .reseau?: return Messages.panneReseau
+        default: return "\(erreur)"
+        }
+    }
+
+    /// Mange `nb` portions d'une recette : l'aliment est noté dans le repas du jour affiché (`loguerPortionRecettePerso`).
+    @discardableResult
+    public func noterPortion(recette id: String, jour: String, repas: String, nb: Double? = nil) -> Bool {
+        guard let depot, let r = recette(id) else { return false }
+        depot.ajouterAliment(Recettes.portion(r, nb: nb), jour: jour, repas: repas)
+        return true
+    }
+
     // MARK: Les noms retenus par code-barres
 
     /// Retient le nom actuel d'un produit (`retenirNomParCode`) ; gardé sur l'appareil, dans le dossier du compte.
@@ -448,6 +545,8 @@ public final class Application {
         entrainement = nil
         recherche = nil
         nomsParCode = []
+        recettesPerso = []
+        recettesPartagees = []
         dossierDuCompte = nil
         stockage = nil
         utilisateur = ""
