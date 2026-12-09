@@ -124,7 +124,7 @@ struct FeuilleRecettes: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(modele.categories) { c in
-                    Puce(texte: c.nom, active: c.choisie, grise: false) { modele.choisir(categorie: c.cle) }
+                    PuceFiltre(texte: c.nom, active: c.choisie, grise: false) { modele.choisir(categorie: c.cle) }
                 }
             }
             .padding(.horizontal, 16)
@@ -139,7 +139,7 @@ struct FeuilleRecettes: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(modele.libellesAffinages) { a in
-                    Puce(texte: a.libelle, active: a.actif, grise: a.grise, coche: true) { modele.basculer(affinage: a.cle) }
+                    PuceFiltre(texte: a.libelle, active: a.actif, grise: a.grise, coche: true) { modele.basculer(affinage: a.cle) }
                 }
             }
             .padding(.horizontal, 16)
@@ -151,7 +151,7 @@ struct FeuilleRecettes: View {
 }
 
 /// Un bouton rond de filtre.
-private struct Puce: View {
+private struct PuceFiltre: View {
     let texte: String
     let active: Bool
     let grise: Bool
