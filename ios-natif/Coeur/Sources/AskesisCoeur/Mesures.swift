@@ -20,8 +20,10 @@ public struct SaisieMesures: Equatable, Sendable, Identifiable {
 
     public var id: String { jour }
     public let jour: String
+    /// « Aujourd'hui », « lun. 7 déc. ».
+    public let date: String
     /// « Mesures — Aujourd'hui ».
-    public let titre: String
+    public var titre: String { "Mesures — " + date }
     /// Ce qui est tapé : le poids, puis chaque champ par sa clé. Vide : rien de noté.
     public var poids: String
     public var champs: [String: String]
@@ -48,7 +50,7 @@ extension Depot {
         let existante = mesures?[jour].flatMap { $0.estVraiJS ? $0 : nil }
         var champs: [String: String] = [:]
         for c in SaisieMesures.composition + SaisieMesures.mensurations { champs[c.cle] = ecrit(existante?[c.cle]) }
-        return SaisieMesures(jour: jour, titre: "Mesures — " + DatesFr.proche(jour, aujourdHui: aujourdHui), poids: ecrit(coffre.journees[jour]?["weight"]), champs: champs)
+        return SaisieMesures(jour: jour, date: DatesFr.proche(jour, aujourdHui: aujourdHui), poids: ecrit(coffre.journees[jour]?["weight"]), champs: champs)
     }
 
     /// Enregistre les mesures du jour (`enregistrerMesures`) : elles remplacent celles de ce jour-là dans le profil

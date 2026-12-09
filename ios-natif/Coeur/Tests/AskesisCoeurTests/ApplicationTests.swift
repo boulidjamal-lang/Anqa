@@ -557,6 +557,51 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.cardio?.lignes.count, 11)
     }
 
+    /// Progrès › Repas sur le compte de démonstration : ce que l'écran affiche, valeur par valeur.
+    @MainActor
+    func testProgresRepasDuCompteDeDemonstration() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        let ecran = ModeleProgres(application: a, fuseau: TimeZone(identifier: "UTC")!)
+        XCTAssertEqual(ModeleProgres.Onglet.allCases.map(\.nom), ["Corps", "Repas"])
+        let repas = try XCTUnwrap(ecran.repas)
+        XCTAssertNil(repas.vide)
+        XCTAssertEqual(repas.cles.map { [$0.titre, $0.valeur, $0.sous] }, [
+            ["Moyenne / jour", "1\u{a0}559 kcal", "Objectif moyen 1\u{a0}892 · déficit de 333 kcal"],
+            ["Dans la cible", "6 / 20 j", "à ± 10 % de l’objectif"],
+            ["Protéines", "1,5 g/kg", "Vise au moins 1,6 g/kg"],
+            ["Eau / jour", "0 L", "Objectif 2,8 L"],
+        ])
+        XCTAssertEqual(repas.cles.map(\.ton), [.neutre, .mauvais, .attention, .neutre])
+        // Rien de noté sur les 30 jours d'avant : aucune évolution à montrer.
+        XCTAssertTrue(repas.cles.allSatisfy { $0.evolution == nil && !$0.large })
+        XCTAssertNil(repas.constat)
+        XCTAssertEqual(repas.courbes.map { [$0.cle, $0.onglet, $0.nom, $0.unite] }, [
+            ["kcal", "Calories", "Consommées", "kcal"], ["p", "Prot.", "Protéines (g)", "g"], ["c", "Gluc.", "Glucides (g)", "g"],
+            ["f", "Lip.", "Lipides (g)", "g"], ["eau", "Eau", "Eau bue", "ml"],
+        ])
+        XCTAssertEqual(repas.courbes.map { $0.valeurs.count }, [30, 30, 30, 30, 30])
+        XCTAssertEqual(repas.courbes.map { $0.valeurs.compactMap { $0 }.count }, [22, 22, 22, 22, 22])
+        XCTAssertEqual(repas.weekEnds.filter { $0 }.count, 8)
+        XCTAssertEqual(repas.repartition.map(\.texte), ["Protéines 29 % · 110 g", "Glucides 46 % · 178 g", "Lipides 25 % · 43 g"])
+        XCTAssertEqual(repas.aliments.map { "\($0.nom) · \($0.fois) · \($0.part)" }, [
+            "Skyr nature · 22 · 15 % de tes protéines", "Flocons d'avoine · 22 · 20 % de tes glucides", "Banane · 22 · 14 % de tes glucides",
+        ])
+
+        // Sept jours : la période d'avant est notée elle aussi, l'évolution s'affiche.
+        ecran.choisir(.jours7)
+        let semaine = try XCTUnwrap(ecran.repas)
+        XCTAssertEqual(semaine.etiquettes.count, 7)
+        XCTAssertEqual(semaine.cles.map { $0.evolution?.texte ?? "" }, ["▲ +3 % vs période préc.", "▲ +60 pts vs période préc.", "▲ +1 % vs période préc.", ""])
+        XCTAssertEqual(semaine.cles.map { $0.evolution?.sens ?? "" }, ["hausse", "hausse", "hausse", ""])
+        // Un compte sans rien : l'onglet le dit.
+        ecran.choisirPerso()
+        ecran.regler(debut: "2026-11-09")
+        ecran.regler(fin: "2026-11-10")
+        XCTAssertEqual(ecran.repas?.vide, "Aucune journée renseignée sur cette période. Élargis la sélection ou commence à noter tes repas.")
+    }
+
     /// L'onglet Progrès sur le compte de démonstration : la période, la tendance du poids, la projection vers le poids
     /// visé, la composition, les mensurations — puis un poids visé changé et des mesures notées.
     @MainActor

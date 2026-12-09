@@ -41,6 +41,7 @@ struct EcranProgres: View {
             let ecran = ModeleProgres(application: application, periode: demonstration == nil ? periodeGardee : "30")
             modele = ecran
             if demonstration == "mesures" { mesures = ecran.mesures() }
+            if demonstration == "nutrition" || demonstration == "nutrition2" { ecran.onglet = .repas }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
         .onChange(of: phase) { _, nouvelle in
@@ -53,10 +54,10 @@ struct EcranProgres: View {
         ScrollViewReader { defilement in
             liste(modele)
                 .task {
-                    // Pour les captures : la suite de l'onglet (composition, mensurations).
-                    guard demonstration == "compo" else { return }
+                    // Pour les captures : la suite de l'onglet (composition, mensurations ; répartition, aliments).
+                    guard demonstration == "compo" || demonstration == "nutrition2" else { return }
                     try? await Task.sleep(for: .milliseconds(700))
-                    defilement.scrollTo("suite-corps", anchor: .top)
+                    defilement.scrollTo(demonstration == "compo" ? "suite-corps" : "suite-repas", anchor: .top)
                 }
         }
     }
@@ -72,12 +73,27 @@ struct EcranProgres: View {
                 if case .perso = modele.periode {
                     PlageChoisie(modele: modele, aujourdHui: application.aujourdHui())
                 }
+                Picker("Catégorie de Progrès", selection: Binding(get: { modele.onglet }, set: { modele.onglet = $0 })) {
+                    ForEach(ModeleProgres.Onglet.allCases) { onglet in
+                        Text(onglet.nom).tag(onglet)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
-            if let corps = modele.corps {
-                SectionsCorps(corps: corps) {
-                    poidsVise = modele.saisiePoidsVise()
-                } mesurer: {
-                    mesures = modele.mesures()
+            switch modele.onglet {
+            case .corps:
+                if let corps = modele.corps {
+                    SectionsCorps(corps: corps) {
+                        poidsVise = modele.saisiePoidsVise()
+                    } mesurer: {
+                        mesures = modele.mesures()
+                    }
+                }
+            case .repas:
+                if let repas = modele.repas {
+                    SectionsRepas(repas: repas)
                 }
             }
         }
@@ -224,12 +240,33 @@ struct SectionsCorps: View {
     }
 }
 
-/// Un chiffre clé : son nom, sa valeur (en couleur quand elle se juge), ce qu'il faut en penser.
+/// Un chiffre clé : son nom, sa valeur (en couleur quand elle se juge), son évolution face à la période d'avant, ce
+/// qu'il faut en penser.
 struct TuileCle: View {
-    let cle: ProgresCorps.Cle
+    let titre: String
+    let valeur: String
+    let ton: ProgresCorps.Ton
+    let sous: String
+    var evolution: ProgresRepas.Evolution?
+
+    init(cle: ProgresCorps.Cle) {
+        self.init(titre: cle.titre, valeur: cle.valeur, ton: cle.ton, sous: cle.sous)
+    }
+
+    init(cle: ProgresRepas.Cle) {
+        self.init(titre: cle.titre, valeur: cle.valeur, ton: cle.ton, sous: cle.sous, evolution: cle.evolution)
+    }
+
+    init(titre: String, valeur: String, ton: ProgresCorps.Ton, sous: String, evolution: ProgresRepas.Evolution? = nil) {
+        self.titre = titre
+        self.valeur = valeur
+        self.ton = ton
+        self.sous = sous
+        self.evolution = evolution
+    }
 
     private var couleur: Color {
-        switch cle.ton {
+        switch ton {
         case .bon: return Theme.accent
         case .attention: return Theme.glucides
         case .mauvais: return Theme.alerte
@@ -239,17 +276,23 @@ struct TuileCle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(cle.titre)
+            Text(titre)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(cle.valeur)
+            Text(valeur)
                 .font(.system(size: 24, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(couleur)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            if !cle.sous.isEmpty {
-                Text(cle.sous)
+            if let evolution {
+                Text(evolution.texte)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(evolution.sens == "hausse" ? Theme.accent : evolution.sens == "baisse" ? Theme.alerte : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !sous.isEmpty {
+                Text(sous)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -361,9 +404,11 @@ struct CourbeJours: View {
         .chartYScale(domain: etendue)
         .chartXAxis {
             AxisMarks(values: reperes) { valeur in
-                AxisValueLabel {
-                    if let x = valeur.as(Double.self), etiquettes.indices.contains(Int(x.rounded())) {
-                        Text(etiquettes[Int(x.rounded())]).font(.caption2)
+                // La première date part du bord gauche, la dernière finit au bord droit : aucune ne déborde.
+                let rang = Int((valeur.as(Double.self) ?? 0).rounded())
+                AxisValueLabel(anchor: rang == 0 ? .topLeading : rang >= etiquettes.count - 1 ? .topTrailing : .top) {
+                    if etiquettes.indices.contains(rang) {
+                        Text(etiquettes[rang]).font(.caption2)
                     }
                 }
             }
@@ -410,7 +455,7 @@ struct FeuilleMesures: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                Section(saisie.date) {
                     ligne("Poids total", unite: "kg", cle: "poids", texte: $saisie.poids, exemple: "70")
                 }
                 Section {
@@ -433,7 +478,7 @@ struct FeuilleMesures: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(saisie.titre)
+            .navigationTitle("Mesures")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -471,5 +516,277 @@ struct FeuilleMesures: View {
                     .frame(minWidth: 26, alignment: .leading)
             }
         }
+    }
+}
+
+/// Progrès › Repas.
+struct SectionsRepas: View {
+    let repas: ProgresRepas
+    @State private var courbe = "kcal"
+
+    private static func couleur(_ cle: String) -> Color {
+        switch cle {
+        case "p": return Theme.proteines
+        case "c": return Theme.glucides
+        case "f": return Theme.lipides
+        case "eau": return Theme.eau
+        default: return Color.primary
+        }
+    }
+
+    var body: some View {
+        Section {
+            if let vide = repas.vide {
+                Text(vide)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                // Deux par ligne ; « Jours notés » prend toute la largeur.
+                VStack(spacing: 12) {
+                    let etroites = repas.cles.filter { !$0.large }
+                    ForEach(Array(stride(from: 0, to: etroites.count, by: 2)), id: \.self) { rang in
+                        HStack(alignment: .top, spacing: 12) {
+                            TuileCle(cle: etroites[rang])
+                            if rang + 1 < etroites.count {
+                                TuileCle(cle: etroites[rang + 1])
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity)
+                            }
+                        }
+                    }
+                    ForEach(repas.cles.filter { $0.large }) { cle in
+                        TuileCle(cle: cle)
+                    }
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+        }
+        if let constat = repas.constat {
+            Section {
+                HStack(alignment: .top, spacing: 12) {
+                    Text("🍕").font(.title2).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(constat.titre).font(.subheadline.weight(.semibold))
+                        Text(constat.texte).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        Section {
+            Picker("Courbe affichée", selection: $courbe) {
+                ForEach(repas.courbes) { c in
+                    Text(c.onglet).tag(c.cle)
+                }
+            }
+            .pickerStyle(.segmented)
+            if let c = repas.courbes.first(where: { $0.cle == courbe }) {
+                CourbeObjectif(etiquettes: repas.etiquettes, valeurs: c.valeurs, objectifs: c.objectifs, weekEnds: repas.weekEnds, nom: c.nom, unite: c.unite, couleur: Self.couleur(c.cle))
+                    .frame(height: 220)
+                    .padding(.vertical, 4)
+                    .accessibilityLabel("\(c.nom) : chaque jour de la période, face à l'objectif")
+            }
+            Text(ProgresRepas.legende)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .id("suite-repas")
+        }
+        Section(ProgresRepas.titreRepartition) {
+            if let vide = repas.repartitionVide {
+                Text(vide)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                BarreRepartition(parts: repas.repartition.map { (couleur: Self.couleur($0.cle), poids: $0.kcal) })
+                    .frame(height: 14)
+                    .padding(.vertical, 4)
+                    .accessibilityLabel(repas.repartition.map(\.court).joined(separator: ", "))
+                ForEach(repas.repartition) { part in
+                    HStack(spacing: 8) {
+                        Circle().fill(Self.couleur(part.cle)).frame(width: 10, height: 10)
+                        Text(part.texte).font(.subheadline).monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        Section(ProgresRepas.titreAliments) {
+            if let vide = repas.alimentsVide {
+                Text(vide)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(repas.aliments) { aliment in
+                HStack(spacing: 12) {
+                    Image(systemName: "fork.knife")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 34, height: 34)
+                        .background(Color.primary.opacity(0.07), in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(aliment.nom) · \(aliment.fois) fois").font(.subheadline.weight(.medium))
+                        Text(aliment.part).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
+/// Une barre partagée entre plusieurs parts, chacune large selon ce qu'elle pèse.
+struct BarreRepartition: View {
+    let parts: [(couleur: Color, poids: Double)]
+
+    var body: some View {
+        GeometryReader { g in
+            let total = max(parts.reduce(0) { $0 + max(0, $1.poids) }, 0.0001), espace = CGFloat(max(parts.count - 1, 0)) * 2
+            HStack(spacing: 2) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(part.couleur)
+                        .frame(width: max(0, (g.size.width - espace) * CGFloat(max(0, part.poids) / total)))
+                }
+            }
+        }
+    }
+}
+
+/// Une courbe jour par jour face à son objectif : ce qui a été fait en aire pleine (coupée aux jours sans rien de
+/// noté), l'objectif de chaque jour en pointillés, les week-ends grisés. Toucher la courbe montre un jour.
+struct CourbeObjectif: View {
+    let etiquettes: [String]
+    let valeurs: [Double?]
+    let objectifs: [Double?]
+    let weekEnds: [Bool]
+    let nom: String
+    let unite: String
+    let couleur: Color
+    @State private var touche: Double?
+
+    /// Un tronçon : des jours qui se suivent, tous renseignés.
+    private struct Troncon: Identifiable {
+        let id: Int
+        let points: [(rang: Int, valeur: Double)]
+    }
+
+    private static func troncons(_ serie: [Double?]) -> [Troncon] {
+        var liste: [Troncon] = [], enCours: [(rang: Int, valeur: Double)] = []
+        for (rang, valeur) in serie.enumerated() {
+            if let valeur, valeur.isFinite {
+                enCours.append((rang, valeur))
+            } else if !enCours.isEmpty {
+                liste.append(Troncon(id: liste.count, points: enCours))
+                enCours = []
+            }
+        }
+        if !enCours.isEmpty { liste.append(Troncon(id: liste.count, points: enCours)) }
+        return liste
+    }
+
+    private var choisi: Int? {
+        guard let touche else { return nil }
+        let rang = Int(touche.rounded())
+        return etiquettes.indices.contains(rang) ? rang : nil
+    }
+
+    private var plafond: Double {
+        let haut = (valeurs + objectifs).compactMap { $0 }.filter { $0.isFinite }.max() ?? 0
+        return max(haut * 1.1, 1)
+    }
+
+    private var reperes: [Double] {
+        let n = etiquettes.count
+        guard n > 5 else { return (0..<n).map(Double.init) }
+        return (0..<5).map { (Double($0) * Double(n - 1) / 4).rounded() }
+    }
+
+    private func ecrit(_ v: Double) -> String { JSONValeur.nombreFr(v, decimales: 0) + " " + unite }
+
+    var body: some View {
+        Chart {
+            ForEach(Array(weekEnds.enumerated()), id: \.offset) { rang, weekEnd in
+                if weekEnd {
+                    RectangleMark(xStart: .value("Jour", Double(rang) - 0.5), xEnd: .value("Jour", Double(rang) + 0.5))
+                        .foregroundStyle(Color.primary.opacity(0.06))
+                }
+            }
+            ForEach(Self.troncons(valeurs)) { troncon in
+                ForEach(troncon.points, id: \.rang) { point in
+                    AreaMark(x: .value("Jour", Double(point.rang)), y: .value(nom, point.valeur), series: .value("Série", "aire-\(troncon.id)"), stacking: .unstacked)
+                        .foregroundStyle(LinearGradient(colors: [couleur.opacity(0.28), couleur.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                        .interpolationMethod(.monotone)
+                    LineMark(x: .value("Jour", Double(point.rang)), y: .value(nom, point.valeur), series: .value("Série", "ligne-\(troncon.id)"))
+                        .foregroundStyle(couleur)
+                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        .interpolationMethod(.monotone)
+                    // Un jour isolé ne fait pas une ligne : un point.
+                    if troncon.points.count == 1 {
+                        PointMark(x: .value("Jour", Double(point.rang)), y: .value(nom, point.valeur))
+                            .foregroundStyle(couleur)
+                            .symbolSize(26)
+                    }
+                }
+            }
+            ForEach(Self.troncons(objectifs)) { troncon in
+                ForEach(troncon.points, id: \.rang) { point in
+                    LineMark(x: .value("Jour", Double(point.rang)), y: .value("Objectif", point.valeur), series: .value("Série", "objectif-\(troncon.id)"))
+                        .foregroundStyle(Theme.accent)
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 5]))
+                        .interpolationMethod(.monotone)
+                }
+            }
+            if let choisi {
+                RuleMark(x: .value("Jour", Double(choisi)))
+                    .foregroundStyle(Color.secondary.opacity(0.5))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        bulle(choisi)
+                    }
+            }
+        }
+        .chartXScale(domain: -0.5...(Double(max(etiquettes.count - 1, 1)) + 0.5))
+        .chartYScale(domain: 0...plafond)
+        .chartXAxis {
+            AxisMarks(values: reperes) { valeur in
+                let rang = Int((valeur.as(Double.self) ?? 0).rounded())
+                AxisValueLabel(anchor: rang == 0 ? .topLeading : rang >= etiquettes.count - 1 ? .topTrailing : .top) {
+                    if etiquettes.indices.contains(rang) {
+                        Text(etiquettes[rang]).font(.caption2)
+                    }
+                }
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 5)) { valeur in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let v = valeur.as(Double.self) {
+                        Text(JSONValeur.nombreFr(v, decimales: 0)).font(.caption2).monospacedDigit()
+                    }
+                }
+            }
+        }
+        .chartXSelection(value: $touche)
+        .chartLegend(.hidden)
+    }
+
+    private func bulle(_ rang: Int) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(etiquettes[rang]).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            if let v = valeurs.indices.contains(rang) ? valeurs[rang] : nil {
+                Text("\(nom) : \(ecrit(v))").font(.caption2.weight(.semibold)).monospacedDigit()
+            } else {
+                Text("Rien de noté").font(.caption2)
+            }
+            if let v = objectifs.indices.contains(rang) ? objectifs[rang] : nil {
+                Text("Objectif : \(ecrit(v))").font(.caption2).monospacedDigit()
+            }
+        }
+        .padding(8)
+        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .shadow(color: Color.black.opacity(0.12), radius: 6, y: 2)
     }
 }

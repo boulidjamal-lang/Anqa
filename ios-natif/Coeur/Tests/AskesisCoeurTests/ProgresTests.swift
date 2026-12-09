@@ -246,4 +246,78 @@ final class ProgresTests: XCTestCase {
         XCTAssertGreaterThan(ecarts, 100)
         XCTAssertGreaterThan(compos, 150)
     }
+
+    func testProgresRepas() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        var renseignees = 0, comparees = 0, hausses = 0, baisses = 0, stables = 0, constats = 0, fragiles = 0, tons = Set<String>(), aliments = 0, avecWeekEnds = 0, sansRepas = 0
+        for (k, c) in comptes.enumerated() {
+            let s = try series(c), auj = c["aujourdHui"]?.texte ?? ""
+            var journees = c["journees"]?.objet ?? [:]
+            journees[auj] = .objet(Coffre.journeeOuverte(journees[auj]))
+            for p in c["periodes"]?.liste ?? [] {
+                let periode = periode(p["periode"]), ou = "compte \(k), période \(p["periode"]?.canonique ?? "?")"
+                let repas = s.repas(periode, journees: journees), a = try XCTUnwrap(p["repas"])
+                // Les chiffres clés, et leur évolution face à la période d'avant.
+                let cles: [JSONValeur] = repas.cles.map { cle in
+                    ["titre": .texte(cle.titre), "valeur": .texte(lisse(cle.valeur)), "ton": .texte(cle.ton.rawValue), "sous": .texte(lisse(cle.sous)),
+                     "evolution": cle.evolution.map { ["texte": .texte($0.texte), "sens": .texte($0.sens)] } ?? .nul, "large": .bool(cle.large)]
+                }
+                XCTAssertEqual(JSONValeur.liste(cles).canonique, a["cles"]?.canonique, ou)
+                XCTAssertEqual(repas.vide, ouNul(a["vide"])?.texte, ou)
+                XCTAssertEqual(repas.vide == nil, !repas.cles.isEmpty, ou)
+                // Le week-end.
+                XCTAssertEqual(repas.constat.map { [lisse($0.titre), $0.texte] }, ouNul(a["constat"]).map { [$0["titre"]?.texte ?? "?", $0["texte"]?.texte ?? "?"] }, ou)
+                // Les courbes : les séries de la période, sous les noms que l'appli web leur donne.
+                let (debut, fin) = s.bornes(periode)
+                XCTAssertEqual(repas.courbes.map { [$0.nom, "Objectif"] }, (a["courbes"]?.liste ?? []).map(textes), ou)
+                XCTAssertEqual(repas.courbes.map(\.cle), ["kcal", "p", "c", "f", "eau"], ou)
+                let attendues: [([Double?], [Double?])] = [(s.consomme, s.cible), (s.proteines, s.cibleP), (s.glucides, s.cibleC), (s.lipides, s.cibleF), (s.eauBue, s.eauObjectif.map { Optional($0) })]
+                for (courbe, (valeurs, objectifs)) in zip(repas.courbes, attendues) {
+                    XCTAssertEqual(ecrit(courbe.valeurs), ecrit(Array(valeurs[debut...fin])), courbe.cle + " : " + ou)
+                    XCTAssertEqual(ecrit(courbe.objectifs), ecrit(Array(objectifs[debut...fin])), courbe.cle + " : " + ou)
+                }
+                XCTAssertEqual(repas.etiquettes, Array(s.etiquettes[debut...fin]), ou)
+                XCTAssertEqual(repas.weekEnds, (a["weekEnds"]?.liste ?? []).map { $0 == .bool(true) }, ou)
+                // La répartition moyenne des macros.
+                XCTAssertEqual(repas.repartitionVide, ouNul(a["repartitionVide"])?.texte, ou)
+                if let r = ouNul(a["repartition"]) {
+                    XCTAssertEqual(repas.repartition.map(\.court).joined(separator: ", "), r["dit"]?.texte, ou)
+                    XCTAssertEqual(repas.repartition.map(\.texte), textes(r["legende"]), ou)
+                    XCTAssertEqual(repas.repartition.map { MathJS.fixe($0.kcal, 1) }, textes(r["parts"]).map { MathJS.fixe(JSONValeur.nombreDepuisTexte($0), 1) }, ou)
+                } else {
+                    XCTAssertTrue(repas.repartition.isEmpty, ou)
+                }
+                // Les aliments les plus mangés.
+                XCTAssertEqual(repas.alimentsVide, ouNul(a["alimentsVide"])?.texte, ou)
+                let miens: [JSONValeur] = repas.aliments.map { [.texte($0.nom), .nombre(Double($0.fois)), .texte($0.part)] }
+                XCTAssertEqual(JSONValeur.liste(miens).canonique, a["aliments"]?.canonique, ou)
+
+                if repas.vide == nil { renseignees += 1 } else { sansRepas += 1 }
+                for cle in repas.cles {
+                    tons.insert(cle.titre + ":" + cle.ton.rawValue)
+                    guard let ev = cle.evolution else { continue }
+                    comparees += 1
+                    if ev.sens == "hausse" { hausses += 1 } else if ev.sens == "baisse" { baisses += 1 } else { stables += 1 }
+                }
+                if repas.constat != nil { constats += 1 }
+                if repas.cles.contains(where: { $0.large }) { fragiles += 1 }
+                aliments += repas.aliments.count
+                if repas.weekEnds.contains(true) { avecWeekEnds += 1 }
+            }
+        }
+        XCTAssertGreaterThan(renseignees, 200)
+        XCTAssertGreaterThan(sansRepas, 30)
+        XCTAssertGreaterThan(comparees, 200)
+        XCTAssertGreaterThan(hausses, 50)
+        XCTAssertGreaterThan(baisses, 50)
+        XCTAssertGreaterThan(stables, 3)
+        XCTAssertGreaterThan(constats, 20)
+        XCTAssertGreaterThan(fragiles, 40)
+        XCTAssertGreaterThan(aliments, 500)
+        XCTAssertGreaterThan(avecWeekEnds, 150)
+        // Chaque jugement possible d'un chiffre clé a été rencontré.
+        for attendu in ["Dans la cible:pos", "Dans la cible:att", "Dans la cible:neg", "Protéines:pos", "Protéines:att", "Eau / jour:pos", "Eau / jour:", "Jours notés:att"] {
+            XCTAssertTrue(tons.contains(attendu), attendu + " — " + tons.sorted().joined(separator: ", "))
+        }
+    }
 }

@@ -21,7 +21,6 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | « Ta journée » : d'où vient l'objectif (dépense estimée ligne par ligne, eau, ajustement d'après la balance) | fait, mêmes lignes que l'appli web |
 | Création de compte, accord donné dans l'app, mot de passe oublié | à faire |
 | Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
-| Autres calculs (tendance du poids, statistiques de Progrès…) | à faire (avec leurs écrans) |
 | Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), aide « pesé cuit ? » | fait, mêmes demandes et mêmes règles que l'appli web |
 | Code-barres : lu par la caméra ou tapé ; notre base d'abord (aliments des utilisateurs, base d'aliments), puis OpenFoodFacts, puis ce qui a déjà été mangé | fait, mêmes demandes et mêmes règles que l'appli web ; la caméra reste à essayer sur un iPhone |
 | Recettes, photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
@@ -33,8 +32,8 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Séance › Cardio : les minutes de la semaine face à l'objectif (150 à 300 min, une minute intense compte double), les dernières séances mois par mois, plus longue sortie, meilleure allure, minutes par jour ; la fenêtre « Séance cardio » (activité, durée, distance, intensité, jour, note ; dépense et allure en direct ; modifier, déplacer, supprimer, annuler) | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
 | Séance : vidéos de démonstration | à faire |
 | Progrès : la période (7 jours … tout, ou une plage choisie), les séries sur 365 jours (l'objectif de chaque jour, calories, macros, eau, pas, pesées, composition, sport), le bilan d'une période ; l'onglet Corps (tendance et rythme du poids, courbe, composition, projection vers le poids visé, mensurations) ; le poids visé et la fenêtre « Mesures » | fait, mêmes chiffres que l'appli web ; écrans écrits |
-| Progrès : onglets Résumé, Repas, Cardio, Muscu ; photos avant / après ; bilan de la période par l'IA | à faire |
-| Progrès | à faire |
+| Progrès › Repas : la moyenne par jour face à l'objectif, les journées dans la cible, les protéines par kilo, l'eau, chacun avec son évolution face à la période d'avant ; l'écart du week-end ; les courbes calories, protéines, glucides, lipides et eau face à l'objectif de chaque jour ; la répartition moyenne ; les aliments les plus mangés | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
+| Progrès : onglets Résumé, Cardio, Muscu ; photos avant / après ; bilan de la période par l'IA ; l'icône de chaque aliment | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
 ## L'app (`App/`)
@@ -109,7 +108,9 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   et la fenêtre « Séance cardio » (ouvrir, enregistrer, déplacer d'un jour à l'autre, supprimer, annuler).
 - `Progres.swift` — Progrès : les séries des 365 derniers jours (`SeriesProgres`, une valeur par jour), la période
   et ses bornes, le bilan d'une période (moyennes, journées dans la cible, tendance et rythme du poids), l'onglet
-  Corps. `Mesures.swift` — la fenêtre « Mesures » (poids, composition, mensurations), gardées dans le profil.
+  Corps. `ProgresRepas.swift` — l'onglet Repas (chiffres clés et leur évolution, écart du week-end, courbes,
+  répartition moyenne, aliments les plus mangés). `Mesures.swift` — la fenêtre « Mesures » (poids, composition,
+  mensurations), gardées dans le profil.
   `ModeleProgres.swift` — l'onglet Progrès sans son dessin.
 - `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
   geste, au retour au premier plan, tout de suite en arrière-plan). `ModeleRepas.swift` — l'écran Repas du jour.
@@ -176,9 +177,9 @@ d'après » l'appli web : il est vérifié contre elle.
   étonne, séance déplacée, supprimée, remise) avec les journées qui en résultent (`CardioTests`).
 - `Tests/generer-progres.js` donne 40 comptes au hasard (jusqu'à plus d'un an de repas, de pesées, de mesures et
   de sport) à l'appli web et relève ses séries jour par jour, puis, pour dix périodes par compte (les six nommées
-  et quatre plages à la main), ses bornes, la phrase qui la résume, le bilan, et l'onglet Corps tel qu'il
-  s'affiche (`ProgresTests`) : l'objectif de chacun des 365 jours doit être le même des deux côtés. Le compte y
-  entre comme au lancement de l'appli : l'objectif du jour est calculé d'abord.
+  et quatre plages à la main), ses bornes, la phrase qui la résume, le bilan, et les onglets Corps et Repas tels
+  qu'ils s'affichent (`ProgresTests`) : l'objectif de chacun des 365 jours doit être le même des deux côtés. Le
+  compte y entre comme au lancement de l'appli : l'objectif du jour est calculé d'abord.
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
   jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
@@ -237,7 +238,8 @@ Les différences voulues avec l'appli web :
   semaine en cours à son lancement, et toutes celles de l'année dès qu'on passe par Progrès ; l'app, elle, ne
   réécrit rien en lisant (ce format n'est plus écrit depuis longtemps : sans effet sur un compte d'aujourd'hui) ;
 - dans Progrès, une plage se choisit par ses deux dates (l'appli web : deux curseurs sur une barre) ; la fenêtre
-  « Mesures » s'ouvre sur aujourd'hui ;
+  « Mesures » s'ouvre sur aujourd'hui ; dans l'onglet Repas, les aliments les plus mangés portent tous le même
+  symbole (l'appli web donne à chacun son icône) ;
 - en cardio, la pastille « Modérée » est un peu plus foncée en thème clair (le blanc s'y lit mieux), et la durée
   ne se tape qu'en chiffres ;
 - la fiche d'un exercice montre ses photos (départ, arrivée) là où l'appli web montre une vidéo : l'app n'embarque

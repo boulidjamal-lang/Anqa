@@ -8,12 +8,13 @@ import Observation
 public final class ModeleProgres {
     /// Les onglets de Progrès, dans l'ordre de l'appli web.
     public enum Onglet: String, CaseIterable, Sendable, Identifiable {
-        case corps
+        case corps, repas
 
         public var id: String { rawValue }
         public var nom: String {
             switch self {
             case .corps: return "Corps"
+            case .repas: return "Repas"
             }
         }
     }
@@ -29,6 +30,7 @@ public final class ModeleProgres {
     public private(set) var fin = ""
     public private(set) var premierJour = ""
     public private(set) var corps: ProgresCorps?
+    public private(set) var repas: ProgresRepas?
 
     @ObservationIgnored private let application: Application
     @ObservationIgnored private var fuseau: TimeZone
@@ -47,6 +49,7 @@ public final class ModeleProgres {
         guard let depot = application.depot else {
             series = nil
             corps = nil
+            repas = nil
             resume = ""
             return
         }
@@ -63,6 +66,7 @@ public final class ModeleProgres {
         fin = series.jour(e)
         premierJour = series.jour(0)
         corps = series.corps(s, e)
+        repas = series.repas(periode, journees: application.depot?.coffre.journees ?? [:])
     }
 
     /// Change de période (`choisirPeriodeStats`).

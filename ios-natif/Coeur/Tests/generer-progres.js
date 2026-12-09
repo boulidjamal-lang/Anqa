@@ -7,7 +7,9 @@
    - ses séries jour par jour (buildMasterArrays) ;
    - pour chaque période : ses bornes, la phrase qui la résume, le bilan (bilanPeriode) ;
    - l'onglet Corps tel qu'il s'affiche : chiffres clés, note, courbe de poids (tendance et pesées), composition,
-     projection vers le poids visé, mensurations.
+     projection vers le poids visé, mensurations ;
+   - l'onglet Repas : chiffres clés et leur évolution face à la période d'avant, constat du week-end, courbes
+     (calories, macros, eau) et week-ends grisés, répartition moyenne des macros, aliments les plus mangés.
    Le cœur Swift (Sources/AskesisCoeur/Progres.swift) doit rendre la même chose (ProgresTests).
 
    À relancer quand Progrès change dans l'appli web :
@@ -229,6 +231,39 @@ function installerBanc() {
     C.legendeMensurations = texte(m.querySelector('.pg-legende-note'));
     return C;
   };
+
+  /* ----- L'onglet Repas, tel qu'il s'affiche ----- */
+  B.repas = (s, e) => {
+    afficherChiffresClesNutrition(s, e);
+    renderExtrasNutrition(s, e);
+    renderChartsNutrition(s, e);
+    const R = {};
+    const g = document.getElementById('grille-cles-nutrition');
+    R.cles = [...g.querySelectorAll('.cle')].filter(c => c.querySelector('.cle-lbl')).map(c => { const ev = c.querySelector('.cle-evol');
+      return { titre: texte(c.querySelector('.cle-lbl')), valeur: texte(c.querySelector('.cle-val')), ton: [...c.querySelector('.cle-val').classList].filter(x => x !== 'cle-val').join(' '),
+        sous: texte(c.querySelector('.cle-sous')) || '', evolution: ev ? { texte: texte(ev), sens: [...ev.classList].filter(x => x !== 'cle-evol').join(' ') } : null, large: c.classList.contains('large') }; });
+    R.vide = (v => v && !v.querySelector('.cle-lbl') ? texte(v) : null)(g.querySelector('.cle.large'));
+    const cst = document.getElementById('pg-constat-nutrition').querySelector('.pg-constat');
+    R.constat = cst ? { titre: texte(cst.querySelector('b')), texte: texte(cst.querySelector(':scope > div > span')) } : null;
+    // Les courbes : ce qui a été mangé et l'objectif de chaque jour, tels qu'ils sont dans les séries.
+    const tranche = a => a.slice(s, e + 1);
+    const attendues = { caloriesChart: [globalMasterConsumed, globalMasterTarget], 'macroChart-p': [globalMasterProtein, globalMasterCibleP], 'macroChart-c': [globalMasterCarbs, globalMasterCibleC],
+      'macroChart-f': [globalMasterFat, globalMasterCibleF], eauChart: [globalMasterEauBue, globalMasterEauObjectif] };
+    R.courbes = Object.keys(attendues).map(id => { const c = graphique(id);
+      if (!pareil(c.data.labels, tranche(globalMasterLabels)) || !pareil(c.data.datasets[0].data, tranche(attendues[id][0])) || !pareil(c.data.datasets[1].data, tranche(attendues[id][1]))) throw new Error('la courbe ' + id + ' ne suit pas les séries');
+      return c.data.datasets.map(d => d.label); });
+    // Les week-ends grisés : les jours donnés à l'extension qui les peint, selon sa règle (rien au-delà de 95 jours).
+    const dates = graphique('caloriesChart').options.plugins.weekEnds.dates;
+    R.weekEnds = dates.length > 95 ? [] : dates.map(d => { const j = new Date(d + 'T12:00:00').getDay(); return j === 0 || j === 6; });
+    const rp = document.getElementById('pg-repartition'), barre = rp.querySelector('.pg-repart');
+    R.repartitionVide = texte(rp.querySelector('.pg-vide'));
+    R.repartition = barre ? { dit: barre.getAttribute('aria-label'), parts: [...barre.querySelectorAll('i')].map(i => i.style.flexGrow), legende: [...rp.querySelectorAll('.pg-legende span')].map(texte) } : null;
+    const ta = document.getElementById('pg-top-aliments');
+    R.alimentsVide = texte(ta.querySelector('.pg-vide'));
+    R.aliments = [...ta.querySelectorAll('.pg-fait')].map(f => { const d = f.querySelector('div');
+      return [texte(d.querySelector('b')), Number(/· (\d+) fois/.exec(texte(d))[1]), texte(d.querySelector('span'))]; });
+    return R;
+  };
 }
 
 (async () => {
@@ -253,7 +288,7 @@ function installerBanc() {
       const plages = ['7', '30', '90', '180', '365', 'tout', [364, 364], [entier(0, 300), entier(301, 364)], [entier(200, 350), entier(351, 364)], [0, entier(0, 40)]];
       compte.periodes = [];
       for (const p of plages) {
-        compte.periodes.push(await page.evaluate(p => { const r = __banc.periode(p); r.corps = __banc.corps(r.s, r.e); return r; }, p));
+        compte.periodes.push(await page.evaluate(p => { const r = __banc.periode(p); r.corps = __banc.corps(r.s, r.e); r.repas = __banc.repas(r.s, r.e); return r; }, p));
       }
       sortie.comptes.push(compte);
     }
@@ -268,6 +303,8 @@ function installerBanc() {
     + `${sortie.comptes.filter(c => c.series.grasse.some(x => x != null)).length} avec une composition`);
   console.log(`${P.length} périodes : ${P.filter(p => p.corps.cles.length).length} avec des pesées, ${P.filter(p => p.bilan.rythmeSemaine != null).length} avec un rythme, `
     + `${P.filter(p => p.corps.projection && !/^Fixer/.test(p.corps.projection)).length} projections, ${P.filter(p => p.corps.mensurations.length).length} avec des mensurations, ${P.filter(p => !p.corps.sansCompo).length} avec une composition`);
+  console.log(`Repas : ${P.filter(p => p.repas.cles.length).length} périodes renseignées, ${P.filter(p => p.repas.cles.some(c => c.evolution)).length} comparées à la période d'avant, `
+    + `${P.filter(p => p.repas.constat).length} constats du week-end, ${P.filter(p => p.repas.cles.length === 5).length} avec « Jours notés », ${P.filter(p => p.repas.aliments.length).length} avec des aliments`);
   const sortes = {};
   P.forEach(p => { const t = (p.corps.projection || '(rien)').replace(/[\d,. ]+ kg/g, 'N kg').replace(/vers le .*\./, 'vers le J.').replace(/ Modifier$/, ''); sortes[t] = (sortes[t] || 0) + 1; });
   Object.keys(sortes).sort((a, b) => sortes[b] - sortes[a]).forEach(t => console.log(`  ${sortes[t]} × ${t}`));
