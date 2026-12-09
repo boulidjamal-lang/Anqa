@@ -63,6 +63,10 @@ public final class ModeleSeance {
     public private(set) var edition: Entrainement.VueEdition?
     /// Ce qu'on vient de retirer du programme en édition et qu'on peut encore remettre.
     public private(set) var annulationProgramme: Entrainement.AnnulationProgramme?
+    /// L'écran Séance › Cardio : les minutes de la semaine, les dernières séances.
+    public private(set) var cardio: Calculs.EcranCardio?
+    /// La séance cardio qu'on vient de supprimer et qu'on peut encore remettre.
+    public private(set) var annulationCardio: Depot.AnnulationCardio?
 
     @ObservationIgnored private let application: Application
     @ObservationIgnored private var fuseau: TimeZone
@@ -90,6 +94,7 @@ public final class ModeleSeance {
             semaine = ""
             vue = nil
             edition = nil
+            cardio = nil
             return
         }
         e.relire()
@@ -106,6 +111,7 @@ public final class ModeleSeance {
         semaine = series == 0 ? "" : "\(cetteSemaine.count) séance\(cetteSemaine.count > 1 ? "s" : "") · \(series) série\(series > 1 ? "s" : "")"
         vue = e.vue()
         edition = e.vueEdition()
+        cardio = calculs.ecranCardio()
     }
 
     /// Le temps passe (chaque seconde, tant que l'écran de la séance est affiché) : le chrono, les repos.
@@ -405,4 +411,44 @@ public final class ModeleSeance {
         if message == nil { rafraichir() }
         return message
     }
+
+    // MARK: Le cardio
+
+    /// Ouvre la fenêtre « Séance cardio » : sur une séance notée, pour la modifier — sinon une nouvelle séance.
+    public func saisieCardio(jour: String? = nil, index: Int? = nil) -> SaisieCardio? {
+        guard let depot = moteur?.depot else { return nil }
+        let auj = application.aujourdHui(), s = depot.ouvrirCardio(jour: jour, index: index, aujourdHui: auj)
+        depot.preparer(s, aujourdHui: auj)
+        return s
+    }
+
+    /// Le jour de la séance vient de changer dans la fenêtre : sa journée s'ouvre, comme dans l'appli web.
+    public func preparer(_ s: SaisieCardio) { moteur?.depot.preparer(s, aujourdHui: application.aujourdHui()) }
+
+    /// L'en-tête de la fenêtre, d'après ce qui est tapé : l'activité, la dépense estimée, l'allure.
+    public func heros(_ s: SaisieCardio) -> Depot.HerosCardio? { moteur?.depot.heros(s, aujourdHui: application.aujourdHui()) }
+
+    /// Enregistre la séance. `verifie` : la personne a répondu « Enregistrer quand même » à la question posée.
+    public func enregistrer(_ s: SaisieCardio, verifie: Bool = false) -> Depot.SuiteCardio {
+        guard let depot = moteur?.depot else { return .faite }
+        let suite = depot.enregistrer(s, aujourdHui: application.aujourdHui(), verifie: verifie)
+        if suite == .faite { rafraichir() }
+        return suite
+    }
+
+    /// Supprime la séance ouverte dans la fenêtre ; elle peut encore être remise.
+    public func supprimer(_ s: SaisieCardio) {
+        guard let depot = moteur?.depot else { return }
+        if let a = depot.supprimerCardio(s) { annulationCardio = a }
+        rafraichir()
+    }
+
+    public func annulerCardio() {
+        guard let a = annulationCardio, let depot = moteur?.depot else { return }
+        annulationCardio = nil
+        depot.annuler(a)
+        rafraichir()
+    }
+
+    public func oublierAnnulationCardio() { annulationCardio = nil }
 }

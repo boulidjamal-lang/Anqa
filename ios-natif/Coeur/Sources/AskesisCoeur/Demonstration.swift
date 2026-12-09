@@ -36,10 +36,26 @@ public enum Demonstration {
             o["meals"] = ["breakfast": .liste(matin), "lunch": .liste(k % 5 == 3 ? Array(midi.prefix(2)) : midi), "snack": .liste(k % 2 == 0 ? gouter : []), "dinner": .liste(k == 0 ? [] : soir)]
             o["weight"] = k % 3 == 0 ? .nombre(MathJS.arrondi((74.1 + Double(k) * 0.05) * 10) / 10) : .nul
             if k == 21 { o["goal"] = "seche" }
+            if let sport = cardio[k] { o["workouts"] = [sport] }
             j[jour] = .objet(o)
         }
         return j
     }
+
+    /// Les séances cardio du compte, par nombre de jours avant aujourd'hui : une natation ce matin, une course hier,
+    /// puis du vélo, du rameur, de la marche et du HIIT sur les trois semaines d'avant.
+    private static let cardio: [Int: JSONValeur] = [
+        0: ["type": "natation", "time": 40, "intensite": 1, "distance": 1.5],
+        1: ["type": "course", "time": 45, "intensite": 2, "distance": 8.2, "note": "Sortie longue"],
+        3: ["type": "cyclisme", "time": 75, "intensite": 1, "distance": 32.5],
+        5: ["type": "hiit", "time": 20, "intensite": 3],
+        8: ["type": "course", "time": 30, "intensite": 3, "distance": 5.6, "note": "Fractionné"],
+        10: ["type": "marche_rapide", "time": 60, "intensite": 1, "distance": 5.5],
+        12: ["type": "rameur", "time": 25, "intensite": 2, "distance": 5],
+        15: ["type": "course", "time": 52, "intensite": 2, "distance": 10],
+        17: ["type": "foot", "time": 90, "intensite": 2],
+        20: ["type": "cyclisme", "time": 60, "intensite": 1, "distance": 24]
+    ]
 
     /// Deux programmes, et six semaines de séances le mardi, le jeudi et le samedi : aujourd'hui (un mardi), une
     /// séance est prévue. Les charges montent doucement d'une quinzaine à l'autre ; à la dernière séance du haut du

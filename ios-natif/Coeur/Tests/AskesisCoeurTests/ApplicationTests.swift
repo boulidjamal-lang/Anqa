@@ -487,6 +487,76 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.seances.count, 18)
     }
 
+    /// L'onglet Séance › Cardio sur le compte de démonstration : la semaine, les dernières séances, une séance notée,
+    /// modifiée, supprimée puis remise.
+    @MainActor
+    func testLeCardioDuCompteDeDemonstration() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        let ecran = ModeleSeance(application: a, fuseau: TimeZone(identifier: "UTC")!)
+        var cardio = try XCTUnwrap(ecran.cardio)
+        // Mardi : une natation facile ce matin, une course modérée hier.
+        XCTAssertEqual([cardio.surtitre, cardio.conseil], ["7 – 13 déc. · Cardio", "sur 150 à 300 min conseillées"])
+        XCTAssertEqual(cardio.minutes, 85)
+        XCTAssertEqual(cardio.puces.map { $0.nom + " " + $0.minutes }, ["Facile 40", "Modérée 45", "Intense 0"])
+        XCTAssertEqual(cardio.phrase, "Encore 65 min pour l'objectif de la semaine. Recommandé : 150 à 300 min par semaine, 1 min intense compte double.")
+        XCTAssertEqual(cardio.lignes.count, 10)
+        XCTAssertEqual(cardio.lignes.compactMap(\.mois), ["décembre", "novembre"])
+        XCTAssertEqual(cardio.lignes.compactMap(\.totalMois), ["4 séances · 180 min", "6 séances · 317 min"])
+        XCTAssertEqual(cardio.lignes.prefix(2).map { [$0.titre, $0.resume, $0.date, $0.valeur, $0.intensite] },
+                       [["Natation", "40 min · 2:40 /100 m", "Aujourd'hui", "1\u{a0}500 m", "Facile"], ["Course — Sortie longue", "45 min · 5:29 /km", "Hier", "8,2 km", "Modérée"]])
+        XCTAssertEqual(cardio.tuiles.map { [$0.titre, $0.valeur + " " + $0.unite, $0.detail] }, [["Plus longue sortie", "32,5 km", "Vélo · sam. 5 déc."], ["Meilleure allure", "5:12 /km", "Course · 10 km"]])
+        XCTAssertEqual(cardio.barres.map(\.minutes), [45, 40, 0, 0, 0, 0, 0])
+
+        // Une nouvelle séance : la course par défaut, la dépense et l'allure en direct.
+        var s = try XCTUnwrap(ecran.saisieCardio())
+        XCTAssertEqual([s.titre, s.type, s.jour], ["Séance cardio", "course", Demonstration.aujourdHui])
+        XCTAssertEqual(ecran.heros(s)?.detail, "Indique la durée")
+        XCTAssertEqual(ecran.enregistrer(s), .refus("Indique la durée de la séance, en minutes."))
+        s.duree = "30"
+        s.distance = "6,5"
+        let heros = try XCTUnwrap(ecran.heros(s))
+        XCTAssertEqual([heros.surtitre, heros.titre, heros.detail, heros.intensite ?? "?"], ["Nouvelle séance", "Course", "30 min · 6,5 km · 4:37 /km", "Modérée"])
+        XCTAssertTrue(heros.depense.hasPrefix("≈ "), heros.depense)
+        // Une distance impossible : la question est posée, rien n'est noté tant qu'on n'a pas répondu.
+        s.distance = "65"
+        guard case .question(let question) = ecran.enregistrer(s) else { return XCTFail("une question était attendue") }
+        XCTAssertEqual(question, "65 km en 30 min, soit 130 km/h : c'est trop rapide pour cette activité. Vérifie la distance et la durée.")
+        XCTAssertEqual(ecran.cardio?.lignes.count, 10)
+        s.distance = "6,5"
+        s.note = "  Tempo  "
+        XCTAssertEqual(ecran.enregistrer(s), .faite)
+        cardio = try XCTUnwrap(ecran.cardio)
+        XCTAssertEqual(cardio.minutes, 115)
+        XCTAssertEqual(cardio.lignes.first.map { [$0.titre, $0.resume, $0.valeur] }, ["Course — Tempo", "30 min · 4:37 /km", "6,5 km"])
+        XCTAssertEqual(a.depot?.coffre.journees[Demonstration.aujourdHui]?["workouts"]?.liste?.last, ["type": "course", "time": 30, "intensite": 2, "distance": 6.5, "note": "Tempo"])
+
+        // La modifier : elle passe à hier et devient intense ; les minutes intenses comptent double.
+        let ligne = try XCTUnwrap(cardio.lignes.first)
+        var m = try XCTUnwrap(ecran.saisieCardio(jour: ligne.jour, index: ligne.index))
+        XCTAssertEqual([m.titre, m.duree, m.distance, m.note], ["Modifier la séance", "30", "6.5", "Tempo"])
+        m.intensite = 3
+        m.jour = Jours.decaler(Demonstration.aujourdHui, -1)
+        ecran.preparer(m)
+        XCTAssertEqual(ecran.enregistrer(m), .faite)
+        cardio = try XCTUnwrap(ecran.cardio)
+        XCTAssertEqual(cardio.minutes, 145)
+        XCTAssertEqual(cardio.barres.map(\.minutes), [75, 40, 0, 0, 0, 0, 0])
+        XCTAssertEqual(cardio.phrase, "Encore 5 min pour l'objectif de la semaine. Recommandé : 150 à 300 min par semaine, 1 min intense compte double.")
+
+        // La supprimer, puis la remettre.
+        let hier = try XCTUnwrap(cardio.lignes.first { $0.titre == "Course — Tempo" })
+        XCTAssertEqual(hier.date, "Hier")
+        ecran.supprimer(try XCTUnwrap(ecran.saisieCardio(jour: hier.jour, index: hier.index)))
+        XCTAssertEqual(ecran.annulationCardio?.texte, "Séance cardio supprimée")
+        XCTAssertEqual(ecran.cardio?.minutes, 85)
+        ecran.annulerCardio()
+        XCTAssertNil(ecran.annulationCardio)
+        XCTAssertEqual(ecran.cardio?.minutes, 145)
+        XCTAssertEqual(ecran.cardio?.lignes.count, 11)
+    }
+
     @MainActor
     func testLeCompteDeDemonstration() async throws {
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
@@ -501,8 +571,8 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.sections[0].aliments.map(\.nom), ["Skyr nature", "Flocons d'avoine", "Banane"])
         XCTAssertEqual(ecran.totaux.kcal, 1068)
         XCTAssertEqual(ecran.cibles.objectif, "seche")
-        XCTAssertEqual(ecran.cibles.cible, 1782)   // en sèche : la dépense du jour (séance prévue comprise) moins 20 %
-        XCTAssertEqual(ecran.reste, 714)
+        XCTAssertEqual(ecran.cibles.cible, 1976)   // en sèche : la dépense du jour (natation du matin et séance prévue comprises) moins 20 %
+        XCTAssertEqual(ecran.reste, 908)
         // Un mardi, après six semaines de séances le mardi : une séance est prévue ce soir, et elle compte déjà.
         let prevue = try XCTUnwrap(ecran.cibles.seancePrevue)
         XCTAssertEqual(prevue.programmeNom, "Haut du corps")
@@ -512,14 +582,14 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.cibles.poids, 74.1)
 
         // « Ta journée » : d'où vient l'objectif, ligne par ligne.
-        XCTAssertEqual(ecran.depense, "Dépense estimée : 2\u{a0}227 kcal")
-        XCTAssertEqual(ecran.detail.lignes.map(\.libelle), ["Métabolisme de base", "Vie courante (× 1,2)", "Pas au-delà de 4 000", "Séance de sport (Haut du corps, prévue)",
+        XCTAssertEqual(ecran.depense, "Dépense estimée : 2\u{a0}470 kcal")
+        XCTAssertEqual(ecran.detail.lignes.map(\.libelle), ["Métabolisme de base", "Vie courante (× 1,2)", "Pas au-delà de 4 000", "Séances de sport (dont Haut du corps, prévue)",
                                                            "Ajustement d'après ta balance", "Dépense totale estimée", "Objectif (sèche −20 %)"])
-        XCTAssertEqual(ecran.detail.lignes.map(\.valeur), ["1\u{a0}714 kcal", "343 kcal", "+ 70 kcal", "+ 201 kcal", "− 100 kcal", "2\u{a0}227 kcal", "1\u{a0}782 kcal"])
-        XCTAssertEqual(ecran.detail.note, "D'après tes repas et ta balance des 4 dernières semaines, tu dépenses environ 1\u{202f}912\u{a0}kcal par jour ; la formule en prévoyait 2\u{202f}219. "
+        XCTAssertEqual(ecran.detail.lignes.map(\.valeur), ["1\u{a0}714 kcal", "343 kcal", "+ 70 kcal", "+ 444 kcal", "− 100 kcal", "2\u{a0}470 kcal", "1\u{a0}976 kcal"])
+        XCTAssertEqual(ecran.detail.note, "D'après tes repas et ta balance des 4 dernières semaines, tu dépenses environ 1\u{202f}923\u{a0}kcal par jour ; la formule en prévoyait 2\u{202f}360. "
             + "Recalculé chaque lundi, 100\u{a0}kcal d'écart au plus d'une semaine à l'autre.")
         XCTAssertEqual(ecran.detail.lignes.map(\.total), [false, false, false, false, false, true, true])
-        XCTAssertEqual(ecran.detail.eau.valeur, "2\u{202f}600 ml")
+        XCTAssertEqual(ecran.detail.eau.valeur, "3\u{202f}000 ml")
         XCTAssertEqual(ecran.detail.notePoids, "")
         XCTAssertEqual(DetailDepense.explications.map(\.titre), ["Métabolisme de base", "Vie courante", "Séances", "Ajustement", "Objectif"])
 
@@ -604,14 +674,14 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.edition(repas: "lunch", rang: 0)?.nom, "Riz basmati cuit")
         XCTAssertNil(ecran.edition(repas: "dinner", rang: 0))
 
-        // L'eau du jour : le besoin (74,1 kg, 28 ans), les boutons, le message des 6 litres, une autre quantité.
-        XCTAssertEqual(ecran.eau.texte, "0 / 2,6\u{a0}L")
+        // L'eau du jour : le besoin (74,1 kg, 28 ans, 40 minutes de natation), les boutons, le message des 6 litres, une autre quantité.
+        XCTAssertEqual(ecran.eau.texte, "0 / 3\u{a0}L")
         XCTAssertEqual(ecran.eau.part, 0)
         ecran.ajouterEau(500)
         ecran.ajouterEau(1000)
         ecran.retirerEau()
-        XCTAssertEqual(ecran.eau.texte, "1,25 / 2,6\u{a0}L")
-        XCTAssertEqual(ecran.eau.part, 1250 / 2600, accuracy: 0.0001)
+        XCTAssertEqual(ecran.eau.texte, "1,25 / 3\u{a0}L")
+        XCTAssertEqual(ecran.eau.part, 1250 / 3000, accuracy: 0.0001)
         XCTAssertFalse(ecran.eau.atteint)
         XCTAssertNil(ecran.message)
         var autre = try XCTUnwrap(ecran.saisie(.eau))
@@ -694,9 +764,9 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(profil.fiche.sexe, "f")
         XCTAssertEqual(a.depot?.coffre.profil["gender"], "f")
         XCTAssertEqual(a.depot?.coffre.profil["age"], 30)
-        // Le besoin en eau suit : 33 ml par kg à 30 ans, 5 % de moins pour une femme.
+        // Le besoin en eau suit : 33 ml par kg à 30 ans, 5 % de moins pour une femme, 10 ml par minute de sport.
         ecran.rafraichir()
-        XCTAssertEqual(ecran.eau.besoin, 2300)
+        XCTAssertEqual(ecran.eau.besoin, 2700)
         // Un âge tapé mais pas encore validé part avec le changement de sexe (comme dans l'appli web).
         profil.age = "31"
         profil.choisirSexe("m")
