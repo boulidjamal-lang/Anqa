@@ -1,3 +1,6 @@
+import SwiftUI
+import AskesisCoeur
+
 /// Se connecter à son compte Askēsis, ou en créer un (même formulaire que le site : adresse, mot de passe, nom
 /// d'utilisateur, deux accords), et demander un nouveau mot de passe.
 struct EcranConnexion: View {
@@ -197,7 +200,7 @@ struct EcranConnexion: View {
     /// de passe oublié.
     private func montrerPourLesCaptures() {
         #if DEBUG
-        switch demonstration {
+        switch demonstration ?? "" {
         case "creation":
             creation = true
             email = "toi@exemple.com"
@@ -239,7 +242,6 @@ private struct Accord<Texte: View>: View {
 }
 
 /// La suite d'une question posée à la personne, en attente de sa réponse.
-@MainActor
 private final class ReponseEnAttente {
     var suite: CheckedContinuation<Bool, Never>?
 }
