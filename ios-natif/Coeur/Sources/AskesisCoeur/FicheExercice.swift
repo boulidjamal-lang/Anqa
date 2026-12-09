@@ -396,6 +396,9 @@ extension Carnet {
         public let series: [Serie]
     }
 
+    /// Une variation telle que la courbe l'écrit : « +12,5 % », « −3 % », « 0 % ».
+    public static func variation(_ v: Double) -> String { (v > 0 ? "+" : "") + nombreFin(v) + "\u{a0}%" }
+
     public func courbe(_ id: String, periode: Periode, aujourdHui: String) -> Courbe {
         let seuil = periode.jours > 0 ? Jours.decaler(aujourdHui, -periode.jours) : nil
         let seances = passages(id, depuis: seuil)

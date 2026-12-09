@@ -19,6 +19,9 @@ struct EcranSeance: View {
     @State private var passee: SeancePassee?
     /// La séance en cours, en plein écran.
     @State private var enGrand = false
+    @State private var bibliotheque = false
+    @State private var fiche: ExerciceOuvert?
+    @State private var perso: ModeleSeance.ExercicePerso?
 
     var body: some View {
         NavigationStack {
@@ -54,6 +57,17 @@ struct EcranSeance: View {
             ecran.modifierProgramme("p-haut")
         case "passee":
             if let d = ecran.detail(0) { passee = SeancePassee(rang: 0, detail: d) }
+        case "fiche":
+            fiche = ExerciceOuvert(id: "e1", onglet: .resume)
+        case "consignes":
+            fiche = ExerciceOuvert(id: "e1", onglet: .instructions)
+        case "perso":
+            var exemple = ModeleSeance.ExercicePerso()
+            exemple.nom = "Tirage maison"
+            exemple.groupe = "dos"
+            exemple.secondaires = ["biceps"]
+            exemple.materiel = "poulie"
+            perso = exemple
         case "encours", "exercices", "bilan":
             ecran.demarrer(programme: "p-haut")
             ecran.appliquerSuggestion(0)
@@ -146,6 +160,15 @@ struct EcranSeance: View {
                 if !modele.programmes.isEmpty { Text("Appui long sur un programme : le modifier, le dupliquer, le supprimer.") }
             }
             Section {
+                Button {
+                    bibliotheque = true
+                } label: {
+                    Label("Bibliothèque d'exercices", systemImage: "books.vertical")
+                }
+            } footer: {
+                Text("La fiche de chaque exercice : comment le faire, tes records, ta progression.")
+            }
+            Section {
                 if modele.seances.isEmpty {
                     Text("Tes séances terminées s'afficheront ici.")
                         .font(.subheadline)
@@ -176,7 +199,7 @@ struct EcranSeance: View {
             }
         }
         .sheet(item: $apercu) { programme in
-            FeuilleProgramme(apercu: programme) {
+            FeuilleProgramme(modele: modele, apercu: programme) {
                 apercu = nil
                 demarrer(programme.id, modele)
             } modifier: {
@@ -192,6 +215,13 @@ struct EcranSeance: View {
         }
         .sheet(isPresented: Binding(get: { modele.edition != nil && !enGrand }, set: { ouvert in if !ouvert { modele.fermerEdition() } })) {
             EcranProgramme(modele: modele)
+        }
+        .sheet(isPresented: $bibliotheque) {
+            ChoixExercice(modele: modele, choisir: nil)
+        }
+        .ficheExercice(modele, $fiche)
+        .sheet(item: $perso) { exercice in
+            FeuilleExercicePerso(modele: modele, exercice: exercice)
         }
         .fullScreenCover(isPresented: $enGrand) {
             EcranSeanceEnCours(modele: modele) { enGrand = false }

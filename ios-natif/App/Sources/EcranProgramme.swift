@@ -8,6 +8,7 @@ struct EcranProgramme: View {
     @State private var nom = ""
     @State private var valeur: ValeurASaisir?
     @State private var choix: ChoixDExercice?
+    @State private var fiche: ExerciceOuvert?
 
     var body: some View {
         NavigationStack {
@@ -26,6 +27,7 @@ struct EcranProgramme: View {
         } message: {
             Text(modele.message ?? "")
         }
+        .ficheExercice(modele, $fiche)
         .sheet(item: $valeur) { saisie in
             FeuilleValeur(valeur: saisie) { texte in appliquer(saisie, texte) }
         }
@@ -75,7 +77,9 @@ struct EcranProgramme: View {
             }
             ForEach(edition.exercices) { exercice in
                 Section {
-                    ExerciceDeProgramme(modele: modele, exercice: exercice, dernier: exercice.rang == edition.exercices.count - 1) { saisie in
+                    ExerciceDeProgramme(modele: modele, exercice: exercice, dernier: exercice.rang == edition.exercices.count - 1, fiche: {
+                        if let id = exercice.exerciceId { fiche = ExerciceOuvert(id: id) }
+                    }) { saisie in
                         valeur = saisie
                     } remplacer: {
                         choix = ChoixDExercice(remplace: exercice.rang, ancien: exercice.exerciceId)
@@ -91,7 +95,7 @@ struct EcranProgramme: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(edition.nouveau ? "Nouveau programme" : "Modifier le programme")
+        .navigationTitle(edition.nouveau ? "Nouveau" : "Programme")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -133,6 +137,7 @@ struct ExerciceDeProgramme: View {
     let modele: ModeleSeance
     let exercice: Entrainement.VueEdition.Exercice
     let dernier: Bool
+    let fiche: () -> Void
     let saisir: (ValeurASaisir) -> Void
     let remplacer: () -> Void
 
@@ -152,6 +157,9 @@ struct ExerciceDeProgramme: View {
             }
             Spacer(minLength: 8)
             Menu {
+                if exercice.exerciceId != nil {
+                    Button(action: fiche) { Label("Voir la fiche", systemImage: "info.circle") }
+                }
                 Button(action: remplacer) { Label("Remplacer", systemImage: "arrow.triangle.2.circlepath") }
                 if i > 0 {
                     Button { withAnimation { modele.deplacerDansProgramme(i, -1) } } label: { Label("Monter", systemImage: "arrow.up") }

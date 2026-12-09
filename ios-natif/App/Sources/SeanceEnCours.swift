@@ -48,6 +48,7 @@ struct EcranSeanceEnCours: View {
     @Environment(\.ecranDeDemonstration) private var demonstration
     @State private var valeur: ValeurASaisir?
     @State private var choix: ChoixDExercice?
+    @State private var fiche: ExerciceOuvert?
     @State private var touches = 0
     private let horloge = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -76,6 +77,7 @@ struct EcranSeanceEnCours: View {
         }
         .sensoryFeedback(.success, trigger: modele.sonneries)
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
+        .ficheExercice(modele, $fiche)
         .sheet(item: $valeur) { saisie in
             FeuilleValeur(valeur: saisie) { texte in appliquer(saisie, texte) }
         }
@@ -265,7 +267,9 @@ struct EcranSeanceEnCours: View {
     }
 
     private func bloc(_ exercice: Entrainement.VueExercice, _ vue: Entrainement.Vue) -> some View {
-        BlocExercice(modele: modele, exercice: exercice, dernier: exercice.rang == vue.exercices.count - 1) { saisie in
+        BlocExercice(modele: modele, exercice: exercice, dernier: exercice.rang == vue.exercices.count - 1, fiche: {
+            if let id = exercice.exerciceId { fiche = ExerciceOuvert(id: id) }
+        }) { saisie in
             valeur = saisie
         } remplacer: {
             choix = ChoixDExercice(remplace: exercice.rang, ancien: exercice.exerciceId)
@@ -356,15 +360,21 @@ struct ChoixExercice: View {
     let modele: ModeleSeance
     /// L'exercice qu'on remplace (ses proches sont proposés d'abord), ou rien.
     var remplace: String?
-    let choisir: (String) -> Void
+    /// Ce qu'on fait de l'exercice choisi ; rien : on feuillette la bibliothèque, un toucher ouvre la fiche.
+    let choisir: ((String) -> Void)?
     @Environment(\.dismiss) private var fermer
     @State private var recherche = ""
     @State private var groupe = ""
     @State private var materiel = ""
     @State private var pratiques = false
+    @State private var fiche: ExerciceOuvert?
+    @State private var perso: ModeleSeance.ExercicePerso?
+    /// Monte quand un exercice vient d'être créé ou modifié : la liste se relit.
+    @State private var version = 0
 
     var body: some View {
         NavigationStack {
+            let _ = version
             let resultats = modele.choix(recherche: recherche, groupe: groupe, materiel: materiel, pratiques: pratiques)
             let proches = remplace != nil && recherche.isEmpty && groupe.isEmpty && materiel.isEmpty && !pratiques ? modele.similaires(remplace ?? "") : []
             List {
@@ -400,10 +410,17 @@ struct ChoixExercice: View {
                         ForEach(resultats.secondaires) { ligne($0) }
                     }
                 }
+                Section {
+                    Button {
+                        perso = ModeleSeance.ExercicePerso()
+                    } label: {
+                        Label("Créer un exercice personnalisé", systemImage: "plus")
+                    }
+                }
             }
             .listStyle(.plain)
             .searchable(text: $recherche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chercher un exercice")
-            .navigationTitle("Exercices")
+            .navigationTitle(choisir == nil ? "Bibliothèque" : "Exercices")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -421,11 +438,23 @@ struct ChoixExercice: View {
                                 Text(Bibliotheque.nomMateriel(cle)).tag(cle)
                             }
                         }
+                        Divider()
+                        Button {
+                            perso = ModeleSeance.ExercicePerso()
+                        } label: {
+                            Label("Créer un exercice personnalisé", systemImage: "plus")
+                        }
                     } label: {
                         Image(systemName: materiel.isEmpty && !pratiques ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                     }
-                    .accessibilityLabel("Filtrer : matériel, déjà pratiqués")
+                    .accessibilityLabel("Filtrer : matériel, déjà pratiqués ; créer un exercice")
                 }
+            }
+            .sheet(item: $fiche, onDismiss: { version += 1 }) { ouvert in
+                FeuilleExercice(modele: modele, exercice: ouvert.id, onglet: ouvert.onglet)
+            }
+            .sheet(item: $perso, onDismiss: { version += 1 }) { exercice in
+                FeuilleExercicePerso(modele: modele, exercice: exercice)
             }
         }
     }
@@ -444,18 +473,42 @@ struct ChoixExercice: View {
     }
 
     private func ligne(_ exercice: Carnet.ChoixExercices.Ligne) -> some View {
-        Button {
-            choisir(exercice.id)
-            fermer()
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(exercice.nom)
-                Text(exercice.muscles).font(.footnote).foregroundStyle(.secondary)
-                Text(exercice.sousTitre).font(.footnote).foregroundStyle(.secondary)
+        HStack(spacing: 10) {
+            Button {
+                if let choisir {
+                    choisir(exercice.id)
+                    fermer()
+                } else {
+                    fiche = ExerciceOuvert(id: exercice.id)
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(exercice.nom)
+                    muscles(exercice)
+                    Text(exercice.sousTitre).font(.footnote).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            if choisir != nil {
+                Button {
+                    fiche = ExerciceOuvert(id: exercice.id)
+                } label: {
+                    Image(systemName: "info.circle").font(.title3).foregroundStyle(Theme.accent).frame(width: 36, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Fiche de \(exercice.nom)")
+            } else {
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            }
         }
-        .buttonStyle(.plain)
+    }
+
+    /// Le muscle principal, puis ceux qui travaillent aussi.
+    private func muscles(_ exercice: Carnet.ChoixExercices.Ligne) -> some View {
+        let suite = exercice.secondaires.isEmpty ? "" : " · " + exercice.secondaires
+        return (Text(exercice.principal).fontWeight(.semibold).foregroundStyle(Color.primary.opacity(0.8)) + Text(suite).foregroundStyle(Color.secondary))
+            .font(.footnote)
     }
 }

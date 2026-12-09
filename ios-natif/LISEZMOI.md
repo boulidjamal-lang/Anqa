@@ -27,7 +27,9 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Recettes, photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
 | Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
 | Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours (pavé de saisie, coche, records, repos, RIR, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
-| Séance : créer et modifier ses programmes, exercices personnalisés, fiches d'exercices, cardio | à faire |
+| Séance : créer, modifier, dupliquer, supprimer ses programmes ; la bibliothèque (recherche, muscle, matériel, déjà pratiqués, exercices proches) ; ses propres exercices (nom, muscles, matériel, au temps, photo) | fait, mêmes règles et même ordre que l'appli web ; écrans écrits |
+| Séance : la fiche d'un exercice — photos, muscles, faisceaux, consignes ; chiffres, courbe de progression, records, niveau de force ; toutes les séances où il a été fait | fait, mêmes textes et mêmes chiffres que l'appli web ; écran écrit |
+| Séance : cardio ; vidéos de démonstration ; onglet « Niveau » de la bibliothèque | à faire |
 | Progrès | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
@@ -87,6 +89,13 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
 - `Carnet.swift`, `CarnetAffichage.swift` — ce qu'on lit des programmes et des séances passées : dernière
   performance, records, séries de travail, séance bâtie d'un programme, charge proposée ; cartes, aperçu d'un
   programme, détail d'une séance. `SeanceDuJour.swift` — le programme à proposer aujourd'hui.
+- `Programmes.swift` — l'éditeur de programmes et les exercices qu'on crée soi-même. `ChoixExercices.swift` — la
+  bibliothèque telle qu'on y choisit un exercice (ordre, recherche, exercices proches).
+- `FicheExercice.swift`, `FichesBase.swift`, `Faisceaux.swift` — la fiche d'un exercice : les photos et les
+  consignes que l'appli web montre (embarquées, le second fichier est écrit par `Tests/generer-seances.js` ; les
+  images des sources que l'app n'affiche pas n'y sont pas, ni leurs consignes), d'où vient chaque photo, les
+  faisceaux sollicités (choix fait à la main, sinon estimés d'après le nom du mouvement), le résumé (séances,
+  séries, records), le niveau de force face aux repères publiés, l'historique et la courbe de progression.
 - `Seance.swift` — la séance en cours (`Entrainement`), geste pour geste comme l'appli web, gardée sur l'appareil
   à chaque geste et reprise après fermeture de l'app ; la fin de séance (historique, sport du jour, bilan) ; les
   exercices fusionnés de la bibliothèque réécrits dans les données du compte. `VueSeance.swift` — ce que son
@@ -140,7 +149,11 @@ d'après » l'appli web : il est vérifié contre elle.
   d'un geste à l'autre : séries réglées et validées, repos, records, questions, exercices ajoutés ou retirés,
   appli fermée puis rouverte, séance laissée en plan, fin de séance. Le cœur Swift rejoue les mêmes gestes et doit
   retrouver, après chacun, la même séance, les mêmes minuteurs, les mêmes questions et le même écran — et à la fin
-  la même séance rangée, le même sport du jour et le même bilan (`SeancesTests`).
+  la même séance rangée, le même sport du jour et le même bilan (`SeancesTests`). Il fait de même pour l'éditeur
+  de programmes (40 comptes, plus de 1 000 gestes), pour la fenêtre « Exercice personnalisé » et pour la fiche d'un
+  exercice : plus de 300 fiches ouvertes dans la page de l'appli web (muscles, faisceaux, consignes, chiffres,
+  records, jauge de force, historique, courbe sur chaque période), les faisceaux de toute la bibliothèque et 266
+  niveaux de force (`FichesTests`).
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : connexion, synchronisation d'un compte de plus de 1 000 journées, envois, renouvellement du
   jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
@@ -190,6 +203,12 @@ Les différences voulues avec l'appli web :
 - un exercice se retire, se remplace ou se déplace par son menu « ⋯ » (l'appli web : glisser l'en-tête, appui long) ;
   une série se supprime par le menu de son numéro (l'appli web : glisser la ligne) ;
 - les corrections de la bibliothèque décidées dans Administration (exercice renommé, fusionné, retiré) et les
-  exercices créés par d'autres comptes ne sont pas encore lus (à faire avec la bibliothèque).
+  exercices créés par d'autres comptes ne sont pas encore lus (à faire avec la bibliothèque) ;
+- la fiche d'un exercice montre ses photos (départ, arrivée) là où l'appli web montre une vidéo : l'app n'embarque
+  pas ces vidéos ;
+- sous une photo, l'app dit toujours d'où elle vient ; l'appli web ne reconnaît pas le dépôt free-exercise-db quand
+  son adresse porte une version (« @main ») et n'écrit alors rien — à corriger dans l'appli web ;
+- depuis la fiche d'un exercice, une séance passée s'ouvre par-dessus la fiche, et ne se supprime pas de là
+  (l'appli web ferme la fiche et ouvre la séance).
 
 Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester le cœur de l'app iPhone pure ».

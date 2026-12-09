@@ -7,6 +7,7 @@ struct BlocExercice: View {
     let exercice: Entrainement.VueExercice
     /// Le dernier de la séance : il ne se descend pas.
     let dernier: Bool
+    let fiche: () -> Void
     let saisir: (ValeurASaisir) -> Void
     let remplacer: () -> Void
     let touche: () -> Void
@@ -146,6 +147,9 @@ struct BlocExercice: View {
 
     @ViewBuilder
     private var menuExercice: some View {
+        if exercice.exerciceId != nil {
+            Button(action: fiche) { Label("Voir la fiche", systemImage: "info.circle") }
+        }
         Button(action: remplacer) { Label("Remplacer", systemImage: "arrow.triangle.2.circlepath") }
         if ei > 0 {
             Button { withAnimation { modele.deplacerExercice(ei, -1) } } label: { Label("Monter", systemImage: "arrow.up") }

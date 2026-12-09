@@ -3,10 +3,12 @@ import AskesisCoeur
 
 /// L'aperçu d'un programme avant de le démarrer : ses exercices, et « Commencer la séance ».
 struct FeuilleProgramme: View {
+    let modele: ModeleSeance
     let apercu: Carnet.ApercuProgramme
     let demarrer: () -> Void
     let modifier: () -> Void
     @Environment(\.dismiss) private var fermer
+    @State private var fiche: ExerciceOuvert?
 
     var body: some View {
         NavigationStack {
@@ -34,15 +36,27 @@ struct FeuilleProgramme: View {
                         Text("Ce programme n'a pas encore d'exercice.").foregroundStyle(.secondary)
                     }
                     ForEach(apercu.lignes) { ligne in
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(ligne.nom)
-                            Text(ligne.detail).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                        Button {
+                            fiche = ExerciceOuvert(id: ligne.exerciceId)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(ligne.nom)
+                                    Text(ligne.detail).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                                }
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                            }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                         .accessibilityElement(children: .combine)
+                        .accessibilityHint("Voir la fiche")
                     }
                 }
             }
             .listStyle(.insetGrouped)
+            .ficheExercice(modele, $fiche)
             .navigationTitle("Ta séance")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -71,7 +85,8 @@ struct FeuilleProgramme: View {
 /// Le détail d'une séance passée : ses chiffres, puis chaque exercice série par série.
 struct FeuilleSeancePassee: View {
     let detail: Carnet.DetailSeance
-    let supprimer: () -> Void
+    /// Rien : la séance ne se supprime pas d'ici (ouverte depuis la fiche d'un exercice).
+    let supprimer: (() -> Void)?
     @Environment(\.dismiss) private var fermer
 
     var body: some View {
@@ -118,8 +133,10 @@ struct FeuilleSeancePassee: View {
                         Text(note)
                     }
                 }
-                Section {
-                    Button("Supprimer cette séance", role: .destructive, action: supprimer)
+                if let supprimer {
+                    Section {
+                        Button("Supprimer cette séance", role: .destructive, action: supprimer)
+                    }
                 }
             }
             .listStyle(.insetGrouped)
@@ -158,25 +175,7 @@ struct ExerciceDeSeancePassee: View {
             if let tempo = exercice.tempo {
                 Text("TEMPO \(tempo)").font(.caption).foregroundStyle(.secondary)
             }
-            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
-                GridRow {
-                    ForEach(Array(exercice.colonnes.enumerated()), id: \.offset) { _, colonne in
-                        Text(colonne).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                ForEach(exercice.lignes) { ligne in
-                    GridRow {
-                        ForEach(Array(ligne.cellules.enumerated()), id: \.offset) { rang, cellule in
-                            Text(cellule)
-                                .font(.subheadline)
-                                .fontWeight(ligne.top && rang == 1 ? .bold : .regular)
-                                .foregroundStyle(ligne.top && rang == 1 ? Theme.accent : Color.primary)
-                                .monospacedDigit()
-                                .opacity(ligne.fait ? 1 : 0.4)
-                        }
-                    }
-                }
-            }
+            TableauSeries(colonnes: exercice.colonnes, lignes: exercice.lignes)
             if let note = exercice.note {
                 Text("Note : \(note)").font(.footnote).foregroundStyle(.secondary)
             }
