@@ -139,25 +139,30 @@ extension Carnet {
         return (p > 0 ? "+" : p < 0 ? "−" : "") + JSONValeur.chaineJS(abs(p)) + " %"
     }
 
-    /// Progrès › Muscu sur une période. `debut`, `fin` : les jours de la période (`debut` vaut « 0000-01-01 » pour
-    /// « Tout ») ; `exercice` : celui dont la progression est suivie (le premier de la liste s'il n'a pas de séance
-    /// sur la période) ; `poidsCorps` : le dernier poids connu, pour le niveau de force.
-    public func progresMuscu(debut: String, fin: String, exercice voulu: String? = nil, poidsCorps: Double, aujourdHui: String) -> ProgresMuscu {
-        func js(_ x: Double) -> String { JSONValeur.chaineJS(x) }
-        func fr(_ x: Double, _ decimales: Int = 1) -> String { JSONValeur.nombreFr(x, decimales: decimales) }
+    /// Les séances d'une période, et celles de la période d'avant (de même durée ; rien pour « Tout », dont le début est
+    /// « 0000-01-01 »).
+    func seancesPeriode(debut: String, fin: String) -> (seances: [JSONValeur], avant: [JSONValeur]?) {
         func dans(_ a: String, _ z: String) -> [JSONValeur] {
             historique.filter { h in
                 let d = h["date"]?.chaineJS ?? "undefined"
                 return !MathJS.avant(d, a) && !MathJS.avant(z, d)
             }
         }
-        let seances = dans(debut, fin)
-        // La période d'avant, de même durée ; rien pour « Tout ».
-        var avant: [JSONValeur]?, jours = 0
+        var avant: [JSONValeur]?
         if MathJS.avant("0001", debut) {
-            jours = (Jours.ecart(de: debut, a: fin) ?? 0) + 1
+            let jours = (Jours.ecart(de: debut, a: fin) ?? 0) + 1
             avant = dans(Jours.decaler(debut, -jours), Jours.decaler(debut, -1))
         }
+        return (dans(debut, fin), avant)
+    }
+
+    /// Progrès › Muscu sur une période. `debut`, `fin` : les jours de la période (`debut` vaut « 0000-01-01 » pour
+    /// « Tout ») ; `exercice` : celui dont la progression est suivie (le premier de la liste s'il n'a pas de séance
+    /// sur la période) ; `poidsCorps` : le dernier poids connu, pour le niveau de force.
+    public func progresMuscu(debut: String, fin: String, exercice voulu: String? = nil, poidsCorps: Double, aujourdHui: String) -> ProgresMuscu {
+        func js(_ x: Double) -> String { JSONValeur.chaineJS(x) }
+        func fr(_ x: Double, _ decimales: Int = 1) -> String { JSONValeur.nombreFr(x, decimales: decimales) }
+        let (seances, avant) = seancesPeriode(debut: debut, fin: fin)
 
         // Les trois chiffres de la période.
         let volume = seances.reduce(0.0) { $0 + Carnet.volume($1) }, volumeAvant = (avant ?? []).reduce(0.0) { $0 + Carnet.volume($1) }

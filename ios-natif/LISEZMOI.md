@@ -36,7 +36,8 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Progrès › Cardio : la semaine en cours face à l'objectif (anneau, ce qu'il reste), le total et la moyenne de la période, les minutes semaine par semaine (facile, modérée, intense comptée double), l'allure d'un sport au choix, les records, les pas | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
 | Progrès › Muscu : les chiffres de la période (séances, volume, force) face à la période d'avant, ta force exercice par exercice (1RM estimé et sa courbe), la progression d'un exercice au choix, les records, le niveau de force, les séances par mois et par groupe musculaire, les programmes | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
 | Progrès › Muscu : séries par muscle sur les 8 dernières semaines (une case par semaine, colorée selon sa zone de volume), la semaine en cours muscle par muscle (barre, ce qu'il reste à faire, détail par faisceau et points à surveiller), les quatre zones | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit ; les zones personnalisées (réglages de l'appli web) sont lues, pas encore modifiables |
-| Progrès : onglet Résumé ; photos avant / après ; bilan de la période par l'IA ; l'icône de chaque aliment | à faire |
+| Progrès › Résumé (l'onglet d'abord montré) : la période en une phrase et la courbe de poids avec sa projection, quatre chiffres (poids, calories, volume de muscu, cardio) avec leur petit dessin, la maintenance réelle d'après la balance, ce qui a bougé (records, week-end, muscles en retrait, protéines, jours dans la cible), la régularité sur 35 jours | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit ; l'explication détaillée de la maintenance (fenêtre de l'appli web) reste à faire |
+| Progrès : photos avant / après ; bilan de la période par l'IA ; l'icône de chaque aliment | à faire |
 | Santé, code-barres, IA, notifications, achats | à faire |
 
 ## L'app (`App/`)
@@ -116,7 +117,9 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   total et moyenne de la période, minutes par semaine, allure, records, pas). `ProgresMuscu.swift` — l'onglet
   Muscu (chiffres de la période, ta force, records, niveau de force, séances par mois et par groupe, programmes,
   progression d'un exercice). `ProgresZones.swift` — les zones de volume (MV / MEV / MAV / MRV), les séries de
-  travail par muscle et par faisceau, la grille des 8 semaines, la semaine en cours. `Mesures.swift` — la fenêtre « Mesures » (poids, composition,
+  travail par muscle et par faisceau, la grille des 8 semaines, la semaine en cours. `ProgresResume.swift` —
+  l'onglet Résumé (phrase, courbe de poids et projection, quatre tuiles, maintenance réelle, ce qui a bougé,
+  régularité). `Mesures.swift` — la fenêtre « Mesures » (poids, composition,
   mensurations), gardées dans le profil.
   `ModeleProgres.swift` — l'onglet Progrès sans son dessin.
 - `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
@@ -185,8 +188,8 @@ d'après » l'appli web : il est vérifié contre elle.
 - `Tests/generer-progres.js` donne 40 comptes au hasard (jusqu'à plus d'un an de repas, de pesées, de mesures, de
   sport et de séances de musculation, avec des exercices de la bibliothèque et d'autres qu'elle ne connaît pas) à
   l'appli web et relève ses séries jour par jour, puis, pour onze périodes par compte (les six nommées et cinq
-  plages à la main), ses bornes, la phrase qui la résume, le bilan, et les onglets Corps, Repas, Cardio et Muscu
-  tels qu'ils s'affichent (`ProgresTests`) : l'objectif de chacun des 365 jours doit être le même des deux côtés.
+  plages à la main), ses bornes, la phrase qui la résume, le bilan, et les onglets Résumé, Corps, Repas, Cardio et
+  Muscu tels qu'ils s'affichent (`ProgresTests`) : l'objectif de chacun des 365 jours doit être le même des deux côtés.
   Le compte y entre comme au lancement de l'appli : l'objectif du jour est calculé d'abord. Dix-sept comptes
   dirigés y ajoutent les cas que le hasard ne donne presque jamais : seuils d'allure et de vitesse stables, records
   à égalité ou juste sous la distance minimale, plus de deux ans de séances, semaine à 109, 110, 149, 150 minutes.

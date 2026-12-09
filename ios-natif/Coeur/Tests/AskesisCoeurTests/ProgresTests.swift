@@ -607,4 +607,113 @@ final class ProgresTests: XCTestCase {
         XCTAssertGreaterThan(actifs, 20)
         print("Progrès › Zones : \(comptes.count) comptes, \(avecGrille) avec une grille (\(replis) avec les autres muscles repliés), \(cases) cases, zones \(zones.sorted()), \(actifs) muscles travaillés cette semaine, \(avecDetail) détails de faisceaux, \(alertes) points à surveiller, \(inactifs) au repos, \(perso) comptes à zones personnalisées")
     }
+
+    /// Progrès › Résumé, période par période : la phrase et la courbe de poids avec sa projection, les quatre tuiles et
+    /// leurs petits dessins, la maintenance réelle, ce qui a bougé, la régularité.
+    func testProgresResume() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        func f1(_ x: Double) -> String { MathJS.fixe(x, 1) }
+        /// `pgSpark` : le tracé de la ligne.
+        func spark(_ vals: [Double]) -> String {
+            let (w, h) = (150.0, 34.0), mn = vals.min() ?? 0, mx = vals.max() ?? 0, dx = w / Double(vals.count - 1)
+            return vals.enumerated().map { i, y in (i > 0 ? "L" : "M") + f1(Double(i) * dx) + " " + f1(h - 3 - (y - mn) / ((mx - mn) == 0 ? 1 : (mx - mn)) * (h - 8)) }.joined(separator: " ")
+        }
+        /// `pgBarres` : chaque rectangle (x, y, largeur, hauteur, opacité) et la ligne d'objectif.
+        func barres(_ vals: [Double], _ objectif: Double?) -> (rects: [[String]], ligne: String?) {
+            let (w, h) = (150.0, 34.0), mx = Swift.max(vals.max() ?? 0, objectif ?? 0, 1), bw = w / Double(vals.count)
+            let rects = vals.enumerated().map { i, v in [f1(Double(i) * bw + 2), f1(h - v / mx * (h - 2)), f1(Swift.max(2, bw - 4)), f1(v / mx * (h - 2)), i == vals.count - 1 ? "1" : "0.45"] }
+            return (rects, objectif.flatMap { $0 != 0 ? f1(h - $0 / mx * (h - 2)) : nil })
+        }
+        var phrases = Set<String>(), avecCourbe = 0, avecProjection = 0, calculees = 0, bientot = 0, nbFaits = 0, teintes = Set<String>(), minis = Set<String>(), avecSerie = 0, relevés = 0
+        for (k, c) in comptes.enumerated() {
+            let calculs = try calculs(c), s = calculs.seriesProgres(), auj = c["aujourdHui"]?.texte ?? "", carnet = Carnet(coffre: coffre(c))
+            for p in c["periodes"]?.liste ?? [] {
+                let periode = periode(p["periode"]), r = try XCTUnwrap(p["synthese"]), ou = "compte \(k), période \(p["periode"]?.canonique ?? "?")"
+                let mien = calculs.progresResume(s, periode, carnet: carnet)
+                relevés += 1
+
+                // Le héros.
+                XCTAssertEqual([mien.titre, mien.phrase], [r["titre"]?.texte ?? "?", r["phrase"]?.texte ?? "?"], ou)
+                XCTAssertEqual(lisse(mien.texteAction + mien.sous), lisse(r["sous"]?.texte ?? "?"), ou)
+                XCTAssertEqual(mien.action.map { [mien.texteAction, "ouvrirSaisieRapide('\($0.rawValue)')"] }, ouNul(r["bouton"]).map { textes($0) }, ou)
+                XCTAssertEqual([mien.force, mien.joursDansLaCible].map(lisse), (r["puces"]?.liste ?? []).map { lisse($0.liste?.first?.texte ?? "?") }, ou)
+                phrases.insert(String(mien.phrase.unicodeScalars.filter { !("0"..."9").contains($0) }))
+                let web = ouNul(r["courbe"])
+                XCTAssertEqual(mien.courbe != nil, web != nil, ou)
+                if let courbe = mien.courbe, let web {
+                    avecCourbe += 1
+                    XCTAssertEqual(courbe.description, web["aria"]?.texte, ou)
+                    XCTAssertEqual(courbe.pesees.map { [f1($0.x), f1($0.y)] }, (web["pesees"]?.liste ?? []).map(textes), ou)
+                    XCTAssertEqual(courbe.tendance.enumerated().map { ($0.offset > 0 ? "L" : "M") + f1($0.element.x) + " " + f1($0.element.y) }.joined(separator: " "), web["tendance"]?.texte, ou)
+                    XCTAssertEqual(textes(web["derniere"]), [f1(courbe.derniere.x), f1(courbe.derniere.y)], ou)
+                    let textesWeb = (web["textes"]?.liste ?? []).map { $0.liste ?? [] }
+                    var attendus: [[String?]] = [["4", "129", nil, courbe.debut], [f1(courbe.abscisseFin), "129", courbe.avecProjection ? "middle" : "end", courbe.fin]]
+                    if let bout = courbe.projection {
+                        avecProjection += 1
+                        XCTAssertEqual(web["projection"]?.texte, "M" + f1(courbe.derniere.x) + " " + f1(courbe.derniere.y) + " L" + f1(bout.x) + " " + f1(bout.y), ou)
+                        XCTAssertEqual(textes(web["cible"]), [f1(bout.x), f1(bout.y)], ou)
+                        attendus.append([f1(bout.x + 9), f1(bout.y + 4), nil, courbe.valeurProjection])
+                        attendus.append([f1(bout.x + 4), "129", "middle", courbe.dateProjection])
+                    } else {
+                        XCTAssertNil(ouNul(web["projection"]), ou)
+                    }
+                    XCTAssertEqual(textesWeb.map { $0.map { $0.estNul ? nil : $0.texte } }, attendus, ou)
+                }
+
+                // Les quatre tuiles.
+                let tuiles = r["tuiles"]?.liste ?? []
+                XCTAssertEqual(mien.tuiles.count, tuiles.count, ou)
+                for (t, w) in zip(mien.tuiles, tuiles) {
+                    let ou = ou + " : " + t.titre
+                    XCTAssertEqual([t.titre, lisse(t.valeur), t.unite, lisse(t.evolution), t.sens, t.onglet], ["titre", "valeur", "unite", "evolution", "sens", "onglet"].map { lisse(w[$0]?.texte ?? "?") }, ou)
+                    switch t.mini {
+                    case .rien:
+                        XCTAssertTrue(ouNul(w["spark"]) == nil && ouNul(w["barres"]) == nil && ouNul(w["jauge"]) == nil, ou)
+                        minis.insert("rien")
+                    case .courbe(let v):
+                        XCTAssertEqual(spark(v), ouNul(w["spark"])?.texte, ou)
+                        minis.insert("courbe")
+                    case .jauge(let part):
+                        XCTAssertEqual(Double(f1(part * 100)), ouNul(w["jauge"])?.texte.flatMap { Double($0.dropLast()) }, ou)
+                        minis.insert("jauge")
+                    case .barres(let v, let objectif):
+                        let attendu = barres(v, objectif)
+                        XCTAssertEqual(attendu.rects, (w["barres"]?.liste ?? []).map(textes), ou)
+                        XCTAssertEqual(attendu.ligne, ouNul(w["ligne"])?.texte, ou)
+                        minis.insert("barres")
+                    }
+                }
+
+                // La maintenance réelle.
+                let m = r["maintenance"]
+                XCTAssertEqual(!mien.maintenance.calculee, m?["vide"] == .bool(true), ou)
+                XCTAssertEqual([mien.maintenance.titre, lisse(mien.maintenance.valeur), lisse(mien.maintenance.texte), mien.maintenance.anneau],
+                               ["titre", "valeur", "texte", "anneau"].map { lisse(m?[$0]?.texte ?? "?") }, ou)
+                XCTAssertEqual(MathJS.fixe(2 * Double.pi * 31 * mien.maintenance.part, 1), m?["arc"]?.texte, ou)
+                if mien.maintenance.calculee { calculees += 1 } else { bientot += 1 }
+
+                // Ce qui a bougé.
+                XCTAssertEqual(mien.faits.isEmpty ? nil : ProgresResume.titreFaits, ouNul(r["titreFaits"])?.texte, ou)
+                let faits = r["faits"]?.liste ?? []
+                XCTAssertEqual(mien.faits.count, faits.count, ou)
+                for (x, w) in zip(mien.faits, faits) {
+                    XCTAssertEqual([x.icone, x.teinte, x.gras, lisse(x.suite), lisse(x.sous)], ["icone", "teinte", "gras", "suite", "sous"].map { lisse(w[$0]?.texte ?? "?") }, ou)
+                    teintes.insert(x.teinte)
+                }
+                nbFaits += mien.faits.count
+
+                // La régularité.
+                XCTAssertEqual(ouNul(r["serie"]?["flamme"])?.texte, mien.serie.isEmpty ? nil : mien.serie, ou)
+                XCTAssertEqual(lisse(mien.serieSuite), lisse(r["serie"]?["texte"]?.texte ?? "?"), ou)
+                if !mien.serie.isEmpty { avecSerie += 1 }
+                XCTAssertEqual(mien.calendrier.map { [($0.repas && $0.seance ? "rm" : $0.repas ? "r" : $0.seance ? "m" : ""), $0.texte] }, (r["calendrier"]?.liste ?? []).map { textes($0).map { $0 } }, ou)
+                XCTAssertEqual([mien.legendeRepas, mien.legendeSeance, ProgresResume.legendeRien], textes(r["legende"]), ou)
+                XCTAssertEqual(mien.noteCalendrier, ouNul(r["noteCalendrier"])?.texte ?? "", ou)
+                XCTAssertEqual(mien.calendrier.last?.jour, s.jour(s.bornes(periode).e), ou)
+            }
+            XCTAssertFalse(auj.isEmpty)
+        }
+        print("Progrès › Résumé : \(relevés) relevés, \(avecCourbe) courbes dont \(avecProjection) avec projection, \(calculees) maintenances calculées et \(bientot) à venir, \(nbFaits) faits (\(teintes.sorted())), \(avecSerie) séries en cours, dessins \(minis.sorted())")
+        print("  phrases :", phrases.sorted())
+    }
 }

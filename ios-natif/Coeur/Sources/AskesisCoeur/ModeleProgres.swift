@@ -8,11 +8,12 @@ import Observation
 public final class ModeleProgres {
     /// Les onglets de Progrès, dans l'ordre de l'appli web.
     public enum Onglet: String, CaseIterable, Sendable, Identifiable {
-        case corps, repas, cardio, muscu
+        case resume, corps, repas, cardio, muscu
 
         public var id: String { rawValue }
         public var nom: String {
             switch self {
+            case .resume: return "Résumé"
             case .corps: return "Corps"
             case .repas: return "Repas"
             case .cardio: return "Cardio"
@@ -21,7 +22,7 @@ public final class ModeleProgres {
         }
     }
 
-    public var onglet: Onglet = .corps
+    public var onglet: Onglet = .resume
     public private(set) var periode: PeriodeProgres
     /// « 8 nov. → 8 déc. · comparé aux 30 jours d'avant ».
     public private(set) var resume = ""
@@ -31,6 +32,7 @@ public final class ModeleProgres {
     public private(set) var debut = ""
     public private(set) var fin = ""
     public private(set) var premierJour = ""
+    public private(set) var synthese: ProgresResume?
     public private(set) var corps: ProgresCorps?
     public private(set) var repas: ProgresRepas?
     public private(set) var cardio: ProgresCardio?
@@ -63,6 +65,7 @@ public final class ModeleProgres {
             calculs = nil
             carnet = nil
             zones = nil
+            synthese = nil
             corps = nil
             repas = nil
             cardio = nil
@@ -87,6 +90,7 @@ public final class ModeleProgres {
         debut = series.jour(s)
         fin = series.jour(e)
         premierJour = series.jour(0)
+        if let calculs, let carnet { synthese = calculs.progresResume(series, periode, carnet: carnet) }
         corps = series.corps(s, e)
         repas = series.repas(periode, journees: application.depot?.coffre.journees ?? [:])
         cardio = calculs?.progresCardio(series, periode, sport: sportAllure)
@@ -143,6 +147,12 @@ public final class ModeleProgres {
     public func saisiePoidsVise() -> SaisieRapide? {
         let auj = application.aujourdHui()
         return application.depot?.saisieRapide(.poidsVise, jour: auj, aujourdHui: auj)
+    }
+
+    /// La pesée du jour, prête à être saisie.
+    public func saisiePoids() -> SaisieRapide? {
+        let auj = application.aujourdHui()
+        return application.depot?.saisieRapide(.poids, jour: auj, aujourdHui: auj)
     }
 
     /// Enregistre une saisie rapide — sauf valeur impossible (refus) ou étonnante (question : `verifie` la confirme).

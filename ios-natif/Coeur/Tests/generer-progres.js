@@ -12,6 +12,8 @@
      (calories, macros, eau) et week-ends grisés, répartition moyenne des macros, aliments les plus mangés ;
    - l'onglet Cardio : la semaine en cours, le total et la moyenne de la période, les minutes semaine par semaine,
      l'allure d'un sport (celui que l'appli propose, puis un sport demandé), les records, les pas ;
+   - l'onglet Résumé : la phrase de la période et la courbe de poids avec sa projection, les quatre tuiles et leurs petits
+     dessins, la maintenance réelle, ce qui a bougé, la régularité ;
    - l'onglet Muscu : les chiffres de la période, ta force exercice par exercice, les records, le niveau de force, les
      séances par mois et par groupe, les programmes, la progression d'un exercice (celui que l'appli propose, puis un autre).
    Le cœur Swift (Sources/AskesisCoeur/Progres.swift) doit rendre la même chose (ProgresTests).
@@ -387,6 +389,43 @@ function installerBanc() {
     return M;
   };
 
+  /* ----- L'onglet Résumé, tel qu'il s'affiche ----- */
+  B.resume = () => {
+    renderResumeProgres();
+    const c = document.getElementById('pg-resume'), q = (el, sel) => el.querySelector(sel), R = {};
+    const h = q(c, '.pg-heros');
+    R.titre = texte(q(h, 'small')); R.phrase = texte(q(h, 'h3'));
+    const p = q(h, ':scope > p'), bouton = q(p, 'button');
+    R.sous = texte(p); R.bouton = bouton ? [texte(bouton), bouton.getAttribute('onclick')] : null;
+    const svg = q(h, 'svg.pg-h-courbe');
+    const xy = el => el ? [el.getAttribute('cx'), el.getAttribute('cy')] : null;
+    R.courbe = svg ? { aria: svg.getAttribute('aria-label'), pesees: [...svg.querySelectorAll('circle.pg-h-pt')].map(xy), tendance: q(svg, 'path.pg-h-tend').getAttribute('d'),
+      projection: q(svg, 'path.pg-h-proj') ? q(svg, 'path.pg-h-proj').getAttribute('d') : null, cible: xy(q(svg, 'circle.pg-h-cible')), derniere: xy(q(svg, 'circle.pg-h-der')),
+      textes: [...svg.querySelectorAll('text')].map(t => [t.getAttribute('x'), t.getAttribute('y'), t.getAttribute('text-anchor'), t.textContent]) } : null;
+    R.puces = [...h.querySelectorAll('.pg-heros-puces > div')].map(d => [texte(q(d, 'b')), texte(q(d, 'span'))]);
+    R.tuiles = [...c.querySelectorAll('.pg-grille2 .pg-tuile')].map(t => { const b = q(t, 'b'), i = q(b, 'i'), ev = q(t, '.pg-ev'), sv = q(t, 'svg.pg-mini'), ja = q(t, '.pg-jauge i');
+      return { titre: texte(q(t, 'small')), valeur: b.firstChild.textContent.trim(), unite: i ? texte(i) : '', evolution: ev ? texte(ev) : '', sens: ev ? [...ev.classList].filter(x => x !== 'pg-ev').join(' ') : '',
+        onglet: /choisirOngletStats\('(\w+)'\)/.exec(t.getAttribute('onclick'))[1],
+        spark: sv && !sv.querySelector('rect') ? q(sv, 'path:nth-of-type(2)').getAttribute('d') : null,
+        barres: sv && sv.querySelector('rect') ? [...sv.querySelectorAll('rect')].map(r => ['x', 'y', 'width', 'height', 'opacity'].map(a => r.getAttribute(a))) : null,
+        ligne: sv && sv.querySelector('line') ? sv.querySelector('line').getAttribute('y1') : null, jauge: ja ? ja.style.width : null }; });
+    const m = q(c, '.pg-maint');
+    R.maintenance = { vide: m.classList.contains('pg-maint--vide'), titre: texte(q(m, 'small')), valeur: texte(q(m, 'b')), texte: texte(q(m, 'p')), anneau: texte(q(m, 'svg text')),
+      arc: q(m, 'svg').querySelectorAll('circle')[1].getAttribute('stroke-dasharray').split(' ')[0] };
+    const faits = c.querySelector('h3.pg-h');
+    R.titreFaits = faits && /bougé/.test(faits.textContent) ? texte(faits) : null;
+    R.faits = [...c.querySelectorAll('.pg-fait')].map(f => { const d = q(f, ':scope > div'), sp = q(d, ':scope > span'), g = q(d, 'b');
+      return { icone: texte(q(f, '.pg-fait-ic')), teinte: [...q(f, '.pg-fait-ic').classList].filter(x => x.startsWith('pg-f-'))[0].slice(5), gras: texte(g),
+        suite: [...d.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(''), sous: texte(sp) }; });
+    const reg = [...c.querySelectorAll('h3.pg-h')].find(x => x.textContent.trim() === 'Régularité').nextElementSibling;
+    const serie = q(reg, '.pg-serie');
+    R.serie = { flamme: serie.querySelector('.pg-flamme') ? texte(serie.querySelector('.pg-flamme')) : null, texte: texte(serie.querySelector('.pg-flamme') ? serie.querySelector('.pg-flamme').nextElementSibling : serie.querySelector('span')) };
+    R.calendrier = [...reg.querySelectorAll('.pg-cal i')].map(i => [i.className, i.getAttribute('aria-label')]);
+    R.legende = [...reg.querySelectorAll('.pg-legende span')].map(texte);
+    R.noteCalendrier = texte(q(reg, '.pg-legende-note'));
+    return R;
+  };
+
   /* ----- Séries par muscle (8 semaines) et semaine en cours, telles qu'elles s'affichent ----- */
   B.zones = () => {
     const q = (el, s) => el.querySelector(s);
@@ -483,7 +522,7 @@ function installerBanc() {
         // L'onglet Cardio : avec le sport que l'appli propose, puis avec un sport demandé (qu'il ait ou non des sorties).
         const autre = dirige && dirige.sport || ['course', 'cyclisme', 'natation', 'marche_rapide', 'rameur', 'yoga'][(k + compte.periodes.length) % 6];
         compte.periodes.push(await page.evaluate(([p, autre]) => { const r = __banc.periode(p); r.corps = __banc.corps(r.s, r.e); r.repas = __banc.repas(r.s, r.e);
-          r.cardio = [__banc.cardio(r.s, r.e, null), __banc.cardio(r.s, r.e, autre)]; r.muscu = [__banc.muscu(0), __banc.muscu(1)]; return r; }, [p, autre]));
+          r.cardio = [__banc.cardio(r.s, r.e, null), __banc.cardio(r.s, r.e, autre)]; r.muscu = [__banc.muscu(0), __banc.muscu(1)]; r.synthese = __banc.resume(); return r; }, [p, autre]));
       }
       sortie.comptes.push(compte);
     }

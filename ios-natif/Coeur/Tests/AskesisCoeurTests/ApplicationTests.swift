@@ -557,6 +557,60 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.cardio?.lignes.count, 11)
     }
 
+    /// Progrès › Résumé sur le compte de démonstration : la phrase, la courbe, les quatre tuiles, la maintenance, ce qui a
+    /// bougé, la régularité.
+    @MainActor
+    func testProgresResumeDuCompteDeDemonstration() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-demo-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        let ecran = ModeleProgres(application: a, fuseau: TimeZone(identifier: "UTC")!)
+        XCTAssertEqual(ModeleProgres.Onglet.allCases.map(\.nom), ["Résumé", "Corps", "Repas", "Cardio", "Muscu"])
+        XCTAssertEqual(ecran.onglet, .resume, "Résumé est l'onglet d'abord montré, comme dans l'appli web")
+        var r = try XCTUnwrap(ecran.synthese)
+        XCTAssertEqual(r.titre, "Ta période en une phrase")
+        XCTAssertEqual(r.phrase, "Tu perds 0,3 kg par semaine sans perdre de force.")
+        XCTAssertEqual([r.sous, r.texteAction], ["À ce rythme, objectif 72 kg vers le 29 janv. 2027.", ""])
+        XCTAssertNil(r.action)
+        XCTAssertEqual([r.force, r.joursDansLaCible], ["+9 %", "6 / 20"])
+        // La courbe : huit pesées, une projection de deux semaines au rythme actuel (le poids visé est trop loin).
+        let courbe = try XCTUnwrap(r.courbe)
+        XCTAssertEqual(courbe.pesees.count, 8)
+        XCTAssertNotNil(courbe.projection)
+        XCTAssertEqual([courbe.valeurProjection, courbe.dateProjection, courbe.debut, courbe.fin], ["73,6 kg", "dans 15\u{a0}j", "9 nov.", "aujourd'hui"])
+        XCTAssertEqual(r.tuiles.map { [$0.titre, $0.valeur, $0.unite, $0.evolution, $0.sens, $0.onglet] }, [
+            ["Poids", "74,3", "kg", "↘ −0,8 kg", "bon", "poids"],
+            ["Calories / jour", "1\u{a0}559", "kcal", "objectif moyen 1\u{a0}892 · −18\u{a0}%", "", "nutrition"],
+            ["Volume muscu", "93", "t", "↗ +112 %", "bon", "muscu"],
+            ["Cardio / semaine", "128", "min", "objectif 150 min", "mauvais", "activite"],
+        ])
+        XCTAssertTrue(r.maintenance.calculee)
+        XCTAssertEqual([r.maintenance.valeur, r.maintenance.anneau], ["1\u{a0}890 kcal", "82 %"])
+        XCTAssertEqual(r.maintenance.texte, "Calculée sur tes 3 derniers mois (pesées, repas notés), pas sur une formule. Sur ces 30 jours, tu manges 82\u{a0}% de ta maintenance → −0,3 kg par semaine.")
+        XCTAssertEqual(r.faits.map { [$0.icone, $0.gras + $0.suite] }, [["🏆", "10 records sur la période"], ["⚠️", "Dos et Ischio-jambiers en retrait"], ["🥩", "Protéines : 1,5 g/kg en moyenne"]])
+        XCTAssertEqual(r.faits.first?.sous, "Presse à cuisses 140 kg × 12 · Squat avec barre 80 kg × 10 · Presse à mollets 60 kg × 15")
+        XCTAssertEqual([r.serie, r.serieSuite], ["🔥 22 jours", "de suite avec tes repas notés · record 22"])
+        XCTAssertEqual(r.calendrier.count, 30)
+        XCTAssertEqual([r.legendeRepas, r.legendeSeance, r.noteCalendrier], ["Repas notés · 22 j", "Séance · 17", ""])
+        // Sept jours : la période d'avant fait remonter un fait de plus, et le calendrier se resserre.
+        ecran.choisir(.jours7)
+        r = try XCTUnwrap(ecran.synthese)
+        XCTAssertEqual(r.faits.last.map { [$0.gras, $0.sous] }, ["3 jours dans ta cible", "3 de plus que la période d'avant."])
+        XCTAssertEqual(r.calendrier.count, 7)
+        // « Tout » : pas de période d'avant, la force n'a rien à comparer.
+        ecran.choisir(.tout)
+        r = try XCTUnwrap(ecran.synthese)
+        XCTAssertEqual([r.force, r.tuiles[2].evolution], ["—", "18 séances"])
+        // Sans rien à dire : la phrase le dit, aucune courbe, une invitation à se peser.
+        ecran.choisir(.perso(debut: 0, fin: 6))
+        r = try XCTUnwrap(ecran.synthese)
+        XCTAssertEqual(r.phrase, "Note tes repas, tes pesées et tes séances : ta période se résumera ici.")
+        XCTAssertNil(r.courbe)
+        XCTAssertEqual([r.texteAction, r.action?.rawValue ?? ""], ["Pèse-toi", "poids"])
+        XCTAssertEqual(r.sous, " au moins deux fois sur la période pour voir ta tendance.")
+        XCTAssertFalse(r.maintenance.calculee == false && r.maintenance.valeur != "Bientôt")
+    }
+
     /// Progrès › Muscu sur le compte de démonstration : les chiffres, la force, les records, les mois, les programmes.
     @MainActor
     func testProgresMuscuDuCompteDeDemonstration() async throws {
@@ -564,7 +618,6 @@ final class DemonstrationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dossier) }
         let a = await Demonstration.application(dossier: dossier)
         let ecran = ModeleProgres(application: a, fuseau: TimeZone(identifier: "UTC")!)
-        XCTAssertEqual(ModeleProgres.Onglet.allCases.map(\.nom), ["Corps", "Repas", "Cardio", "Muscu"])
         var muscu = try XCTUnwrap(ecran.muscu)
         XCTAssertEqual(muscu.cles.map { [$0.titre, $0.valeur, $0.evolution, $0.sens] },
                        [["Séances", "12", "↗ +6", "hausse"], ["Volume", "93 t", "↗ +112 %", "hausse"], ["Force", "+9 %", "1RM est. moyen", "hausse"]])

@@ -40,6 +40,7 @@ struct EcranProgres: View {
             // Pour les captures : toujours les 30 derniers jours, quel que soit le dernier choix.
             let ecran = ModeleProgres(application: application, periode: demonstration == nil ? periodeGardee : "30")
             modele = ecran
+            if ["corps", "compo", "mesures"].contains(demonstration ?? "") { ecran.onglet = .corps }
             if demonstration == "mesures" { mesures = ecran.mesures() }
             if demonstration == "nutrition" || demonstration == "nutrition2" { ecran.onglet = .repas }
             if demonstration == "activite" || demonstration == "activite2" { ecran.onglet = .cardio }
@@ -57,7 +58,7 @@ struct EcranProgres: View {
             liste(modele)
                 .task {
                     // Pour les captures : la suite de l'onglet (composition, mensurations ; répartition, aliments ; records, pas).
-                    guard let suite = ["compo": "suite-corps", "nutrition2": "suite-repas", "activite2": "suite-cardio", "muscu2": "suite-zones", "muscu3": "suite-muscu"][demonstration ?? ""] else { return }
+                    guard let suite = ["resume2": "suite-resume", "compo": "suite-corps","nutrition2": "suite-repas", "activite2": "suite-cardio", "muscu2": "suite-zones", "muscu3": "suite-muscu"][demonstration ?? ""] else { return }
                     try? await Task.sleep(for: .milliseconds(700))
                     defilement.scrollTo(suite, anchor: .top)
                 }
@@ -85,6 +86,14 @@ struct EcranProgres: View {
                 .listRowBackground(Color.clear)
             }
             switch modele.onglet {
+            case .resume:
+                if let synthese = modele.synthese {
+                    SectionsResume(resume: synthese, agir: { action in
+                        poidsVise = action == .poidsVise ? modele.saisiePoidsVise() : modele.saisiePoids()
+                    }, ouvrir: { onglet in
+                        modele.onglet = ["poids": .corps, "nutrition": .repas, "activite": .cardio, "muscu": .muscu][onglet] ?? .resume
+                    })
+                }
             case .corps:
                 if let corps = modele.corps {
                     SectionsCorps(corps: corps) {
