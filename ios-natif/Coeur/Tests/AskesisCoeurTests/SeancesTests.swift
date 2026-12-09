@@ -156,7 +156,7 @@ extension SeancesTests {
         let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
         var programmes = 0, seances = 0, records = 0, suggestions = 0, horsTravail = 0
         var titres = Set<String>()
-        var choisis = 0, enSecondaire = 0
+        var choisis = 0, enSecondaire = 0, badges = 0, jauges = 0
         for monde in comptes {
             let carnet = Carnet(coffre: coffre(monde)), auj = monde["aujourdHui"]?.texte ?? ""
             let L = try XCTUnwrap(monde["lectures"]), ou = "compte \(monde["graine"]?.canonique ?? "?")"
@@ -248,14 +248,24 @@ extension SeancesTests {
                 if sug != nil { suggestions += 1 }
             }
             // La bibliothèque : ce que montre la fenêtre « Exercices », dans le même ordre.
+            let poidsCorps = Calculs(coffre: coffre(monde), aujourdHui: auj, fuseau: utc).dernierPoidsConnu(auj)
             for x in L["choix"]?.liste ?? [] {
-                let c = carnet.choix(recherche: x["q"]?.texte ?? "", groupe: x["groupe"]?.texte ?? "", materiel: x["materiel"]?.texte ?? "", pratiques: x["onglet"] == "pratiques", aujourdHui: auj)
+                let onglet = Carnet.ChoixExercices.Onglet(rawValue: x["onglet"]?.texte ?? "") ?? .tous
+                let c = carnet.choix(recherche: x["q"]?.texte ?? "", groupe: x["groupe"]?.texte ?? "", materiel: x["materiel"]?.texte ?? "", onglet: onglet, aujourdHui: auj, poidsCorps: poidsCorps)
                 let ouChoix = "\(ou), bibliothèque « \(x["q"]?.texte ?? "") » \(x["groupe"]?.texte ?? "") \(x["materiel"]?.texte ?? "") \(x["onglet"]?.texte ?? "")"
                 XCTAssertEqual(lisse(c.compte), x["compte"]?.texte, ouChoix)
                 XCTAssertEqual(c.vide, x["vide"].flatMap { $0.estNul ? nil : $0.texte }, ouChoix)
-                // L'appli web ne dessine d'abord que les 40 premières lignes.
-                let lignes = (c.principaux + c.secondaires).prefix(40).enumerated().map { rang, l in rang < 6 ? [l.id, l.nom, lisse(l.muscles), lisse(l.sousTitre)] : [l.id] }
-                XCTAssertEqual(lignes, (x["lignes"]?.liste ?? []).map { ($0.liste ?? []).compactMap(\.texte) }, ouChoix)
+                // L'appli web ne dessine d'abord que les 40 premières lignes. Les six premières sont relevées en entier,
+                // et toutes celles qui disent un niveau de force : à côté du nom, ou en jauge dans l'onglet « Niveau ».
+                let lignes: [JSONValeur] = (c.principaux + c.secondaires).prefix(40).enumerated().map { rang, l in
+                    guard rang < 6 || l.niveau != nil || l.jauge != nil else { return [.texte(l.id)] }
+                    let badge: JSONValeur = l.niveau.map { [.texte($0.nom), .nombre(Double($0.rang))] } ?? .nul
+                    let jauge: JSONValeur = l.jauge.map { [$0.position.flatMap { Double(MathJS.fixe($0, 0)) }.map { .nombre($0) } ?? .nul, .nombre(Double($0.rang)), .texte(lisse($0.texte))] } ?? .nul
+                    if l.niveau != nil { badges += 1 }
+                    if l.jauge?.position != nil { jauges += 1 }
+                    return [.texte(l.id), .texte(l.nom), .texte(lisse(l.muscles)), .texte(lisse(l.sousTitre)), badge, jauge]
+                }
+                XCTAssertEqual(JSONValeur.liste(lignes).canonique, x["lignes"]?.canonique, ouChoix)
                 let titres: [[String]] = c.secondaires.isEmpty || c.principaux.count >= 40 ? [] : [[String(c.principaux.count), c.titreSecondaires]]
                 XCTAssertEqual(titres, (x["titres"]?.liste ?? []).map { [$0.liste?[0].canonique ?? "?", $0.liste?[1].texte ?? "?"] }, ouChoix)
                 choisis += lignes.count
@@ -275,6 +285,8 @@ extension SeancesTests {
                 XCTAssertEqual(lisse(DatesFr.longue(j)), x["longue"]?.texte, j)
             }
         }
+        XCTAssertGreaterThan(badges, 15)
+        XCTAssertGreaterThan(jauges, 15)
         XCTAssertGreaterThan(programmes, 40)
         XCTAssertGreaterThan(seances, 120)
         XCTAssertGreaterThan(records, 100)

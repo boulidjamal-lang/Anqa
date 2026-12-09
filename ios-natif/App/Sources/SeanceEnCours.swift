@@ -366,7 +366,7 @@ struct ChoixExercice: View {
     @State private var recherche = ""
     @State private var groupe = ""
     @State private var materiel = ""
-    @State private var pratiques = false
+    @State private var onglet: Carnet.ChoixExercices.Onglet = .tous
     @State private var fiche: ExerciceOuvert?
     @State private var perso: ModeleSeance.ExercicePerso?
     /// Monte quand un exercice vient d'être créé ou modifié : la liste se relit.
@@ -375,10 +375,18 @@ struct ChoixExercice: View {
     var body: some View {
         NavigationStack {
             let _ = version
-            let resultats = modele.choix(recherche: recherche, groupe: groupe, materiel: materiel, pratiques: pratiques)
-            let proches = remplace != nil && recherche.isEmpty && groupe.isEmpty && materiel.isEmpty && !pratiques ? modele.similaires(remplace ?? "") : []
+            let resultats = modele.choix(recherche: recherche, groupe: groupe, materiel: materiel, onglet: onglet)
+            let proches = remplace != nil && recherche.isEmpty && groupe.isEmpty && materiel.isEmpty && onglet == .tous ? modele.similaires(remplace ?? "") : []
             List {
                 Section {
+                    Picker("Afficher", selection: $onglet) {
+                        ForEach(Carnet.ChoixExercices.Onglet.allCases) { Text($0.nom).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             puce("Tous", active: groupe.isEmpty) { groupe = "" }
@@ -428,10 +436,6 @@ struct ChoixExercice: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Picker("Afficher", selection: $pratiques) {
-                            Text("Tous les exercices").tag(false)
-                            Text("Déjà pratiqués").tag(true)
-                        }
                         Picker("Matériel", selection: $materiel) {
                             Text("Tout matériel").tag("")
                             ForEach(Bibliotheque.materiels.map { $0.cle }, id: \.self) { cle in
@@ -445,9 +449,9 @@ struct ChoixExercice: View {
                             Label("Créer un exercice personnalisé", systemImage: "plus")
                         }
                     } label: {
-                        Image(systemName: materiel.isEmpty && !pratiques ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                        Image(systemName: materiel.isEmpty ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                     }
-                    .accessibilityLabel("Filtrer : matériel, déjà pratiqués ; créer un exercice")
+                    .accessibilityLabel("Filtrer par matériel ; créer un exercice")
                 }
             }
             .sheet(item: $fiche, onDismiss: { version += 1 }) { ouvert in
@@ -483,9 +487,32 @@ struct ChoixExercice: View {
                 }
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(exercice.nom)
+                    HStack(spacing: 8) {
+                        Text(exercice.nom)
+                        if let niveau = exercice.niveau {
+                            Text(niveau.nom)
+                                .font(.caption2.weight(.bold))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .foregroundStyle(Color.white)
+                                .background(couleurDeNiveau(niveau.rang), in: Capsule())
+                                .accessibilityLabel("Niveau \(niveau.nom)")
+                        }
+                    }
                     muscles(exercice)
                     Text(exercice.sousTitre).font(.footnote).foregroundStyle(.secondary)
+                    if let jauge = exercice.jauge {
+                        HStack(spacing: 8) {
+                            if let position = jauge.position {
+                                ProgressView(value: min(max(position, 0), 100), total: 100)
+                                    .tint(couleurDeNiveau(jauge.rang))
+                                    .frame(width: 64)
+                                    .accessibilityHidden(true)
+                            }
+                            Text(jauge.texte).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        .padding(.top, 2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -503,6 +530,11 @@ struct ChoixExercice: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
         }
+    }
+
+    /// La couleur d'un niveau de force, de Débutant à Élite : celles de la jauge.
+    private func couleurDeNiveau(_ rang: Int) -> Color {
+        Color(uiColor: UIColor(hexa: JaugeForce.couleurs[min(max(rang, 0), JaugeForce.couleurs.count - 1)]))
     }
 
     /// Le muscle principal, puis ceux qui travaillent aussi.

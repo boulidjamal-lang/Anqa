@@ -101,11 +101,33 @@ extension Carnet {
     /// Le niveau de force sur un exercice, s'il a un repère. `poidsCorps` : le dernier poids connu ; `genre` : celui du
     /// profil par défaut.
     public func niveauForce(_ exerciceId: String, poidsCorps pc: Double, genre: String? = nil, dans seances: [JSONValeur]? = nil) -> Niveau? {
+        guard NiveauForce.parExercice[exerciceId] != nil else { return nil }
+        return niveauForce(exerciceId, meilleure: meilleur(.texte(exerciceId), dans: seances), poidsCorps: pc, genre: genre)
+    }
+
+    /// Le niveau de force de chaque exercice qui a un repère, en un seul passage sur les séances (`niveauForceExercice`
+    /// pour chacun) : de quoi garnir la bibliothèque sans relire tout l'historique à chaque ligne.
+    func niveauxDeForce(poidsCorps pc: Double) -> [String: Niveau] {
+        var meilleures: [String: Meilleur] = [:]
+        for h in historique {
+            for e in Carnet.exercices(h) {
+                guard let id = e["exerciceId"]?.texte, NiveauForce.parExercice[id] != nil else { continue }
+                let exo = biblio.trouver(id)
+                for s in Carnet.series(e) where Carnet.fait(s) {
+                    let v = Series.valeur(exo, poids: s["poids"], reps: s["reps"])
+                    if v > 0 && (meilleures[id] == nil || v > meilleures[id]!.valeur) { meilleures[id] = Meilleur(valeur: v, poids: s["poids"], reps: s["reps"], date: h["date"]) }
+                }
+            }
+        }
+        return NiveauForce.parExercice.keys.reduce(into: [:]) { $0[$1] = niveauForce($1, meilleure: meilleures[$1], poidsCorps: pc, genre: nil) }
+    }
+
+    private func niveauForce(_ exerciceId: String, meilleure: Meilleur?, poidsCorps pc: Double, genre: String?) -> Niveau? {
         guard let cle = NiveauForce.parExercice[exerciceId], let s = NiveauForce.standards[cle] else { return nil }
         let g = (genre.map { $0.isEmpty ? nil : $0 } ?? nil) ?? profil["gender"]?.texte
         let seuils = g == "f" ? s.f : s.h
         let kg = seuils.map { MathJS.arrondi($0 * pc * 2) / 2 }
-        guard let best = meilleur(.texte(exerciceId), dans: seances) else {
+        guard let best = meilleure else {
             return Niveau(seuilsKg: kg, poidsCorps: pc, best: nil, ratio: nil, position: nil, centile: nil, rang: nil, nom: nil)
         }
         let ratio = best.valeur / pc

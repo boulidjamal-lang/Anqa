@@ -419,7 +419,15 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertFalse(biceps.secondaires.isEmpty)
         XCTAssertEqual(biceps.titreSecondaires, "Travaillent aussi les biceps")
         XCTAssertEqual(ecran.choix(recherche: "zzzz").vide, "Aucun exercice ne correspond à ces filtres.")
-        XCTAssertEqual(ecran.choix(pratiques: true).principaux.count, 10)
+        XCTAssertEqual(ecran.choix(onglet: .pratiques).principaux.count, 10)
+        // L'onglet « Niveau » : les exercices pratiqués qui ont un repère de force, du plus fort au plus faible ; ailleurs,
+        // le niveau atteint s'affiche à côté du nom.
+        let niveaux = ecran.choix(onglet: .niveau).principaux
+        XCTAssertGreaterThan(niveaux.count, 5)
+        XCTAssertTrue(niveaux.allSatisfy { $0.jauge?.position != nil && ($0.jauge?.texte.contains("plus fort que ~") ?? false) })
+        XCTAssertEqual(niveaux.compactMap { $0.jauge?.position }, niveaux.compactMap { $0.jauge?.position }.sorted(by: >))
+        XCTAssertNotNil(ecran.choix(recherche: "Développé couché").principaux.first?.niveau)
+        XCTAssertNil(ecran.choix(recherche: "Traction").principaux.first?.niveau)
         XCTAssertEqual(ecran.similaires("e1").count, 6)
         XCTAssertTrue(ecran.similaires("e1").allSatisfy { $0.groupe == "pectoraux" })
 

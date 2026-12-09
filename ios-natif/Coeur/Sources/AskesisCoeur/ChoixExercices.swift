@@ -14,7 +14,39 @@ extension Carnet {
             public let sousTitre: String
             public let groupe: String
             public let perso: Bool
+            /// Le niveau de force atteint sur cet exercice (« Intermédiaire ») et son rang (0 : Débutant … 4 : Élite),
+            /// à côté de son nom ; rien sans repère, sans série, ou en dessous du premier seuil.
+            public var niveau: Niveau?
+            /// Dans l'onglet « Niveau » : où la personne se situe sur cet exercice.
+            public var jauge: Jauge?
             public var muscles: String { secondaires.isEmpty ? principal : principal + " " + secondaires }
+
+            public struct Niveau: Equatable, Sendable {
+                public let nom: String
+                public let rang: Int
+            }
+
+            public struct Jauge: Equatable, Sendable {
+                /// La part remplie de la jauge (0 à 100) et le rang de sa couleur ; rien tant qu'aucune série ne compte.
+                public let position: Double?
+                public let rang: Int
+                /// « Intermédiaire · plus fort que ~52 % », « Pas encore pratiqué : ouvre la fiche pour voir les repères ».
+                public let texte: String
+            }
+        }
+
+        /// Les onglets de la bibliothèque : tout le catalogue, seulement les exercices déjà pratiqués, ou seulement
+        /// ceux qui ont une jauge de niveau de force (du plus fort au plus faible niveau atteint).
+        public enum Onglet: String, Sendable, CaseIterable, Identifiable {
+            case tous, pratiques, niveau
+            public var id: String { rawValue }
+            public var nom: String {
+                switch self {
+                case .tous: return "Tous"
+                case .pratiques: return "Pratiqués"
+                case .niveau: return "Niveau"
+                }
+            }
         }
 
         /// « 12 exercices · 31 en muscle secondaire ».
@@ -71,22 +103,33 @@ extension Carnet {
         return ChoixExercices.Ligne(id: e.id, nom: e.nom, principal: principal, secondaires: secondaires, sousTitre: sousTitre, groupe: e.groupe, perso: e.perso)
     }
 
+    public func choix(recherche: String = "", groupe: String = "", materiel: String = "", pratiques: Bool = false, aujourdHui: String) -> ChoixExercices {
+        choix(recherche: recherche, groupe: groupe, materiel: materiel, onglet: pratiques ? .pratiques : .tous, aujourdHui: aujourdHui, poidsCorps: 70)
+    }
+
     /// - Parameters:
     ///   - groupe: un groupe musculaire, ou « » pour tous. Ses exercices viennent d'abord, puis ceux où il n'est que secondaire.
     ///   - materiel: un matériel, ou « » pour tout.
-    ///   - pratiques: seulement les exercices déjà pratiqués (au moins une série cochée).
-    public func choix(recherche: String = "", groupe: String = "", materiel: String = "", pratiques: Bool = false, aujourdHui: String) -> ChoixExercices {
+    ///   - onglet: tous les exercices, seulement ceux déjà pratiqués (au moins une série cochée), ou ceux qui ont un niveau de force.
+    ///   - poidsCorps: le dernier poids connu de la personne (les niveaux de force s'y rapportent).
+    public func choix(recherche: String = "", groupe: String = "", materiel: String = "", onglet: ChoixExercices.Onglet, aujourdHui: String, poidsCorps: Double) -> ChoixExercices {
         let q = Calculs.normaliserRecherche(.texte(recherche))
         let dates = dernieresDates()
+        let niveaux = niveauxDeForce(poidsCorps: poidsCorps)
         func secondaire(_ e: Exercice) -> Bool { !groupe.isEmpty && e.groupe != groupe && e.secondaires.contains(groupe) }
         var liste = biblio.exercices.filter { e in
-            if pratiques && dates[e.id] == nil { return false }
+            if onglet != .tous && dates[e.id] == nil { return false }
+            if onglet == .niveau && niveaux[e.id] == nil { return false }
             if !groupe.isEmpty && e.groupe != groupe && !secondaire(e) { return false }
             if !materiel.isEmpty && e.materiel != materiel { return false }
             if !q.isEmpty && !e.cle.contains(q) && !(!e.nomEn.isEmpty && e.cleEn.contains(q)) { return false }
             return true
         }
-        if !pratiques {
+        if onglet == .niveau {
+            // Du plus fort au plus faible niveau atteint ; à niveau égal, l'ordre de la bibliothèque.
+            func position(_ e: Exercice) -> Double { niveaux[e.id]?.position.flatMap { $0 == 0 || $0.isNaN ? nil : $0 } ?? -1 }
+            liste = liste.enumerated().sorted { a, b in position(a.element) != position(b.element) ? position(a.element) > position(b.element) : a.offset < b.offset }.map(\.element)
+        } else if onglet == .tous {
             // Les noms qui commencent par la recherche, puis les grands classiques, puis l'ordre alphabétique.
             let cles: [(debut: Int, phare: Int, ordre: Double)] = liste.map { e in
                 (!q.isEmpty && e.cle.hasPrefix(q) ? 0 : 1, Bibliotheque.phares[e.id] ?? Bibliotheque.phares.count, e.ordre)
@@ -98,14 +141,28 @@ extension Carnet {
                 return a < b
             }.map { liste[$0] }
         }
+        /// Une ligne, avec ce qu'elle dit du niveau de force : la jauge dans l'onglet « Niveau », le niveau atteint ailleurs.
+        func ligne(_ e: Exercice) -> ChoixExercices.Ligne {
+            var l = self.ligne(e, dates: dates, aujourdHui: aujourdHui)
+            guard let n = niveaux[e.id] else { return l }
+            if onglet == .niveau {
+                if n.best != nil, let position = n.position, let centile = n.centile {
+                    l.jauge = ChoixExercices.Ligne.Jauge(position: position, rang: max(0, n.rang ?? 0), texte: "\(n.nom ?? "") · plus fort que ~\(JSONValeur.chaineJS(centile)) %")
+                } else {
+                    l.jauge = ChoixExercices.Ligne.Jauge(position: nil, rang: 0, texte: "Pas encore pratiqué : ouvre la fiche pour voir les repères")
+                }
+            } else if n.best != nil, let rang = n.rang, rang >= 0 {
+                l.niveau = ChoixExercices.Ligne.Niveau(nom: n.nom ?? "", rang: rang)
+            }
+            return l
+        }
         let principaux = liste.filter { !secondaire($0) }, secondaires = liste.filter(secondaire)
         let compte = [!principaux.isEmpty || secondaires.isEmpty ? Carnet.accord(Double(principaux.count), "exercice") : "", secondaires.isEmpty ? "" : "\(secondaires.count) en muscle secondaire"]
             .filter { !$0.isEmpty }.joined(separator: " · ")
         let nomGroupe = (Bibliotheque.nomsGroupes[groupe] ?? "").lowercased()
-        return ChoixExercices(compte: compte, principaux: principaux.map { ligne($0, dates: dates, aujourdHui: aujourdHui) },
-                              secondaires: secondaires.map { ligne($0, dates: dates, aujourdHui: aujourdHui) },
+        return ChoixExercices(compte: compte, principaux: principaux.map(ligne), secondaires: secondaires.map(ligne),
                               titreSecondaires: "Travaillent aussi " + (groupe == "dos" ? "le dos" : "les " + nomGroupe),
-                              vide: liste.isEmpty ? (pratiques ? "Aucun exercice pratiqué ne correspond à ces filtres." : "Aucun exercice ne correspond à ces filtres.") : nil)
+                              vide: liste.isEmpty ? (onglet == .tous ? "Aucun exercice ne correspond à ces filtres." : "Aucun exercice pratiqué ne correspond à ces filtres.") : nil)
     }
 
     /// Les types de mouvement reconnus dans un nom, du plus précis au plus large (« leg extension » avant « extension »).

@@ -328,9 +328,12 @@ public final class ModeleSeance {
 
     /// La bibliothèque telle qu'on y choisit un exercice : la recherche, le muscle (« » pour tous), le matériel
     /// (« » pour tout), tous les exercices ou seulement ceux déjà pratiqués — dans l'ordre de l'appli web.
-    public func choix(recherche: String = "", groupe: String = "", materiel: String = "", pratiques: Bool = false) -> Carnet.ChoixExercices {
+    public func choix(recherche: String = "", groupe: String = "", materiel: String = "", onglet: Carnet.ChoixExercices.Onglet = .tous) -> Carnet.ChoixExercices {
         guard let e = moteur else { return Carnet.ChoixExercices(compte: "", principaux: [], secondaires: [], titreSecondaires: "", vide: nil) }
-        return e.carnet.choix(recherche: recherche, groupe: groupe, materiel: materiel, pratiques: pratiques, aujourdHui: application.aujourdHui())
+        let auj = application.aujourdHui()
+        // Les niveaux de force se rapportent au dernier poids connu.
+        let poids = Calculs(coffre: e.depot.coffre, aujourdHui: auj, fuseau: fuseau).dernierPoidsConnu(auj)
+        return e.carnet.choix(recherche: recherche, groupe: groupe, materiel: materiel, onglet: onglet, aujourdHui: auj, poidsCorps: poids)
     }
 
     /// Les exercices qui peuvent remplacer celui-ci : même muscle, même type de mouvement d'abord.

@@ -371,12 +371,20 @@ function installerBanc() {
       return { compte: texte(document.getElementById('picker-resultats-compte')), titres, vide: texte(c.querySelector('.vide')),
         // Les six premières lignes en entier ; pour les suivantes, l'exercice seul (l'ordre est ce qui compte).
         lignes: [...c.querySelectorAll('.exo-ligne')].map((l, i) => { const metas = l.querySelectorAll('.exo-ligne-meta'), id = /choisirExercicePicker\(["']([^"']*)["']\)/.exec(l.getAttribute('onclick'))[1];
-          return i < 6 ? [id, l.querySelector('.exo-ligne-nom').firstChild.textContent, texte(metas[0]), texte(metas[1])] : [id]; }) };
+          // Le niveau de force : à côté du nom (son rang se lit à sa couleur), ou la jauge de l'onglet « Niveau ».
+          const badge = l.querySelector('.badge-niveau'), jauge = l.querySelector('.mini-jauge > span');
+          return i < 6 || badge || jauge || metas[2] ? [id, l.querySelector('.exo-ligne-nom').firstChild.textContent, texte(metas[0]), texte(metas[1]),
+            badge ? [texte(badge), COULEURS_NIVEAUX.indexOf(badge.style.getPropertyValue('--c').trim())] : null,
+            jauge ? [parseFloat(jauge.style.width), couleursLues.indexOf(jauge.style.background), texte(metas[2])] : metas[2] ? [null, 0, texte(metas[2])] : null] : [id]; }) };
     };
+    const temoin = document.createElement('i');
+    const couleursLues = COULEURS_NIVEAUX.map(x => { temoin.style.background = x; return temoin.style.background; });
     L.choix = [];
     const recherches = ['', '', 'curl', 'developpe', 'Développé couché', 'press', 'squat', 'TIRAGE', 'e', 'pompe ', 'zzz', 'bench', 'élév', 'maison'];
     for (let k = 0; k < 7; k++) {
       const c = { q: choix(recherches), groupe: chance(0.45) ? choix(ORDRE_GROUPES) : '', materiel: chance(0.25) ? choix(ORDRE_MATERIELS) : '', onglet: chance(0.25) ? 'pratiques' : 'tous' };
+      // L'onglet « Niveau » : les exercices pratiqués qui ont un repère de force, du plus fort au plus faible.
+      if (k === 6) Object.assign(c, { q: '', groupe: chance(0.2) ? choix(ORDRE_GROUPES) : '', materiel: '', onglet: 'niveau' });
       pickerMode = 'bibliotheque'; pickerRemplacerIndex = null; pickerOnglet = c.onglet;
       document.getElementById('picker-recherche').value = c.q; document.getElementById('picker-filtre-groupe').value = c.groupe; document.getElementById('picker-filtre-materiel').value = c.materiel;
       rendrePickerExercices();
