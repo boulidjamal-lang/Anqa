@@ -1,0 +1,249 @@
+import XCTest
+@testable import AskesisCoeur
+
+/// Progrès : les séries des 365 derniers jours, la période, son bilan, l'onglet Corps — comme l'appli web
+/// (Tests/generer-progres.js).
+final class ProgresTests: XCTestCase {
+    private static var garde: JSONValeur?
+    private func releve() throws -> JSONValeur {
+        if let r = ProgresTests.garde { return r }
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "progres", withExtension: "json", subdirectory: "Vecteurs"))
+        let r = try JSONValeur(donnees: Data(contentsOf: url))
+        ProgresTests.garde = r
+        return r
+    }
+
+    /// Les textes relevés à l'écran de l'appli web ont leurs espaces réunis en une seule : même traitement des deux côtés.
+    private func lisse(_ t: String) -> String {
+        var s = "", blanc = false
+        for u in t.unicodeScalars {
+            if JSONValeur.estBlancJS(u) { blanc = true } else {
+                if blanc && !s.isEmpty { s.append(" ") }
+                blanc = false
+                s.unicodeScalars.append(u)
+            }
+        }
+        return s
+    }
+    private func textes(_ v: JSONValeur?) -> [String] { (v?.liste ?? []).map { $0.texte ?? "?" } }
+    private func ouNul(_ v: JSONValeur?) -> JSONValeur? { v.flatMap { $0.estNul ? nil : $0 } }
+
+    /// Un nombre du relevé : ceux que JSON ne sait pas noter (NaN, infini) y sont écrits en toutes lettres.
+    private func nombre(_ v: JSONValeur?) -> Double? {
+        switch v {
+        case .nombre(let x)?: return x
+        case .texte("NaN")?: return .nan
+        case .texte("Infinity")?: return .infinity
+        case .texte("-Infinity")?: return -.infinity
+        default: return nil
+        }
+    }
+    private func pareils(_ a: Double?, _ b: Double?) -> Bool {
+        switch (a, b) {
+        case (nil, nil): return true
+        case (let x?, let y?): return x == y || (x.isNaN && y.isNaN)
+        default: return false
+        }
+    }
+    private func ecrit(_ a: [Double?]) -> String { a.map { $0.map { JSONValeur.chaineJS($0) } ?? "null" }.joined(separator: ",") }
+
+    private func coffre(_ c: JSONValeur) -> Coffre {
+        var k = Coffre()
+        k.journees = c["journees"]?.objet ?? [:]
+        k.profil = c["profil"]?.objet ?? [:]
+        k.programmes = c["programmes"]?.liste ?? []
+        k.seances = c["seances"]?.liste ?? []
+        return k
+    }
+    /// Les séries d'un compte du relevé. Comme au lancement de l'appli, la journée d'aujourd'hui est ouverte d'abord
+    /// (l'écran Repas du jour la crée, vide, si elle manque).
+    private func series(_ c: JSONValeur) throws -> SeriesProgres {
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC")), auj = c["aujourdHui"]?.texte ?? ""
+        var k = coffre(c)
+        k.journees[auj] = .objet(Coffre.journeeOuverte(k.journees[auj]))
+        return Calculs(coffre: k, aujourdHui: auj, fuseau: utc).seriesProgres()
+    }
+    private func periode(_ p: JSONValeur?) -> PeriodeProgres {
+        if let bornes = p?.liste, bornes.count == 2 { return .perso(debut: Int(bornes[0].nombre ?? 0), fin: Int(bornes[1].nombre ?? 0)) }
+        return PeriodeProgres(cle: p?.texte ?? "?")
+    }
+
+    func testLesPeriodesDeProgres() throws {
+        let t = try XCTUnwrap(releve()["tables"])
+        XCTAssertEqual(SeriesProgres.profondeur, Int(t["profondeur"]?.nombre ?? 0))
+        let periodes = try XCTUnwrap(t["periodes"]?.liste)
+        XCTAssertEqual(periodes.count, 7)
+        for (k, p) in periodes.enumerated() {
+            let cle = p.liste?.first?.texte ?? "?", jours = Int(p.liste?.last?.nombre ?? -1)
+            let mienne = PeriodeProgres(cle: cle)
+            XCTAssertEqual(mienne.cle, cle)
+            XCTAssertEqual(mienne.libelle, t["libelles"]?[cle]?.texte, cle)
+            XCTAssertEqual(mienne.jours ?? 0, jours, cle)
+            XCTAssertEqual(mienne.pro, t["pro"]?.liste?[k].bool, cle)
+        }
+        XCTAssertEqual(PeriodeProgres.proposees.map(\.cle) + ["perso"], periodes.map { $0.liste?.first?.texte ?? "?" })
+        XCTAssertEqual(PeriodeProgres(cle: "n'importe quoi"), .jours30)
+        XCTAssertEqual(ProgresCorps.mensurations.map { [$0.cle, $0.nom] }, (t["mensurations"]?.liste ?? []).map(textes))
+    }
+
+    func testLesSeriesDeProgres() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        XCTAssertGreaterThanOrEqual(comptes.count, 40)
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        var jours = 0, pesees = 0, mesures = 0, sport = 0, anciens = 0
+        for (k, c) in comptes.enumerated() {
+            let ou = "compte \(k) (graine \(c["graine"]?.canonique ?? "?"))"
+            XCTAssertEqual(DatesFr.jour(c["t"]?.nombre ?? 0, fuseau: utc), c["aujourdHui"]?.texte, ou)
+            let s = try series(c), a = try XCTUnwrap(c["series"])
+            let taille = Int(a["taille"]?.nombre ?? 0), premier = Int(a["premier"]?.nombre ?? 0)
+            XCTAssertEqual(s.taille, taille, ou)
+            XCTAssertEqual([s.etiquettes.first ?? "", s.etiquettes.last ?? ""], textes(a["etiquettes"]), ou)
+            XCTAssertEqual(s.jour(taille - 1), c["aujourdHui"]?.texte, ou)
+            XCTAssertEqual(s.eauObjectif, (a["eauObjectif"]?.liste ?? []).map { nombre($0) ?? -1 }, ou)
+            XCTAssertTrue(pareils(s.dernierPoids, nombre(c["dernierPoids"])), ou)
+            // Les premiers jours, où rien n'est noté, ne sont pas écrits dans le relevé.
+            func attendus(_ cle: String) -> [Double?] { Array(repeating: nil, count: premier) + (a[cle]?.liste ?? []).map { nombre($0) } }
+            func comparer(_ miens: [Double?], _ cle: String) {
+                let leurs = attendus(cle)
+                XCTAssertEqual(miens.count, leurs.count, cle + " : " + ou)
+                if let i = zip(miens, leurs).enumerated().first(where: { !pareils($0.element.0, $0.element.1) })?.offset {
+                    XCTFail("\(cle), jour \(i) (\(s.jour(i))) : \(miens[i].map { JSONValeur.chaineJS($0) } ?? "rien") au lieu de \(leurs[i].map { JSONValeur.chaineJS($0) } ?? "rien") — \(ou)")
+                }
+            }
+            comparer(s.consomme, "consomme")
+            comparer(s.cible, "cible")
+            comparer(s.cibleP, "cibleP")
+            comparer(s.cibleC, "cibleC")
+            comparer(s.cibleF, "cibleF")
+            comparer(s.proteines, "proteines")
+            comparer(s.glucides, "glucides")
+            comparer(s.lipides, "lipides")
+            comparer(s.pas, "pas")
+            comparer(s.eauBue, "eauBue")
+            comparer(s.poids, "poids")
+            comparer(s.muscle, "muscle")
+            comparer(s.os, "os")
+            comparer(s.sportMin.enumerated().map { $0.offset < premier && $0.element == 0 ? nil : $0.element }, "sportMin")
+            for (cle, minutes) in s.sports { comparer(minutes.enumerated().map { $0.offset < premier && $0.element == 0 ? nil : $0.element }, "sport:" + cle) }
+            XCTAssertEqual(Set(s.sports.keys), Set(Cardio.noms.keys), ou)
+            XCTAssertEqual(s.rempli, Array(repeating: false, count: premier) + (a["rempli"]?.liste ?? []).map { $0 == .bool(true) }, ou)
+            // Le gras et l'eau du corps sont gardés tels qu'ils sont notés.
+            for (cle, miennes) in [("grasse", s.grasse), ("eau", s.eau)] {
+                let leurs: [JSONValeur?] = Array(repeating: nil, count: premier) + (a[cle]?.liste ?? []).map { ouNul($0) }
+                XCTAssertEqual(miennes, leurs, cle + " : " + ou)
+            }
+            jours += s.rempli.filter { $0 }.count
+            pesees += s.poids.compactMap { $0 }.count
+            mesures += s.grasse.compactMap { $0 }.count
+            sport += s.sportMin.filter { $0 > 0 }.count
+            if premier == 0 { anciens += 1 }
+        }
+        XCTAssertGreaterThan(jours, 1500)
+        XCTAssertGreaterThan(pesees, 500)
+        XCTAssertGreaterThan(mesures, 200)
+        XCTAssertGreaterThan(sport, 300)
+        XCTAssertGreaterThan(anciens, 1, "des comptes ont plus d'un an de données")
+    }
+
+    func testLeBilanDUnePeriode() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        var periodes = 0, rythmes = 0, tout = 0, perso = 0
+        for (k, c) in comptes.enumerated() {
+            let s = try series(c)
+            for p in c["periodes"]?.liste ?? [] {
+                let periode = periode(p["periode"]), ou = "compte \(k), période \(p["periode"]?.canonique ?? "?")"
+                let (debut, fin) = s.bornes(periode)
+                XCTAssertEqual([debut, fin], [Int(p["s"]?.nombre ?? -1), Int(p["e"]?.nombre ?? -1)], ou)
+                XCTAssertEqual(lisse(s.resume(periode)), p["resume"]?.texte, ou)
+                XCTAssertEqual(s.duree(periode), p["duree"]?.texte, ou)
+                XCTAssertEqual([s.etiquettes[debut], s.etiquettes[fin], periode.libelle], [p["du"]?.texte ?? "?", p["au"]?.texte ?? "?", p["libelle"]?.texte ?? "?"], ou)
+                let b = s.bilan(periode), a = try XCTUnwrap(p["bilan"])
+                XCTAssertEqual(b, s.bilan(debut, fin), ou)
+                let miens: [(String, Double?)] = [
+                    ("jours", Double(b.jours)), ("semaines", b.semaines), ("joursRemplis", Double(b.joursRemplis)), ("pesees", Double(b.pesees)), ("moyConso", b.moyConso), ("moyCible", b.moyCible),
+                    ("ecartMoyen", b.ecartMoyen), ("ecartCumule", b.ecartCumule), ("deltaPrevu", b.deltaPrevu), ("deltaPoids", b.deltaPoids), ("rythmeSemaine", b.rythmeSemaine),
+                    ("poidsDebut", b.poidsDebut), ("poidsFin", b.poidsFin), ("poidsRef", b.poidsRef), ("protParKg", b.protParKg), ("moyPas", b.moyPas), ("moyEau", b.moyEau),
+                    ("moyEauObjectif", b.moyEauObjectif), ("dansLaCible", Double(b.dansLaCible)), ("partCible", b.partCible), ("minutesSport", b.minutesSport),
+                    ("joursSport", Double(b.joursSport)), ("minutesParSemaine", b.minutesParSemaine)
+                ]
+                XCTAssertEqual(miens.count, a.objet?.count, ou)
+                for (cle, v) in miens where !pareils(v, nombre(a[cle])) {
+                    XCTFail("\(cle) : \(v.map { JSONValeur.chaineJS($0) } ?? "rien") au lieu de \(a[cle]?.canonique ?? "?") — \(ou)")
+                }
+                periodes += 1
+                if b.rythmeSemaine != nil { rythmes += 1 }
+                if periode == .tout { tout += 1 }
+                if case .perso = periode { perso += 1 }
+                // La période d'avant : de même durée, juste avant — rien pour « Tout », ni quand elle sort des 365 jours.
+                if let avant = s.precedente(periode) {
+                    XCTAssertEqual(avant.e, debut - 1, ou)
+                    XCTAssertEqual(avant.e - avant.s, fin - debut, ou)
+                    XCTAssertGreaterThanOrEqual(avant.s, 0, ou)
+                    XCTAssertNotEqual(periode, .tout, ou)
+                } else {
+                    XCTAssertTrue(periode == .tout || debut - (fin - debut + 1) < 0, ou)
+                }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(periodes, 400)
+        XCTAssertGreaterThan(rythmes, 150)
+        XCTAssertGreaterThanOrEqual(tout, 40)
+        XCTAssertGreaterThanOrEqual(perso, 150)
+    }
+
+    func testProgresCorps() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        var sansPesee = 0, durables = 0, rapides = 0, stables = 0, projections = Set<String>(), mensurations = 0, compos = 0, ecarts = 0
+        for (k, c) in comptes.enumerated() {
+            let s = try series(c)
+            for p in c["periodes"]?.liste ?? [] {
+                let periode = periode(p["periode"]), ou = "compte \(k), période \(p["periode"]?.canonique ?? "?")"
+                let corps = s.corps(periode), a = try XCTUnwrap(p["corps"])
+                // Les chiffres clés.
+                let cles: [JSONValeur] = corps.cles.map { ["titre": .texte($0.titre), "valeur": .texte(lisse($0.valeur)), "ton": .texte($0.ton.rawValue), "sous": .texte(lisse($0.sous))] }
+                XCTAssertEqual(JSONValeur.liste(cles).canonique, a["cles"]?.canonique, ou)
+                XCTAssertEqual(corps.vide, ouNul(a["vide"])?.texte, ou)
+                XCTAssertEqual(corps.vide == nil, !corps.cles.isEmpty, ou)
+                XCTAssertEqual(corps.note, a["note"]?.texte, ou)
+                XCTAssertEqual([corps.noteToujoursVisible, corps.sansGraphique], [a["noteToujoursVisible"] == .bool(true), a["sansGraphique"] == .bool(true)], ou)
+                // La courbe : la moyenne sur 7 jours, et les pesées (celles des séries).
+                let (debut, fin) = s.bornes(periode)
+                XCTAssertEqual(ecrit(corps.tendance), ecrit((a["tendance"]?.liste ?? []).map { nombre($0) }), ou)
+                XCTAssertEqual(corps.etiquettes, Array(s.etiquettes[debut...fin]), ou)
+                XCTAssertEqual(ecrit(corps.pesees), ecrit(Array(s.poids[debut...fin])), ou)
+                // La composition.
+                let compo: [JSONValeur] = corps.compo.map { ["nom": .texte($0.nom), "texte": .texte(lisse($0.texte + ($0.ecart.map { " " + $0 } ?? ""))), "vide": .bool($0.vide)] }
+                XCTAssertEqual(JSONValeur.liste(compo).canonique, a["compo"]?.canonique, ou)
+                for x in corps.compo { XCTAssertEqual(x.valeurs.count, fin - debut + 1, ou) }
+                XCTAssertEqual(corps.noteCompo, a["noteCompo"]?.texte, ou)
+                XCTAssertEqual(corps.sansCompo, a["sansCompo"] == .bool(true), ou)
+                // La projection vers le poids visé, et ce qu'on peut y faire.
+                let projection = !corps.projection.isEmpty ? corps.projection + " " + (corps.actionProjection ?? "?") : corps.actionProjection.map { $0 + " " + corps.suiteProjection } ?? ""
+                XCTAssertEqual(lisse(projection), a["projection"]?.texte ?? "", ou)
+                // Les mensurations.
+                XCTAssertEqual(corps.mensurations.map { [$0.nom, lisse($0.valeur), lisse($0.ecart), $0.sens] }, (a["mensurations"]?.liste ?? []).map(textes), ou)
+                XCTAssertEqual(corps.mensurationsVide.map { $0 + " Ajouter" }, ouNul(a["mensurationsVide"])?.texte, ou)
+                XCTAssertEqual(corps.mensurations.isEmpty ? nil : ProgresCorps.legendeMensurations, ouNul(a["legendeMensurations"])?.texte, ou)
+
+                if corps.vide != nil { sansPesee += 1 }
+                if let rythme = corps.cles.last {
+                    if rythme.ton == .bon { durables += 1 }
+                    if rythme.ton == .attention { rapides += 1 }
+                    if rythme.sous == "poids stable" { stables += 1 }
+                }
+                if !corps.projection.isEmpty { projections.insert(String(corps.projection.prefix(14))) }
+                mensurations += corps.mensurations.count
+                ecarts += corps.mensurations.filter { !$0.ecart.isEmpty }.count
+                compos += corps.compo.filter { !$0.vide }.count
+            }
+        }
+        XCTAssertGreaterThan(sansPesee, 50)
+        XCTAssertGreaterThan(durables, 30)
+        XCTAssertGreaterThan(rapides, 10)
+        XCTAssertGreaterThan(stables, 10)
+        XCTAssertGreaterThanOrEqual(projections.count, 5, "atteint, éloigné, stable, loin, daté : \(projections)")
+        XCTAssertGreaterThan(mensurations, 300)
+        XCTAssertGreaterThan(ecarts, 100)
+        XCTAssertGreaterThan(compos, 150)
+    }
+}
