@@ -262,6 +262,8 @@ function installerBanc() {
       { nom: '119 minutes : pas encore de part du facile', journees: { '2026-12-07': [{ type: 'marche_rapide', time: 78, intensite: 1 }], '2026-12-08': [{ type: 'course', time: 41, intensite: 2 }] } },
       { nom: 'des minutes à virgule : ce qui reste s\'arrondit au-dessus', journees: { '2026-12-08': [{ type: 'rameur', time: 10.8 }] } },
       { nom: 'la meilleure allure sur un kilomètre tout juste', journees: { '2026-12-01': [{ type: 'course', time: 4, distance: 1 }], '2026-11-25': [{ type: 'course', time: 2, distance: 0.8 }], '2026-11-20': [{ type: 'course', time: 30, distance: 5 }] } },
+      { nom: 'deux courses à la même allure, deux sorties de la même longueur : la plus récente est gardée',
+        journees: { '2026-12-01': [{ type: 'course', time: 60, distance: 10 }], '2026-11-20': [{ type: 'course', time: 30, distance: 5 }], '2026-11-10': [{ type: 'cyclisme', time: 40, distance: 10 }] } },
       { nom: 'la fenêtre, cas par cas',
         journees: { '2026-12-06': [{ type: 'natation', time: 35, distance: 1.005, intensite: 1, fc: 128, source: 'montre' }, { type: 'course', time: 0, distance: 3 }, { type: 'cyclisme', time: 50, distance: 20.5, note: 'Vélotaf', fc: 141 }] },
         gestes: [
