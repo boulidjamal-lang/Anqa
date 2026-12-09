@@ -29,6 +29,8 @@ final class SeancesTests: XCTestCase {
         XCTAssertEqual(Bibliotheque.materiels.map { [$0.cle, $0.nom] }, b["materiels"]?.liste?.map { ($0.liste ?? []).compactMap(\.texte) })
         for m in Bibliotheque.materiels { XCTAssertEqual(m.increment, b["increments"]?[m.cle]?.nombre, m.cle) }
         XCTAssertEqual(Series.techniques.map { [$0.cle, $0.nom, $0.lettre] }, b["techniques"]?.liste?.map { ($0.liste ?? []).compactMap(\.texte) })
+        XCTAssertEqual(Bibliotheque.phares.sorted { $0.value < $1.value }.map(\.key), (b["phares"]?.liste ?? []).compactMap(\.texte))
+        XCTAssertEqual(Set(Bibliotheque.base.map(\.ordre)).count, Bibliotheque.base.count)
         // Chaque exercice : ce qu'on note pour une série.
         let mesures = try XCTUnwrap(b["mesures"]?.objet)
         XCTAssertEqual(mesures.count, Set((Bibliotheque.base + Bibliotheque.retires).map(\.id)).count)
@@ -153,6 +155,7 @@ extension SeancesTests {
         let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
         var programmes = 0, seances = 0, records = 0, suggestions = 0, horsTravail = 0
         var titres = Set<String>()
+        var choisis = 0, enSecondaire = 0
         for monde in comptes {
             let carnet = Carnet(coffre: coffre(monde)), auj = monde["aujourdHui"]?.texte ?? ""
             let L = try XCTUnwrap(monde["lectures"]), ou = "compte \(monde["graine"]?.canonique ?? "?")"
@@ -243,6 +246,23 @@ extension SeancesTests {
                 XCTAssertEqual(rendu.canonique, ouNul(x["rendu"]), "\(ou), charge proposée \(x["exo"]?.canonique ?? "?")")
                 if sug != nil { suggestions += 1 }
             }
+            // La bibliothèque : ce que montre la fenêtre « Exercices », dans le même ordre.
+            for x in L["choix"]?.liste ?? [] {
+                let c = carnet.choix(recherche: x["q"]?.texte ?? "", groupe: x["groupe"]?.texte ?? "", materiel: x["materiel"]?.texte ?? "", pratiques: x["onglet"] == "pratiques", aujourdHui: auj)
+                let ouChoix = "\(ou), bibliothèque « \(x["q"]?.texte ?? "") » \(x["groupe"]?.texte ?? "") \(x["materiel"]?.texte ?? "") \(x["onglet"]?.texte ?? "")"
+                XCTAssertEqual(lisse(c.compte), x["compte"]?.texte, ouChoix)
+                XCTAssertEqual(c.vide, x["vide"].flatMap { $0.estNul ? nil : $0.texte }, ouChoix)
+                // L'appli web ne dessine d'abord que les 40 premières lignes.
+                let lignes = (c.principaux + c.secondaires).prefix(40).enumerated().map { rang, l in rang < 6 ? [l.id, l.nom, lisse(l.muscles), lisse(l.sousTitre)] : [l.id] }
+                XCTAssertEqual(lignes, (x["lignes"]?.liste ?? []).map { ($0.liste ?? []).compactMap(\.texte) }, ouChoix)
+                let titres: [[String]] = c.secondaires.isEmpty || c.principaux.count >= 40 ? [] : [[String(c.principaux.count), c.titreSecondaires]]
+                XCTAssertEqual(titres, (x["titres"]?.liste ?? []).map { [$0.liste?[0].canonique ?? "?", $0.liste?[1].texte ?? "?"] }, ouChoix)
+                choisis += lignes.count
+                if !c.secondaires.isEmpty { enSecondaire += 1 }
+            }
+            for x in L["similaires"]?.liste ?? [] {
+                XCTAssertEqual(carnet.similaires(x.liste?[0].texte ?? "").map(\.id), (x.liste?[1].liste ?? []).compactMap(\.texte), "\(ou), exercices proches de \(x.liste?[0].texte ?? "?")")
+            }
             // La carte « Séance du jour ».
             let proposee = Calculs(coffre: coffre(monde), aujourdHui: auj, fuseau: utc).seanceAAfficher()
             let carteDuJour: JSONValeur = proposee.map { ["id": carnet.programmes[$0.rang]["id"] ?? .nul, "d": .texte($0.derniere), "titre": .texte($0.titre)] } ?? .nul
@@ -260,6 +280,8 @@ extension SeancesTests {
         XCTAssertGreaterThan(suggestions, 40)
         XCTAssertGreaterThan(horsTravail, 100)
         XCTAssertEqual(titres, ["Séance du jour", "prochaine"])
+        XCTAssertGreaterThan(choisis, 4000)
+        XCTAssertGreaterThan(enSecondaire, 60)
     }
 
     /// Dans le relevé de l'écran, ce qui est vide ou faux n'est pas écrit.
@@ -304,7 +326,7 @@ extension SeancesTests {
     /// Des séances entières jouées dans l'appli web, rejouées ici geste par geste : même séance en cours après chaque
     /// geste, mêmes minuteurs de repos, mêmes questions, même écran, et à la fin la même séance rangée.
     @MainActor
-    func testDesSeancesGesteParGeste() throws {
+    func testDesSeancesGesteParGeste() async throws {
         let scenarios = try XCTUnwrap(releve()["scenarios"]?.liste)
         XCTAssertGreaterThanOrEqual(scenarios.count, 60)
         let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
@@ -486,10 +508,118 @@ extension SeancesTests {
         XCTAssertGreaterThan(questions, 60)
     }
 
+    /// L'éditeur de programmes de l'appli web, rejoué geste par geste : même programme en édition, même écran, mêmes
+    /// refus, et les mêmes programmes enregistrés, dupliqués, supprimés.
+    @MainActor
+    func testLEditeurDeProgrammes() async throws {
+        let scenarios = try XCTUnwrap(releve()["editions"]?.liste)
+        XCTAssertGreaterThanOrEqual(scenarios.count, 30)
+        var gestes = 0, enregistres = 0, refus = 0
+        for (k, sc) in scenarios.enumerated() {
+            let depot = Depot(coffre: coffre(sc))
+            var horloge = sc["depart"]?.nombre ?? 0
+            depot.maintenant = { horloge }
+            depot.aujourdHui = { sc["aujourdHui"]?.texte ?? "" }
+            let e = Entrainement(depot: depot)
+            var annulation: Entrainement.AnnulationProgramme?
+            var precedent: (exos: [JSONValeur], vues: [JSONValeur]) = ([], [])
+            /// Un programme créé pendant le scénario n'a pas le même identifiant des deux côtés : celui de l'appli web → le nôtre.
+            var ids: [String: String] = [:]
+            func mien(_ id: String?) -> String { id.map { ids[$0] ?? $0 } ?? "" }
+            for (i, etape) in (sc["etapes"]?.liste ?? []).enumerated() {
+                let g = try XCTUnwrap(etape["geste"]), quoi = g["quoi"]?.texte ?? "?"
+                let ou = "édition \(k), geste \(i) (\(g.canonique))"
+                horloge = etape["t"]?.nombre ?? horloge
+                gestes += 1
+                func entier(_ c: String) -> Int { Int(g[c]?.nombre ?? -1) }
+                let rang = entier("i"), si = entier("si"), reponse = g["reponse"] == true
+                let champ = Entrainement.Champ(rawValue: g["champ"]?.texte ?? "") ?? .poids
+                var questions: [JSONValeur] = [], annulations: [String] = [], alertes: [String] = []
+                switch quoi {
+                case "ouvrir": XCTAssertTrue(e.modifierProgramme(mien(g["id"]?.texte)), ou)
+                case "dupliquer": e.dupliquerProgramme(mien(g["id"]?.texte))
+                case "supprimer":
+                    questions.append(["texte": .texte(Entrainement.questionSuppressionProgramme), "ok": "Supprimer", "annuler": .nul])
+                    if reponse { e.supprimerProgramme(mien(g["id"]?.texte)) }
+                case "depuisSeance":
+                    questions.append(["texte": .texte(Entrainement.questionProgrammeDepuisSeance), "ok": "Créer le programme", "annuler": "Non merci"])
+                    if reponse { e.creerProgramme(depuis: depot.coffre.seances[entier("seance")]) }
+                case "creer": e.creerProgramme()
+                case "annuler": if let a = annulation { e.annuler(a) }; annulation = nil
+                case "ajouterExercice": e.ajouterAuProgramme(g["id"]?.texte ?? "")
+                case "remplacer": e.remplacerDansProgramme(rang, par: g["id"]?.texte ?? "")
+                case "nom": e.nommerProgramme(g["texte"]?.texte ?? "")
+                case "modifierSerie": e.modifierSerieDuProgramme(rang, si, champ, g["valeur"]?.texte.flatMap { $0.isEmpty ? nil : JSONValeur.nombreDepuisTexte($0) })
+                case "ajouterSerie": e.ajouterSerieAuProgramme(rang)
+                case "retirerSerie": if let a = e.retirerSerieDuProgramme(rang, si) { annulation = a; annulations.append(a.message) }
+                case "superset": e.basculerSuperset(rang)
+                case "retirerExercice": if let a = e.retirerDuProgramme(rang) { annulation = a; annulations.append(a.message) }
+                case "deplacer": e.deplacerDansProgramme(rang, Int(g["delta"]?.nombre ?? 0))
+                case "technique": e.choisirTechniqueDuProgramme(rang, si, g["technique"]?.texte)
+                case "tempo": if let m = e.changerTempoDuProgramme(rang, g["texte"]?.texte ?? "") { alertes.append(m) }
+                case "plage": if let m = e.changerPlageDuProgramme(rang, g["texte"]?.texte ?? "") { alertes.append(m) }
+                case "lest": e.ajouterLestAuProgramme(rang)
+                case "fermer": e.fermerEdition(); annulation = nil
+                case "enregistrer":
+                    if let m = e.enregistrerProgramme() { alertes.append(m) } else { annulation = nil; enregistres += 1 }
+                default: XCTFail("geste inconnu : \(quoi)")
+                }
+                refus += alertes.count
+                let etat = try XCTUnwrap(etape["etat"])
+                // Un exercice resté identique est noté, dans le relevé, par son rang au geste d'avant.
+                var attendu = etat["e"]?.objet
+                let exosAttendus: [JSONValeur] = (etat["e"]?["exercices"]?.liste ?? []).map { x in x.nombre.map { precedent.exos[Int($0)] } ?? x }
+                attendu?["exercices"] = .liste(exosAttendus)
+                if let id = attendu?["id"]?.texte { attendu?["id"] = .texte(mien(id)) }
+                XCTAssertEqual(e.edition?.json.canonique ?? "null", attendu.map { JSONValeur.objet($0).canonique } ?? "null", "\(ou) : le programme en édition")
+                var vueAttendue = etat["vue"]?.objet
+                let vuesAttendues: [JSONValeur] = (etat["vue"]?["exercices"]?.liste ?? []).map { x in x.nombre.map { precedent.vues[Int($0)] } ?? x }
+                if vueAttendue != nil { vueAttendue?["exercices"] = .liste(vuesAttendues) }
+                precedent = attendu == nil ? ([], []) : (exosAttendus, vuesAttendues)
+                XCTAssertEqual(JSONValeur.liste(questions).canonique, etat["dit"]?["questions"]?.canonique, "\(ou) : les questions")
+                XCTAssertEqual(annulations, (etat["dit"]?["annulations"]?.liste ?? []).compactMap(\.texte), "\(ou) : ce qui peut s'annuler")
+                XCTAssertEqual(alertes, (etat["dit"]?["alertes"]?.liste ?? []).compactMap(\.texte), "\(ou) : les refus")
+                // L'écran de l'éditeur.
+                var rendue: JSONValeur = .nul
+                if let v = e.vueEdition() {
+                    rendue = leger(["surtitre": .texte(v.surtitre), "nom": .texte(v.nom), "groupes": .texte(v.groupes), "puces": .liste(v.puces.map { .texte($0) }),
+                                    "exercices": .liste(v.exercices.map { x in
+                                        ["nom": .texte(x.nom), "groupe": texte(x.groupe), "materiel": .texte(x.materiel), "superset": texte(x.superset.map { $0 ? "oui" : "non" }),
+                                         "tempo": x.tempo.map { [.texte($0), .texte(x.resumeTempo)] } ?? .nul, "objectif": [.texte(x.objectif), .texte(x.exempleObjectif)],
+                                         "entete": .liste(x.colonnes.map { .texte($0) }),
+                                         "series": .liste(x.series.map { s in .liste(([s.numero, s.poids, s.reps] as [String?]).compactMap { $0 }.map { .texte($0) }) }), "lest": .bool(x.lest)]
+                                    })])
+                }
+                XCTAssertEqual(lisse(rendue).canonique, lisse(vueAttendue.map { .objet($0) } ?? .nul).canonique, "\(ou) : l'écran de l'éditeur")
+                // Les programmes enregistrés : les mêmes, à l'identifiant près pour ceux qui viennent d'être créés.
+                if let web = etape["programmes"]?.liste {
+                    let miens = depot.coffre.programmes
+                    XCTAssertEqual(miens.count, web.count, "\(ou) : le nombre de programmes")
+                    for (a, b) in zip(miens, web) {
+                        var x = a.objet ?? [:], y = b.objet ?? [:]
+                        let idWeb = y["id"]?.texte ?? "", idIci = x["id"]?.texte ?? ""
+                        if idWeb != idIci {
+                            XCTAssertTrue(idIci.hasPrefix("prog_") && idIci.count == idWeb.count && (ids[idWeb] == nil || ids[idWeb] == idIci), "\(ou) : l'identifiant \(idIci) face à \(idWeb)")
+                            ids[idWeb] = idIci
+                        }
+                        x["id"] = nil
+                        y["id"] = nil
+                        XCTAssertEqual(JSONValeur.objet(x).canonique, JSONValeur.objet(y).canonique, "\(ou) : le programme \(idWeb)")
+                    }
+                }
+                XCTAssertEqual((depot.coffre.tombes["programmes_musculation"] ?? [:]).keys.sorted(), (etape["tombes"]?.liste ?? []).compactMap { $0.texte }.map { mien($0) }.sorted(), "\(ou) : les suppressions à envoyer")
+                if testRun?.failureCount ?? 0 > 12 { return }
+            }
+        }
+        XCTAssertGreaterThan(gestes, 900)
+        XCTAssertGreaterThan(enregistres, 30)
+        XCTAssertGreaterThan(refus, 15)
+    }
+
     /// Les exercices fusionnés de la bibliothèque : programmes, séances passées et séance en cours passent sur
     /// l'exercice gardé, comme dans l'appli web.
     @MainActor
-    func testLesExercicesFusionnes() throws {
+    func testLesExercicesFusionnes() async throws {
         let cas = try XCTUnwrap(releve()["redirections"]?.liste)
         XCTAssertGreaterThanOrEqual(cas.count, 30)
         var reecrits = 0

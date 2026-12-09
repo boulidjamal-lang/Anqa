@@ -23,6 +23,8 @@ public final class ModeleSeance {
             case oubli(termine: Bool)
             case abandonner
             case supprimerSeance(String)
+            case supprimerProgramme(String)
+            case programmeDepuisSeance(JSONValeur)
         }
 
         public static func == (a: Question, b: Question) -> Bool { a.id == b.id }
@@ -57,6 +59,10 @@ public final class ModeleSeance {
     public private(set) var aMontrer: Int?
     /// Un repos vient de finir : monte d'un cran à chaque fois (l'écran vibre).
     public private(set) var sonneries = 0
+    /// Le programme en cours de création ou de modification, tel que son éditeur l'affiche ; `nil` hors de l'éditeur.
+    public private(set) var edition: Entrainement.VueEdition?
+    /// Ce qu'on vient de retirer du programme en édition et qu'on peut encore remettre.
+    public private(set) var annulationProgramme: Entrainement.AnnulationProgramme?
 
     @ObservationIgnored private let application: Application
     @ObservationIgnored private var fuseau: TimeZone
@@ -83,6 +89,7 @@ public final class ModeleSeance {
             seances = []
             semaine = ""
             vue = nil
+            edition = nil
             return
         }
         e.relire()
@@ -98,6 +105,7 @@ public final class ModeleSeance {
         let series = cetteSemaine.reduce(0) { $0 + Calculs.seriesFaites($1) }
         semaine = series == 0 ? "" : "\(cetteSemaine.count) séance\(cetteSemaine.count > 1 ? "s" : "") · \(series) série\(series > 1 ? "s" : "")"
         vue = e.vue()
+        edition = e.vueEdition()
     }
 
     /// Le temps passe (chaque seconde, tant que l'écran de la séance est affiché) : le chrono, les repos.
@@ -186,6 +194,8 @@ public final class ModeleSeance {
             if !oui { e.reprendre() } else if termine { finir(e.terminer()) } else { e.abandonner() }
         case .abandonner: if oui { e.abandonner() }
         case .supprimerSeance(let id): if oui { e.depot.supprimer("seances_musculation", id: id) }
+        case .supprimerProgramme(let id): if oui { e.supprimerProgramme(id) }
+        case .programmeDepuisSeance(let seance): if oui { e.creerProgramme(depuis: seance) }
         }
         rafraichir()
     }
@@ -257,35 +267,76 @@ public final class ModeleSeance {
     public func remplacerExercice(_ ei: Int, par id: String) { geste { $0.remplacerExercice(ei, par: id) } }
     public func deplacerExercice(_ ei: Int, _ delta: Int) { geste { $0.deplacerExercice(ei, delta) } }
 
-    // MARK: La bibliothèque
+    // MARK: Les programmes
 
-    /// Un exercice de la bibliothèque, tel qu'il se choisit.
-    public struct Choix: Identifiable, Equatable, Sendable {
-        public let id: String
-        public let nom: String
-        public let nomEn: String
-        /// « Pectoraux · Barre ».
-        public let detail: String
-        public let groupe: String
-        public let materiel: String
-        public let perso: Bool
+    public func creerProgramme() { geste { $0.creerProgramme() } }
+    public func modifierProgramme(_ id: String) { geste { $0.modifierProgramme(id) } }
+    public func dupliquerProgramme(_ id: String) { geste { $0.dupliquerProgramme(id) } }
+    public func demanderSuppression(programme id: String) {
+        question = Question(texte: Entrainement.questionSuppressionProgramme, ok: "Supprimer", refus: "Annuler", danger: true, suite: .supprimerProgramme(id))
+    }
+    /// Le bilan est refermé : pour une séance sans programme, on propose d'en faire un.
+    public func fermerBilan() {
+        guard let b = bilan else { return }
+        bilan = nil
+        if b.libre {
+            question = Question(texte: Entrainement.questionProgrammeDepuisSeance, ok: "Créer le programme", refus: "Non merci", danger: false, suite: .programmeDepuisSeance(b.entree))
+        }
+    }
+    public func fermerEdition() {
+        annulationProgramme = nil
+        geste { $0.fermerEdition() }
+    }
+    public func nommerProgramme(_ nom: String) { geste { $0.nommerProgramme(nom) } }
+    public func ajouterAuProgramme(_ id: String) { geste { $0.ajouterAuProgramme(id) } }
+    public func remplacerDansProgramme(_ i: Int, par id: String) { geste { $0.remplacerDansProgramme(i, par: id) } }
+    public func retirerDuProgramme(_ i: Int) { geste { if let a = $0.retirerDuProgramme(i) { self.annulationProgramme = a } } }
+    public func deplacerDansProgramme(_ i: Int, _ delta: Int) { geste { $0.deplacerDansProgramme(i, delta) } }
+    public func basculerSuperset(_ i: Int) { geste { $0.basculerSuperset(i) } }
+    public func ajouterLestAuProgramme(_ i: Int) { geste { $0.ajouterLestAuProgramme(i) } }
+    public func changerTempoDuProgramme(_ i: Int, _ texte: String) { geste { if let m = $0.changerTempoDuProgramme(i, texte) { self.message = m } } }
+    public func changerPlageDuProgramme(_ i: Int, _ texte: String) { geste { if let m = $0.changerPlageDuProgramme(i, texte) { self.message = m } } }
+    public func modifierSerieDuProgramme(_ i: Int, _ si: Int, _ champ: Entrainement.Champ, _ texte: String) {
+        var t = Repas.rogner(texte)
+        if let virgule = t.firstIndex(of: ",") { t.replaceSubrange(virgule...virgule, with: ".") }
+        let v = JSONValeur.nombreDepuisTexte(t)
+        geste { $0.modifierSerieDuProgramme(i, si, champ, t.isEmpty || !v.isFinite ? nil : max(0, v)) }
+    }
+    public func choisirTechniqueDuProgramme(_ i: Int, _ si: Int, _ technique: String?) { geste { $0.choisirTechniqueDuProgramme(i, si, technique) } }
+    public func ajouterSerieAuProgramme(_ i: Int) { geste { $0.ajouterSerieAuProgramme(i) } }
+    public func retirerSerieDuProgramme(_ i: Int, _ si: Int) { geste { if let a = $0.retirerSerieDuProgramme(i, si) { self.annulationProgramme = a } } }
+    public func annulerDansProgramme() {
+        guard let a = annulationProgramme else { return }
+        annulationProgramme = nil
+        geste { $0.annuler(a) }
+    }
+    public func oublierAnnulationProgramme() { annulationProgramme = nil }
+    /// Enregistre le programme ; faux (et un message) s'il manque un nom ou un exercice.
+    @discardableResult
+    public func enregistrerProgramme() -> Bool {
+        guard let e = moteur else { return false }
+        if let m = e.enregistrerProgramme() {
+            message = m
+            return false
+        }
+        annulationProgramme = nil
+        rafraichir()
+        return true
     }
 
-    /// Les exercices proposés, filtrés : par texte (nom français ou anglais, sans tenir compte des accents ni des
-    /// majuscules), par groupe musculaire, par matériel. Triés par nom.
-    public func exercices(recherche: String = "", groupe: String? = nil, materiel: String? = nil) -> [Choix] {
+    // MARK: La bibliothèque
+
+    /// La bibliothèque telle qu'on y choisit un exercice : la recherche, le muscle (« » pour tous), le matériel
+    /// (« » pour tout), tous les exercices ou seulement ceux déjà pratiqués — dans l'ordre de l'appli web.
+    public func choix(recherche: String = "", groupe: String = "", materiel: String = "", pratiques: Bool = false) -> Carnet.ChoixExercices {
+        guard let e = moteur else { return Carnet.ChoixExercices(compte: "", principaux: [], secondaires: [], titreSecondaires: "", vide: nil) }
+        return e.carnet.choix(recherche: recherche, groupe: groupe, materiel: materiel, pratiques: pratiques, aujourdHui: application.aujourdHui())
+    }
+
+    /// Les exercices qui peuvent remplacer celui-ci : même muscle, même type de mouvement d'abord.
+    public func similaires(_ exerciceId: String) -> [Carnet.ChoixExercices.Ligne] {
         guard let e = moteur else { return [] }
-        let mots = Calculs.normaliserRecherche(.texte(recherche)).split(separator: " ").map(String.init)
-        return e.carnet.biblio.exercices.compactMap { x -> (String, Choix)? in
-            if let groupe, x.groupe != groupe { return nil }
-            if let materiel, x.materiel != materiel { return nil }
-            let cle = Calculs.normaliserRecherche(.texte(x.nom))
-            if !mots.isEmpty {
-                let foin = cle + " " + Calculs.normaliserRecherche(.texte(x.nomEn))
-                if !mots.allSatisfy({ foin.contains($0) }) { return nil }
-            }
-            return (cle, Choix(id: x.id, nom: x.nom, nomEn: x.nomEn, detail: [Bibliotheque.nomGroupe(x.groupe), Bibliotheque.nomMateriel(x.materiel)].filter { !$0.isEmpty }.joined(separator: " · "),
-                               groupe: x.groupe, materiel: x.materiel, perso: x.perso))
-        }.sorted { $0.0 < $1.0 }.map(\.1)
+        let carnet = e.carnet, dates = carnet.dernieresDates(), auj = application.aujourdHui()
+        return carnet.similaires(exerciceId).map { carnet.ligne($0, dates: dates, aujourdHui: auj) }
     }
 }

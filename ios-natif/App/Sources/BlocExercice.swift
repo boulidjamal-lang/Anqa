@@ -455,22 +455,22 @@ struct SuiteSerie: View {
                 .foregroundStyle(Theme.glucides)
         }
         if let choix = serie.choixRir {
-            HStack(spacing: 6) {
-                Text("Reps en réserve ?").font(.footnote).foregroundStyle(.secondary)
-                Spacer(minLength: 4)
+            Text("Reps en réserve ?").font(.footnote).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
                 ForEach(choix) { c in
                     Button {
                         modele.choisirRir(ei, si, c.valeur)
                     } label: {
                         Text(c.libelle)
                             .font(.footnote.weight(.semibold))
-                            .frame(width: 34, height: 34)
+                            .frame(width: 40, height: 40)
                             .background(c.choisi ? Theme.accent : Color.primary.opacity(0.08), in: Circle())
                             .foregroundStyle(c.choisi ? Theme.surAccent : Color.primary)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(c.libelle) en réserve")
                 }
+                Spacer(minLength: 4)
                 Button { modele.fermerRir() } label: { Image(systemName: "xmark").font(.footnote) }
                     .accessibilityLabel("Ne pas noter le RIR")
             }

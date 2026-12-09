@@ -50,6 +50,8 @@ struct EcranSeance: View {
         switch demonstration {
         case "programme":
             apercu = ecran.apercu(0)
+        case "edition":
+            ecran.modifierProgramme("p-haut")
         case "passee":
             if let d = ecran.detail(0) { passee = SeancePassee(rang: 0, detail: d) }
         case "encours", "exercices", "bilan":
@@ -115,6 +117,11 @@ struct EcranSeance: View {
                                     VignetteProgramme(programme: programme)
                                 }
                                 .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button { modele.modifierProgramme(programme.id) } label: { Label("Modifier", systemImage: "pencil") }
+                                    Button { modele.dupliquerProgramme(programme.id) } label: { Label("Dupliquer", systemImage: "plus.square.on.square") }
+                                    Button(role: .destructive) { modele.demanderSuppression(programme: programme.id) } label: { Label("Supprimer", systemImage: "trash") }
+                                }
                             }
                         }
                         .padding(.horizontal, 16)
@@ -124,12 +131,19 @@ struct EcranSeance: View {
                     .listRowBackground(Color.clear)
                 }
                 Button {
+                    modele.creerProgramme()
+                } label: {
+                    Label("Nouveau programme", systemImage: "plus")
+                }
+                Button {
                     demarrer(nil, modele)
                 } label: {
-                    Label("Séance vide", systemImage: "plus")
+                    Label("Séance vide", systemImage: "play")
                 }
             } header: {
                 Text("Mes programmes")
+            } footer: {
+                if !modele.programmes.isEmpty { Text("Appui long sur un programme : le modifier, le dupliquer, le supprimer.") }
             }
             Section {
                 if modele.seances.isEmpty {
@@ -165,6 +179,9 @@ struct EcranSeance: View {
             FeuilleProgramme(apercu: programme) {
                 apercu = nil
                 demarrer(programme.id, modele)
+            } modifier: {
+                apercu = nil
+                modele.modifierProgramme(programme.id)
             }
         }
         .sheet(item: $passee) { seance in
@@ -172,6 +189,9 @@ struct EcranSeance: View {
                 passee = nil
                 if let id = seance.detail.id { modele.demanderSuppression(seance: id) }
             }
+        }
+        .sheet(isPresented: Binding(get: { modele.edition != nil && !enGrand }, set: { ouvert in if !ouvert { modele.fermerEdition() } })) {
+            EcranProgramme(modele: modele)
         }
         .fullScreenCover(isPresented: $enGrand) {
             EcranSeanceEnCours(modele: modele) { enGrand = false }

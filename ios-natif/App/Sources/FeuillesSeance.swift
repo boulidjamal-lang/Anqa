@@ -5,6 +5,7 @@ import AskesisCoeur
 struct FeuilleProgramme: View {
     let apercu: Carnet.ApercuProgramme
     let demarrer: () -> Void
+    let modifier: () -> Void
     @Environment(\.dismiss) private var fermer
 
     var body: some View {
@@ -24,7 +25,7 @@ struct FeuilleProgramme: View {
                     .foregroundStyle(Color.white)
                     .padding(18)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(TeintesProgrammes.degrade(0), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(TeintesProgrammes.degrade(apercu.rang), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
@@ -47,6 +48,9 @@ struct FeuilleProgramme: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Fermer") { fermer() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Modifier", action: modifier)
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -89,11 +93,11 @@ struct FeuilleSeancePassee: View {
                     LabeledContent("Séries", value: String(detail.series))
                     LabeledContent("Volume total", value: detail.volume)
                     LabeledContent("Records") {
-                        if detail.records > 0 {
-                            Label(String(detail.records), systemImage: "trophy.fill").foregroundStyle(Theme.glucides)
-                        } else {
-                            Text("0")
+                        HStack(spacing: 6) {
+                            if detail.records > 0 { Image(systemName: "trophy.fill") }
+                            Text(String(detail.records))
                         }
+                        .foregroundStyle(detail.records > 0 ? Theme.glucides : Color.secondary)
                     }
                     if !detail.groupes.isEmpty {
                         LabeledContent("Muscles", value: detail.groupes.map(Bibliotheque.nomGroupe).joined(separator: ", "))
@@ -139,12 +143,15 @@ struct ExerciceDeSeancePassee: View {
             if !exercice.records.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(exercice.records, id: \.self) { record in
-                        Label(record, systemImage: "trophy.fill")
-                            .font(.caption2.weight(.bold))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .foregroundStyle(Theme.glucides)
-                            .background(Theme.glucides.opacity(0.14), in: Capsule())
+                        HStack(spacing: 4) {
+                            Image(systemName: "trophy.fill")
+                            Text(record)
+                        }
+                        .font(.caption2.weight(.bold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .foregroundStyle(Theme.glucides)
+                        .background(Theme.glucides.opacity(0.14), in: Capsule())
                     }
                 }
             }

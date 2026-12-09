@@ -38,6 +38,8 @@ extension Carnet {
             public let detail: String
         }
         public let id: String
+        /// Le rang du programme dans la liste (sa couleur).
+        public let rang: Int
         /// « Dernière fois hier », « Première fois ».
         public let surtitre: String
         public let titre: String
@@ -64,7 +66,7 @@ extension Carnet {
                         charges.isEmpty ? "" : (mesure.sansCharge ? "+" : "") + JSONValeur.nombreFr(charges.reduce(-.infinity, MathJS.max)) + " kg"].filter { !$0.isEmpty }.joined(separator: " · ")
             return ApercuProgramme.Ligne(rang: i, exerciceId: exo.id, nom: exo.nom, groupe: exo.groupe, detail: "\(Bibliotheque.nomsGroupes[exo.groupe] ?? "") · \(meta)")
         }
-        return ApercuProgramme(id: p["id"]?.texte ?? MathJS.cle(p["id"]),
+        return ApercuProgramme(id: p["id"]?.texte ?? MathJS.cle(p["id"]), rang: rang,
                                surtitre: derniere.map { "Dernière fois " + DatesFr.proche($0["date"]?.texte ?? MathJS.cle($0["date"]), aujourdHui: aujourdHui).lowercased() } ?? "Première fois",
                                titre: MathJS.cle(p["nom"]), groupes: cles.prefix(4).joined(separator: ", "),
                                puces: ["\(exos.count) exercice\(exos.count > 1 ? "s" : "")", "\(series) série\(series > 1 ? "s" : "")", "≈ \(JSONValeur.chaineJS(MathJS.arrondi(Double(series) * 2.5))) min"], lignes: lignes)

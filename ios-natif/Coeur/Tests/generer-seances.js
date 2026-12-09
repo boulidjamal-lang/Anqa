@@ -20,13 +20,18 @@ const SORTIE = path.join(__dirname, 'AskesisCoeurTests', 'Vecteurs');
 const SWIFT = path.join(__dirname, '..', 'Sources', 'AskesisCoeur', 'BibliothequeBase.swift');
 const { lancerNavigateur, ouvrirAppli } = require(path.join(SOURCE, 'tests', 'outils.js'));
 const T0 = Date.UTC(2026, 11, 8, 17, 30);
-const NB_COMPTES = Number(process.env.NB_COMPTES || 60), NB_SCENARIOS = Number(process.env.NB_SCENARIOS || 60);
+const NB_COMPTES = Number(process.env.NB_COMPTES || 60), NB_SCENARIOS = Number(process.env.NB_SCENARIOS || 60), NB_EDITIONS = Number(process.env.NB_EDITIONS || 40);
 
 /* La bibliothèque, telle que l'appli web la tient une fois chargée (doublons fusionnés). */
 function releverBibliotheque() {
   const fiche = e => ({ id: e.id, nom: e.nom, nomEn: e.nomEn || '', groupe: e.groupe || '', secondaires: e.secondaires || [], materiel: e.materiel || '',
     ...(e.charge === true ? { charge: true } : e.charge === false ? { charge: false } : {}), ...(e.temps === true ? { temps: true } : {}) });
+  // L'ordre alphabétique de l'appli web (son collateur français : accents et majuscules ignorés, nombres lus comme
+  // des nombres) : le rang de chaque exercice est noté, l'app n'a pas à refaire ce tri.
+  const tries = EXERCICES_BASE.slice().sort((a, b) => COLLATEUR_FR.compare(libelleExercice(a), libelleExercice(b)));
+  const rang = new Map(tries.map((e, i) => [e.id, i]));
   return {
+    rangs: EXERCICES_BASE.map(e => rang.get(e.id)), phares: EXERCICES_PHARES.slice(),
     exercices: EXERCICES_BASE.map(fiche), retires: EXERCICES_RETIRES.map(fiche), redirections: Object.assign({}, REDIRECTIONS_EXERCICES),
     supprimes: [...EXERCICES_SUPPRIMES].sort(),
     groupes: ORDRE_GROUPES.map(g => [g, GROUPES_MUSCULAIRES[g]]), materiels: ORDRE_MATERIELS.map(m => [m, MATERIELS[m].label]),
@@ -275,6 +280,27 @@ function installerBanc() {
       const exo = { exerciceId: id, plage, ...(vue ? { suggestionVue: true } : {}) };
       L.suggestions.push({ exo, rendu: copie(suggestionChargeSession(exo)) });
     })));
+    // La bibliothèque : ce que montre la fenêtre « Exercices » selon la recherche, le muscle, le matériel, l'onglet.
+    initFiltresPickerSiBesoin();
+    const lirePicker = () => {
+      const c = document.getElementById('picker-liste-exercices'), enfants = [...c.children];
+      const titres = enfants.map((x, i) => x.matches('.picker-titre-bloc') ? [enfants.slice(0, i).filter(y => y.matches('.exo-ligne')).length, texte(x)] : null).filter(Boolean);
+      return { compte: texte(document.getElementById('picker-resultats-compte')), titres, vide: texte(c.querySelector('.vide')),
+        // Les six premières lignes en entier ; pour les suivantes, l'exercice seul (l'ordre est ce qui compte).
+        lignes: [...c.querySelectorAll('.exo-ligne')].map((l, i) => { const metas = l.querySelectorAll('.exo-ligne-meta'), id = /choisirExercicePicker\(["']([^"']*)["']\)/.exec(l.getAttribute('onclick'))[1];
+          return i < 6 ? [id, l.querySelector('.exo-ligne-nom').firstChild.textContent, texte(metas[0]), texte(metas[1])] : [id]; }) };
+    };
+    L.choix = [];
+    const recherches = ['', '', 'curl', 'developpe', 'Développé couché', 'press', 'squat', 'TIRAGE', 'e', 'pompe ', 'zzz', 'bench', 'élév', 'maison'];
+    for (let k = 0; k < 7; k++) {
+      const c = { q: choix(recherches), groupe: chance(0.45) ? choix(ORDRE_GROUPES) : '', materiel: chance(0.25) ? choix(ORDRE_MATERIELS) : '', onglet: chance(0.25) ? 'pratiques' : 'tous' };
+      pickerMode = 'bibliotheque'; pickerRemplacerIndex = null; pickerOnglet = c.onglet;
+      document.getElementById('picker-recherche').value = c.q; document.getElementById('picker-filtre-groupe').value = c.groupe; document.getElementById('picker-filtre-materiel').value = c.materiel;
+      rendrePickerExercices();
+      L.choix.push(Object.assign(c, lirePicker()));
+    }
+    document.getElementById('picker-recherche').value = ''; document.getElementById('picker-filtre-groupe').value = ''; document.getElementById('picker-filtre-materiel').value = '';
+    L.similaires = m.ids.slice(0, 6).map(id => [id, exercicesSimilaires(id, 6).map(e => e.id)]);
     const aFaire = seanceAAfficher();
     L.aAfficher = aFaire ? { id: aFaire.p.id, d: aFaire.d, titre: aFaire.titre } : null;
     L.dates = [0, -1, -2, -6, -7, -30, -40, -75, -200, -340].map(d => { const j = shiftDate(m.aujourdHui, d - (m.graine % 9)); return { j, proche: formatDateDisplay(j), longue: dateLongueSeance(j) }; });
@@ -560,14 +586,94 @@ function installerBanc() {
     musculationSessionActive = null; sauvegarderSessionActive();
     return m;
   };
+  /* ----- L'éditeur de programme ----- */
+  B.vueEdition = () => {
+    const p = programmeEnEdition;
+    if (!p) return null;
+    renderProgrammeExercicesEnEdition();
+    const heros = document.getElementById('programme-heros'), racine = document.getElementById('programme-exercices-container');
+    return leger({ surtitre: texte(heros.querySelector('small')), nom: texte(heros.querySelector('b')), groupes: texte(heros.querySelector('p')), puces: [...heros.querySelectorAll('.prog-heros-puces span')].map(texte),
+      exercices: p.exercices.map((pe, i) => {
+        const bloc = racine.querySelector(`.exo-swipe[data-ei="${i}"]`), sup = bloc.querySelector('.exo-en-programme-technique .filtre-chip');
+        const tempo = bloc.querySelector(`#tempo-prog-${i}`), objectif = bloc.querySelector(`#objectif-prog-${i}`), meta = bloc.querySelector('.exo-en-programme-meta'), groupe = meta.querySelector('.exo-groupe');
+        return { nom: texte(bloc.querySelector('.exo-en-programme-nom')), groupe: texte(groupe), materiel: groupe ? [...meta.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : texte(meta),
+          superset: sup ? sup.getAttribute('aria-pressed') === 'true' ? 'oui' : 'non' : null, tempo: tempo ? [tempo.value, texte(bloc.querySelector(`#tempo-resume-${i}`))] : null,
+          objectif: [objectif.value, objectif.placeholder], entete: [...bloc.querySelectorAll('.serie-entete span')].map(texte),
+          series: [...bloc.querySelectorAll('.serie-ligne')].map(l => [texte(l.querySelector('.serie-num-btn'))].concat([...l.querySelectorAll('input')].map(x => x.getAttribute('value')))),
+          lest: !!bloc.querySelector('.btn-ajouter-lest') };
+      }) });
+  };
+  // Comme pour la séance : un exercice (ou sa vue) resté identique est noté par son rang d'avant.
+  B.etatEdition = () => {
+    const e = { e: copie(programmeEnEdition), dit: B.dit, vue: B.vueEdition() };
+    B.vider();
+    if (!e.e) { B.precedent = { exos: [], vues: [] }; return e; }
+    const exos = e.e.exercices.map(x => JSON.stringify(x)), vues = e.vue.exercices.map(x => JSON.stringify(x));
+    e.e.exercices = exos.map((j, i) => { const k = B.precedent.exos.indexOf(j); return k >= 0 ? k : e.e.exercices[i]; });
+    e.vue.exercices = vues.map((j, i) => { const k = B.precedent.vues.indexOf(j); return k >= 0 ? k : e.vue.exercices[i]; });
+    B.precedent = { exos, vues };
+    return e;
+  };
+  /* Un geste au hasard dans l'onglet des programmes : ouvrir l'éditeur, y travailler, enregistrer, dupliquer, supprimer. */
+  B.pasEdition = async () => {
+    const g = {};
+    const fin = quoi => { g.quoi = quoi; return g; };
+    const p = programmeEnEdition;
+    const r = alea();
+    if (!p) {
+      if (musculationProgrammes.length && r < 0.5) { g.id = choix(musculationProgrammes).id; ouvrirEditionProgramme(g.id); return fin('ouvrir'); }
+      if (musculationProgrammes.length && r < 0.6) { g.id = choix(musculationProgrammes).id; dupliquerProgramme(g.id); return fin('dupliquer'); }
+      if (musculationProgrammes.length && r < 0.68) { g.id = choix(musculationProgrammes).id; g.reponse = B.reponse = chance(0.7); await supprimerProgramme(g.id); return fin('supprimer'); }
+      if (musculationHistorique.length && r < 0.76) {
+        // Une séance libre qu'on transforme en programme (la proposition qui suit le bilan).
+        g.seance = entier(0, musculationHistorique.length - 1); g.reponse = B.reponse = chance(0.8);
+        seanceLibreAProposer = musculationHistorique[g.seance]; await fermerBilanSeance(); return fin('depuisSeance');
+      }
+      ouvrirCreationProgramme(); return fin('creer');
+    }
+    const n = p.exercices.length;
+    const tirer = f => { const l = p.exercices.map((e, i) => i).filter(i => !f || f(p.exercices[i], i)); return l.length ? choix(l) : -1; };
+    if (B.annuler && chance(0.4)) { const f = B.annuler; B.annuler = null; f(); return fin('annuler'); }
+    if (r < 0.2 || !n) {
+      const dispo = B.pool.concat(musculationExosPerso.map(e => e.id)).filter(id => trouverExercice(id));
+      g.id = chance(0.04) ? 'inconnu-9' : choix(dispo);
+      if (n && chance(0.3)) { g.i = entier(0, n - 1); pickerRemplacerIndex = g.i; remplacerExerciceProgrammeConfirme(g.id); return fin('remplacer'); }
+      pickerMode = 'programme'; choisirExercicePicker(g.id); return fin('ajouterExercice');
+    }
+    if (r < 0.3) { g.texte = choix(['Push', '  Pull  ', '', 'Jambes - Jour B', '   ']); document.getElementById('programme-nom-input').value = g.texte; onSaisieNomProgramme(g.texte); return fin('nom'); }
+    if (r < 0.45) {
+      const i = tirer(e => e.series.length);
+      if (i >= 0) { g.i = i; g.si = entier(0, p.exercices[i].series.length - 1); g.champ = choix(['poids', 'reps']); g.valeur = choix(['', '40', '8', '72.5', '0', '12', '100']); modifierSerieProgramme(g.i, g.si, g.champ, g.valeur); return fin('modifierSerie'); }
+    }
+    if (r < 0.53) { g.i = tirer(); ajouterSerieProgramme(g.i); return fin('ajouterSerie'); }
+    if (r < 0.59) { g.i = tirer(); g.si = entier(0, Math.max(0, p.exercices[g.i].series.length - 1)); retirerSerieProgramme(g.i, g.si); return fin('retirerSerie'); }
+    if (r < 0.65) { g.i = tirer(); toggleSupersetProgramme(g.i); return fin('superset'); }
+    if (r < 0.70) { g.i = tirer(); retirerExerciceProgramme(g.i); return fin('retirerExercice'); }
+    if (r < 0.76 && n > 1) { g.i = entier(0, n - 1); g.delta = choix([-1, 1, -2, 2, 3, -3]); deplacerExerciceProgramme(g.i, g.delta); return fin('deplacer'); }
+    if (r < 0.82) {
+      const i = tirer(e => e.series.length);
+      if (i >= 0) { g.i = i; g.si = entier(0, p.exercices[i].series.length - 1); g.technique = choix([null, 'echauffement', 'degressif', 'pyramidal', 'echec']);
+        ouvrirMenuTechniqueProgramme(document.body, g.i, g.si); choisirTechniqueMenu(g.technique); return fin('technique'); }
+    }
+    if (r < 0.87) {
+      g.i = tirer();
+      if (chance(0.5)) { g.texte = choix(['3010', '30x0', '', 'abc', '20X0']); modifierTempoProgramme(g.i, g.texte, null); return fin('tempo'); }
+      g.texte = choix(['8-12', '10', '12-8', '', 'abc', '30-60']); modifierPlageProgramme(g.i, g.texte, null); return fin('plage');
+    }
+    if (r < 0.90) { g.i = tirer(); ajouterLestProgramme(g.i); return fin('lest'); }
+    if (r < 0.93) { fermerEditionProgramme(); B.annuler = null; return fin('fermer'); }
+    validerProgramme(); if (!programmeEnEdition) B.annuler = null; return fin('enregistrer');
+  };
+  B.tombes = () => Object.keys((tombesMuscu().programmes_musculation) || {}).sort();
   B.programmes = () => JSON.stringify(musculationProgrammes);
   return { pool: POOL };
 }
 
 /* ----- Écriture de la bibliothèque pour l'app ----- */
 function ecrireBibliotheque(b, commit) {
-  const ligne = e => {
-    const champs = [e.id, e.nom, e.nomEn, e.groupe, e.secondaires.join(','), e.materiel, (e.charge === true ? 'C' : e.charge === false ? 'c' : '') + (e.temps ? 'T' : '')];
+  const ligne = (e, i, liste) => {
+    const champs = [e.id, e.nom, e.nomEn, e.groupe, e.secondaires.join(','), e.materiel, (e.charge === true ? 'C' : e.charge === false ? 'c' : '') + (e.temps ? 'T' : ''),
+      liste === b.exercices ? String(b.rangs[i]) : ''];
     champs.forEach(c => { if (/[\t\n\r]/.test(c) || c.includes('"""')) throw new Error('caractère interdit dans la fiche ' + e.id); });
     return champs.join('\t');
   };
@@ -576,7 +682,8 @@ function ecrireBibliotheque(b, commit) {
 // La bibliothèque d'exercices de l'appli web (mon-coach ${commit}), une fois ses doublons fusionnés : ${b.exercices.length} exercices,
 // ${b.retires.length} exercices retirés (encore connus pour afficher les séances qui les utilisent) et ${Object.keys(b.redirections).length} fusions.
 // Une ligne par exercice, champs séparés par une tabulation : identifiant, nom, nom anglais, groupe, groupes secondaires
-// (séparés par des virgules), matériel, indications (C : toujours chargé, c : rien à charger, T : au temps).
+// (séparés par des virgules), matériel, indications (C : toujours chargé, c : rien à charger, T : au temps), rang dans
+// l'ordre alphabétique de l'appli web.
 
 enum BibliothequeBase {
     static let exercices = ${bloc(b.exercices.map(ligne))}
@@ -589,6 +696,9 @@ enum BibliothequeBase {
     static let groupes = ${bloc(b.groupes.map(x => x.join('\t')))}
 
     static let materiels = ${bloc(b.materiels.map(x => x.join('\t') + '\t' + b.increments[x[0]]))}
+
+    /// Les grands classiques, en tête de la bibliothèque quand on ne cherche rien.
+    static let phares = ${bloc(b.phares)}
 }
 `;
   fs.writeFileSync(SWIFT, texte);
@@ -637,6 +747,26 @@ enum BibliothequeBase {
       }
       sortie.scenarios.push(scenario);
     }
+    // Des programmes créés, modifiés, dupliqués, supprimés, geste par geste.
+    sortie.editions = [];
+    for (let k = 0; k < NB_EDITIONS; k++) {
+      let t = T0 + k * 3600000 * 5 + entier(0, 3000) * 1000;
+      await page.clock.setFixedTime(t);
+      const monde = await page.evaluate(graine => { const m = __banc.monde(graine); programmeEnEdition = null; try { localStorage.removeItem(MUSCU_TOMBES_LS); } catch (e) {} return m; }, 700000 + k * 7919);
+      const scenario = Object.assign({}, monde, { depart: t, etapes: [] });
+      let programmes = await page.evaluate(() => __banc.programmes());
+      for (let i = 0, n = entier(15, 45); i < n; i++) {
+        t += entier(2, 90) * 1000;
+        await page.clock.setFixedTime(t);
+        const etape = await page.evaluate(async () => { const geste = await __banc.pasEdition(); return { geste, etat: __banc.etatEdition(), tombes: __banc.tombes() }; });
+        etape.t = t;
+        const p = await page.evaluate(() => __banc.programmes());
+        if (p !== programmes) { programmes = p; etape.programmes = JSON.parse(p); }
+        scenario.etapes.push(etape);
+      }
+      await page.evaluate(() => { programmeEnEdition = null; sauvegarderProgrammeEnEdition(); afficherVueSeance(); });
+      sortie.editions.push(scenario);
+    }
     if (erreurs.length) throw new Error('erreurs JavaScript dans la page : ' + erreurs.join(' | '));
   } finally { await navigateur.close(); }
   let commit = 'inconnu';
@@ -644,7 +774,7 @@ enum BibliothequeBase {
   ecrireBibliotheque(sortie.bibliotheque, commit);
   const b = sortie.bibliotheque;
   // Dans les vecteurs : ce qui sert à vérifier la bibliothèque embarquée, pas la bibliothèque une seconde fois.
-  sortie.bibliotheque = { n: b.exercices.length, retires: b.retires.length, redirections: b.redirections, supprimes: b.supprimes, groupes: b.groupes, materiels: b.materiels, increments: b.increments,
+  sortie.bibliotheque = { phares: b.phares, n: b.exercices.length, retires: b.retires.length, redirections: b.redirections, supprimes: b.supprimes, groupes: b.groupes, materiels: b.materiels, increments: b.increments,
     mesures: b.mesures, techniques: b.techniques, noms: Object.fromEntries(b.exercices.filter((e, i) => i % 9 === 0).map(e => [e.id, e.nom + '|' + e.nomEn + '|' + e.groupe + '|' + e.secondaires.join(',') + '|' + e.materiel])) };
   fs.mkdirSync(SORTIE, { recursive: true });
   fs.writeFileSync(path.join(SORTIE, 'seances.json'), JSON.stringify(Object.assign({ appli_web: commit }, sortie)) + '\n');
@@ -666,6 +796,10 @@ enum BibliothequeBase {
   console.log(`  à l'écran : ${V.filter(x => x.bandeau && x.bandeau[2]).length} charges proposées, ${V.filter(x => x.bandeau && x.bandeau[1]).length} hauts de plage atteints, ${VS.filter(x => x.suite.record).length} records, `
     + `${VS.filter(x => x.suite.legere).length} séries trop légères, ${VS.filter(x => x.suite.repos).length} repos (${VS.filter(x => x.suite.repos && x.suite.repos[0] === 'Go !').length} finis), ${VS.filter(x => x.suite.rir).length} demandes de RIR, `
     + `${VS.filter(x => x.suite.ouverts).length} paliers dépliés, ${VS.filter(x => x.pave && x.disques).length} barres, ${VS.filter(x => x.pave && x.lest).length} lests proposés, ${VS.filter(x => x.pave && x.chrono && x.chrono !== 'Chronomètre').length} chronos en marche`);
+  const ED = sortie.editions.flatMap(x => x.etapes), parEd = {};
+  ED.forEach(e => { parEd[e.geste.quoi] = (parEd[e.geste.quoi] || 0) + 1; });
+  console.log(`${sortie.editions.length} comptes à l'éditeur de programmes, ${ED.length} gestes : ` + Object.keys(parEd).sort((a, b) => parEd[b] - parEd[a]).map(k => k + ' ' + parEd[k]).join(', '));
+  console.log(`  ${ED.filter(e => e.programmes).length} fois les programmes ont changé, ${ED.reduce((n, e) => n + e.etat.dit.alertes.length, 0)} refus, ${ED.reduce((n, e) => n + e.etat.dit.questions.length, 0)} questions`);
   console.log(`${sortie.redirections.length} comptes aux exercices fusionnés (${sortie.redirections.filter(m => JSON.stringify(m.apres.historique) !== JSON.stringify(m.historique)).length} avec des séances réécrites)`);
   console.log(`(appli web ${commit}) → ${path.relative(process.cwd(), path.join(SORTIE, 'seances.json'))} (${Math.round(fs.statSync(path.join(SORTIE, 'seances.json')).size / 1024)} Ko)`);
 })().catch(e => { console.error(e); process.exit(1); });

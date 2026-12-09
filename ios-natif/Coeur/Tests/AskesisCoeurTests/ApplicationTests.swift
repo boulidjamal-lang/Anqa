@@ -323,11 +323,23 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(detail.blocs.first?.exercices.first?.lignes.first?.cellules, ["1", "60 × 12", "84", "720"])
 
         // La bibliothèque : chercher sans accents, filtrer par muscle.
-        XCTAssertEqual(ecran.exercices().count, Bibliotheque.base.count)
-        XCTAssertTrue(ecran.exercices(recherche: "developpe couche barre").contains { $0.id == "e1" })
-        XCTAssertTrue(ecran.exercices(recherche: "bench press").contains { $0.id == "e1" })
-        XCTAssertTrue(ecran.exercices(groupe: "mollets").allSatisfy { $0.detail.hasPrefix("Mollets") })
-        XCTAssertEqual(ecran.exercices(recherche: "zzzz").count, 0)
+        let tous = ecran.choix()
+        XCTAssertEqual(tous.principaux.count, Bibliotheque.base.count)
+        XCTAssertEqual(tous.compte, "1\u{a0}043 exercices")
+        // Sans recherche : les grands classiques d'abord (squat, développé couché, soulevé de terre…).
+        XCTAssertEqual(tous.principaux.prefix(3).map(\.nom), ["Squat avec barre", "Développé couché avec barre", "Soulevé de terre"])
+        XCTAssertEqual(tous.principaux[1].sousTitre, "Barre · dernière fois sam. 5 déc.")
+        XCTAssertEqual(ecran.choix(recherche: "Développé couché").principaux.first?.id, "e1")
+        XCTAssertTrue(ecran.choix(recherche: "bench press").principaux.contains { $0.id == "e1" })
+        // Un muscle : ses exercices, puis ceux où il n'est que secondaire.
+        let biceps = ecran.choix(groupe: "biceps")
+        XCTAssertTrue(biceps.principaux.allSatisfy { $0.groupe == "biceps" })
+        XCTAssertFalse(biceps.secondaires.isEmpty)
+        XCTAssertEqual(biceps.titreSecondaires, "Travaillent aussi les biceps")
+        XCTAssertEqual(ecran.choix(recherche: "zzzz").vide, "Aucun exercice ne correspond à ces filtres.")
+        XCTAssertEqual(ecran.choix(pratiques: true).principaux.count, 10)
+        XCTAssertEqual(ecran.similaires("e1").count, 6)
+        XCTAssertTrue(ecran.similaires("e1").allSatisfy { $0.groupe == "pectoraux" })
 
         // La séance : la dernière fois, le développé couché a atteint 12 répétitions partout — une charge est proposée.
         ecran.demarrer(programme: "p-haut")

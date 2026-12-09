@@ -11,6 +11,10 @@ struct ValeurASaisir: Identifiable {
         case tempo(ei: Int)
         case note(ei: Int)
         case notesSeance
+        /// Dans l'éditeur de programme : une série, la plage visée, le tempo d'un exercice.
+        case serieProgramme(i: Int, si: Int, champ: Entrainement.Champ)
+        case plageProgramme(i: Int)
+        case tempoProgramme(i: Int)
     }
 
     let id = UUID()
@@ -26,7 +30,9 @@ struct ValeurASaisir: Identifiable {
 /// Le choix d'un exercice dans la bibliothèque : pour l'ajouter, ou pour en remplacer un.
 struct ChoixDExercice: Identifiable {
     let id = UUID()
+    /// Le rang de l'exercice à remplacer, et son identifiant dans la bibliothèque.
     let remplace: Int?
+    var ancien: String?
 }
 
 /// Des exercices à faire à la suite : un seul, ou plusieurs liés en superset.
@@ -50,7 +56,8 @@ struct EcranSeanceEnCours: View {
             Group {
                 if let bilan = modele.bilan {
                     VueBilan(bilan: bilan) {
-                        modele.bilan = nil
+                        // Pour une séance sans programme, la proposition « en faire un programme » suit le bilan.
+                        modele.fermerBilan()
                         fermer()
                     }
                 } else if let vue = modele.vue {
@@ -73,7 +80,7 @@ struct EcranSeanceEnCours: View {
             FeuilleValeur(valeur: saisie) { texte in appliquer(saisie, texte) }
         }
         .sheet(item: $choix) { demande in
-            ChoixExercice(modele: modele) { id in
+            ChoixExercice(modele: modele, remplace: demande.ancien) { id in
                 if let rang = demande.remplace { modele.remplacerExercice(rang, par: id) } else { modele.ajouterExercice(id) }
             }
         }
@@ -91,6 +98,7 @@ struct EcranSeanceEnCours: View {
         case .tempo(let ei): modele.changerTempo(ei, texte)
         case .note(let ei): modele.noter(ei, texte)
         case .notesSeance: modele.noterSeance(texte)
+        case .serieProgramme, .plageProgramme, .tempoProgramme: break
         }
     }
 
@@ -218,7 +226,8 @@ struct EcranSeanceEnCours: View {
                     Spacer(minLength: 0)
                 }
                 .padding(14)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: Color.black.opacity(0.18), radius: 14, y: 6)
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
                 .transition(.move(edge: .top).combined(with: .opacity))
@@ -259,7 +268,7 @@ struct EcranSeanceEnCours: View {
         BlocExercice(modele: modele, exercice: exercice, dernier: exercice.rang == vue.exercices.count - 1) { saisie in
             valeur = saisie
         } remplacer: {
-            choix = ChoixDExercice(remplace: exercice.rang)
+            choix = ChoixDExercice(remplace: exercice.rang, ancien: exercice.exerciceId)
         } touche: {
             touches += 1
         }
@@ -341,40 +350,60 @@ struct FeuilleValeur: View {
     }
 }
 
-/// La bibliothèque d'exercices : chercher, filtrer par groupe musculaire, choisir.
+/// La bibliothèque d'exercices : chercher, filtrer par muscle et par matériel, choisir. L'ordre est celui de
+/// l'appli web : les noms qui commencent par la recherche, les grands classiques, puis l'alphabet.
 struct ChoixExercice: View {
     let modele: ModeleSeance
+    /// L'exercice qu'on remplace (ses proches sont proposés d'abord), ou rien.
+    var remplace: String?
     let choisir: (String) -> Void
     @Environment(\.dismiss) private var fermer
     @State private var recherche = ""
-    @State private var groupe: String?
+    @State private var groupe = ""
+    @State private var materiel = ""
+    @State private var pratiques = false
 
     var body: some View {
         NavigationStack {
-            let resultats = modele.exercices(recherche: recherche, groupe: groupe)
+            let resultats = modele.choix(recherche: recherche, groupe: groupe, materiel: materiel, pratiques: pratiques)
+            let proches = remplace != nil && recherche.isEmpty && groupe.isEmpty && materiel.isEmpty && !pratiques ? modele.similaires(remplace ?? "") : []
             List {
                 Section {
-                    ForEach(resultats) { exercice in
-                        Button {
-                            choisir(exercice.id)
-                            fermer()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(exercice.nom)
-                                Text(exercice.detail).font(.footnote).foregroundStyle(.secondary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            puce("Tous", active: groupe.isEmpty) { groupe = "" }
+                            ForEach(Bibliotheque.groupes.map { $0.cle }, id: \.self) { cle in
+                                puce(Bibliotheque.nomGroupe(cle), active: groupe == cle) { groupe = cle }
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 4)
                     }
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                }
+                if !proches.isEmpty {
+                    Section("Exercices similaires") {
+                        ForEach(proches) { ligne($0) }
+                    }
+                }
+                Section {
+                    if let vide = resultats.vide {
+                        Text(vide).foregroundStyle(.secondary)
+                    }
+                    ForEach(resultats.principaux) { ligne($0) }
                 } header: {
-                    Text(resultats.count > 1 ? "\(resultats.count) exercices" : "\(resultats.count) exercice")
+                    Text(proches.isEmpty ? resultats.compte : "Toute la bibliothèque")
+                }
+                if !resultats.secondaires.isEmpty {
+                    Section(resultats.titreSecondaires) {
+                        ForEach(resultats.secondaires) { ligne($0) }
+                    }
                 }
             }
             .listStyle(.plain)
             .searchable(text: $recherche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chercher un exercice")
-            .navigationTitle(groupe.map(Bibliotheque.nomGroupe) ?? "Exercices")
+            .navigationTitle("Exercices")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -382,20 +411,51 @@ struct ChoixExercice: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button { groupe = nil } label: {
-                            if groupe == nil { Label("Tous les muscles", systemImage: "checkmark") } else { Text("Tous les muscles") }
+                        Picker("Afficher", selection: $pratiques) {
+                            Text("Tous les exercices").tag(false)
+                            Text("Déjà pratiqués").tag(true)
                         }
-                        ForEach(Bibliotheque.groupes.map { $0.cle }, id: \.self) { cle in
-                            Button { groupe = cle } label: {
-                                if groupe == cle { Label(Bibliotheque.nomGroupe(cle), systemImage: "checkmark") } else { Text(Bibliotheque.nomGroupe(cle)) }
+                        Picker("Matériel", selection: $materiel) {
+                            Text("Tout matériel").tag("")
+                            ForEach(Bibliotheque.materiels.map { $0.cle }, id: \.self) { cle in
+                                Text(Bibliotheque.nomMateriel(cle)).tag(cle)
                             }
                         }
                     } label: {
-                        Image(systemName: groupe == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                        Image(systemName: materiel.isEmpty && !pratiques ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                     }
-                    .accessibilityLabel("Filtrer par muscle")
+                    .accessibilityLabel("Filtrer : matériel, déjà pratiqués")
                 }
             }
         }
+    }
+
+    private func puce(_ nom: String, active: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(nom)
+                .font(.subheadline.weight(.medium))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .foregroundStyle(active ? Theme.surAccent : Color.primary)
+                .background(active ? Theme.accent : Color.primary.opacity(0.08), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private func ligne(_ exercice: Carnet.ChoixExercices.Ligne) -> some View {
+        Button {
+            choisir(exercice.id)
+            fermer()
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(exercice.nom)
+                Text(exercice.muscles).font(.footnote).foregroundStyle(.secondary)
+                Text(exercice.sousTitre).font(.footnote).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

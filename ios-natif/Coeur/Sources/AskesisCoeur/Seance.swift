@@ -282,6 +282,8 @@ public final class Entrainement {
     public private(set) var paliersOuverts: Set<String> = []
     /// La série dont on demande les répétitions en réserve.
     public private(set) var rirDemande: (ei: Int, si: Int)?
+    /// Le programme en cours de création ou de modification (voir Programmes.swift).
+    public internal(set) var edition: EditionProgramme?
     private var reposSignales: Set<String> = []
     private var oubliVu = 0.0
     private var compteur = 0
@@ -293,7 +295,7 @@ public final class Entrainement {
         relire()
     }
 
-    private func jeton() -> Int {
+    func jeton() -> Int {
         compteur += 1
         return compteur
     }

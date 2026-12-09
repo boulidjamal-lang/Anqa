@@ -13,6 +13,11 @@ public struct Exercice: Equatable, Sendable, Identifiable {
     /// Une tenue, un étirement, du cardio : les secondes prennent la place des répétitions.
     public var temps: Bool
     public var perso: Bool
+    /// Sa place dans l'ordre alphabétique de la bibliothèque (celui de l'appli web).
+    public var ordre: Double = 0
+    /// Le nom et le nom anglais écrits pour la recherche : minuscules, sans accents.
+    public let cle: String
+    public let cleEn: String
 
     public init(id: String, nom: String, nomEn: String = "", groupe: String = "", secondaires: [String] = [], materiel: String = "", charge: Bool? = nil, temps: Bool = false, perso: Bool = false) {
         self.id = id
@@ -24,14 +29,17 @@ public struct Exercice: Equatable, Sendable, Identifiable {
         self.charge = charge
         self.temps = temps
         self.perso = perso
+        cle = Calculs.normaliserRecherche(.texte(nom))
+        cleEn = Calculs.normaliserRecherche(.texte(nomEn))
     }
 
     /// Une ligne de la bibliothèque embarquée (`BibliothequeBase`).
     init?(ligne: Substring) {
         let c = ligne.split(separator: "\t", omittingEmptySubsequences: false)
-        guard c.count == 7 else { return nil }
+        guard c.count == 8 else { return nil }
         self.init(id: String(c[0]), nom: String(c[1]), nomEn: String(c[2]), groupe: String(c[3]), secondaires: c[4].split(separator: ",").map(String.init), materiel: String(c[5]),
                   charge: c[6].contains("C") ? true : c[6].contains("c") ? false : nil, temps: c[6].contains("T"))
+        ordre = Double(c[7]) ?? 0
     }
 
     /// Un exercice créé par quelqu'un, tel qu'il est gardé dans le compte.
@@ -75,6 +83,10 @@ public struct Bibliotheque: Sendable {
     public static let groupes: [(cle: String, nom: String)] = paires(BibliothequeBase.groupes).map { ($0[0], $0[1]) }
     /// Le matériel, dans l'ordre de la bibliothèque : clé, nom, pas de charge par défaut.
     public static let materiels: [(cle: String, nom: String, increment: Double)] = paires(BibliothequeBase.materiels).map { ($0[0], $0[1], Double($0[2]) ?? 2.5) }
+    /// Les grands classiques, en tête de la bibliothèque quand on ne cherche rien : identifiant → rang.
+    public static let phares: [String: Int] = lignes(BibliothequeBase.phares).enumerated().reduce(into: [:]) { $0[String($1.element)] = $1.offset }
+    /// Les noms de la bibliothèque écrits pour être comparés, dans l'ordre alphabétique : de quoi y ranger un exercice créé par quelqu'un.
+    private static let clesTriees: [String] = base.sorted { $0.ordre < $1.ordre }.map(\.cle)
     static let nomsGroupes: [String: String] = groupes.reduce(into: [:]) { $0[$1.cle] = $1.nom }
     static let nomsMateriels: [String: String] = materiels.reduce(into: [:]) { $0[$1.cle] = $1.nom }
     private static let retiresParId: [String: Exercice] = retires.reduce(into: [:]) { if $0[$1.id] == nil { $0[$1.id] = $1 } }
@@ -96,7 +108,20 @@ public struct Bibliotheque: Sendable {
     public init(perso: [JSONValeur] = [], supprimes: Set<String> = []) {
         let redirections = Bibliotheque.fusions
         let retires = supprimes.union(redirections.keys)
-        let tous = (Bibliotheque.base + perso.compactMap(Exercice.init(perso:))).filter { !retires.contains($0.id) }
+        // Un exercice créé par quelqu'un se range parmi ceux de la bibliothèque, à sa place alphabétique.
+        let cles = Bibliotheque.clesTriees
+        let persos: [Exercice] = perso.compactMap(Exercice.init(perso:)).enumerated().map { rang, e in
+            var e = e
+            let cle = e.cle
+            var bas = 0, haut = cles.count
+            while bas < haut {
+                let milieu = (bas + haut) / 2
+                if cles[milieu].compare(cle, options: .numeric) == .orderedAscending { bas = milieu + 1 } else { haut = milieu }
+            }
+            e.ordre = Double(bas) - 0.5 + Double(rang) * 1e-6
+            return e
+        }
+        let tous = (Bibliotheque.base + persos).filter { !retires.contains($0.id) }
         exercices = tous
         parId = tous.reduce(into: [:]) { if $0[$1.id] == nil { $0[$1.id] = $1 } }
         self.redirections = redirections
