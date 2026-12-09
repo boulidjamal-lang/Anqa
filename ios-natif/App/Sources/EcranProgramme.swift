@@ -1,0 +1,263 @@
+import SwiftUI
+import AskesisCoeur
+
+/// L'éditeur d'un programme : son nom, ses exercices, et pour chacun ses séries (charge et répétitions visées).
+/// Rien n'est enregistré avant « Enregistrer ».
+struct EcranProgramme: View {
+    let modele: ModeleSeance
+    @State private var nom = ""
+    @State private var valeur: ValeurASaisir?
+    @State private var choix: ChoixDExercice?
+    @State private var fiche: ExerciceOuvert?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let edition = modele.edition {
+                    contenu(edition)
+                } else {
+                    Color.clear
+                }
+            }
+        }
+        .interactiveDismissDisabled()
+        .onAppear { nom = modele.edition?.nomSaisi ?? "" }
+        .alert("Programme", isPresented: Binding(get: { modele.message != nil }, set: { _ in modele.message = nil })) {
+            Button("OK", role: .cancel) { modele.message = nil }
+        } message: {
+            Text(modele.message ?? "")
+        }
+        .ficheExercice(modele, $fiche)
+        .sheet(item: $valeur) { saisie in
+            FeuilleValeur(valeur: saisie) { texte in appliquer(saisie, texte) }
+        }
+        .sheet(item: $choix) { demande in
+            ChoixExercice(modele: modele, remplace: demande.ancien) { id in
+                if let rang = demande.remplace { modele.remplacerDansProgramme(rang, par: id) } else { modele.ajouterAuProgramme(id) }
+            }
+        }
+    }
+
+    private func appliquer(_ saisie: ValeurASaisir, _ texte: String) {
+        switch saisie.cible {
+        case .serieProgramme(let i, let si, let champ): modele.modifierSerieDuProgramme(i, si, champ, texte)
+        case .plageProgramme(let i): modele.changerPlageDuProgramme(i, texte)
+        case .tempoProgramme(let i): modele.changerTempoDuProgramme(i, texte)
+        default: break
+        }
+    }
+
+    @ViewBuilder
+    private func contenu(_ edition: Entrainement.VueEdition) -> some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(edition.surtitre.uppercased()).font(.caption.weight(.semibold)).opacity(0.85)
+                    Text(edition.nom).font(.system(size: 28, weight: .bold, design: .rounded))
+                    Text(edition.groupes).font(.subheadline).opacity(0.9)
+                    HStack(spacing: 8) {
+                        ForEach(edition.puces, id: \.self) { Puce(texte: $0) }
+                    }
+                }
+                .foregroundStyle(Color.white)
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(TeintesProgrammes.degrade(1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+            Section("Nom") {
+                TextField("ex : Push, Pull, Legs, Full body…", text: $nom)
+                    .onChange(of: nom) { _, nouveau in modele.nommerProgramme(nouveau) }
+            }
+            if edition.exercices.isEmpty {
+                Section {
+                    Text("Aucun exercice ajouté pour l'instant.").foregroundStyle(.secondary)
+                }
+            }
+            ForEach(edition.exercices) { exercice in
+                Section {
+                    ExerciceDeProgramme(modele: modele, exercice: exercice, dernier: exercice.rang == edition.exercices.count - 1, fiche: {
+                        if let id = exercice.exerciceId { fiche = ExerciceOuvert(id: id) }
+                    }) { saisie in
+                        valeur = saisie
+                    } remplacer: {
+                        choix = ChoixDExercice(remplace: exercice.rang, ancien: exercice.exerciceId)
+                    }
+                }
+            }
+            Section {
+                Button {
+                    choix = ChoixDExercice(remplace: nil)
+                } label: {
+                    Label("Ajouter un exercice", systemImage: "plus")
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle(edition.nouveau ? "Nouveau" : "Programme")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Annuler") { modele.fermerEdition() }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Enregistrer") { modele.enregistrerProgramme() }
+                    .fontWeight(.semibold)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let annulation = modele.annulationProgramme {
+                HStack(spacing: 12) {
+                    Text(annulation.message).font(.subheadline).lineLimit(1)
+                    Spacer()
+                    Button("Annuler") {
+                        withAnimation { modele.annulerDansProgramme() }
+                    }
+                    .fontWeight(.semibold)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: annulation) {
+                    try? await Task.sleep(for: .seconds(6))
+                    if !Task.isCancelled { withAnimation { modele.oublierAnnulationProgramme() } }
+                }
+            }
+        }
+        .animation(.default, value: modele.annulationProgramme)
+    }
+}
+
+/// Un exercice du programme en édition : son nom, son objectif, ses séries.
+struct ExerciceDeProgramme: View {
+    let modele: ModeleSeance
+    let exercice: Entrainement.VueEdition.Exercice
+    let dernier: Bool
+    let fiche: () -> Void
+    let saisir: (ValeurASaisir) -> Void
+    let remplacer: () -> Void
+
+    private var i: Int { exercice.rang }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text("\(i + 1)")
+                .font(.footnote.weight(.bold))
+                .frame(width: 26, height: 26)
+                .background(Color.primary.opacity(0.08), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(exercice.nom).font(.headline)
+                Text([exercice.groupe ?? "", exercice.materiel].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Menu {
+                if exercice.exerciceId != nil {
+                    Button(action: fiche) { Label("Voir la fiche", systemImage: "info.circle") }
+                }
+                Button(action: remplacer) { Label("Remplacer", systemImage: "arrow.triangle.2.circlepath") }
+                if i > 0 {
+                    Button { withAnimation { modele.deplacerDansProgramme(i, -1) } } label: { Label("Monter", systemImage: "arrow.up") }
+                }
+                if !dernier {
+                    Button { withAnimation { modele.deplacerDansProgramme(i, 1) } } label: { Label("Descendre", systemImage: "arrow.down") }
+                }
+                Button(role: .destructive) { withAnimation { modele.retirerDuProgramme(i) } } label: { Label("Retirer du programme", systemImage: "trash") }
+            } label: {
+                Image(systemName: "ellipsis").frame(width: 30, height: 30)
+            }
+            .accessibilityLabel("Options de l'exercice")
+        }
+        HStack(spacing: 8) {
+            Button {
+                saisir(ValeurASaisir(titre: exercice.auTemps ? "Durée visée (secondes)" : "Répétitions visées", depart: exercice.objectif, aide: "Par exemple \(exercice.exempleObjectif)", clavier: .numbersAndPunctuation,
+                                     cible: .plageProgramme(i: i)))
+            } label: {
+                Pastille(icone: "target", texte: exercice.objectif.isEmpty ? "Objectif" : exercice.objectif.replacingOccurrences(of: "-", with: "–"), vide: exercice.objectif.isEmpty)
+            }
+            .buttonStyle(.plain)
+            if let tempo = exercice.tempo {
+                Button {
+                    saisir(ValeurASaisir(titre: "Tempo", depart: tempo, aide: "4 caractères : 3010, 20X0…", clavier: .numbersAndPunctuation, cible: .tempoProgramme(i: i)))
+                } label: {
+                    Pastille(icone: "metronome", texte: tempo.isEmpty ? "Tempo" : tempo, vide: tempo.isEmpty)
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+        if !exercice.resumeTempo.isEmpty {
+            Text(exercice.resumeTempo).font(.caption).foregroundStyle(.secondary)
+        }
+        if let superset = exercice.superset {
+            Toggle("Superset avec le suivant", isOn: Binding(get: { superset }, set: { _ in modele.basculerSuperset(i) }))
+                .font(.subheadline)
+        }
+        HStack(spacing: 8) {
+            Text("Série").frame(width: 46, alignment: .leading)
+            Spacer(minLength: 0)
+            if exercice.avecCharge { Text(exercice.colonnes[1]).frame(width: 96) }
+            Text(exercice.colonnes.last ?? "").frame(width: 96)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        ForEach(exercice.series) { serie in
+            HStack(spacing: 8) {
+                Menu {
+                    Button { modele.choisirTechniqueDuProgramme(i, serie.rang, nil) } label: {
+                        if serie.technique == nil { Label("Normale", systemImage: "checkmark") } else { Text("Normale") }
+                    }
+                    ForEach(Series.techniques.map { $0.cle }, id: \.self) { cle in
+                        Button { modele.choisirTechniqueDuProgramme(i, serie.rang, cle) } label: {
+                            if serie.technique == cle { Label(Series.nomTechnique(cle) ?? cle, systemImage: "checkmark") } else { Text(Series.nomTechnique(cle) ?? cle) }
+                        }
+                    }
+                    Divider()
+                    Button(role: .destructive) { withAnimation { modele.retirerSerieDuProgramme(i, serie.rang) } } label: { Label("Supprimer la série", systemImage: "trash") }
+                } label: {
+                    Text(serie.numero)
+                        .font(.subheadline.weight(.bold))
+                        .frame(width: 28, height: 28)
+                        .background(serie.technique == nil ? Color.primary.opacity(0.08) : Theme.lipides.opacity(0.22), in: Circle())
+                        .frame(width: 46, alignment: .leading)
+                }
+                .foregroundStyle(Color.primary)
+                .accessibilityLabel("Série \(serie.rang + 1) : changer le type")
+                Spacer(minLength: 0)
+                if let poids = serie.poids {
+                    Button {
+                        saisir(ValeurASaisir(titre: "Charge — série \(serie.rang + 1)", depart: poids.replacingOccurrences(of: ".", with: ","), aide: "kg", clavier: .decimalPad,
+                                             cible: .serieProgramme(i: i, si: serie.rang, champ: .poids)))
+                    } label: {
+                        Case(texte: poids.isEmpty ? "—" : poids.replacingOccurrences(of: ".", with: ","), vide: poids.isEmpty).frame(width: 96)
+                    }
+                    .buttonStyle(.plain)
+                }
+                Button {
+                    saisir(ValeurASaisir(titre: (exercice.auTemps ? "Durée" : "Répétitions") + " — série \(serie.rang + 1)", depart: serie.reps, aide: exercice.auTemps ? "secondes" : "répétitions", clavier: .numberPad,
+                                         cible: .serieProgramme(i: i, si: serie.rang, champ: .reps)))
+                } label: {
+                    Case(texte: serie.reps.isEmpty ? "—" : serie.reps, vide: serie.reps.isEmpty).frame(width: 96)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        Button {
+            withAnimation { modele.ajouterSerieAuProgramme(i) }
+        } label: {
+            Label("Ajouter une série", systemImage: "plus").font(.subheadline)
+        }
+        if exercice.lest {
+            Button {
+                modele.ajouterLestAuProgramme(i)
+            } label: {
+                Label("Ajouter un lest", systemImage: "scalemass").font(.subheadline)
+            }
+        }
+    }
+}

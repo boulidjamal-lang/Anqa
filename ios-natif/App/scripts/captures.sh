@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Lance l'app iPhone pure dans un simulateur, sur son compte de démonstration (sans réseau ni vrai compte), et
+# photographie chaque écran, en clair puis en sombre. L'app annonce dans son journal que l'écran est dessiné
+# (« CAPTURE:repas ») : la capture se fait à l'annonce. Un écran qui n'annonce rien fait échouer la vérification.
+# Usage : scripts/captures.sh <Askesis.app> <dossier de sortie>
+set -euo pipefail
+APP="$1"
+SORTIE="$2"
+BUNDLE="com.jambou.askesis.natif"
+ECRANS="connexion creation oubli accord repas journee suivi pesee quantite ajout portion recherche trouve code manuel profil seance programme edition encours exercices bilan passee fiche consignes perso cardio saisiecardio corps compo mesures nutrition nutrition2 resume resume2 activite activite2 muscu muscu2 muscu3"
+mkdir -p "$SORTIE"
+
+# L'indexation Spotlight du Mac s'emballe quand le simulateur s'installe : elle ne sert à rien ici.
+sudo -n mdutil -a -i off >/dev/null 2>&1 || true
+
+# iOS le plus récent, un iPhone à un seul écran.
+read -r UDID NOM < <(xcrun simctl list devices available -j | python3 -c '
+import json, re, sys
+choix = []
+for rt, appareils in json.load(sys.stdin)["devices"].items():
+    if "iOS" not in rt:
+        continue
+    version = [int(x) for x in re.findall(r"\d+", rt.split("iOS")[-1])]
+    for a in appareils:
+        if a["name"].startswith("iPhone") and not re.search(r"Duo|Fold|Flip", a["name"]):
+            choix.append((version, "Pro Max" in a["name"], a["name"], a["udid"]))
+choix.sort()
+print(choix[-1][3], choix[-1][2])')
+echo "Simulateur : $NOM ($UDID)"
+
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b
+xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+xcrun simctl install "$UDID" "$APP"
+
+# Une capture ne bloque jamais : 45 s au plus.
+photographier() {
+  local essai
+  # Juste après son démarrage, le simulateur met parfois plus de 45 s à rendre une image : on redemande une fois.
+  for essai in 1 2; do
+    if perl -e 'alarm shift @ARGV; exec @ARGV' 45 xcrun simctl io "$UDID" screenshot "$1" >/dev/null 2>&1; then return 0; fi
+    sleep 5
+  done
+  echo "::warning::$(basename "$1") : le simulateur n'a pas répondu à temps"
+}
+
+# Attend que le journal dise quelque chose ($1, grep -E) pendant $2 secondes au plus.
+attendre() {
+  local limite=$(( $(date +%s) + $2 ))
+  while [ "$(date +%s)" -lt "$limite" ]; do
+    if grep -Eq "$1" "$journal" 2>/dev/null; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+# Un écran : l'app est lancée dessus, on attend son annonce, on photographie. Juste après le démarrage du simulateur,
+# le premier lancement peut prendre plusieurs minutes (le simulateur s'installe encore) : un lancement muet est refait
+# une fois.
+ecran() {
+  local apparence="$1" nom="$2" essai
+  journal="$SORTIE/journal-$apparence-$nom.txt"
+  for essai in 1 2; do
+    xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+    SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -demo "$nom" > "$journal" 2>&1 &
+    local pid=$!
+    if attendre "CAPTURE:$nom" "$PATIENCE"; then
+      sleep 1
+      photographier "$SORTIE/$apparence-$nom.png"
+      kill "$pid" 2>/dev/null || true
+      PATIENCE=120
+      return 0
+    fi
+    echo "::warning::$apparence / $nom : rien d'annoncé en $PATIENCE s (lancement $essai)"
+    photographier "$SORTIE/$apparence-$nom-muet-$essai.png"
+    kill "$pid" 2>/dev/null || true
+  done
+  return 1
+}
+
+PATIENCE=420
+rates=""
+for apparence in light dark; do
+  xcrun simctl ui "$UDID" appearance "$apparence"
+  sleep 2
+  for nom in $ECRANS; do
+    ecran "$apparence" "$nom" || rates="$rates $apparence/$nom"
+  done
+done
+xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+
+ls -la "$SORTIE"/*.png 2>/dev/null | awk '{ print $5, $9 }' || true
+if [ -n "$rates" ]; then
+  echo "::error::écrans jamais annoncés :$rates"
+  exit 1
+fi
+echo "Tous les écrans ont été annoncés et photographiés."

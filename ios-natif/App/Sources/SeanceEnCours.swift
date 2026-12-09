@@ -1,0 +1,546 @@
+import SwiftUI
+import UIKit
+import AskesisCoeur
+
+/// Une valeur en cours de saisie : la charge ou les répétitions d'une série, un palier, la plage visée, le tempo, une note.
+struct ValeurASaisir: Identifiable {
+    enum Cible {
+        case serie(ei: Int, si: Int, champ: Entrainement.Champ)
+        case palier(ei: Int, si: Int, pi: Int, champ: Entrainement.Champ)
+        case plage(ei: Int)
+        case tempo(ei: Int)
+        case note(ei: Int)
+        case notesSeance
+        /// Dans l'éditeur de programme : une série, la plage visée, le tempo d'un exercice.
+        case serieProgramme(i: Int, si: Int, champ: Entrainement.Champ)
+        case plageProgramme(i: Int)
+        case tempoProgramme(i: Int)
+    }
+
+    let id = UUID()
+    let titre: String
+    let depart: String
+    /// Ce qu'on attend : « kg », « répétitions », « secondes, ou 1:30 »…
+    let aide: String
+    let clavier: UIKeyboardType
+    var longue = false
+    let cible: Cible
+}
+
+/// Le choix d'un exercice dans la bibliothèque : pour l'ajouter, ou pour en remplacer un.
+struct ChoixDExercice: Identifiable {
+    let id = UUID()
+    /// Le rang de l'exercice à remplacer, et son identifiant dans la bibliothèque.
+    let remplace: Int?
+    var ancien: String?
+}
+
+/// Des exercices à faire à la suite : un seul, ou plusieurs liés en superset.
+struct GroupeDExercices: Identifiable {
+    let exercices: [Entrainement.VueExercice]
+    var id: Int { exercices.first?.id ?? -1 }
+}
+
+/// La séance en train de se faire, en plein écran : les exercices, la série à faire en grand, le repos, puis le bilan.
+struct EcranSeanceEnCours: View {
+    let modele: ModeleSeance
+    let fermer: () -> Void
+    @Environment(\.ecranDeDemonstration) private var demonstration
+    @State private var valeur: ValeurASaisir?
+    @State private var choix: ChoixDExercice?
+    @State private var fiche: ExerciceOuvert?
+    @State private var touches = 0
+    private let horloge = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let bilan = modele.bilan {
+                    VueBilan(bilan: bilan) {
+                        // Pour une séance sans programme, la proposition « en faire un programme » suit le bilan.
+                        modele.fermerBilan()
+                        fermer()
+                    }
+                } else if let vue = modele.vue {
+                    seance(vue)
+                } else {
+                    Color.clear.onAppear(perform: fermer)
+                }
+            }
+        }
+        .onReceive(horloge) { _ in modele.tic() }
+        .questionDeSeance(modele, active: true)
+        .alert("Séance", isPresented: Binding(get: { modele.message != nil }, set: { _ in modele.message = nil })) {
+            Button("OK", role: .cancel) { modele.message = nil }
+        } message: {
+            Text(modele.message ?? "")
+        }
+        .sensoryFeedback(.success, trigger: modele.sonneries)
+        .sensoryFeedback(.impact(weight: .light), trigger: touches)
+        .ficheExercice(modele, $fiche)
+        .sheet(item: $valeur) { saisie in
+            FeuilleValeur(valeur: saisie) { texte in appliquer(saisie, texte) }
+        }
+        .sheet(item: $choix) { demande in
+            ChoixExercice(modele: modele, remplace: demande.ancien) { id in
+                if let rang = demande.remplace { modele.remplacerExercice(rang, par: id) } else { modele.ajouterExercice(id) }
+            }
+        }
+        .task {
+            // Pour les captures : la bibliothèque ouverte.
+            if demonstration == "exercices" { choix = ChoixDExercice(remplace: nil) }
+        }
+    }
+
+    private func appliquer(_ saisie: ValeurASaisir, _ texte: String) {
+        switch saisie.cible {
+        case .serie(let ei, let si, let champ): modele.saisir(ei, si, champ, texte)
+        case .palier(let ei, let si, let pi, let champ): modele.modifierPalier(ei, si, pi, champ, texte)
+        case .plage(let ei): modele.changerPlage(ei, texte)
+        case .tempo(let ei): modele.changerTempo(ei, texte)
+        case .note(let ei): modele.noter(ei, texte)
+        case .notesSeance: modele.noterSeance(texte)
+        case .serieProgramme, .plageProgramme, .tempoProgramme: break
+        }
+    }
+
+    private func groupes(_ vue: Entrainement.Vue) -> [GroupeDExercices] {
+        var sortie: [GroupeDExercices] = []
+        var i = 0
+        for taille in vue.blocs {
+            let fin = min(i + taille, vue.exercices.count)
+            if i < fin { sortie.append(GroupeDExercices(exercices: Array(vue.exercices[i..<fin]))) }
+            i = fin
+        }
+        return sortie
+    }
+
+    @ViewBuilder
+    private func seance(_ vue: Entrainement.Vue) -> some View {
+        ScrollViewReader { defilement in
+            ScrollView {
+                LazyVStack(spacing: 14) {
+                    EnTeteSeance(vue: vue)
+                    if vue.exercices.isEmpty {
+                        Text("Ajoute un premier exercice pour commencer.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .padding(.vertical, 24)
+                    }
+                    ForEach(groupes(vue)) { groupe in
+                        if groupe.exercices.count > 1 {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Label("Superset — enchaîne les exercices sans repos entre eux", systemImage: "link")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Theme.lipides)
+                                ForEach(groupe.exercices) { exercice in
+                                    bloc(exercice, vue)
+                                }
+                            }
+                            .padding(10)
+                            .background(Theme.lipides.opacity(0.10), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        } else {
+                            ForEach(groupe.exercices) { exercice in
+                                bloc(exercice, vue)
+                            }
+                        }
+                    }
+                    Button {
+                        choix = ChoixDExercice(remplace: nil)
+                    } label: {
+                        Label("Ajouter un exercice", systemImage: "plus")
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.bordered)
+                    Button {
+                        valeur = ValeurASaisir(titre: "Note de séance", depart: vue.notes, aide: "Sensations, forme du jour…", clavier: .default, longue: true, cible: .notesSeance)
+                    } label: {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "note.text")
+                            Text(vue.notes.isEmpty ? "Note de séance" : vue.notes)
+                                .multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(vue.notes.isEmpty ? Color.secondary : Color.primary)
+                        .padding(14)
+                        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    Button {
+                        modele.terminer()
+                    } label: {
+                        Label("Terminer la séance", systemImage: "flag.checkered")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Theme.surAccent)
+                    .padding(.top, 6)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+            }
+            .onChange(of: modele.aMontrer) { _, rang in
+                guard let rang else { return }
+                withAnimation { defilement.scrollTo("exercice-\(rang)", anchor: .top) }
+                modele.oublierAMontrer()
+            }
+        }
+        .background(Theme.fond.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: fermer) {
+                    Image(systemName: "chevron.down")
+                }
+                .accessibilityLabel("Réduire la séance")
+            }
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 1) {
+                    Text(vue.titre).font(.headline).lineLimit(1)
+                    Text(vue.chrono).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    if vue.exercices.count > 1 {
+                        Button { modele.replierTous(true) } label: { Label("Tout replier", systemImage: "rectangle.compress.vertical") }
+                        Button { modele.replierTous(false) } label: { Label("Tout déplier", systemImage: "rectangle.expand.vertical") }
+                    }
+                    Button(role: .destructive) { modele.demanderAbandon() } label: { Label("Abandonner la séance", systemImage: "trash") }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel("Options de la séance")
+            }
+        }
+        .overlay(alignment: .top) {
+            if let fete = modele.fete {
+                HStack(spacing: 12) {
+                    Image(systemName: "trophy.fill").font(.title3).foregroundStyle(Theme.glucides)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(fete.titre).font(.subheadline.weight(.bold))
+                        Text(fete.detail).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+                .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: Color.black.opacity(0.18), radius: 14, y: 6)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .task(id: fete) {
+                    try? await Task.sleep(for: .seconds(4))
+                    if !Task.isCancelled { withAnimation { modele.oublierFete() } }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let annulation = modele.annulation {
+                HStack(spacing: 12) {
+                    Text(annulation.message).font(.subheadline).lineLimit(1)
+                    Spacer()
+                    Button("Annuler") {
+                        withAnimation { modele.annuler() }
+                    }
+                    .fontWeight(.semibold)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: annulation) {
+                    try? await Task.sleep(for: .seconds(6))
+                    if !Task.isCancelled { withAnimation { modele.oublierAnnulation() } }
+                }
+            }
+        }
+        .animation(.default, value: modele.annulation)
+        .animation(.default, value: modele.fete)
+    }
+
+    private func bloc(_ exercice: Entrainement.VueExercice, _ vue: Entrainement.Vue) -> some View {
+        BlocExercice(modele: modele, exercice: exercice, dernier: exercice.rang == vue.exercices.count - 1, fiche: {
+            if let id = exercice.exerciceId { fiche = ExerciceOuvert(id: id) }
+        }) { saisie in
+            valeur = saisie
+        } remplacer: {
+            choix = ChoixDExercice(remplace: exercice.rang, ancien: exercice.exerciceId)
+        } touche: {
+            touches += 1
+        }
+        .id("exercice-\(exercice.rang)")
+    }
+}
+
+/// Le haut de l'écran : où en est la séance.
+struct EnTeteSeance: View {
+    let vue: Entrainement.Vue
+
+    var body: some View {
+        if !vue.progression.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(vue.progression).font(.subheadline.weight(.semibold)).monospacedDigit()
+                GeometryReader { geometrie in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.primary.opacity(0.08))
+                        Capsule().fill(Theme.accent).frame(width: max(6, geometrie.size.width * vue.avancement))
+                    }
+                }
+                .frame(height: 8)
+                .animation(.easeOut(duration: 0.3), value: vue.avancement)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// Une valeur à taper : un champ, « OK ».
+struct FeuilleValeur: View {
+    let valeur: ValeurASaisir
+    let valider: (String) -> Void
+    @Environment(\.dismiss) private var fermer
+    @State private var texte = ""
+    @FocusState private var actif: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    if valeur.longue {
+                        TextField(valeur.aide, text: $texte, axis: .vertical)
+                            .lineLimit(3...8)
+                            .focused($actif)
+                    } else {
+                        TextField(valeur.aide, text: $texte)
+                            .keyboardType(valeur.clavier)
+                            .font(.title2)
+                            .monospacedDigit()
+                            .focused($actif)
+                            .onSubmit(terminer)
+                    }
+                } footer: {
+                    if !valeur.longue { Text(valeur.aide) }
+                }
+            }
+            .navigationTitle(valeur.titre)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Annuler") { fermer() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("OK", action: terminer).fontWeight(.semibold)
+                }
+            }
+        }
+        .presentationDetents(valeur.longue ? [.medium] : [.height(230)])
+        .onAppear {
+            texte = valeur.depart
+            actif = true
+        }
+    }
+
+    private func terminer() {
+        valider(texte)
+        fermer()
+    }
+}
+
+/// La bibliothèque d'exercices : chercher, filtrer par muscle et par matériel, choisir. L'ordre est celui de
+/// l'appli web : les noms qui commencent par la recherche, les grands classiques, puis l'alphabet.
+struct ChoixExercice: View {
+    let modele: ModeleSeance
+    /// L'exercice qu'on remplace (ses proches sont proposés d'abord), ou rien.
+    var remplace: String?
+    /// Ce qu'on fait de l'exercice choisi ; rien : on feuillette la bibliothèque, un toucher ouvre la fiche.
+    let choisir: ((String) -> Void)?
+    @Environment(\.dismiss) private var fermer
+    @State private var recherche = ""
+    @State private var groupe = ""
+    @State private var materiel = ""
+    @State private var onglet: Carnet.ChoixExercices.Onglet = .tous
+    @State private var fiche: ExerciceOuvert?
+    @State private var perso: ModeleSeance.ExercicePerso?
+    /// Monte quand un exercice vient d'être créé ou modifié : la liste se relit.
+    @State private var version = 0
+
+    var body: some View {
+        NavigationStack {
+            let _ = version
+            let resultats = modele.choix(recherche: recherche, groupe: groupe, materiel: materiel, onglet: onglet)
+            let proches = remplace != nil && recherche.isEmpty && groupe.isEmpty && materiel.isEmpty && onglet == .tous ? modele.similaires(remplace ?? "") : []
+            List {
+                Section {
+                    Picker("Afficher", selection: $onglet) {
+                        ForEach(Carnet.ChoixExercices.Onglet.allCases) { Text($0.nom).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            puce("Tous", active: groupe.isEmpty) { groupe = "" }
+                            ForEach(Bibliotheque.groupes.map { $0.cle }, id: \.self) { cle in
+                                puce(Bibliotheque.nomGroupe(cle), active: groupe == cle) { groupe = cle }
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 4)
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                }
+                if !proches.isEmpty {
+                    Section("Exercices similaires") {
+                        ForEach(proches) { ligne($0) }
+                    }
+                }
+                Section {
+                    if let vide = resultats.vide {
+                        Text(vide).foregroundStyle(.secondary)
+                    }
+                    ForEach(resultats.principaux) { ligne($0) }
+                } header: {
+                    Text(proches.isEmpty ? resultats.compte : "Toute la bibliothèque")
+                }
+                if !resultats.secondaires.isEmpty {
+                    Section(resultats.titreSecondaires) {
+                        ForEach(resultats.secondaires) { ligne($0) }
+                    }
+                }
+                Section {
+                    Button {
+                        perso = ModeleSeance.ExercicePerso()
+                    } label: {
+                        Label("Créer un exercice personnalisé", systemImage: "plus")
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .searchable(text: $recherche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chercher un exercice")
+            .navigationTitle(choisir == nil ? "Bibliothèque" : "Exercices")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Fermer") { fermer() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Picker("Matériel", selection: $materiel) {
+                            Text("Tout matériel").tag("")
+                            ForEach(Bibliotheque.materiels.map { $0.cle }, id: \.self) { cle in
+                                Text(Bibliotheque.nomMateriel(cle)).tag(cle)
+                            }
+                        }
+                        Divider()
+                        Button {
+                            perso = ModeleSeance.ExercicePerso()
+                        } label: {
+                            Label("Créer un exercice personnalisé", systemImage: "plus")
+                        }
+                    } label: {
+                        Image(systemName: materiel.isEmpty ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                    }
+                    .accessibilityLabel("Filtrer par matériel ; créer un exercice")
+                }
+            }
+            .sheet(item: $fiche, onDismiss: { version += 1 }) { ouvert in
+                FeuilleExercice(modele: modele, exercice: ouvert.id, onglet: ouvert.onglet)
+            }
+            .sheet(item: $perso, onDismiss: { version += 1 }) { exercice in
+                FeuilleExercicePerso(modele: modele, exercice: exercice)
+            }
+        }
+    }
+
+    private func puce(_ nom: String, active: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(nom)
+                .font(.subheadline.weight(.medium))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .foregroundStyle(active ? Theme.surAccent : Color.primary)
+                .background(active ? Theme.accent : Color.primary.opacity(0.08), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private func ligne(_ exercice: Carnet.ChoixExercices.Ligne) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                if let choisir {
+                    choisir(exercice.id)
+                    fermer()
+                } else {
+                    fiche = ExerciceOuvert(id: exercice.id)
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text(exercice.nom)
+                        if let niveau = exercice.niveau {
+                            Text(niveau.nom)
+                                .font(.caption2.weight(.bold))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .foregroundStyle(Color.white)
+                                .background(couleurDeNiveau(niveau.rang), in: Capsule())
+                                .accessibilityLabel("Niveau \(niveau.nom)")
+                        }
+                    }
+                    muscles(exercice)
+                    Text(exercice.sousTitre).font(.footnote).foregroundStyle(.secondary)
+                    if let jauge = exercice.jauge {
+                        HStack(spacing: 8) {
+                            if let position = jauge.position {
+                                ProgressView(value: min(max(position, 0), 100), total: 100)
+                                    .tint(couleurDeNiveau(jauge.rang))
+                                    .frame(width: 64)
+                                    .accessibilityHidden(true)
+                            }
+                            Text(jauge.texte).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        .padding(.top, 2)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if choisir != nil {
+                Button {
+                    fiche = ExerciceOuvert(id: exercice.id)
+                } label: {
+                    Image(systemName: "info.circle").font(.title3).foregroundStyle(Theme.accent).frame(width: 36, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Fiche de \(exercice.nom)")
+            } else {
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+        }
+    }
+
+    /// La couleur d'un niveau de force, de Débutant à Élite : celles de la jauge.
+    private func couleurDeNiveau(_ rang: Int) -> Color {
+        Color(uiColor: UIColor(hexa: JaugeForce.couleurs[min(max(rang, 0), JaugeForce.couleurs.count - 1)]))
+    }
+
+    /// Le muscle principal, puis ceux qui travaillent aussi.
+    private func muscles(_ exercice: Carnet.ChoixExercices.Ligne) -> some View {
+        let suite = exercice.secondaires.isEmpty ? "" : " · " + exercice.secondaires
+        return (Text(exercice.principal).fontWeight(.semibold).foregroundStyle(Color.primary.opacity(0.8)) + Text(suite).foregroundStyle(Color.secondary))
+            .font(.footnote)
+    }
+}

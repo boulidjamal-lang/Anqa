@@ -1,0 +1,161 @@
+import Foundation
+
+#if DEBUG
+/// L'app sur un compte de démonstration, sans réseau ni vrai compte : c'est ce que la chaîne de compilation lance
+/// pour photographier les écrans. Le jour est fixé (mardi 8 décembre 2026) : les captures sont les mêmes d'une fois
+/// sur l'autre. N'existe pas dans l'app distribuée.
+public enum Demonstration {
+    public static let email = "demo@askesis.app"
+    public static let motDePasse = "demonstration"
+    public static let aujourdHui = "2026-12-08"
+    static let utilisateur = "demo-0000-4000-8000-000000000000"
+
+    private static func aliment(_ nom: String, _ grammes: Double, _ kcal100: Double, _ p: Double, _ c: Double, _ f: Double, unite: String = "g") -> JSONValeur {
+        var s = Repas.Saisie()
+        s.nom = nom
+        s.quantite = JSONValeur.texteJS(grammes)
+        s.unite = unite
+        s.kcal100 = JSONValeur.texteJS(kcal100)
+        s.proteines100 = JSONValeur.texteJS(p)
+        s.glucides100 = JSONValeur.texteJS(c)
+        s.lipides100 = JSONValeur.texteJS(f)
+        return Repas.alimentManuel(s) ?? .nul
+    }
+
+    /// Les journées du compte : trois semaines de repas, des pesées qui descendent doucement, des pas.
+    static func journees() -> [String: JSONValeur] {
+        let matin = [aliment("Skyr nature", 150, 64, 11, 4, 0.2), aliment("Flocons d'avoine", 60, 370, 13.5, 59, 7), aliment("Banane", 120, 89, 1.1, 20, 0.3)]
+        let midi = [aliment("Riz basmati cuit", 180, 130, 2.7, 28, 0.3), aliment("Blanc de poulet", 160, 110, 23, 0, 1.8), aliment("Huile d'olive", 10, 884, 0, 0, 100)]
+        let gouter = [aliment("Amandes", 25, 579, 21, 9, 50)]
+        let soir = [aliment("Pâtes complètes cuites", 220, 124, 5, 25, 0.9), aliment("Saumon", 130, 208, 20, 0, 13), aliment("Courgettes", 200, 17, 1.2, 3.1, 0.3)]
+        var j: [String: JSONValeur] = [:]
+        for k in 0...21 {
+            let jour = Jours.decaler(aujourdHui, -k)
+            var o: [String: JSONValeur] = ["goal": .nul, "steps": .nombre(Double(6200 + (k * 977) % 5200)), "workouts": [], "maj": .nombre(Double(1_796_000_000_000 - k * 86_400_000))]
+            // Aujourd'hui, la journée est en cours : le dîner n'est pas encore noté.
+            o["meals"] = ["breakfast": .liste(matin), "lunch": .liste(k % 5 == 3 ? Array(midi.prefix(2)) : midi), "snack": .liste(k % 2 == 0 ? gouter : []), "dinner": .liste(k == 0 ? [] : soir)]
+            o["weight"] = k % 3 == 0 ? .nombre(MathJS.arrondi((74.1 + Double(k) * 0.05) * 10) / 10) : .nul
+            if k == 21 { o["goal"] = "seche" }
+            if let sport = cardio[k] { o["workouts"] = [sport] }
+            j[jour] = .objet(o)
+        }
+        return j
+    }
+
+    /// Les mesures du compte : la balance donne la masse grasse et le muscle une fois par semaine (ils descendent et
+    /// montent doucement), le mètre ruban sort toutes les trois semaines.
+    static func mesures() -> [String: JSONValeur] {
+        var m: [String: JSONValeur] = [:]
+        for (rang, k) in [21, 15, 9, 3].enumerated() {
+            var jour: [String: JSONValeur] = ["poids": .nombre(MathJS.arrondi((74.1 + Double(k) * 0.05) * 10) / 10), "grassePct": .nombre(18.9 - Double(rang) * 0.3),
+                                              "muscleKg": .nombre(57.2 + Double(rang) * 0.2)]
+            if k == 21 { jour["tailleCm"] = 86; jour["poitrineCm"] = 101; jour["brasCm"] = 35.5 }
+            if k == 3 { jour["tailleCm"] = 84.5; jour["poitrineCm"] = 101.5; jour["brasCm"] = 36 }
+            m[Jours.decaler(aujourdHui, -k)] = .objet(jour)
+        }
+        return m
+    }
+
+    /// Les séances cardio du compte, par nombre de jours avant aujourd'hui : une natation ce matin, une course hier,
+    /// puis du vélo, du rameur, de la marche et du HIIT sur les trois semaines d'avant.
+    private static let cardio: [Int: JSONValeur] = [
+        0: ["type": "natation", "time": 40, "intensite": 1, "distance": 1.5],
+        1: ["type": "course", "time": 45, "intensite": 2, "distance": 8.2, "note": "Sortie longue"],
+        3: ["type": "cyclisme", "time": 75, "intensite": 1, "distance": 32.5],
+        5: ["type": "hiit", "time": 20, "intensite": 3],
+        8: ["type": "course", "time": 30, "intensite": 3, "distance": 5.6, "note": "Fractionné"],
+        10: ["type": "marche_rapide", "time": 60, "intensite": 1, "distance": 5.5],
+        12: ["type": "rameur", "time": 25, "intensite": 2, "distance": 5],
+        15: ["type": "course", "time": 52, "intensite": 2, "distance": 10],
+        17: ["type": "foot", "time": 90, "intensite": 2],
+        20: ["type": "cyclisme", "time": 60, "intensite": 1, "distance": 24]
+    ]
+
+    /// Deux programmes, et six semaines de séances le mardi, le jeudi et le samedi : aujourd'hui (un mardi), une
+    /// séance est prévue. Les charges montent doucement d'une quinzaine à l'autre ; à la dernière séance du haut du
+    /// corps, le développé couché a atteint le haut de sa plage sur toutes ses séries : une charge est à proposer.
+    static func musculation() -> (programmes: [JSONValeur], seances: [JSONValeur]) {
+        /// Un exercice de programme : identifiant dans la bibliothèque, charge du moment, plage visée.
+        typealias Exo = (id: String, poids: Double, plage: String)
+        let haut: [Exo] = [("e1", 60, "8-12"), ("sw-tirage-vertical-a-la-poulie", 50, "8-12"), ("e39", 35, "6-10"), ("e56", 25, "10-12"), ("e69", 20, "10-15")]
+        let jambes: [Exo] = [("e265", 80, "6-10"), ("e82", 140, "8-12"), ("e84", 16, "10-12"), ("e94", 35, "10-15"), ("e108", 60, "12-15")]
+        func programme(_ id: String, _ nom: String, _ exos: [Exo]) -> JSONValeur {
+            ["id": .texte(id), "nom": .texte(nom), "maj": 1_790_000_000_000,
+             "exercices": .liste(exos.map { e in
+                 let bas = Series.plage(.texte(e.plage))?.min ?? 10
+                 return ["exerciceId": .texte(e.id), "plage": .texte(e.plage), "series": .liste((0..<3).map { _ in ["poids": .nombre(e.poids), "reps": .nombre(bas)] })]
+             })]
+        }
+        let listes = [haut, jambes]
+        let programmes = [programme("p-haut", "Haut du corps", haut), programme("p-jambes", "Jambes", jambes)]
+        var seances: [JSONValeur] = []
+        var hautFait = false
+        for k in 1...42 {
+            let jour = Jours.decaler(aujourdHui, -k)
+            guard let w = Calculs.jourSemaine(jour), [2, 4, 6].contains(w) else { continue }
+            let rang = w == 4 ? 1 : 0, p = programmes[rang]
+            let debut = (Double(Jours.numero(jour) ?? 0) * 86_400 + 18.5 * 3600) * 1000
+            // La dernière séance du haut du corps : le développé couché au haut de sa plage partout.
+            let auHaut = rang == 0 && !hautFait
+            if rang == 0 { hautFait = true }
+            let exercices: [JSONValeur] = listes[rang].enumerated().map { i, e in
+                let haut = Series.plage(.texte(e.plage))?.max ?? 12
+                let poids = e.poids - (e.poids >= 40 ? 2.5 : 1) * Double(k / 14)
+                let reps: [Double] = auHaut && i == 0 ? [haut, haut, haut] : [haut, haut - 1, haut - 2]
+                return ["exerciceId": .texte(e.id), "plage": .texte(e.plage), "series": .liste(reps.map { ["poids": .nombre(poids), "reps": .nombre($0), "fait": true, "technique": .nul] })]
+            }
+            seances.append(["id": .texte("s-\(k)"), "date": .texte(jour), "programmeId": p["id"] ?? .nul, "programmeNom": p["nom"] ?? .nul, "debut": .nombre(debut), "fin": .nombre(debut + 62 * 60_000),
+                            "dureeMin": 62, "maj": .nombre(debut), "exercices": .liste(exercices)])
+        }
+        return (programmes, seances)
+    }
+
+    /// Une petite base d'aliments (valeurs pour 100 g), pour la recherche.
+    public static let codeBarresDuYaourt = "3033490004743"
+
+    static func base() -> [[String: JSONValeur]] {
+        let aliments: [(String, Double, Double, Double, Double, Double?)] = [
+            ("Riz basmati, cru", 352, 7.2, 78, 0.9, 1.4), ("Riz complet, cru", 353, 7.5, 72.8, 2.8, 3.5), ("Riz thaï, cru", 348, 7, 77, 0.6, nil), ("Riz au lait", 118, 3.2, 20, 2.6, nil),
+            ("Pâtes sèches, crues", 359, 12.5, 71, 1.7, 3), ("Poulet, blanc, cru", 110, 23.3, 0, 1.8, nil), ("Bœuf haché 5 %, cru", 125, 21, 0, 4.5, nil), ("Saumon, cru", 208, 20, 0, 13, nil),
+            ("Lentilles vertes, sèches", 332, 25, 48, 1.5, 11), ("Quinoa, cru", 368, 14, 64, 6, 7), ("Œuf, entier, cru", 140, 12.7, 0.3, 9.8, nil), ("Lait demi-écrémé", 46, 3.3, 4.8, 1.5, nil),
+            ("Yaourt nature", 61, 4, 5.3, 2.7, nil), ("Fromage blanc 0 %", 48, 8, 4, 0.2, nil), ("Pomme", 54, 0.3, 11.7, 0.2, 2.4), ("Banane", 89, 1.1, 20, 0.3, 2.6),
+            ("Avocat", 160, 2, 1.8, 14.7, 6.7), ("Huile d'olive", 884, 0, 0, 100, nil), ("Pain complet", 247, 9, 41, 3.4, 6.8), ("Amandes", 579, 21, 9, 50, 12.5)
+        ]
+        return aliments.enumerated().map { rang, a in
+            var l: [String: JSONValeur] = ["id": .nombre(Double(rang + 1)), "nom": .texte(a.0), "kcal": .nombre(a.1), "proteines": .nombre(a.2), "glucides": .nombre(a.3), "lipides": .nombre(a.4),
+                                           "recherche": .texte(Calculs.normaliserRecherche(.texte(a.0))), "source": "ciqual"]
+            if let fibres = a.5 { l["fibres"] = .nombre(fibres) }
+            // Un produit de la base porte un code-barres : de quoi montrer l'écran du code-barres.
+            l["code_barre"] = a.0 == "Yaourt nature" ? .texte(codeBarresDuYaourt) : .nul
+            return l
+        }
+    }
+
+    /// Le serveur de démonstration, rempli. `accord` : le compte a accepté les conditions.
+    static func serveur(accord: Bool = true) async -> FauxSupabase {
+        let faux = FauxSupabase()
+        await faux.ajouterCompte(email, motDePasse, id: utilisateur, accord: accord)
+        await faux.poser("profil", [["utilisateur": .texte(utilisateur), "donnees": ["height": 178, "age": 29, "gender": "m", "weight": 75, "pasHabituels": 8000, "poidsVise": 72, "mesures": .objet(mesures()), "maj": 1_790_000_000_000], "maj": 1_790_000_000_000]])
+        await faux.poser("journees", journees().map { ["utilisateur": .texte(utilisateur), "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
+        await faux.poser("pseudos", [["utilisateur": .texte(utilisateur), "pseudo": "alex.fit", "partage_seances": true]])
+        await faux.poser("aliments_base", base())
+        await faux.repondre("chercher_aliments", [["id": "d1", "nom": "Riz sauté aux légumes", "kcal100": 142, "p100": 3.4, "c100": 24, "f100": 3.6, "code_barre": "", "est_mien": false, "valide": true]])
+        let m = musculation()
+        await faux.poser("programmes_musculation", m.programmes.map { ["utilisateur": .texte(utilisateur), "id": $0["id"] ?? .nul, "donnees": $0, "maj": $0["maj"] ?? 1] })
+        await faux.poser("seances_musculation", m.seances.map { ["utilisateur": .texte(utilisateur), "id": $0["id"] ?? .nul, "donnees": $0, "maj": $0["maj"] ?? 1] })
+        return faux
+    }
+
+    /// L'app branchée sur le serveur de démonstration. `connectee` : le compte est déjà connecté à l'ouverture.
+    @MainActor
+    public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true) async -> Application {
+        let faux = await serveur(accord: accord)
+        let heure = await faux.maintenant
+        let a = Application(reglages: Reglages(serveur: URL(string: "https://demonstration.invalid")!, clePublique: "demonstration", dossier: dossier),
+                            transport: faux, garde: nil, maintenant: { heure })
+        a.aujourdHui = { aujourdHui }
+        if connectee { _ = await a.connecter(email: email, motDePasse: motDePasse) } else { await a.demarrer() }
+        return a
+    }
+}
+#endif

@@ -1,0 +1,548 @@
+import SwiftUI
+import AskesisCoeur
+
+/// Un exercice de la séance en cours : replié sur une ligne, ou déplié avec ses séries.
+struct BlocExercice: View {
+    let modele: ModeleSeance
+    let exercice: Entrainement.VueExercice
+    /// Le dernier de la séance : il ne se descend pas.
+    let dernier: Bool
+    let fiche: () -> Void
+    let saisir: (ValeurASaisir) -> Void
+    let remplacer: () -> Void
+    let touche: () -> Void
+
+    private var ei: Int { exercice.rang }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if exercice.replie { replie } else { deplie }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private var replie: some View {
+        Button {
+            withAnimation { modele.basculerRepli(ei) }
+        } label: {
+            HStack(spacing: 10) {
+                Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                if exercice.fini {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                }
+                Text(exercice.progression).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu { menuExercice }
+        .accessibilityHint("Déplie l'exercice")
+    }
+
+    @ViewBuilder
+    private var deplie: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
+            Spacer(minLength: 8)
+            Button {
+                if exercice.note == nil { modele.basculerNote(ei) }
+                saisir(ValeurASaisir(titre: "Note sur l'exercice", depart: exercice.note?.valeur ?? "", aide: exercice.note?.exemple ?? "Réglage machine, sensations, douleur…", clavier: .default, longue: true, cible: .note(ei: ei)))
+            } label: {
+                Image(systemName: (exercice.note?.valeur ?? "").isEmpty ? "note.text" : "note.text.badge.plus")
+            }
+            .accessibilityLabel("Note sur cet exercice")
+            Menu {
+                menuExercice
+            } label: {
+                Image(systemName: "ellipsis")
+                    .frame(width: 28, height: 28)
+            }
+            .accessibilityLabel("Options de l'exercice")
+            Button {
+                withAnimation { modele.basculerRepli(ei) }
+            } label: {
+                Image(systemName: "chevron.up").font(.footnote.weight(.semibold))
+            }
+            .accessibilityLabel("Replier cet exercice")
+        }
+        .foregroundStyle(Color.primary)
+
+        HStack(spacing: 8) {
+            Button {
+                saisir(ValeurASaisir(titre: exercice.auTemps ? "Durée visée (secondes)" : "Répétitions visées", depart: exercice.objectif.valeur, aide: "Par exemple \(exercice.objectif.exemple)", clavier: .numbersAndPunctuation, cible: .plage(ei: ei)))
+            } label: {
+                Pastille(icone: "target", texte: exercice.objectif.valeur.isEmpty ? "Objectif" : exercice.objectif.valeur.replacingOccurrences(of: "-", with: "–"), vide: exercice.objectif.valeur.isEmpty)
+            }
+            .buttonStyle(.plain)
+            if let tempo = exercice.tempo {
+                Button {
+                    saisir(ValeurASaisir(titre: "Tempo", depart: tempo.valeur, aide: "4 caractères : 3010, 20X0…", clavier: .numbersAndPunctuation, cible: .tempo(ei: ei)))
+                } label: {
+                    Pastille(icone: "metronome", texte: tempo.valeur.isEmpty ? "Tempo" : tempo.valeur, vide: tempo.valeur.isEmpty)
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+        if let tempo = exercice.tempo, !tempo.resume.isEmpty {
+            Text(tempo.resume).font(.caption).foregroundStyle(.secondary)
+        }
+        if let bandeau = exercice.bandeau {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Theme.accent)
+                Text(bandeau.texte).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if bandeau.proposition {
+                    Button("Appliquer") { modele.appliquerSuggestion(ei) }
+                        .font(.footnote.weight(.semibold))
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Theme.surAccent)
+                    Button { modele.ignorerSuggestion(ei) } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel("Ignorer la suggestion")
+                }
+            }
+            .padding(12)
+            .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        if let note = exercice.note, !note.valeur.isEmpty {
+            Text(note.valeur)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
+        HStack(spacing: 8) {
+            Text("Série").frame(width: 46, alignment: .leading)
+            Text("Préc.").frame(maxWidth: .infinity, alignment: .leading)
+            if exercice.avecCharge { Text(exercice.colonnes.count > 3 ? exercice.colonnes[2] : "Kg").frame(width: 64) }
+            Text(exercice.colonnes.last ?? "Reps").frame(width: 64)
+            Image(systemName: "checkmark").frame(width: 40)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+
+        ForEach(exercice.series) { serie in
+            VStack(alignment: .leading, spacing: 8) {
+                if let pave = serie.pave {
+                    PaveSerie(modele: modele, ei: ei, serie: serie, pave: pave, auTemps: exercice.auTemps, saisir: saisir, touche: touche)
+                } else {
+                    LigneSerie(modele: modele, ei: ei, serie: serie, avecCharge: exercice.avecCharge, auTemps: exercice.auTemps, saisir: saisir)
+                }
+                SuiteSerie(modele: modele, ei: ei, serie: serie, saisir: saisir)
+            }
+        }
+        Button {
+            withAnimation { modele.ajouterSerie(ei) }
+        } label: {
+            Label("Ajouter une série", systemImage: "plus")
+                .font(.subheadline.weight(.medium))
+                .frame(maxWidth: .infinity, minHeight: 40)
+        }
+        .buttonStyle(.bordered)
+    }
+
+    @ViewBuilder
+    private var menuExercice: some View {
+        if exercice.exerciceId != nil {
+            Button(action: fiche) { Label("Voir la fiche", systemImage: "info.circle") }
+        }
+        Button(action: remplacer) { Label("Remplacer", systemImage: "arrow.triangle.2.circlepath") }
+        if ei > 0 {
+            Button { withAnimation { modele.deplacerExercice(ei, -1) } } label: { Label("Monter", systemImage: "arrow.up") }
+        }
+        if !dernier {
+            Button { withAnimation { modele.deplacerExercice(ei, 1) } } label: { Label("Descendre", systemImage: "arrow.down") }
+        }
+        Button(role: .destructive) { withAnimation { modele.retirerExercice(ei) } } label: { Label("Retirer de la séance", systemImage: "trash") }
+    }
+}
+
+struct Pastille: View {
+    let icone: String
+    let texte: String
+    let vide: Bool
+
+    var body: some View {
+        Label(texte, systemImage: icone)
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(vide ? Color.secondary : Color.primary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.primary.opacity(0.06), in: Capsule())
+    }
+}
+
+/// Le type d'une série, le RIR, sa suppression : le menu ouvert par son numéro.
+struct MenuSerie: View {
+    let modele: ModeleSeance
+    let ei: Int
+    let serie: Entrainement.VueSerie
+
+    var body: some View {
+        Button { modele.choisirTechnique(ei, serie.rang, nil) } label: {
+            if serie.technique == nil { Label("Normale", systemImage: "checkmark") } else { Text("Normale") }
+        }
+        ForEach(Series.techniques.map { $0.cle }, id: \.self) { cle in
+            Button { modele.choisirTechnique(ei, serie.rang, cle) } label: {
+                if serie.technique == cle { Label(Series.nomTechnique(cle) ?? cle, systemImage: "checkmark") } else { Text(Series.nomTechnique(cle) ?? cle) }
+            }
+        }
+        Divider()
+        if serie.faite {
+            Button { modele.ouvrirRir(ei, serie.rang) } label: { Label("Reps en réserve", systemImage: "gauge.with.needle") }
+        }
+        Button(role: .destructive) { withAnimation { modele.retirerSerie(ei, serie.rang) } } label: { Label("Supprimer la série", systemImage: "trash") }
+    }
+}
+
+/// Une série qui n'est pas celle à faire : son numéro, la dernière fois, sa charge, ses répétitions, sa coche.
+struct LigneSerie: View {
+    let modele: ModeleSeance
+    let ei: Int
+    let serie: Entrainement.VueSerie
+    let avecCharge: Bool
+    let auTemps: Bool
+    let saisir: (ValeurASaisir) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Menu {
+                MenuSerie(modele: modele, ei: ei, serie: serie)
+            } label: {
+                HStack(spacing: 3) {
+                    Text(serie.numero)
+                        .font(.subheadline.weight(.bold))
+                        .frame(width: 28, height: 28)
+                        .background(serie.technique == nil ? Color.primary.opacity(0.08) : Theme.lipides.opacity(0.22), in: Circle())
+                    if let rir = serie.rir {
+                        Text(rir).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: 46, alignment: .leading)
+            }
+            .foregroundStyle(Color.primary)
+            .accessibilityLabel("Série \(serie.rang + 1) : changer le type")
+
+            Button {
+                modele.reprendrePrecedente(ei, serie.rang)
+            } label: {
+                Text(serie.prec)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .disabled(!serie.aPrec)
+            .accessibilityHint("Reprend les valeurs de la dernière fois")
+
+            if avecCharge {
+                Button {
+                    saisir(ValeurASaisir(titre: "Charge — série \(serie.rang + 1)", depart: (serie.poids ?? "").replacingOccurrences(of: ".", with: ","), aide: "kg", clavier: .decimalPad, cible: .serie(ei: ei, si: serie.rang, champ: .poids)))
+                } label: {
+                    Case(texte: (serie.poids ?? "").isEmpty ? "—" : (serie.poids ?? "").replacingOccurrences(of: ".", with: ","), vide: (serie.poids ?? "").isEmpty)
+                }
+                .buttonStyle(.plain)
+            }
+            Button {
+                saisir(ValeurASaisir(titre: (auTemps ? "Durée" : "Répétitions") + " — série \(serie.rang + 1)", depart: serie.reps, aide: auTemps ? "secondes, ou 1:30" : "répétitions",
+                                     clavier: auTemps ? .numbersAndPunctuation : .numberPad, cible: .serie(ei: ei, si: serie.rang, champ: .reps)))
+            } label: {
+                Case(texte: serie.reps.isEmpty ? serie.attente : serie.reps, vide: serie.reps.isEmpty)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                modele.basculer(ei, serie.rang)
+            } label: {
+                Image(systemName: serie.faite ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(serie.faite ? Theme.accent : Color.secondary)
+                    .frame(width: 40, height: 40)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(serie.faite ? "Série faite : décocher" : "Marquer la série comme faite")
+        }
+    }
+}
+
+struct Case: View {
+    let texte: String
+    let vide: Bool
+
+    var body: some View {
+        Text(texte)
+            .font(.subheadline.weight(.semibold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(vide ? Color.secondary : Color.primary)
+            .frame(width: 64, height: 36)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+/// Le pavé de saisie : la série à faire en grand, charge et répétitions au pouce.
+struct PaveSerie: View {
+    let modele: ModeleSeance
+    let ei: Int
+    let serie: Entrainement.VueSerie
+    let pave: Entrainement.Pave
+    let auTemps: Bool
+    let saisir: (ValeurASaisir) -> Void
+    let touche: () -> Void
+
+    private var si: Int { serie.rang }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack {
+                Menu {
+                    MenuSerie(modele: modele, ei: ei, serie: serie)
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(pave.titre).font(.subheadline.weight(.bold))
+                        Image(systemName: "chevron.down").font(.caption2.weight(.bold))
+                    }
+                }
+                .foregroundStyle(Color.primary)
+                Spacer()
+                if let prec = pave.prec {
+                    Button(prec) { modele.reprendrePrecedente(ei, si) }
+                        .font(.footnote)
+                        .monospacedDigit()
+                        .accessibilityHint("Reprend les valeurs de la dernière fois")
+                }
+            }
+            if let libelle = pave.libellePoids, let poids = pave.poids {
+                Reglage(libelle: libelle, valeur: poids, sous: "kg") {
+                    modele.ajuster(ei, si, .poids, -pave.pasPoids)
+                    touche()
+                } plus: {
+                    modele.ajuster(ei, si, .poids, pave.pasPoids)
+                    touche()
+                } taper: {
+                    saisir(ValeurASaisir(titre: "\(libelle) — série \(si + 1)", depart: poids, aide: "kg", clavier: .decimalPad, cible: .serie(ei: ei, si: si, champ: .poids)))
+                }
+            }
+            Reglage(libelle: pave.libelleReps, valeur: pave.reps, sous: pave.unite) {
+                modele.ajuster(ei, si, .reps, -pave.pasReps)
+                touche()
+            } plus: {
+                modele.ajuster(ei, si, .reps, pave.pasReps)
+                touche()
+            } taper: {
+                saisir(ValeurASaisir(titre: "\(pave.libelleReps) — série \(si + 1)", depart: pave.reps, aide: auTemps ? "secondes, ou 1:30" : "répétitions",
+                                     clavier: auTemps ? .numbersAndPunctuation : .numberPad, cible: .serie(ei: ei, si: si, champ: .reps)))
+            }
+            if let chrono = pave.chrono {
+                Button {
+                    modele.basculerChrono(ei, si)
+                } label: {
+                    Label(chrono, systemImage: pave.chronoEnMarche ? "stop.circle.fill" : "stopwatch")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                }
+                .buttonStyle(.bordered)
+                .tint(pave.chronoEnMarche ? Theme.alerte : Theme.accent)
+            }
+            if pave.lest {
+                Button("+ Ajouter un lest") { modele.ajouterLest(ei) }
+                    .font(.footnote.weight(.medium))
+            }
+            if let disques = pave.disques {
+                HStack(spacing: 6) {
+                    Text(disques.titre).font(.caption).foregroundStyle(.secondary)
+                    ForEach(Array(disques.disques.enumerated()), id: \.offset) { _, disque in
+                        Text(disque)
+                            .font(.caption2.weight(.bold))
+                            .monospacedDigit()
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 4)
+                            .background(Color.primary.opacity(0.10), in: Capsule())
+                    }
+                    if !disques.reste.isEmpty {
+                        Text(disques.reste).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Button {
+                modele.valider(ei, si)
+                touche()
+            } label: {
+                Label(pave.valider, systemImage: "checkmark")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .buttonStyle(.borderedProminent)
+            .foregroundStyle(Theme.surAccent)
+        }
+        .padding(14)
+        .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
+    }
+}
+
+/// Une valeur à régler au pouce : − et + (l'appui long défile), et la valeur elle-même, qui se touche pour la taper.
+struct Reglage: View {
+    let libelle: String
+    let valeur: String
+    let sous: String
+    let moins: () -> Void
+    let plus: () -> Void
+    let taper: () -> Void
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(libelle).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Button(action: moins) {
+                    Image(systemName: "minus")
+                        .font(.title3.weight(.semibold))
+                        .frame(width: 56, height: 56)
+                        .background(Theme.carte, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .buttonRepeatBehavior(.enabled)
+                .accessibilityLabel("\(libelle) : moins")
+                Button(action: taper) {
+                    VStack(spacing: 0) {
+                        Text(valeur)
+                            .font(.system(size: 40, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .contentTransition(.numericText())
+                        Text(sous).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(libelle) : \(valeur) \(sous)")
+                .accessibilityHint("Touche pour taper la valeur")
+                Button(action: plus) {
+                    Image(systemName: "plus")
+                        .font(.title3.weight(.semibold))
+                        .frame(width: 56, height: 56)
+                        .background(Theme.carte, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .buttonRepeatBehavior(.enabled)
+                .accessibilityLabel("\(libelle) : plus")
+            }
+        }
+    }
+}
+
+/// Sous une série : le record, la demande de RIR, la série trop légère, le repos, les paliers d'un dégressif.
+struct SuiteSerie: View {
+    let modele: ModeleSeance
+    let ei: Int
+    let serie: Entrainement.VueSerie
+    let saisir: (ValeurASaisir) -> Void
+
+    private var si: Int { serie.rang }
+
+    var body: some View {
+        if let record = serie.record {
+            Label(record, systemImage: "trophy.fill")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.glucides)
+        }
+        if let choix = serie.choixRir {
+            Text("Reps en réserve ?").font(.footnote).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                ForEach(choix) { c in
+                    Button {
+                        modele.choisirRir(ei, si, c.valeur)
+                    } label: {
+                        Text(c.libelle)
+                            .font(.footnote.weight(.semibold))
+                            .frame(width: 40, height: 40)
+                            .background(c.choisi ? Theme.accent : Color.primary.opacity(0.08), in: Circle())
+                            .foregroundStyle(c.choisi ? Theme.surAccent : Color.primary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(c.libelle) en réserve")
+                }
+                Spacer(minLength: 4)
+                Button { modele.fermerRir() } label: { Image(systemName: "xmark").font(.footnote) }
+                    .accessibilityLabel("Ne pas noter le RIR")
+            }
+        }
+        if serie.legere {
+            HStack {
+                Text("Trop légère pour compter par muscle.").font(.footnote).foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Button("C'était dur ?") { modele.ouvrirRir(ei, si) }.font(.footnote.weight(.medium))
+            }
+        }
+        if let repos = serie.repos {
+            HStack(spacing: 10) {
+                Button("−15") { modele.ajusterRepos(ei, -15) }
+                    .accessibilityLabel("Repos 15 secondes de moins")
+                ZStack {
+                    Circle().stroke(Color.primary.opacity(0.12), lineWidth: 4)
+                    Circle().trim(from: 0, to: max(0.001, repos.part))
+                        .stroke(repos.fini ? Theme.accent : Theme.eau, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 24, height: 24)
+                Text(repos.libelle).fontWeight(.semibold)
+                Text(repos.chrono).monospacedDigit()
+                Spacer(minLength: 0)
+                Button("+15") { modele.ajusterRepos(ei, 15) }
+                    .accessibilityLabel("Repos 15 secondes de plus")
+                Button { modele.arreterRepos(ei, si) } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel("Arrêter le minuteur de repos")
+            }
+            .font(.subheadline)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background((repos.fini ? Theme.accent : Theme.eau).opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        if let paliers = serie.paliers {
+            Button {
+                withAnimation { modele.basculerPaliers(ei, si) }
+            } label: {
+                Label(paliers, systemImage: serie.paliersOuverts == nil ? "chevron.right" : "chevron.down")
+                    .font(.footnote.weight(.medium))
+            }
+            if let ouverts = serie.paliersOuverts {
+                ForEach(Array(ouverts.enumerated()), id: \.offset) { pi, palier in
+                    HStack(spacing: 8) {
+                        Image(systemName: "arrow.turn.down.right").font(.caption).foregroundStyle(.secondary)
+                        Button {
+                            saisir(ValeurASaisir(titre: "Palier \(pi + 1) — charge", depart: (palier.first ?? "").replacingOccurrences(of: ".", with: ","), aide: "kg", clavier: .decimalPad,
+                                                 cible: .palier(ei: ei, si: si, pi: pi, champ: .poids)))
+                        } label: {
+                            Case(texte: (palier.first ?? "").isEmpty ? "Poids" : (palier.first ?? "").replacingOccurrences(of: ".", with: ","), vide: (palier.first ?? "").isEmpty)
+                        }
+                        .buttonStyle(.plain)
+                        Button {
+                            saisir(ValeurASaisir(titre: "Palier \(pi + 1) — répétitions", depart: palier.last ?? "", aide: "répétitions", clavier: .numberPad,
+                                                 cible: .palier(ei: ei, si: si, pi: pi, champ: .reps)))
+                        } label: {
+                            Case(texte: (palier.last ?? "").isEmpty ? "Reps" : (palier.last ?? ""), vide: (palier.last ?? "").isEmpty)
+                        }
+                        .buttonStyle(.plain)
+                        Spacer(minLength: 0)
+                        Button { withAnimation { modele.retirerPalier(ei, si, pi) } } label: { Image(systemName: "xmark") }
+                            .accessibilityLabel("Supprimer ce palier")
+                    }
+                }
+                Button("+ Ajouter un palier") { withAnimation { modele.ajouterPalier(ei, si) } }
+                    .font(.footnote.weight(.medium))
+            }
+        }
+    }
+}

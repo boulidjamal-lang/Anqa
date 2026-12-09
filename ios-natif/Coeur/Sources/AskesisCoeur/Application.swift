@@ -1,0 +1,493 @@
+import Foundation
+import Observation
+
+/// Où l'app trouve son serveur, et où elle garde ses données.
+public struct Reglages: Sendable {
+    public var serveur: URL
+    /// La clé publique du projet (celle de l'appli web : elle ne donne accès à rien sans un compte).
+    public var clePublique: String
+    /// Le dossier des données de l'app sur l'appareil ; chaque compte y a le sien.
+    public var dossier: URL
+    /// Le temps laissé après un geste avant d'envoyer (d'autres gestes suivent souvent) : 2,5 s, comme l'appli web.
+    public var delaiEnvoi: Duration = .milliseconds(2500)
+    /// Où mènent les liens reçus par email (confirmer son adresse, choisir un nouveau mot de passe) : le site d'Askēsis.
+    /// L'adresse doit figurer parmi celles que le projet accepte.
+    public var retourEmail = "https://boulidjamal-lang.github.io/mon-coach/"
+
+    public init(serveur: URL, clePublique: String, dossier: URL) {
+        self.serveur = serveur
+        self.clePublique = clePublique
+        self.dossier = dossier
+    }
+}
+
+/// L'app, sans ses écrans : le compte connecté, ses données sur l'appareil, leur synchronisation.
+///
+/// Les écrans lisent cet état et appellent ces gestes ; rien d'autre ne touche au compte ni aux données. Tout se
+/// passe sur le fil principal.
+@MainActor
+@Observable
+public final class Application {
+    public enum Etat: Equatable, Sendable {
+        /// L'app s'ouvre : on ne sait pas encore s'il y a un compte.
+        case demarrage
+        case deconnectee
+        /// Connecté, mais les conditions et le traitement des données de santé n'ont pas été acceptés pour ce compte.
+        case accordRequis
+        case connectee
+    }
+
+    public enum Synchro: Equatable, Sendable {
+        case aJour
+        case enCours
+        /// Pas de réseau : ce qui est noté reste sur l'appareil et partira au retour du réseau.
+        case enAttente
+        case erreur(String)
+    }
+
+    public private(set) var etat: Etat = .demarrage
+    public private(set) var synchro: Synchro = .aJour
+    /// L'adresse du compte connecté.
+    public private(set) var email = ""
+    /// Ce qu'il faut dire à la personne en revenant à l'écran de connexion (session fermée par le serveur…).
+    public private(set) var avis: String?
+    /// Monte d'un cran à chaque changement des données : les écrans se redessinent quand il bouge.
+    public private(set) var version = 0
+    /// L'enregistrement sur l'appareil a échoué (plus de place) : ce qui est noté n'y est pas encore.
+    public private(set) var erreurStockage: String?
+    /// Le nom d'utilisateur du compte connecté ; `nil` tant qu'il n'en a pas (ou qu'on ne l'a pas encore lu).
+    public private(set) var pseudo: String?
+    /// Le compte n'a pas de nom d'utilisateur : l'écran le demande une fois (comme l'appli web à la connexion).
+    public private(set) var pseudoAChoisir = false
+    /// Le serveur n'a pas encore ce qu'il faut pour les noms d'utilisateur (le SQL n'est pas exécuté).
+    public private(set) var pseudoIndisponible = false
+    /// Si le compte partage ses séances avec ses gymbros (par défaut oui).
+    public private(set) var partageSeances = true
+
+    public let reglages: Reglages
+    public let compte: Compte
+    /// Les données du compte connecté ; `nil` sans compte.
+    public private(set) var depot: Depot?
+    /// Le jour de l'appareil (les tests le fixent).
+    public var aujourdHui: @MainActor () -> String = { Jours.jour() }
+    /// Le nom actuel d'un produit, par code-barres (`nomsParCode` de l'appli web, gardé sur l'appareil pour ce
+    /// compte) : un aliment renommé dans la base s'affiche sous son nouveau nom dans « Déjà mangé ». Rempli par la
+    /// recherche en ligne.
+    public var nomsParCode: [(code: String, nom: String)] = []
+    /// La recherche d'aliments en ligne du compte connecté ; `nil` sans compte.
+    @ObservationIgnored public private(set) var recherche: RechercheEnLigne?
+    /// La musculation du compte connecté (séance en cours, programmes, séances passées) ; `nil` sans compte.
+    @ObservationIgnored public private(set) var entrainement: Entrainement?
+
+    @ObservationIgnored private let transport: any Transport
+    @ObservationIgnored private let horloge: @Sendable () -> Double
+    @ObservationIgnored private var dossierDuCompte: URL?
+    @ObservationIgnored private var stockage: Stockage?
+    @ObservationIgnored private var envoiPrevu: Task<Void, Never>?
+    @ObservationIgnored private var utilisateur = ""
+
+    public init(reglages: Reglages, transport: any Transport = TransportURLSession(), garde: (any GardeSession)? = nil,
+                maintenant: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 }) {
+        self.reglages = reglages
+        self.transport = transport
+        horloge = maintenant
+        compte = Compte(base: reglages.serveur, cle: reglages.clePublique, transport: transport, garde: garde, maintenant: maintenant)
+    }
+
+    // MARK: Le compte
+
+    /// À l'ouverture de l'app : retrouve le compte gardé sur l'appareil, sans attendre le réseau.
+    public func demarrer() async {
+        guard etat == .demarrage else { return }
+        if let s = await compte.session {
+            ouvrir(s)
+            await synchroniser(.connexion)
+            await chargerPseudo()
+        } else {
+            etat = .deconnectee
+        }
+    }
+
+    /// Connexion par adresse et mot de passe. Rend `nil` si tout va bien, sinon la phrase à afficher.
+    public func connecter(email: String, motDePasse: String) async -> String? {
+        let adresse = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if adresse.isEmpty || motDePasse.isEmpty { return "Renseigne ton adresse email et ton mot de passe." }
+        do {
+            let s = try await compte.connecter(email: adresse, motDePasse: motDePasse)
+            avis = nil
+            ouvrir(s)
+            await synchroniser(.connexion)
+            await chargerPseudo()
+            return nil
+        } catch {
+            return Messages.compte(error)
+        }
+    }
+
+    /// Les conditions ont été acceptées ailleurs (sur le site) : on redemande le compte au serveur.
+    public func reverifierAccord() async -> String? {
+        do {
+            let s = try await compte.renouveler()
+            ouvrir(s)
+            if etat == .connectee {
+                await synchroniser(.connexion)
+                await chargerPseudo()
+            }
+            return etat == .connectee ? nil : "Les conditions ne sont pas encore acceptées pour ce compte."
+        } catch {
+            await constaterSession()
+            return Messages.compte(error)
+        }
+    }
+
+    /// Se déconnecter : ce qui est noté reste gardé sur l'appareil pour ce compte (rien n'est perdu si tout n'était
+    /// pas parti), et n'est plus montré tant qu'on ne s'y reconnecte pas.
+    public func deconnecter() async {
+        fermer()
+        etat = .deconnectee
+        await compte.deconnecter()
+    }
+
+    /// L'accord donné pour ce compte (`accordValide`) : les conditions (version 1 au moins) et les données de santé.
+    static func accordValide(_ utilisateur: JSONValeur) -> Bool {
+        let c = utilisateur["user_metadata"]?["consentement"]
+        return MathJS.nombre(c?["conditions"]) >= 1 && MathJS.vrai(c?["sante"])
+    }
+
+    private func ouvrir(_ session: Session) {
+        email = session.email
+        guard Application.accordValide(session.utilisateur) else {
+            fermer()
+            etat = .accordRequis
+            return
+        }
+        if depot != nil && utilisateur == session.id {
+            etat = .connectee
+            return
+        }
+        fermer()
+        utilisateur = session.id
+        let dossier = reglages.dossier.appendingPathComponent("comptes").appendingPathComponent(Application.nomDeDossier(session.id))
+        let coffre: Coffre
+        do {
+            let s = try Stockage(dossier: dossier)
+            stockage = s
+            coffre = s.coffre
+        } catch {
+            // Le dossier ne s'ouvre pas : l'app marche quand même, sur ce que le serveur rendra.
+            erreurStockage = "\(error)"
+            coffre = Coffre()
+        }
+        let d = Depot(coffre: coffre)
+        d.aujourdHui = { [weak self] in self?.aujourdHui() ?? Jours.jour() }
+        d.garder = { [weak self] coffre in
+            guard let self else { return }
+            self.stockage?.garder(coffre)
+            self.erreurStockage = self.stockage?.erreur
+            self.version += 1
+        }
+        d.auChangementLocal = { [weak self] in self?.prevoirEnvoi() }
+        depot = d
+        let e = Entrainement(depot: d)
+        entrainement = e
+        // Les exercices fusionnés dans la bibliothèque depuis la dernière ouverture : les programmes et les séances
+        // gardés ici passent sur l'exercice gardé.
+        d.appliquerRedirections(e.carnet.biblio)
+        dossierDuCompte = dossier
+        nomsParCode = Application.lireNoms(dossier)
+        recherche = RechercheEnLigne(application: self, transport: transport)
+        version += 1
+        etat = .connectee
+    }
+
+    // MARK: Créer un compte, mot de passe
+
+    /// Ce qui suit une demande de création de compte.
+    public enum SuiteCreation: Equatable, Sendable {
+        /// Rien n'a été créé : la phrase dit pourquoi, le formulaire reste.
+        case refus(String)
+        /// Le compte est actif tout de suite : l'app est ouverte dessus.
+        case connecte
+        /// Le compte attend la confirmation de l'adresse : retour à « Se connecter », adresse et mot de passe gardés.
+        case aConfirmer(String)
+        /// Cette adresse a déjà un compte : retour à « Se connecter », mot de passe vidé.
+        case existeDeja(String)
+    }
+
+    /// Crée un compte (`creerCompte` de l'appli web, mêmes vérifications dans le même ordre, mêmes phrases). Le nom
+    /// d'utilisateur choisi est gardé sur l'appareil et enregistré à la première connexion.
+    public func creerCompte(email: String, motDePasse: String, pseudo brut: String, conditions: Bool, sante: Bool) async -> SuiteCreation {
+        let adresse = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Le remplissage automatique de Safari mettait parfois l'email dans le nom.
+        let pseudoSaisi = Pseudo.normaliser(brut.contains("@") ? "" : brut)
+        if adresse.isEmpty || motDePasse.isEmpty { return .refus("Renseigne une adresse email et un mot de passe.") }
+        if motDePasse.utf16.count < 6 { return .refus(Application.motDePasseCourt) }
+        let erreur = Pseudo.erreurFormat(pseudoSaisi)
+        if !erreur.isEmpty { return .refus(erreur) }
+        if !(conditions && sante) { return .refus("Coche les deux cases pour créer ton compte.") }
+        if await compte.pseudoDisponible(pseudoSaisi) == false { return .refus("Ce nom d'utilisateur est déjà pris : choisis-en un autre.") }
+        let accord: JSONValeur = ["conditions": 1, "sante": true, "le": .texte(Application.instantISO(horloge()))]
+        do {
+            switch try await compte.creerCompte(email: adresse, motDePasse: motDePasse, consentement: accord, retour: reglages.retourEmail) {
+            case .existeDeja:
+                return .existeDeja("Un compte existe déjà avec cette adresse : connecte-toi, ou touche « Mot de passe oublié ? ».")
+            case .connecte(let s):
+                gardePseudoEnAttente(pseudoSaisi, pour: adresse)
+                avis = nil
+                ouvrir(s)
+                await synchroniser(.connexion)
+                await chargerPseudo()
+                return .connecte
+            case .aConfirmer:
+                gardePseudoEnAttente(pseudoSaisi, pour: adresse)
+                return .aConfirmer("Compte créé : ouvre le lien reçu par email pour confirmer ton adresse, puis reviens ici toucher « Se connecter ».")
+            }
+        } catch {
+            return .refus(Messages.compte(error))
+        }
+    }
+
+    public static let motDePasseCourt = "Mot de passe trop court (6 caractères minimum)."
+    public static let motDePasseMisAJour = "Mot de passe mis à jour : ton compte utilise maintenant ce nouveau mot de passe."
+
+    /// « Mot de passe oublié ? » : demande l'email qui permet d'en choisir un nouveau, après avoir fait confirmer
+    /// l'adresse (`confirmer`). Rend la phrase à afficher, ou `nil` si la personne a renoncé.
+    public func motDePasseOublie(email: String, confirmer: @MainActor (String) async -> Bool) async -> String? {
+        let adresse = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if adresse.isEmpty { return "Tape d'abord ton adresse email, puis touche « Mot de passe oublié ? »." }
+        guard await confirmer(adresse) else { return nil }
+        do {
+            try await compte.motDePasseOublie(email: adresse, retour: reglages.retourEmail)
+            return "Email envoyé à \(adresse) : suis le lien pour choisir un nouveau mot de passe."
+        } catch {
+            return Messages.compte(error)
+        }
+    }
+
+    /// Choisir un nouveau mot de passe depuis le compte connecté. Rend `nil` si c'est fait, sinon la phrase à afficher.
+    public func changerMotDePasse(_ motDePasse: String) async -> String? {
+        if motDePasse.utf16.count < 6 { return Application.motDePasseCourt }
+        do {
+            try await compte.changerMotDePasse(motDePasse)
+            return nil
+        } catch {
+            await constaterSession()
+            return Messages.compte(error)
+        }
+    }
+
+    /// Un instant dans la forme de `toISOString` : « 2026-12-09T20:57:16.718Z ».
+    static func instantISO(_ secondes: Double) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.string(from: Date(timeIntervalSince1970: secondes))
+    }
+
+    // MARK: Le nom d'utilisateur
+
+    /// Lit le nom d'utilisateur du compte (`chargerMonPseudo`). Sans nom sur le serveur : celui choisi à la création du
+    /// compte, gardé sur l'appareil, est enregistré ; s'il manque ou est refusé, l'écran le demande.
+    func chargerPseudo() async {
+        guard etat == .connectee else { return }
+        let moi = utilisateur
+        do {
+            let ligne = try await compte.serveur().lirePseudo()
+            guard etat == .connectee, utilisateur == moi else { return }
+            pseudoIndisponible = false
+            if let l = ligne {
+                pseudo = l.pseudo
+                partageSeances = l.partageSeances
+                pseudoAChoisir = false
+                return
+            }
+            pseudo = nil
+            if let attente = lirePseudoEnAttente(), attente.email == email.lowercased(), await enregistrerPseudo(attente.pseudo).isEmpty { return }
+            guard etat == .connectee, utilisateur == moi, !pseudoIndisponible else { return }
+            pseudoAChoisir = true
+        } catch {
+            guard utilisateur == moi else { return }
+            // Hors ligne ou serveur en peine : on ne sait pas, on ne demande rien.
+            if Messages.sqlManquant(error) { pseudoIndisponible = true }
+        }
+    }
+
+    /// Enregistre le nom d'utilisateur. Rend « » si c'est fait, sinon la phrase qui dit pourquoi (`enregistrerPseudo`).
+    public func enregistrerPseudo(_ brut: String) async -> String {
+        let p = Pseudo.normaliser(brut)
+        let erreur = Pseudo.erreurFormat(p)
+        if !erreur.isEmpty { return erreur }
+        guard etat == .connectee else { return "Connecte-toi d'abord." }
+        let moi = utilisateur
+        do {
+            try await compte.serveur().ecrirePseudo(p, partageSeances: partageSeances)
+            guard utilisateur == moi else { return "" }
+            pseudo = p
+            pseudoAChoisir = false
+            effacerPseudoEnAttente()
+            version += 1
+            return ""
+        } catch {
+            if case .refus(_, let code, let message)? = error as? ErreurServeur {
+                if message.range(of: "pseudo_interdit") != nil { return Pseudo.erreurInterdit }
+                if code == "23505" || message.range(of: "duplicate|unique", options: [.regularExpression, .caseInsensitive]) != nil {
+                    return "Ce nom d'utilisateur est déjà pris (ou un nom presque identique, à un point ou tiret bas près)."
+                }
+            }
+            if Messages.sqlManquant(error) {
+                pseudoIndisponible = true
+                return Messages.sqlAbsent
+            }
+            if case .reseau? = error as? ErreurServeur { return Messages.compte(error) }
+            if case .refus(_, _, let message)? = error as? ErreurServeur { return "Erreur : " + message }
+            return "Erreur : \(error)"
+        }
+    }
+
+    /// La personne ferme la demande de nom d'utilisateur sans en choisir : elle ne revient qu'à la prochaine connexion.
+    public func remettreLeChoixDuPseudo() { pseudoAChoisir = false }
+
+    private struct PseudoEnAttente { var email: String; var pseudo: String }
+
+    private var fichierPseudoEnAttente: URL { reglages.dossier.appendingPathComponent("pseudo-en-attente.json") }
+
+    /// Le nom choisi à la création du compte, avec l'adresse du compte (pour ne pas le donner à un autre compte
+    /// connecté plus tard sur cet appareil).
+    private func gardePseudoEnAttente(_ pseudo: String, pour email: String) {
+        try? FileManager.default.createDirectory(at: reglages.dossier, withIntermediateDirectories: true)
+        let j: JSONValeur = ["email": .texte(email.lowercased()), "pseudo": .texte(pseudo)]
+        try? Data(j.json.utf8).write(to: fichierPseudoEnAttente, options: .atomic)
+    }
+
+    private func lirePseudoEnAttente() -> PseudoEnAttente? {
+        guard let d = try? Data(contentsOf: fichierPseudoEnAttente), let j = try? JSONValeur(donnees: d),
+              let e = j["email"]?.texte, let p = j["pseudo"]?.texte, !p.isEmpty else { return nil }
+        return PseudoEnAttente(email: e, pseudo: p)
+    }
+
+    private func effacerPseudoEnAttente() {
+        try? FileManager.default.removeItem(at: fichierPseudoEnAttente)
+    }
+
+    // MARK: Les noms retenus par code-barres
+
+    /// Retient le nom actuel d'un produit (`retenirNomParCode`) ; gardé sur l'appareil, dans le dossier du compte.
+    public func retenirNom(code: String, nom: String) {
+        if let i = nomsParCode.firstIndex(where: { $0.code == code }) {
+            if nomsParCode[i].nom == nom { return }
+            nomsParCode[i].nom = nom
+        } else {
+            nomsParCode.append((code, nom))
+        }
+        guard let dossier = dossierDuCompte else { return }
+        let texte = JSONValeur.liste(nomsParCode.map { [.texte($0.code), .texte($0.nom)] }).json
+        try? Data(texte.utf8).write(to: dossier.appendingPathComponent("noms-par-code.json"), options: .atomic)
+    }
+
+    private static func lireNoms(_ dossier: URL) -> [(code: String, nom: String)] {
+        guard let donnees = try? Data(contentsOf: dossier.appendingPathComponent("noms-par-code.json")), let liste = (try? JSONValeur(donnees: donnees))?.liste else { return [] }
+        return liste.compactMap { paire in
+            guard let l = paire.liste, l.count == 2, let code = l[0].texte, let nom = l[1].texte else { return nil }
+            return (code, nom)
+        }
+    }
+
+    /// Un identifiant de compte comme nom de dossier (lettres, chiffres, tirets ; le reste est remplacé).
+    static func nomDeDossier(_ id: String) -> String {
+        let propre = String(id.unicodeScalars.map { u in
+            (u.value >= 0x30 && u.value <= 0x39) || (u.value >= 0x41 && u.value <= 0x5A) || (u.value >= 0x61 && u.value <= 0x7A) || u == "-" ? Character(u) : "_"
+        })
+        return propre.isEmpty ? "_" : propre
+    }
+
+    private func fermer() {
+        envoiPrevu?.cancel()
+        envoiPrevu = nil
+        stockage?.vider()
+        // Une synchronisation en vol ne s'applique plus (le dépôt change de compte).
+        depot?.garder = nil
+        depot?.auChangementLocal = nil
+        depot?.changerDeCompte()
+        depot = nil
+        entrainement = nil
+        recherche = nil
+        nomsParCode = []
+        dossierDuCompte = nil
+        stockage = nil
+        utilisateur = ""
+        pseudo = nil
+        pseudoAChoisir = false
+        pseudoIndisponible = false
+        partageSeances = true
+        synchro = .aJour
+        version += 1
+    }
+
+    /// Le serveur a-t-il fermé la session (mot de passe changé ailleurs, compte supprimé) ? On revient à l'écran de
+    /// connexion en le disant ; les données restent sur l'appareil pour ce compte.
+    private func constaterSession() async {
+        guard etat != .deconnectee, await compte.session == nil else { return }
+        fermer()
+        etat = .deconnectee
+        avis = "Ta session a expiré : reconnecte-toi. Ce que tu avais noté est gardé sur cet appareil."
+    }
+
+    // MARK: La synchronisation
+
+    /// Prévoit un envoi dans un instant (les gestes se suivent souvent : un seul envoi pour tous).
+    public func prevoirEnvoi() {
+        envoiPrevu?.cancel()
+        let delai = reglages.delaiEnvoi
+        envoiPrevu = Task { [weak self] in
+            try? await Task.sleep(for: delai)
+            if Task.isCancelled { return }
+            await self?.synchroniser(.auto)
+        }
+    }
+
+    /// Synchronise maintenant. Sans réseau, ce qui est noté reste en attente ; rien n'est perdu.
+    public func synchroniser(_ raison: RaisonSynchro = .auto) async {
+        guard etat == .connectee, let depot else { return }
+        if depot.syncEnCours {
+            depot.redemanderSynchro()
+            return
+        }
+        synchro = .enCours
+        do {
+            let serveur = try await compte.serveur()
+            let bilan = try await depot.synchroniser(serveur: serveur, raison: raison)
+            guard self.depot === depot else { return }
+            // Une synchronisation complète a pu rapporter d'un autre appareil des exercices fusionnés depuis.
+            if bilan?.complete == true, let e = entrainement { depot.appliquerRedirections(e.carnet.biblio) }
+            synchro = .aJour
+            if depot.syncRedemandee { prevoirEnvoi() }
+        } catch {
+            guard self.depot === depot else { return }
+            if case .reseau? = error as? ErreurServeur {
+                synchro = .enAttente
+            } else if error as? ErreurSynchro == .interrompue {
+                synchro = .aJour
+            } else {
+                synchro = .erreur(Messages.compte(error))
+                await constaterSession()
+            }
+        }
+    }
+
+    /// L'app revient au premier plan : on resynchronise (un autre appareil a pu noter entre-temps).
+    public func auPremierPlan() async {
+        guard etat == .connectee else { return }
+        depot?.rouvrir()
+        await synchroniser(.auto)
+    }
+
+    /// L'app passe en arrière-plan : ce qui est en mémoire descend sur le disque, et ce qui attend part tout de suite.
+    public func enArrierePlan() async {
+        stockage?.vider()
+        if envoiPrevu != nil {
+            envoiPrevu?.cancel()
+            envoiPrevu = nil
+            await synchroniser(.auto)
+        }
+        stockage?.vider()
+    }
+}
