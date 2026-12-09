@@ -122,6 +122,7 @@ extension SeancesTests {
         c.seances = monde["historique"]?.liste ?? []
         c.exercicesPerso = monde["perso"]?.liste ?? []
         for (k, v) in monde["reglages"]?.objet ?? [:] { c.profil[k] = v }
+        for (jour, poids) in monde["pesees"]?.objet ?? [:] { c.journees[jour] = ["weight": poids] }
         return c
     }
 
@@ -617,6 +618,110 @@ extension SeancesTests {
     }
 
     /// Un exercice personnalisé créé ou modifié : la même fiche que dans la fenêtre de l'appli web.
+    /// La fiche d'un exercice : comment le faire, le résumé (chiffres, records, niveau de force), l'historique, la courbe.
+    func testLaFicheDUnExercice() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        var fiches = 0, avecSeances = 0, avecNiveau = 0, sansRepere = 0, courbes = 0, avecPhotos = 0, inconnus = 0, modifiables = 0, aPart = 0, periodesVides = 0
+        func textes(_ v: JSONValeur?) -> [String] { (v?.liste ?? []).compactMap(\.texte) }
+        for monde in comptes {
+            let c = coffre(monde), carnet = Carnet(coffre: c), auj = monde["aujourdHui"]?.texte ?? ""
+            let pc = Calculs(coffre: c, aujourdHui: auj).dernierPoidsConnu(auj)
+            for x in monde["lectures"]?["fiches"]?.liste ?? [] {
+                let id = x.liste?[0].texte ?? "", web = x.liste?[1] ?? .nul, ou = "compte \(monde["graine"]?.canonique ?? "?"), fiche de \(id)"
+                guard let f = carnet.fiche(id, aujourdHui: auj, poidsCorps: pc) else {
+                    XCTAssertTrue(web.estNul, "\(ou) : l'appli web l'ouvre")
+                    inconnus += 1
+                    continue
+                }
+                guard web.objet != nil else { XCTFail("\(ou) : l'appli web ne l'ouvre pas"); continue }
+                fiches += 1
+                // Instructions.
+                XCTAssertEqual(lisse(f.nom), web["titre"]?.texte, ou)
+                XCTAssertEqual([f.principal] + f.secondaires, textes(web["muscles"]), ou)
+                XCTAssertEqual(f.coiffe.map { "Coiffe des rotateurs : \($0)." }, web["coiffe"]?.texte, ou)
+                XCTAssertEqual(JSONValeur.liste(f.faisceaux.map { [.texte($0.groupe), .liste($0.puces.map { .texte(($0.principal ? "*" : "") + $0.nom) })] }).canonique, web["faisceaux"]?.canonique, ou)
+                XCTAssertEqual(f.faisceauxEstimes, web["estimes"] == true, ou)
+                XCTAssertEqual(f.materiel, web["materiel"]?.texte, ou)
+                XCTAssertEqual(f.modifiable, web["modifiable"] == true, ou)
+                XCTAssertEqual(f.consignes.map(lisse), textes(web["consignes"]), ou)
+                XCTAssertEqual(f.photos, textes(web["images"]), ou)
+                if let photo = f.photos.first, photo.contains("/free-exercise-db@") {
+                    // Un dépôt que l'appli web ne reconnaît pas quand il est suivi de sa version : l'app le nomme.
+                    XCTAssertEqual(f.provenance?.texte, "Photo : free-exercise-db (domaine public)", ou)
+                } else {
+                    XCTAssertEqual(f.provenance?.texte, web["source"]?.texte, ou)
+                }
+                if !f.photos.isEmpty { avecPhotos += 1 }
+                if f.modifiable { modifiables += 1 }
+                // Résumé.
+                XCTAssertEqual(JSONValeur.liste([["Séances", .texte(String(f.seances))], ["Séries", .texte(String(f.series))], ["Dernière fois", .texte(f.derniere)]]).canonique, web["kpis"]?.canonique, ou)
+                XCTAssertEqual(f.seances == 0, web["vide"]?.texte != nil, ou)
+                if let vide = web["vide"]?.texte { XCTAssertEqual(vide, Carnet.FicheExercice.sansSeance, ou) }
+                XCTAssertEqual(JSONValeur.liste(f.records.map { [.texte($0.titre), .texte(lisse($0.valeur)), $0.detail.map { .texte(lisse($0)) } ?? .nul] }).canonique, web["records"]?.canonique, ou)
+                if f.mesures.count < 4 { aPart += 1 }
+                let niveau = web["niveau"] ?? .nul
+                if niveau.estNul {
+                    XCTAssertNil(f.jauge, ou)
+                    XCTAssertFalse(f.sansRepere, ou)
+                } else if let sans = niveau["sans"]?.texte {
+                    XCTAssertNil(f.jauge, ou)
+                    XCTAssertTrue(f.sansRepere, ou)
+                    XCTAssertEqual(sans, Carnet.FicheExercice.sansRepereDeForce, ou)
+                    sansRepere += 1
+                } else {
+                    let j = try XCTUnwrap(f.jauge, ou)
+                    avecNiveau += 1
+                    XCTAssertEqual(JSONValeur.liste(j.paliers.map { [.texte($0.nom), .texte(lisse($0.charge))] }).canonique, niveau["legende"]?.canonique, ou)
+                    XCTAssertEqual(j.position.flatMap { Double(MathJS.fixe($0, 1)) }, niveau["marqueur"]?.texte.flatMap { Double($0.dropLast()) }, ou)
+                    XCTAssertEqual(j.titre.map(lisse), niveau["titre"]?.texte, ou)
+                    XCTAssertEqual(lisse(j.note), niveau["note"]?.texte, ou)
+                    XCTAssertEqual(j.position, niveau["brut"]?["position"]?.nombre, ou)
+                    XCTAssertEqual(j.rang.map(Double.init), niveau["brut"]?["indexNiveau"]?.nombre, ou)
+                }
+                // Historique : toutes les séances, la plus récente en tête.
+                let passes = web["historique"]?.liste ?? []
+                XCTAssertEqual(f.passages.count, passes.count, ou)
+                XCTAssertEqual(f.passages.isEmpty, web["jamais"]?.texte != nil, ou)
+                for (p, w) in zip(f.passages, passes) {
+                    XCTAssertEqual(p.seance, w["id"]?.texte, ou)
+                    XCTAssertEqual(c.seances[p.rang]["id"]?.texte, w["id"]?.texte, ou)
+                    XCTAssertEqual(lisse(p.nom), w["nom"]?.texte, ou)
+                    XCTAssertEqual(p.date + " ›", w["date"]?.texte, ou)
+                    XCTAssertEqual(p.colonnes, textes(w["entete"]), ou)
+                    XCTAssertEqual(JSONValeur.liste(p.lignes.map { ["cellules": .liste($0.cellules.map { .texte(lisse($0)) }), "fait": .bool($0.fait), "top": .bool($0.top)] }).canonique, w["lignes"]?.canonique, "\(ou), séance \(p.seance ?? "?")")
+                    XCTAssertEqual(p.note.map { lisse("Note : " + $0) }, w["note"]?.texte, ou)
+                }
+                if !f.passages.isEmpty { avecSeances += 1 }
+                // La courbe : les mesures proposées, celles cochées d'office, et les points de chaque période.
+                if f.seances > 0 {
+                    XCTAssertEqual(JSONValeur.liste(f.mesures.map { [.texte($0.nom), .bool(Carnet.FicheExercice.mesuresCochees.contains($0.cle))] }).canonique, web["puces"]?.canonique, ou)
+                    for periode in Carnet.Periode.allCases {
+                        var w = try XCTUnwrap(web["courbes"]?[periode.rawValue], "\(ou), période \(periode.rawValue)")
+                        if let renvoi = w.texte { w = try XCTUnwrap(web["courbes"]?[String(renvoi.dropFirst("comme ".count))], ou) }
+                        let courbe = carnet.courbe(id, periode: periode, aujourdHui: auj)
+                        XCTAssertEqual(courbe.dates, textes(w["dates"]), "\(ou), période \(periode.rawValue)")
+                        XCTAssertEqual(courbe.dates.isEmpty, w["vide"] == true, "\(ou), période \(periode.rawValue)")
+                        XCTAssertEqual(JSONValeur.liste(courbe.series.map { [.texte($0.nom), .liste($0.points.map { $0.map { .nombre($0) } ?? .nul })] }).canonique, w["series"]?.canonique, "\(ou), période \(periode.rawValue)")
+                        courbes += 1
+                        if courbe.dates.isEmpty { periodesVides += 1 }
+                    }
+                } else {
+                    XCTAssertEqual(web["courbes"]?.objet?.count, 0, ou)
+                }
+            }
+        }
+        XCTAssertGreaterThan(fiches, 200)
+        XCTAssertGreaterThan(avecSeances, 80)
+        XCTAssertGreaterThan(avecNiveau, 20)
+        XCTAssertGreaterThan(sansRepere, 20)
+        XCTAssertGreaterThan(aPart, 20)
+        XCTAssertGreaterThan(courbes, 300)
+        XCTAssertGreaterThan(periodesVides, 5)
+        XCTAssertGreaterThan(avecPhotos, 10)
+        XCTAssertGreaterThan(modifiables, 10)
+        XCTAssertGreaterThan(inconnus, 3)
+    }
+
     @MainActor
     func testLesExercicesPersonnalises() async throws {
         let cas = try XCTUnwrap(releve()["persos"]?.liste)
@@ -629,8 +734,12 @@ extension SeancesTests {
             depot.maintenant = { 1_796_751_004_242 }
             let e = Entrainement(depot: depot)
             let modifie = c["modifie"].flatMap { $0.estNul ? nil : $0.texte }
+            // Le lien de la photo : tapé, ou laissé comme la fenêtre l'a rempli (celui de l'exercice qu'on modifie).
+            let avant = coffre.exercicesPerso.first { $0["id"]?.texte == modifie }
+            let photo = c["photo"]?.texte ?? avant?["img"]?.liste?.first?.texte ?? ""
+            if c["photo"]?.texte == nil { XCTAssertEqual(photo, c["photoAffichee"]?.texte, "cas \(k) : le lien proposé") }
             let message = e.enregistrerExercice(modifie, nom: c["nom"]?.texte ?? "", groupe: c["groupe"]?.texte ?? "", secondaires: (c["secondaires"]?.liste ?? []).compactMap(\.texte),
-                                                materiel: c["materiel"]?.texte ?? "", auTemps: c["temps"] == true)
+                                                materiel: c["materiel"]?.texte ?? "", auTemps: c["temps"] == true, photo: photo)
             XCTAssertEqual(message.map { [$0] } ?? [], (c["dit"]?.liste ?? []).compactMap(\.texte), "cas \(k)")
             XCTAssertEqual(Entrainement.secondairesProposes(c["groupe"]?.texte ?? ""), (c["proposes"]?.liste ?? []).compactMap(\.texte), "cas \(k)")
             // La même liste d'exercices, à l'identifiant près pour celui qui vient d'être créé.

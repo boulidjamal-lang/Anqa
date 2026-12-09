@@ -163,6 +163,18 @@ public enum DatesFr {
         return "\(joursCourts[p.semaine]) \(p.j) \(mois[p.m - 1]) \(p.a)"
     }
 
+    /// « 7 déc. 2026 » ; rien pour un jour qui n'en est pas un.
+    public static func courte(_ jour: String) -> String {
+        guard let p = parties(jour) else { return "" }
+        return "\(p.j) \(moisCourts[p.m - 1]) \(p.a)"
+    }
+
+    /// « 7 déc. ».
+    public static func jourCourt(_ jour: String) -> String {
+        guard let p = parties(jour) else { return "Invalid Date" }
+        return "\(p.j) \(moisCourts[p.m - 1])"
+    }
+
     /// « 7 décembre ».
     public static func jourEtMois(_ jour: String) -> String {
         guard let p = parties(jour) else { return jour }

@@ -15,6 +15,12 @@ public struct Exercice: Equatable, Sendable, Identifiable {
     public var perso: Bool
     /// Sa place dans l'ordre alphabétique de la bibliothèque (celui de l'appli web).
     public var ordre: Double = 0
+    /// Les photos et les consignes données avec un exercice créé par quelqu'un (`img`, `ins`) ; celles de la
+    /// bibliothèque sont dans `Bibliotheque.media`.
+    public var photos: [String] = []
+    public var consignes: [String] = []
+    /// Les faisceaux choisis à la main (Administration), par groupe : un niveau, 1 ou 2, par faisceau.
+    public var faisceaux: JSONValeur?
     /// Le nom et le nom anglais écrits pour la recherche : minuscules, sans accents.
     public let cle: String
     public let cleEn: String
@@ -47,6 +53,9 @@ public struct Exercice: Equatable, Sendable, Identifiable {
         guard let o = v.objet, let id = o["id"]?.texte else { return nil }
         self.init(id: id, nom: o["nom"]?.texte ?? o["nom"]?.chaineJS ?? "", nomEn: o["nomEn"]?.texte ?? "", groupe: o["groupe"]?.texte ?? "", secondaires: (o["secondaires"]?.liste ?? []).compactMap(\.texte),
                   materiel: o["materiel"]?.texte ?? "", charge: o["charge"]?.bool, temps: o["temps"] == .bool(true), perso: true)
+        photos = (o["img"]?.liste ?? []).compactMap(\.texte)
+        consignes = (o["ins"]?.liste ?? []).compactMap(\.texte)
+        faisceaux = o["faisceaux"]
     }
 
     /// Ce qu'on note pour une série de cet exercice (`mesureExercice`).
@@ -104,6 +113,8 @@ public struct Bibliotheque: Sendable {
     /// Exercice fusionné → exercice gardé (fusions de la bibliothèque, et celles décidées depuis).
     public let redirections: [String: String]
     public let supprimes: Set<String>
+    /// Les exercices que la personne a créés elle-même : elle seule peut les modifier.
+    public let siens: Set<String>
 
     public init(perso: [JSONValeur] = [], supprimes: Set<String> = []) {
         let redirections = Bibliotheque.fusions
@@ -126,6 +137,7 @@ public struct Bibliotheque: Sendable {
         parId = tous.reduce(into: [:]) { if $0[$1.id] == nil { $0[$1.id] = $1 } }
         self.redirections = redirections
         self.supprimes = retires
+        siens = Set(persos.map(\.id))
     }
 
     /// L'exercice de cet identifiant (`trouverExercice`) : parmi ceux proposés, sinon parmi les retirés.

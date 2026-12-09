@@ -18,6 +18,7 @@ const path = require('path');
 const SOURCE = path.resolve(process.argv[2] || process.env.SOURCE_APPLI || path.join(__dirname, '..', '..', '..', '..', 'mon-coach-main'));
 const SORTIE = path.join(__dirname, 'AskesisCoeurTests', 'Vecteurs');
 const SWIFT = path.join(__dirname, '..', 'Sources', 'AskesisCoeur', 'BibliothequeBase.swift');
+const SWIFT_FICHES = path.join(__dirname, '..', 'Sources', 'AskesisCoeur', 'FichesBase.swift');
 const { lancerNavigateur, ouvrirAppli } = require(path.join(SOURCE, 'tests', 'outils.js'));
 const T0 = Date.UTC(2026, 11, 8, 17, 30);
 const NB_COMPTES = Number(process.env.NB_COMPTES || 60), NB_SCENARIOS = Number(process.env.NB_SCENARIOS || 60), NB_EDITIONS = Number(process.env.NB_EDITIONS || 40);
@@ -88,6 +89,77 @@ function releverCalculs() {
   return sortie;
 }
 
+/* Ce qui sert à la fiche d'un exercice et ne dépend pas du compte : les photos et les consignes que l'appli web
+   montre, la provenance des photos, les repères de force, les faisceaux de chaque exercice. */
+function releverFiches() {
+  const tous = EXERCICES_BASE.concat(EXERCICES_RETIRES);
+  const copie = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
+  const hote = document.createElement('div');
+  const texte = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
+  const medias = [];
+  tous.forEach(e => {
+    const m = mediaExercice(e);
+    if (!m || !((m.img && m.img.length) || (m.ins && m.ins.length))) return;
+    hote.innerHTML = m.img && m.img.length ? sourceImageExercice(m.img[0]) : '';
+    const a = hote.querySelector('a');
+    medias.push({ id: e.id, img: (m.img || []).slice(), ins: (m.ins || []).slice(), source: texte(hote.querySelector('p')), lien: a ? a.getAttribute('href') : null });
+  });
+  // Les faisceaux : ceux de chaque exercice de la bibliothèque, d'un exercice retiré sur quatre, et de quelques
+  // exercices inventés (choix fait à la main dans Administration, groupes inconnus, noms pièges).
+  const inventes = [
+    { id: 'x1', nom: 'Essai', nomEn: '', groupe: 'pectoraux', secondaires: ['epaules', 'triceps', 'pectoraux'], faisceaux: { pectoraux: { pec_haut: 2, pec_bas: 1, inconnu: 2 }, epaules: { delt_ant: 3 }, triceps: 'abc' } },
+    { id: 'x2', nom: 'Curl inversé maison', groupe: 'biceps', secondaires: ['avant_bras'], faisceaux: { biceps: { bic_long: '1', bic_court: 2, bic_brachial: 0 } } },
+    { id: 'x3', nom: 'Tirage prise marteau', nomEn: 'Hammer row', groupe: 'dos', secondaires: ['biceps', 'epaules', 'trapezes'] },
+    { id: 'x4', nom: 'Œuvre du dos', groupe: 'dos', secondaires: [] },
+    { id: 'x5', nom: 'Pompes déclinées', groupe: 'pectoraux', secondaires: ['triceps', 'epaules', 'abdos'] },
+    { id: 'x6', nom: 'Mollets assis', groupe: 'mollets' },
+    { id: 'x7', nom: 'Fentes sautées', groupe: 'quadriceps', secondaires: ['fessiers', 'ischios', 'mollets'], faisceaux: null },
+    { id: 'x8', nom: 'Rotation externe élastique', groupe: 'epaules', secondaires: ['dos'], faisceaux: { epaules: { delt_post: 2, delt_lat: 1 }, dos: {} } },
+    { id: 'x9', nom: '', groupe: 'triceps', secondaires: ['pectoraux'], faisceaux: [] },
+    { id: 'x10', nom: 'Gainage', groupe: 'abdos', secondaires: ['lombaires'] }
+  ];
+  const faisceauxDe = e => groupesAFaisceaux(e).map(g => {
+    const manuels = niveauxFaisceauxManuels(e, g);
+    return [g, copie(repartitionFaisceaux(e, g)), copie(manuels || niveauxDepuisPoids(repartitionFaisceauxEstimee(e, g))), !!manuels];
+  });
+  const coiffe = e => { const c = coiffeExercice(e); return c ? c.texte : null; };
+  // Le niveau de force : chaque repère, pour des gabarits, des sexes et des meilleures séries de toutes tailles.
+  const niveaux = [];
+  const avecRepere = Object.keys(STANDARD_PAR_EXERCICE).filter(id => trouverExercice(id));
+  const ids = avecRepere.filter((id, i) => i % 9 === 0).concat([EXERCICES_BASE.find(e => !STANDARD_PAR_EXERCICE[e.id]).id, 'inconnu-1']);
+  const avantGenre = userProfile.gender, avantPoids = userProfile.weight, avantDonnees = appData;
+  ids.forEach((id, k) => [52, 70, 83.5, 110].forEach((pc, a) => ['f', 'h', '', 'm'].forEach((genre, b) => {
+    if ((k + a + b) % 3) return;
+    [null, [20, 5], [40, 8], [60, 1], [82.5, 12], [100, 20], [140, 3], [250, 10], ['50', '8']].forEach((serie, c) => {
+      if ((k + a + b + c) % 2) return;
+      const historique = serie ? [{ id: 'h1', date: shiftDate(todayStr(), -(c % 4)), exercices: [{ exerciceId: id, series: [{ poids: serie[0], reps: serie[1], fait: true }, { poids: 500, reps: 5, fait: false }] }] }] : [];
+      // Le sexe et le poids du corps viennent du compte (cas courant) ou sont donnés (statistiques d'un autre compte).
+      const donne = (k + c) % 2 === 0;
+      userProfile.gender = genre; userProfile.weight = pc; appData = {};
+      const n = donne ? niveauForceExercice(id, historique, pc, genre) : niveauForceExercice(id, historique);
+      hote.innerHTML = jaugeForceHTML(n);
+      const jauge = hote.querySelector('.jauge-force'), m = hote.querySelector('.jauge-force-marqueur');
+      niveaux.push({ id, pc, genre, historique, brut: copie(n), jauge: jauge ? { legende: [...jauge.querySelectorAll('.jauge-force-legende > div')].map(d => [texte(d.querySelector('b')), texte(d.querySelector('small'))]),
+        marqueur: m ? m.style.left : null, titre: texte(jauge.querySelector('.jauge-force-texte')), note: texte(jauge.querySelector('p.note')) } : { sans: texte(hote.querySelector('p.note')) } });
+    });
+  })));
+  userProfile.gender = avantGenre; userProfile.weight = avantPoids; appData = avantDonnees;
+  // Un nombre écrit avec un nombre fixe de décimales (toFixed) : l'arrondi se fait sur la valeur exacte.
+  const fixes = [0, -0, 0.5, 1.5, 2.5, 0.05, 0.15, 0.25, 0.35, 1.005, 1.45, 8.345, 0.000499, 0.0005, 123456.789, -1.005, -0.5, -0.04, 99.995, 1e-7, 0.615, 10.235, 52.25, 1 / 3, 2 / 3, 999999.9995, 0.045, 1.255, 73.94999999999999,
+    4.35, 0.285, 1.0005, 1234.5675, 5e-324, 0.1 + 0.2, 100, 7.125, 2.675, 1.115, 64.485].map(x => [x, x.toFixed(0), x.toFixed(1), x.toFixed(2), x.toFixed(3)]);
+  return {
+    aujourdHui: todayStr(), fixes,
+    medias,
+    sources: SOURCES_IMAGES_EXERCICE.map(s => [s[0].source.replace(/\\(.)/g, '$1'), s[1], s[2], s[3], s[4]]),
+    interdits: ['https://static.exercisedb.dev/media/x.gif', 'https://wger.de/media/a.png', 'https://smartworkout.app/a.jpg', 'https://smart-workout.com/a', 'https://exemple.fr/photo.jpg', '', null].map(u => [u, mediaTiersInterdit(u)]),
+    standards: copie(STANDARDS_FORCE), standardParExercice: Object.assign({}, STANDARD_PAR_EXERCICE), nomsNiveaux: NIVEAUX_FORCE.slice(), centiles: CENTILES_FORCE.slice(),
+    tableFaisceaux: copie(FAISCEAUX),
+    faisceaux: EXERCICES_BASE.concat(EXERCICES_RETIRES.filter((e, i) => i % 4 === 0)).map(e => [e.id, faisceauxDe(e), coiffe(e)]),
+    inventes: inventes.map(e => ({ exo: e, faisceaux: faisceauxDe(e), coiffe: coiffe(e) })),
+    niveaux
+  };
+}
+
 /* ----- Le banc : des comptes au hasard, et des séances jouées geste par geste -----
    Tout ce qui suit est installé une fois DANS la page de l'appli web (window.__banc). */
 function installerBanc() {
@@ -122,11 +194,15 @@ function installerBanc() {
     sorte(e => e.materiel === 'poulie' && libre(e), 1), sorte(e => e.materiel === 'kettlebell' && libre(e), 1), sorte(e => e.materiel === 'elastique' && libre(e), 1),
     sorte(e => e.materiel === 'poids_corps' && libre(e), 2), sorte(e => e.materiel === 'poids_corps' && e.temps === true && e.charge === undefined, 2),
     sorte(e => e.materiel === 'poids_corps' && e.charge === true, 1), sorte(e => e.charge === false && !e.temps, 1), sorte(e => e.charge === false && e.temps === true, 1),
-    sorte(e => e.materiel !== 'poids_corps' && e.temps === true && e.charge === undefined, 1), [EXERCICES_RETIRES.find(e => !REDIRECTIONS_EXERCICES[e.id]).id, 'inconnu-1']);
+    sorte(e => e.materiel !== 'poids_corps' && e.temps === true && e.charge === undefined, 1), [EXERCICES_RETIRES.find(e => !REDIRECTIONS_EXERCICES[e.id]).id, 'inconnu-1'],
+    // Des grands mouvements, qui ont un repère de force.
+    Object.keys(STANDARD_PAR_EXERCICE).filter(id => EXERCICES_BASE.some(e => e.id === id)).filter((id, i) => i % 13 === 0).slice(0, 4));
   B.pool = POOL;
   const PERSO = [{ id: 'perso_a1', nom: 'Tirage maison', groupe: 'dos', secondaires: ['biceps'], materiel: 'poulie', perso: true, maj: 5 },
-    { id: 'perso_b2', nom: 'Chaise au mur', groupe: 'quadriceps', secondaires: [], materiel: 'poids_corps', perso: true, maj: 6, temps: true },
-    { id: 'perso_c3', nom: 'Pompes lestées', groupe: 'pectoraux', secondaires: ['triceps'], materiel: 'poids_corps', perso: true, maj: 7 }];
+    // Une photo d'une source que l'app ne montre pas (les consignes restent), et deux photos avec leurs consignes.
+    { id: 'perso_b2', nom: 'Chaise au mur', groupe: 'quadriceps', secondaires: [], materiel: 'poids_corps', perso: true, maj: 6, temps: true, img: ['https://static.exercisedb.dev/media/abc.gif'], ins: ['Dos au mur, cuisses à l’horizontale.'] },
+    { id: 'perso_c3', nom: 'Pompes lestées', groupe: 'pectoraux', secondaires: ['triceps'], materiel: 'poids_corps', perso: true, maj: 7, img: ['https://exemple.fr/pompes-1.jpg', 'https://exemple.fr/pompes-2.jpg'],
+      ins: ['Mains sous les épaules, un disque sur le dos.', 'Descends la poitrine au sol, puis repousse.'] }];
   const POIDS = [null, 0, 20, 40, 60, 62.5, 80, 100, 12.5, '50', 140];
   const REPS = [null, 5, 8, 10, 12, 15, 30, 45, 60, '8', 6];
   const TECH = [null, null, null, null, 'echauffement', 'degressif', 'pyramidal', 'echec'];
@@ -213,13 +289,19 @@ function installerBanc() {
       if (programmes.length && chance(0.5)) reglages.seancesPrevues.programmes = { [String(entier(0, 6))]: choix(programmes).id, [String(entier(0, 6))]: 'programme-disparu' };
       if (chance(0.3)) reglages.seancesPrevues.exceptions = { [auj]: chance(0.5), [shiftDate(auj, 1)]: chance(0.5), [shiftDate(auj, 2)]: true };
     }
-    return B.poser({ graine, aujourdHui: auj, programmes, historique, perso, reglages, ids });
+    // Le gabarit : le sexe et le poids du profil, des pesées les jours passés (le niveau de force s'y rapporte).
+    if (chance(0.5)) reglages.gender = choix(['f', 'h', 'f', 'm']);
+    if (chance(0.5)) reglages.weight = choix([55, 70, 82.5, '64', 0, 96]);
+    const pesees = {};
+    if (chance(0.45)) for (let i = 0, n = entier(1, 3); i < n; i++) pesees[shiftDate(auj, -choix([1, 5, 30, 200]))] = choix([61.5, 78, 84.2, 0, '70.5', 103]);
+    return B.poser({ graine, aujourdHui: auj, programmes, historique, perso, reglages, ids, pesees });
   };
   B.poser = m => {
     document.querySelectorAll('.modal.show').forEach(x => fermerModal(x.id));
     musculationProgrammes = copie(m.programmes); musculationHistorique = copie(m.historique); musculationExosPerso = copie(m.perso);
     muscuContexteActuel = { historique: musculationHistorique, admin: false };
-    appData = {}; userProfile = Object.assign(copie(profilDeBase), copie(m.reglages));
+    appData = {}; Object.keys(m.pesees || {}).forEach(j => { appData[j] = { weight: m.pesees[j] }; });
+    userProfile = Object.assign(copie(profilDeBase), copie(m.reglages));
     musculationSessionActive = null; reposActifs = {}; palierOuvert = {}; rirDemande = null; reposSignales = {}; seanceOublieeVue = 0; seanceLibreAProposer = null;
     sauvegarderSessionActive();
     B.annuler = null; B.bilan = null; B.vider();
@@ -301,10 +383,74 @@ function installerBanc() {
     }
     document.getElementById('picker-recherche').value = ''; document.getElementById('picker-filtre-groupe').value = ''; document.getElementById('picker-filtre-materiel').value = '';
     L.similaires = m.ids.slice(0, 6).map(id => [id, exercicesSimilaires(id, 6).map(e => e.id)]);
+    L.fiches = m.ids.slice(0, 4).concat(m.perso.map(e => e.id), m.ids.filter(id => STANDARD_PAR_EXERCICE[id])).filter((id, i, t) => t.indexOf(id) === i).map(id => [id, B.fiche(id)]);
     const aFaire = seanceAAfficher();
     L.aAfficher = aFaire ? { id: aFaire.p.id, d: aFaire.d, titre: aFaire.titre } : null;
     L.dates = [0, -1, -2, -6, -7, -30, -40, -75, -200, -340].map(d => { const j = shiftDate(m.aujourdHui, d - (m.graine % 9)); return { j, proche: formatDateDisplay(j), longue: dateLongueSeance(j) }; });
     return L;
+  };
+
+  /* La fiche d'un exercice, telle que l'appli web l'affiche : ses trois onglets, et sa courbe pour chaque période. */
+  B.fiche = id => {
+    document.querySelectorAll('.modal.show').forEach(x => fermerModal(x.id));
+    ficheHisto = null;
+    if (!trouverExercice(id)) { afficherFicheExerciceBiblio(id, { onglet: 'resume' }); return document.querySelector('#fiche-exercice-modal.show') ? 'ouverte' : null; }
+    afficherFicheExerciceBiblio(id, { onglet: 'resume' });
+    const racine = document.getElementById('fiche-exercice-container');
+    const tech = racine.querySelector('[data-onglet="technique"]'), res = racine.querySelector('[data-onglet="resume"]'), hist = document.getElementById('fiche-histo-liste');
+    const F = { titre: texte(document.getElementById('titre-fiche-exercice')) };
+    F.muscles = [...tech.querySelectorAll('.fiche-muscles span')].map(texte);
+    F.coiffe = texte(tech.querySelector('.fiche-coiffe'));
+    F.faisceaux = [...tech.querySelectorAll('.fiche-faisceaux')].map(l => [texte(l.querySelector('.fiche-faisceaux-groupe')), [...l.querySelectorAll('span:not(.fiche-faisceaux-groupe)')].map(x => (x.classList.contains('principal') ? '*' : '') + texte(x))]);
+    F.estimes = !!tech.querySelector('.fiche-faisceaux-bloc .note');
+    F.materiel = texte(tech.querySelector('.fiche-record b'));
+    F.modifiable = !!tech.querySelector('button[onclick^="ouvrirEditionExercicePerso"]');
+    F.consignes = [...tech.querySelectorAll('.fiche-exo-instructions li')].map(texte);
+    // Les photos : celles de l'exercice (mediaExercice). L'appli web montre une vidéo à leur place quand elle en a une
+    // (l'app n'a pas ces vidéos : elle montre les photos) ; sans vidéo, la fiche affiche bien ces photos-là.
+    const media = mediaExercice(trouverExercice(id)), hote = document.createElement('div');
+    F.images = media && media.img ? media.img.slice() : [];
+    hote.innerHTML = F.images.length ? sourceImageExercice(F.images[0]) : '';
+    F.source = texte(hote.querySelector('p'));
+    F.video = !!tech.querySelector('.fiche-exo-video');
+    if (!F.video) {
+      const montrees = [...tech.querySelectorAll('#fiche-exo-image img')].map(i => i.getAttribute('src'));
+      if (JSON.stringify(montrees) !== JSON.stringify(F.images) || (F.images.length ? texte(tech.querySelector('.fiche-exo-note-source')) : null) !== F.source) throw new Error('photos de la fiche ' + id);
+    }
+    F.kpis = [...res.querySelectorAll('.fiche-kpis > div')].map(d => [texte(d.querySelector('small')), texte(d.querySelector('b'))]);
+    F.vide = texte(res.querySelector('.fiche-vide'));
+    const blocs = [...res.querySelectorAll(':scope > .fiche-bloc:not(.fiche-vide)')];
+    F.records = [...blocs[0].querySelectorAll('.fiche-record')].map(l => { const b = l.querySelector('b'), petit = b.querySelector('small');
+      return [texte(l.querySelector('span')), b.firstChild ? b.firstChild.textContent.replace(/\s+/g, ' ').trim() : '', petit ? texte(petit) : null]; });
+    const jauge = res.querySelector('.jauge-force'), marqueur = res.querySelector('.jauge-force-marqueur');
+    F.niveau = !blocs[1] ? null : jauge ? { legende: [...jauge.querySelectorAll('.jauge-force-legende > div')].map(d => [texte(d.querySelector('b')), texte(d.querySelector('small'))]),
+      marqueur: marqueur ? marqueur.style.left : null, titre: texte(jauge.querySelector('.jauge-force-texte')), note: texte(jauge.querySelector('p.note')), brut: copie(niveauForceExercice(id)) }
+      : { sans: texte(blocs[1].querySelector(':scope > p.note:not(.note-repliee)')) };
+    F.historique = [...hist.querySelectorAll('.hd-exo')].map(x => ({ id: /ouvrirSeanceDepuisFiche\(["']([^"']*)["']\)/.exec(x.querySelector('.hd-seance-lien').getAttribute('onclick'))[1],
+      nom: texte(x.querySelector('.hd-exo-nom')), date: texte(x.querySelector('.hd-date')), entete: [...x.querySelectorAll('thead th')].map(texte),
+      lignes: [...x.querySelectorAll('tbody tr')].map(tr => ({ cellules: [...tr.children].map(texte), fait: !tr.classList.contains('non-fait'), top: !!tr.querySelector('.top') })), note: texte(x.querySelector('.hd-note')) }));
+    F.jamais = texte(hist.querySelector(':scope > p.note'));
+    // La courbe : toutes les mesures cochées, pour chaque période ; une période qui montre la même chose qu'une autre
+    // n'est pas réécrite.
+    F.puces = [...res.querySelectorAll('.fh-chip')].map(b => [texte(b), b.getAttribute('aria-pressed') === 'true']);
+    F.courbes = {};
+    if (document.getElementById('fiche-resume-courbe')) {
+      ficheHisto.metriques = ['1rm', 'vol', 'reps', 'poids'];
+      const vues = {};
+      PERIODES_FICHE.forEach(p => {
+        ficheHisto.periode = p[0];
+        rendreHistoriqueFiche();
+        const mien = ficheHistoChart ? null : creerCourbeFiche(document.getElementById('fiche-histo-canvas'), false), c = ficheHistoChart || mien;
+        const vue = { vide: !!res.querySelector('.fh-vide'), dates: c.data.labels.slice(), series: c.data.datasets.map(d => [d.label, d.data.slice()]) };
+        if (mien) mien.destroy();
+        const cle = JSON.stringify(vue);
+        F.courbes[p[0]] = vues[cle] ? 'comme ' + vues[cle] : vue;
+        if (!vues[cle]) vues[cle] = p[0];
+      });
+    }
+    fermerModal('fiche-exercice-modal');
+    ficheHisto = null;
+    return F;
   };
 
   /* ----- Ce que l'écran de la séance montre ----- */
@@ -668,7 +814,9 @@ function installerBanc() {
   B.exercicePerso = graine => {
     B.g = graine;
     const c = { avant: PERSO.filter(() => chance(0.5)), nom: choix(['Tirage maison', '  Curl élastique  ', '', '   ', 'Chaise au mur', 'Écarté câble bas']), groupe: choix(ORDRE_GROUPES),
-      materiel: choix(ORDRE_MATERIELS), temps: chance(0.3), secondaires: ORDRE_GROUPES.filter(g => ZONES_VOLUME_DEFAUT[g] && chance(0.2)) };
+      materiel: choix(ORDRE_MATERIELS), temps: chance(0.3), secondaires: ORDRE_GROUPES.filter(g => ZONES_VOLUME_DEFAUT[g] && chance(0.2)),
+      // Le lien de la photo : laissé comme la fenêtre l'a rempli (null), vidé, ou tapé — bon ou non.
+      photo: choix([null, null, '', '', 'https://exemple.fr/photo.jpg', '  https://exemple.fr/photo.png  ', 'ftp://exemple.fr/x.png', 'HTTP://EXEMPLE.FR/P.PNG', 'https://exemple.fr/a b.jpg', 'photo.jpg', 'https://', 'http://x']) };
     c.secondaires = c.secondaires.filter(g => g !== c.groupe);
     c.proposes = ORDRE_GROUPES.filter(g => ZONES_VOLUME_DEFAUT[g] && g !== c.groupe);
     musculationExosPerso = copie(c.avant);
@@ -676,6 +824,8 @@ function installerBanc() {
     if (c.modifie) ouvrirEditionExercicePerso(c.modifie); else ouvrirCreationExercicePerso();
     document.getElementById('perso-nom').value = c.nom; document.getElementById('perso-groupe').value = c.groupe; document.getElementById('perso-materiel').value = c.materiel;
     document.getElementById('perso-mesure').value = c.temps ? 'temps' : 'reps';
+    if (c.photo !== null) document.getElementById('perso-image').value = c.photo;
+    c.photoAffichee = document.getElementById('perso-image').value;
     renderChoixSecondaires('perso-secondaires', c.groupe, c.secondaires);
     pickerMode = 'bibliotheque';
     validerExercicePerso();
@@ -724,9 +874,39 @@ enum BibliothequeBase {
   fs.writeFileSync(SWIFT, texte);
 }
 
+/* ----- Écriture des photos, des consignes et des repères de force pour l'app ----- */
+function ecrireFiches(f, commit) {
+  const sur = c => { if (/[\t\n\r]/.test(c) || c.includes('"""')) throw new Error('caractère interdit : ' + c); return c; };
+  const bloc = lignes => '#"""\n' + lignes.join('\n') + '\n"""#';
+  const photos = f.medias.filter(m => m.img.length), consignes = f.medias.filter(m => m.ins.length);
+  const texte = `// Fichier écrit par Tests/generer-seances.js : ne pas le modifier à la main.
+// Ce que la fiche d'un exercice montre dans l'appli web (mon-coach ${commit}) : ${photos.length} exercices avec photos, ${consignes.length} avec
+// consignes — sans les images des sources que l'app n'affiche pas, ni leurs consignes — et les repères de force.
+
+enum FichesBase {
+    /// Photos (départ, arrivée) : identifiant de l'exercice, puis une ou deux adresses, séparés par une tabulation.
+    static let photos = ${bloc(photos.map(m => [m.id].concat(m.img).map(sur).join('\t')))}
+
+    /// Consignes : identifiant de l'exercice, puis une étape par champ.
+    static let consignes = ${bloc(consignes.map(m => [m.id].concat(m.ins).map(sur).join('\t')))}
+
+    /// D'où viennent les photos : ce que l'adresse contient, puis ce qu'on en dit (libellé, nom, lien, mention).
+    static let sources = ${bloc(f.sources.map(x => x.map(sur).join('\t')))}
+
+    /// Repères de force, en multiples du poids du corps : clé, cinq seuils pour un homme, cinq pour une femme.
+    static let standards = ${bloc(Object.keys(f.standards).map(k => [k, f.standards[k].h.join(','), f.standards[k].f.join(',')].join('\t')))}
+
+    /// Exercice → repère de force.
+    static let standardParExercice = ${bloc(Object.keys(f.standardParExercice).sort().map(k => k + '\t' + f.standardParExercice[k]))}
+}
+`;
+  fs.writeFileSync(SWIFT_FICHES, texte);
+}
+
 (async () => {
   const navigateur = await lancerNavigateur();
   const sortie = {};
+  let fiches = null;
   let g = 77003;
   const alea = () => { g ^= g << 13; g >>>= 0; g ^= g >>> 17; g ^= g << 5; g >>>= 0; return g / 4294967296; };
   const entier = (a, b) => a + Math.floor(alea() * (b - a + 1));
@@ -734,6 +914,7 @@ enum BibliothequeBase {
     const { page, erreurs } = await ouvrirAppli(navigateur, { horloge: T0 });
     sortie.bibliotheque = await page.evaluate(releverBibliotheque);
     sortie.calculs = await page.evaluate(releverCalculs);
+    fiches = await page.evaluate(releverFiches);
     await page.evaluate(() => { allerA('seance'); });
     await page.evaluate(installerBanc);
     // Des comptes au hasard, et ce que l'appli web y lit.
@@ -801,6 +982,12 @@ enum BibliothequeBase {
     mesures: b.mesures, techniques: b.techniques, noms: Object.fromEntries(b.exercices.filter((e, i) => i % 9 === 0).map(e => [e.id, e.nom + '|' + e.nomEn + '|' + e.groupe + '|' + e.secondaires.join(',') + '|' + e.materiel])) };
   fs.mkdirSync(SORTIE, { recursive: true });
   fs.writeFileSync(path.join(SORTIE, 'seances.json'), JSON.stringify(Object.assign({ appli_web: commit }, sortie)) + '\n');
+  ecrireFiches(fiches, commit);
+  // Dans les vecteurs : un exercice sur sept en entier (photos, consignes, provenance), et le compte de tous.
+  const medias = fiches.medias;
+  fs.writeFileSync(path.join(SORTIE, 'fiches.json'), JSON.stringify(Object.assign({ appli_web: commit }, fiches, {
+    medias: { n: medias.length, photos: medias.filter(m => m.img.length).length, consignes: medias.filter(m => m.ins.length).length, etapes: medias.reduce((n, m) => n + m.ins.length, 0),
+      exemples: medias.filter((m, i) => i % 7 === 0), provenances: [...new Set(medias.map(m => m.source + '|' + m.lien))].sort() } })) + '\n');
   const c = sortie.calculs;
   console.log(`bibliothèque : ${b.exercices.length} exercices, ${b.retires.length} retirés, ${Object.keys(b.redirections).length} fusions → ${path.relative(process.cwd(), SWIFT)} (${Math.round(fs.statSync(SWIFT).size / 1024)} Ko)`);
   console.log(`calculs : ${c.unRm.length} 1RM, ${c.durees.length} durées, ${c.lectures.length} durées tapées, ${c.plages.length} plages, ${c.tempos.length} tempos, ${c.disques.length} barres, ${c.repos.length} repos, `
@@ -823,6 +1010,11 @@ enum BibliothequeBase {
   ED.forEach(e => { parEd[e.geste.quoi] = (parEd[e.geste.quoi] || 0) + 1; });
   console.log(`${sortie.editions.length} comptes à l'éditeur de programmes, ${ED.length} gestes : ` + Object.keys(parEd).sort((a, b) => parEd[b] - parEd[a]).map(k => k + ' ' + parEd[k]).join(', '));
   console.log(`  ${ED.filter(e => e.programmes).length} fois les programmes ont changé, ${ED.reduce((n, e) => n + e.etat.dit.alertes.length, 0)} refus, ${ED.reduce((n, e) => n + e.etat.dit.questions.length, 0)} questions`);
+  const FI = L.flatMap(l => l.fiches).filter(x => x[1] && typeof x[1] === 'object').map(x => x[1]);
+  console.log(`fiches : ${FI.length} dans les comptes (${FI.filter(x => x.historique.length).length} avec des séances, ${FI.filter(x => x.niveau && x.niveau.brut).length} avec un niveau de force, `
+    + `${FI.filter(x => x.images.length).length} avec photos, ${FI.filter(x => x.video).length} avec une vidéo dans l'appli web, ${FI.filter(x => x.faisceaux.length).length} avec faisceaux, ${FI.reduce((n, x) => n + Object.values(x.courbes).filter(c => typeof c === 'object').length, 0)} courbes) ; `
+    + `${medias.length} exercices illustrés ou expliqués, ${fiches.faisceaux.length + fiches.inventes.length} exercices à faisceaux, ${fiches.niveaux.length} niveaux de force `
+    + `→ ${path.relative(process.cwd(), SWIFT_FICHES)} (${Math.round(fs.statSync(SWIFT_FICHES).size / 1024)} Ko), fiches.json (${Math.round(fs.statSync(path.join(SORTIE, 'fiches.json')).size / 1024)} Ko)`);
   console.log(`${sortie.redirections.length} comptes aux exercices fusionnés (${sortie.redirections.filter(m => JSON.stringify(m.apres.historique) !== JSON.stringify(m.historique)).length} avec des séances réécrites)`);
   console.log(`(appli web ${commit}) → ${path.relative(process.cwd(), path.join(SORTIE, 'seances.json'))} (${Math.round(fs.statSync(path.join(SORTIE, 'seances.json')).size / 1024)} Ko)`);
 })().catch(e => { console.error(e); process.exit(1); });

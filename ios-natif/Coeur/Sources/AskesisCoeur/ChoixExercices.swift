@@ -36,6 +36,16 @@ extension Carnet {
         return noms.contains { n in ["rotation interne", "internal rotation", "rotation externe", "external rotation", "rotation cubaine", "cuban rotation"].contains { n.contains($0) } }
     }
 
+    /// Les muscles de la coiffe qui travaillent d'abord (`coiffeExercice`) : « sous-scapulaire » en rotation interne,
+    /// « sous-épineux et petit rond » en rotation externe (la rotation cubaine en est une).
+    static func texteCoiffe(_ exo: Exercice) -> String? {
+        guard exo.groupe == "epaules" else { return nil }
+        let noms = [" " + exo.cle + " ", " " + exo.cleEn + " "]
+        if noms.contains(where: { n in ["rotation interne", "internal rotation"].contains { n.contains($0) } }) { return "sous-scapulaire" }
+        if noms.contains(where: { n in ["rotation externe", "external rotation", "rotation cubaine", "cuban rotation"].contains { n.contains($0) } }) { return "sous-épineux et petit rond" }
+        return nil
+    }
+
     /// La dernière séance de chaque exercice (au moins une série cochée), en un passage sur l'historique.
     func dernieresDates() -> [String: JSONValeur] {
         var dates: [String: JSONValeur] = [:]

@@ -19,6 +19,36 @@ enum MathJS {
         return a < b ? a : b
     }
 
+    /// `x.toFixed(d)` : `d` décimales toujours écrites, l'arrondi fait sur la valeur exacte du nombre, la moitié vers le
+    /// haut (1.005 s'écrit « 1.00 » : en binaire, il vaut un peu moins). Pour un nombre fini en dessous de 10^15 et
+    /// trois décimales au plus ; au-delà, l'écriture ordinaire du nombre.
+    static func fixe(_ x: Double, _ decimales: Int) -> String {
+        let d = Swift.max(0, Swift.min(3, decimales))
+        guard x.isFinite, abs(x) < 1e15 else { return JSONValeur.chaineJS(x) }
+        let negatif = x < 0, a = abs(x)
+        var n: UInt64 = 0
+        if a != 0 {
+            // a = m × 2^e, m entier de 53 bits ; n = a × 10^d arrondi, calculé en entiers.
+            let m = (UInt64(1) << 52) | a.significandBitPattern
+            let e = Int(a.exponent) - 52
+            let dix: UInt64 = [1, 10, 100, 1000][d]
+            if e >= 0 {
+                n = (m << UInt64(e)) * dix
+            } else if -e < 64 {
+                let (haut, bas) = m.multipliedFullWidth(by: dix)
+                // (haut, bas) / 2^s, la moitié vers le haut. Le produit tient sur 64 bits (m < 2^53, dix ≤ 1000).
+                let s = UInt64(-e)
+                precondition(haut == 0)
+                let q = bas >> s, reste = bas & ((UInt64(1) << s) - 1)
+                n = q + (reste >= (UInt64(1) << (s - 1)) ? 1 : 0)
+            }
+        }
+        var chiffres = String(n)
+        while chiffres.count <= d { chiffres = "0" + chiffres }
+        let coupe = chiffres.index(chiffres.endIndex, offsetBy: -d)
+        return (negatif ? "-" : "") + chiffres[..<coupe] + (d > 0 ? "." + chiffres[coupe...] : "")
+    }
+
     /// `a < b` entre deux textes : l'ordre des unités UTF-16.
     static func avant(_ a: String, _ b: String) -> Bool { a.utf16.lexicographicallyPrecedes(b.utf16) }
 

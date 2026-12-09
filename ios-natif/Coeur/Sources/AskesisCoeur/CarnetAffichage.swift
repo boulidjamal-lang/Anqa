@@ -160,34 +160,8 @@ extension Carnet {
         let records = exos.map { self.records(seance: rang, exercice: $0) }
         var groupes: [String] = []
         let cartes: [DetailSeance.Exercice] = exos.enumerated().map { i, e in
-            let exo = trouver(e["exerciceId"]), mes = Mesure(exo)
-            if let exo, Carnet.series(e).contains(where: Carnet.fait), !groupes.contains(exo.groupe) { groupes.append(exo.groupe) }
-            let series = Carnet.series(e)
-            var colonnes: [String], lignes: [DetailSeance.Ligne]
-            func numero(_ x: JSONValeur, _ k: Int) -> String { Series.lettreTechnique(x["technique"]?.texte) ?? String(k + 1) }
-            if mes.aPart {
-                // Sans charge ou au temps : une seule colonne, la série telle qu'elle se dit.
-                var top = -1, mieux = 0.0
-                for (k, x) in series.enumerated() {
-                    let v = Carnet.fait(x) ? Series.valeur(exo, poids: x["poids"], reps: x["reps"]) : 0
-                    if v > mieux { mieux = v; top = k }
-                }
-                colonnes = ["Série", mes.temps ? "Durée" : "Répétitions"]
-                lignes = series.enumerated().map { k, x in DetailSeance.Ligne(rang: k, cellules: [numero(x, k), Series.texte(exo, poids: x["poids"], reps: x["reps"])], fait: Carnet.fait(x), top: k == top) }
-            } else {
-                var top = -1, best = 0.0
-                for (k, x) in series.enumerated() where Carnet.fait(x) {
-                    let v = Series.unRm(MathJS.nombre(x["poids"], ou: 0), MathJS.nombre(x["reps"], ou: 0))
-                    if v > best { best = v; top = k }
-                }
-                colonnes = ["Série", "kg × rép.", "1RM est.", "Volume"]
-                lignes = series.enumerated().map { k, x in
-                    let p = MathJS.nombre(x["poids"], ou: 0), r = MathJS.nombre(x["reps"], ou: 0), fait = Carnet.fait(x)
-                    let un = fait ? Series.unRm(p, r) : 0, vol = fait ? p * r : 0
-                    return DetailSeance.Ligne(rang: k, cellules: [numero(x, k), "\(Series.vide(x["poids"]) ? "—" : Carnet.nombreFin(p, 2)) × \(Series.vide(x["reps"]) ? "—" : JSONValeur.chaineJS(r))",
-                                                                 un > 0 ? Carnet.nombreFin(un) : "–", vol > 0 ? Carnet.nombreFin(vol, 0) : "–"], fait: fait, top: k == top)
-                }
-            }
+            if let exo = trouver(e["exerciceId"]), Carnet.series(e).contains(where: Carnet.fait), !groupes.contains(exo.groupe) { groupes.append(exo.groupe) }
+            let (colonnes, lignes) = tableau(e)
             return DetailSeance.Exercice(rang: i, exerciceId: e["exerciceId"]?.texte, nom: nom(e), records: records[i], tempo: MathJS.vrai(e["tempo"]) ? e["tempo"]!.chaineJS : nil,
                                          colonnes: colonnes, lignes: lignes, note: MathJS.vrai(e["notes"]) ? e["notes"]!.chaineJS : nil)
         }

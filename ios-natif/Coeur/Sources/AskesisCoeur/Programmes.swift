@@ -305,12 +305,24 @@ extension Entrainement {
     }
     static let groupesSuivis: Set<String> = ["pectoraux", "dos", "epaules", "biceps", "triceps", "quadriceps", "ischios", "fessiers", "adducteurs", "mollets", "abdos", "lombaires", "avant_bras", "trapezes"]
 
+    /// Un lien de photo acceptable (`urlImageValide`) : il commence par http:// ou https://, sans espace.
+    static func lienImageValide(_ lien: String) -> Bool {
+        let u = Array(lien.unicodeScalars)
+        func commence(_ prefixe: String) -> Bool {
+            let p = Array(prefixe.unicodeScalars)
+            return u.count > p.count && zip(u, p).allSatisfy { a, b in (a.value >= 0x41 && a.value <= 0x5A ? a.value + 32 : a.value) == b.value }
+        }
+        return (commence("http://") || commence("https://")) && !u.contains(where: JSONValeur.estBlancJS)
+    }
+
     /// Crée un exercice personnalisé, ou modifie le sien (`validerExercicePerso`) — même identifiant, pour ne pas
-    /// perdre l'historique de ses séances. Rend le message à dire s'il manque un nom.
+    /// perdre l'historique de ses séances. Rend le message à dire s'il manque un nom ou si le lien de la photo ne va pas.
     @discardableResult
-    public func enregistrerExercice(_ id: String? = nil, nom: String, groupe: String, secondaires: [String], materiel: String, auTemps: Bool) -> String? {
+    public func enregistrerExercice(_ id: String? = nil, nom: String, groupe: String, secondaires: [String], materiel: String, auTemps: Bool, photo: String = "") -> String? {
         let propre = Repas.rogner(nom)
         if propre.isEmpty { return "Donne un nom à cet exercice." }
+        let image = Repas.rogner(photo)
+        if !image.isEmpty && !Entrainement.lienImageValide(image) { return "Le lien de la photo doit commencer par http:// ou https://." }
         let t = depot.maintenant()
         let sec = JSONValeur.liste(secondaires.map { .texte($0) })
         depot.modifierCollection("exercices_perso_musculation") { liste in
@@ -322,11 +334,13 @@ extension Entrainement {
                 e["materiel"] = .texte(materiel)
                 e["maj"] = .nombre(t)
                 e["temps"] = auTemps ? true : nil
+                e["img"] = image.isEmpty ? nil : [.texte(image)]
                 liste[i] = .objet(e)
             } else {
                 var e: [String: JSONValeur] = ["id": .texte(Entrainement.idUnique("perso", t)), "nom": .texte(propre), "groupe": .texte(groupe), "secondaires": sec, "materiel": .texte(materiel),
                                                "perso": true, "maj": .nombre(t)]
                 if auTemps { e["temps"] = true }
+                if !image.isEmpty { e["img"] = [.texte(image)] }
                 liste.append(.objet(e))
             }
         }

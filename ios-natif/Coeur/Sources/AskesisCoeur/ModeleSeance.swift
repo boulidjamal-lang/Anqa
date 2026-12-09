@@ -339,4 +339,67 @@ public final class ModeleSeance {
         let carnet = e.carnet, dates = carnet.dernieresDates(), auj = application.aujourdHui()
         return carnet.similaires(exerciceId).map { carnet.ligne($0, dates: dates, aujourdHui: auj) }
     }
+
+    // MARK: La fiche d'un exercice
+
+    /// La fiche d'un exercice : comment le faire, où on en est (chiffres, records, niveau de force), toutes les fois
+    /// où on l'a fait. Rien pour un exercice inconnu.
+    public func fiche(_ exerciceId: String) -> Carnet.FicheExercice? {
+        guard let e = moteur else { return nil }
+        let auj = application.aujourdHui()
+        let poids = Calculs(coffre: e.depot.coffre, aujourdHui: auj, fuseau: fuseau).dernierPoidsConnu(auj)
+        return e.carnet.fiche(exerciceId, aujourdHui: auj, poidsCorps: poids)
+    }
+
+    /// La courbe de progression d'un exercice sur une période.
+    public func courbe(_ exerciceId: String, periode: Carnet.Periode) -> Carnet.Courbe {
+        guard let e = moteur else { return Carnet.Courbe(dates: [], series: []) }
+        return e.carnet.courbe(exerciceId, periode: periode, aujourdHui: application.aujourdHui())
+    }
+
+    // MARK: Ses propres exercices
+
+    /// Un exercice créé par la personne, tel qu'on le modifie.
+    public struct ExercicePerso: Equatable, Sendable, Identifiable {
+        /// `nil` : un nouvel exercice.
+        public var id: String?
+        public var nom = ""
+        public var groupe = Bibliotheque.groupes.first?.cle ?? ""
+        public var secondaires: [String] = []
+        public var materiel = Bibliotheque.materiels.first?.cle ?? ""
+        public var auTemps = false
+        /// Le lien d'une photo, facultatif.
+        public var photo = ""
+
+        public init() {}
+    }
+
+    /// De quoi modifier un de ses exercices ; rien si ce n'est pas le sien.
+    public func exercicePerso(_ id: String) -> ExercicePerso? {
+        guard let e = moteur, let v = e.depot.coffre.exercicesPerso.first(where: { $0["id"]?.texte == id }) else { return nil }
+        var x = ExercicePerso()
+        x.id = id
+        x.nom = v["nom"]?.texte ?? ""
+        x.groupe = v["groupe"]?.texte ?? x.groupe
+        x.secondaires = (v["secondaires"]?.liste ?? []).compactMap(\.texte)
+        x.materiel = v["materiel"]?.texte ?? x.materiel
+        x.auTemps = v["temps"] == .bool(true)
+        x.photo = v["img"]?.liste?.first?.texte ?? ""
+        return x
+    }
+
+    /// Les muscles secondaires qu'on peut cocher pour ce muscle principal : clé et nom.
+    public func secondairesProposes(_ principal: String) -> [(cle: String, nom: String)] {
+        Entrainement.secondairesProposes(principal).map { ($0, Bibliotheque.nomGroupe($0)) }
+    }
+
+    /// Enregistre un exercice créé ou modifié. Rend ce qu'il faut dire quand il est refusé (pas de nom, lien de photo
+    /// qui ne va pas), rien quand c'est fait.
+    public func enregistrer(_ x: ExercicePerso) -> String? {
+        guard let e = moteur else { return nil }
+        // Le muscle principal ne reste pas parmi les secondaires.
+        let message = e.enregistrerExercice(x.id, nom: x.nom, groupe: x.groupe, secondaires: x.secondaires.filter { $0 != x.groupe }, materiel: x.materiel, auTemps: x.auTemps, photo: x.photo)
+        if message == nil { rafraichir() }
+        return message
+    }
 }
