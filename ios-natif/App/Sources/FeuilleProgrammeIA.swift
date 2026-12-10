@@ -418,27 +418,3 @@ struct FeuilleProgrammeIA: View {
         }
     }
 }
-
-/// La barre d'un muscle : ses cinq tronçons colorés, remplis jusqu'aux séries.
-struct BarreZone: View {
-    let ligne: ProgresZones.LigneSemaine
-
-    var body: some View {
-        GeometryReader { g in
-            let total = Swift.max(1, ligne.troncons.reduce(0) { $0 + $1.poids })
-            let utile = Swift.max(0, g.size.width - 3 * Double(ligne.troncons.count - 1))
-            HStack(spacing: 3) {
-                ForEach(Array(ligne.troncons.enumerated()), id: \.offset) { _, t in
-                    let w = utile * t.poids / total
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(TeintesZones.fond(t.zone).opacity(0.25))
-                        Capsule().fill(TeintesZones.fond(t.zone)).frame(width: w * t.remplissage)
-                    }
-                    .frame(width: w)
-                }
-            }
-        }
-        .frame(height: 8)
-        .accessibilityHidden(true)
-    }
-}
