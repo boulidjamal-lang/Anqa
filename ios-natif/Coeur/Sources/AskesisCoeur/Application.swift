@@ -80,6 +80,8 @@ public final class Application {
     public var nomsParCode: [(code: String, nom: String)] = []
     /// La recherche d'aliments en ligne du compte connecté ; `nil` sans compte.
     @ObservationIgnored public private(set) var recherche: RechercheEnLigne?
+    /// Les aliments dont on a déjà vérifié s'ils sont dans la base commune (une fois par aliment et par session).
+    @ObservationIgnored var alimentsVerifies: Set<String> = []
     /// La musculation du compte connecté (séance en cours, programmes, séances passées) ; `nil` sans compte.
     @ObservationIgnored public private(set) var entrainement: Entrainement?
 
@@ -752,6 +754,7 @@ public final class Application {
         depot = nil
         entrainement = nil
         recherche = nil
+        alimentsVerifies = []
         nomsParCode = []
         recettesPerso = []
         recettesPartagees = []

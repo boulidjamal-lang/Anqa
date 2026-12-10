@@ -29,6 +29,12 @@ public final class RechercheEnLigne {
         self.transport = transport
     }
 
+    /// Un aliment vient d'être créé : les recherches gardées ne le connaissent pas (`cacheVider`).
+    func oublierPartages() {
+        cachePartages = [:]
+        ordrePartages = []
+    }
+
     /// Oublie ce qui a déjà été demandé (les colonnes de la base, les réponses gardées).
     func oublier() {
         schema = nil

@@ -220,7 +220,7 @@ public struct ServeurSupabase: ServeurSynchro {
     }
 
     /// Une demande avec le jeton du compte. Jeton refusé (périmé entre-temps) : un autre est demandé, une seule fois.
-    private func demander(_ methode: String, _ chemin: String, _ parametres: [(String, String)], corps: Data? = nil, plus: [String: String] = [:], delai: Double? = nil) async throws -> Reponse {
+    func demander(_ methode: String, _ chemin: String, _ parametres: [(String, String)], corps: Data? = nil, plus: [String: String] = [:], delai: Double? = nil) async throws -> Reponse {
         let url = try Adresse.url(base, chemin, parametres)
         var refuse: String?
         while true {
