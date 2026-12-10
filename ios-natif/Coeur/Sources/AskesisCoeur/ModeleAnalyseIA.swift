@@ -5,7 +5,12 @@ import Observation
 /// son envoi était la plus grosse part de l'attente) — le dessin la fabrique (`photoPourIA`).
 public struct PhotoPourIA: Equatable, Sendable {
     public var jpeg: Data
-    public init(jpeg: Data) { self.jpeg = jpeg }
+    /// La même photo en vignette (480 px, JPEG), gardée avec le repas ; `nil` si le dessin n'en a pas fait.
+    public var vignette: Data?
+    public init(jpeg: Data, vignette: Data? = nil) {
+        self.jpeg = jpeg
+        self.vignette = vignette
+    }
 }
 
 /// Une autre entrée de la base proposée pour un aliment : son rang parmi les propositions, son nom, ses calories pour 100 g.
@@ -298,6 +303,8 @@ public final class ModeleAnalyseIA {
     /// « Ajouter » : les aliments sont notés au repas, ou la recette est créée et une portion notée (`confirmerDetectionGemini`).
     public func ajouter() async -> SuiteAjout {
         guard let depot = application.depot, peutAjouter else { return .refus("Aucun aliment à ajouter.") }
+        // La photo du repas reste avec lui, qu'on garde ou non ce que l'IA y a vu (`garderPhotoRepas`).
+        if let vignette = photo?.vignette { application.garderPhotoRepas(vignette, jour: jour, repas: repas) }
         if detecte.estRecette { return await creerLaRecette() }
         let avant = (depot.coffre.journees[jour]?["meals"]?[repas]?.liste ?? []).count
         let notes = detecte.alimentsNotes

@@ -12,7 +12,7 @@ struct AnalyseOuverte: Identifiable, Hashable {
 }
 
 /// La photo d'un repas, réduite pour l'IA : 1 536 px de côté au plus, en JPEG (une photo d'iPhone pèse plusieurs Mo, et son
-/// envoi était la plus grosse part de l'attente).
+/// envoi était la plus grosse part de l'attente), et en vignette pour la carte du repas.
 enum PhotoRepas {
     static func preparer(_ image: UIImage) -> PhotoPourIA? {
         let plusGrand = max(image.size.width, image.size.height)
@@ -23,7 +23,19 @@ enum PhotoRepas {
         format.scale = 1
         let rendu = UIGraphicsImageRenderer(size: taille, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: taille)) }
         guard let donnees = rendu.jpegData(compressionQuality: 0.82), donnees.count > 1000 else { return nil }
-        return PhotoPourIA(jpeg: donnees)
+        return PhotoPourIA(jpeg: donnees, vignette: vignette(image))
+    }
+
+    /// La vignette gardée avec le repas : 480 px de côté au plus, en JPEG (`garderPhotoRepas`).
+    static func vignette(_ image: UIImage) -> Data? {
+        let plusGrand = max(image.size.width, image.size.height)
+        guard plusGrand > 0 else { return nil }
+        let k = min(1, 480 / plusGrand)
+        let taille = CGSize(width: (image.size.width * k).rounded(), height: (image.size.height * k).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let rendu = UIGraphicsImageRenderer(size: taille, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: taille)) }
+        return rendu.jpegData(compressionQuality: 0.72)
     }
 }
 

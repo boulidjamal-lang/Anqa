@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import AskesisCoeur
 
 /// « Repas du jour » : l'objectif, ce qui a été mangé, les quatre repas.
@@ -81,6 +82,15 @@ struct EcranRepas: View {
             }
             ForEach(modele.sections) { section in
                 Section {
+                    if let donnees = section.photo, let image = UIImage(data: donnees) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity, minHeight: 120, maxHeight: 140)
+                            .clipped()
+                            .listRowInsets(EdgeInsets())
+                            .accessibilityLabel("Photo du repas")
+                    }
                     ForEach(section.aliments) { aliment in
                         ligne(aliment, modele)
                     }

@@ -53,6 +53,8 @@ public final class Application {
     public private(set) var avis: String?
     /// Monte d'un cran à chaque changement des données : les écrans se redessinent quand il bouge.
     public internal(set) var version = 0
+    /// Les vignettes des repas déjà lues sur le disque (`photoRepas`).
+    var cachePhotosRepas: [String: Data] = [:]
     /// L'enregistrement sur l'appareil a échoué (plus de place) : ce qui est noté n'y est pas encore.
     public private(set) var erreurStockage: String?
     /// Le nom d'utilisateur du compte connecté ; `nil` tant qu'il n'en a pas (ou qu'on ne l'a pas encore lu).

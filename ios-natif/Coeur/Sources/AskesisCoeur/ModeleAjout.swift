@@ -26,13 +26,16 @@ public struct QuestionAliment: Equatable, Sendable {
     let aliment: JSONValeur
     /// Pour une quantité modifiée : l'aliment tel qu'il était.
     let avant: JSONValeur?
+    /// Ce qui attend la réponse : l'aliment ne rejoint la base partagée que si on le garde.
+    let partage: PartageAjout?
 
-    init(texte: String, jour: String, repas: String, aliment: JSONValeur, avant: JSONValeur? = nil) {
+    init(texte: String, jour: String, repas: String, aliment: JSONValeur, avant: JSONValeur? = nil, partage: PartageAjout? = nil) {
         self.texte = texte
         self.jour = jour
         self.repas = repas
         self.aliment = aliment
         self.avant = avant
+        self.partage = partage
         refus = avant == nil ? "Retirer" : "Annuler"
     }
 }
@@ -170,10 +173,12 @@ public struct Portion: Equatable, Sendable, Identifiable {
         s.unite = unite
         switch origine {
         case .connu(_, let kcal100, let p100, let c100, let f100, let code):
+            (s.origine, s.nomOrigine) = ("historique", nom)
             s.kcal100 = MathJS.arrondi(kcal100) == 0 ? "" : texte(MathJS.arrondi(kcal100))
             (s.proteines100, s.glucides100, s.lipides100) = (dixieme(p100), dixieme(c100), dixieme(f100))
             s.code = .texte(code ?? "")
         case .produit(let p):
+            (s.origine, s.nomOrigine) = (p.source, p.nom)
             let n = p.nutriments, kcal = MathJS.arrondi(n["energy-kcal_100g"] ?? 0)
             s.kcal100 = kcal == 0 ? "" : texte(kcal)
             (s.proteines100, s.glucides100, s.lipides100) = (dixieme(n["proteins_100g"] ?? 0), dixieme(n["carbohydrates_100g"] ?? 0), dixieme(n["fat_100g"] ?? 0))
@@ -445,11 +450,14 @@ public final class ModeleAjout: Identifiable {
         redessiner()
     }
 
-    private func noter(_ aliment: JSONValeur) {
+    private func noter(_ aliment: JSONValeur, partage: PartageAjout) {
         guard let depot = application.depot else { return }
         depot.ajouterAliment(aliment, jour: jour, repas: repas)
         if let valeur = Repas.inhabituel(aliment) {
-            question = QuestionAliment(texte: Repas.question(aliment, valeur), jour: jour, repas: repas, aliment: aliment)
+            // Noté tout de suite ; la base n'apprend rien tant qu'on ne l'a pas gardé.
+            question = QuestionAliment(texte: Repas.question(aliment, valeur), jour: jour, repas: repas, aliment: aliment, partage: partage)
+        } else {
+            application.partagerAlimentNote(aliment, partage)
         }
         rafraichir()
     }
@@ -464,7 +472,7 @@ public final class ModeleAjout: Identifiable {
         } else {
             var a = Habitudes.portionHabituelle(e, repas: repas).objet ?? [:]
             a["name"] = .texte(e.nom)
-            noter(.objet(a))
+            noter(.objet(a), partage: .historique)
         }
     }
 
@@ -478,7 +486,10 @@ public final class ModeleAjout: Identifiable {
     /// « Ajouter » sous la portion réglée.
     public func ajouter(_ portion: Portion) {
         guard portion.possible else { return }
-        noter(portion.aliment)
+        switch portion.origine {
+        case .connu: noter(portion.aliment, partage: .historique)
+        case .produit(let p): noter(portion.aliment, partage: .produit(p))
+        }
     }
 
     /// Note une saisie détaillée (« Modifier les valeurs », « Saisir à la main »). Rend `nil` si c'est fait, sinon ce
@@ -486,7 +497,7 @@ public final class ModeleAjout: Identifiable {
     public func noter(_ saisie: Repas.Saisie) -> String? {
         guard application.depot != nil else { return "Connecte-toi pour noter un repas." }
         guard let aliment = Repas.alimentManuel(saisie) else { return "Renseigne un nom et une quantité." }
-        noter(aliment)
+        noter(aliment, partage: .saisie(saisie))
         if !enRecherche { redessiner() }
         return nil
     }
@@ -511,7 +522,7 @@ public final class ModeleAjout: Identifiable {
             if !produit.code.isEmpty { s.code = .texte(produit.code) }
             return .aCompleter(s)
         }
-        noter(RechercheAliments.alimentScanne(produit, quantite: g))
+        noter(RechercheAliments.alimentScanne(produit, quantite: g), partage: .scan(produit))
         if !enRecherche { redessiner() }
         return .ajoute
     }
@@ -572,7 +583,10 @@ public final class ModeleAjout: Identifiable {
     public func repondre(garder: Bool) {
         guard let q = question else { return }
         question = nil
-        if garder { return }
+        if garder {
+            if let p = q.partage { application.partagerAlimentNote(q.aliment, p) }
+            return
+        }
         guard let depot = application.depot else { return }
         if let rang = (depot.coffre.journees[q.jour]?["meals"]?[q.repas]?.liste ?? []).lastIndex(of: q.aliment) {
             depot.retirerAliment(jour: q.jour, repas: q.repas, rang: rang)

@@ -32,6 +32,8 @@ public final class ModeleRepas {
         public let id: String
         public let titre: String
         public let kcal: Double
+        /// La vignette de la photo analysée par l'IA pour ce repas, si elle est gardée.
+        public let photo: Data?
         public let aliments: [Aliment]
     }
 
@@ -113,7 +115,7 @@ public final class ModeleRepas {
         totaux = Calculs.totaux(journee)
         sections = Repas.ordre.map { repas in
             let liste = journee["meals"]?[repas]?.liste ?? []
-            return Section(id: repas, titre: Repas.libelles[repas] ?? repas, kcal: Calculs.kcalRepas(journee, repas), aliments: liste.enumerated().map { rang, a in
+            return Section(id: repas, titre: Repas.libelles[repas] ?? repas, kcal: Calculs.kcalRepas(journee, repas), photo: application.photoRepas(jour: jour, repas: repas), aliments: liste.enumerated().map { rang, a in
                 Aliment(id: "\(repas)-\(rang)-\(a.canonique.hashValue)", repas: repas, rang: rang, nom: a["name"]?.texte.flatMap { $0.isEmpty ? nil : $0 } ?? "Aliment",
                         quantite: ModeleRepas.quantite(a), kcal: MathJS.arrondi(MathJS.nombre(a["kcal"], ou: 0)), ingredients: ModeleRepas.ingredients(a))
             })
@@ -184,8 +186,11 @@ public final class ModeleRepas {
         let ou = Repas.ordre.contains(repas) ? repas : "lunch"
         depot.ajouterAliment(aliment, jour: jour, repas: ou)
         annulation = nil
+        let partage = PartageAjout.saisie(saisie)
         if let valeur = Repas.inhabituel(aliment) {
-            question = QuestionAliment(texte: Repas.question(aliment, valeur), jour: jour, repas: ou, aliment: aliment)
+            question = QuestionAliment(texte: Repas.question(aliment, valeur), jour: jour, repas: ou, aliment: aliment, partage: partage)
+        } else {
+            application.partagerAlimentNote(aliment, partage)
         }
         rafraichir()
         return nil
@@ -284,7 +289,10 @@ public final class ModeleRepas {
     public func repondre(garder: Bool) {
         guard let q = question else { return }
         question = nil
-        if garder { return }
+        if garder {
+            if let p = q.partage { application.partagerAlimentNote(q.aliment, p) }
+            return
+        }
         guard let depot = application.depot else { return }
         if let rang = (depot.coffre.journees[q.jour]?["meals"]?[q.repas]?.liste ?? []).lastIndex(of: q.aliment) {
             if let avant = q.avant {

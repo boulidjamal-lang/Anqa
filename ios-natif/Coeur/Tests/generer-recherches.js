@@ -161,7 +161,7 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
 (async () => {
   const navigateur = await lancerNavigateur();
   const demandes = [], reponses = new Map();
-  let etape = 'ouverture', horsLigne = false, parCode = false;
+  let etape = 'ouverture', horsLigne = false, parCode = false, partage = false;
   const sortie = { recherches: [], schemas: [] };
   try {
     const srv = reponsesParDefaut(creerFauxSupabase());
@@ -187,7 +187,9 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
       if (/\/npm\/chart\.js@/.test(url.href)) return r.fulfill({ path: CHART_JS, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
       if (/\/npm\/@supabase\/supabase-js@/.test(url.href)) return r.fulfill({ path: SUPABASE_JS, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
       if (url.host === HOTE_SUPABASE) {
+        let note = false;
         if (req.method() !== 'OPTIONS' && /^\/rest\/v1\/(aliments_base|rpc\/chercher_aliments)$/.test(url.pathname) && (url.pathname.endsWith('chercher_aliments') || url.searchParams.get('select') === '*')) {
+          note = true;
           let corps = null;
           try { corps = req.postDataJSON(); } catch (e) { corps = null; }
           const d = { etape, service: 'serveur', methode: req.method(), chemin: url.pathname, parametres: [...url.searchParams.entries()], entetes: req.headers(), corps };
@@ -196,11 +198,19 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
           if (horsLigne) { d.reponse = { coupee: true }; return r.abort(); }
         }
         // La recherche d'un code-barres : nos deux tables, interrogées par code.
-        if (parCode && req.method() === 'GET' && /^\/rest\/v1\/(aliments_base|aliments_partages)$/.test(url.pathname)) {
+        if (!note && parCode && req.method() === 'GET' && /^\/rest\/v1\/(aliments_base|aliments_partages)$/.test(url.pathname)) {
           const d = { etape, service: 'serveur', methode: 'GET', chemin: url.pathname, parametres: [...url.searchParams.entries()], entetes: req.headers(), corps: null };
           demandes.push(d);
           // Une table qui met plus de 6 s à répondre : l'appli n'attend pas sa réponse.
           if (srv.etat.lenteurMs > 6000) d.reponse = { lente: true }; else reponses.set(req, d);
+        }
+        // L'aliment ajouté part vers la base des utilisateurs : on vérifie qu'il n'y est pas (par nom, par code), puis on l'y crée.
+        if (!note && partage && /^\/rest\/v1\/(aliments_base|aliments_partages)$/.test(url.pathname) && ['GET', 'POST'].includes(req.method())) {
+          let corps = null;
+          try { corps = req.postDataJSON(); } catch (e) { corps = null; }
+          const d = { etape, service: 'serveur', methode: req.method(), chemin: url.pathname, parametres: [...url.searchParams.entries()], entetes: req.headers(), corps, partage: true };
+          demandes.push(d);
+          reponses.set(req, d);
         }
         if (horsLigne) return r.abort();
         return srv.route(r);
@@ -415,6 +425,7 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
       if (variante === 'hors ligne') { await ctx.setOffline(false); horsLigne = false; }
       await page.waitForTimeout(80);   // les réponses sont lues
       if (rendu.trouve && quantite !== null) {
+        partage = true;
         rendu.ajout = await page.evaluate(async quantite => {
           const copie = v => v === undefined ? null : JSON.parse(JSON.stringify(v));
           window.__dit = null; window.__rep = true;
@@ -431,6 +442,7 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
         }, quantite);
         // Le produit ajouté part aussi vers la base des utilisateurs (vérifications, puis création) : on laisse finir.
         await page.waitForTimeout(500);
+        partage = false;
         srv.tables.set('aliments_partages', PARTAGES_TABLE.map(l => Object.assign({}, l)));
       }
       sortie.codes.push(Object.assign({ etape, code, variante: variante || '', demandes: demandes.slice(debut) }, rendu));
@@ -481,7 +493,7 @@ const RECHERCHES = ['riz', 'poulet roti', 'skyr', 'pates completes', 'creme frai
     r.demandes = r.demandes.map(d => ({ service: d.service, methode: d.methode, chemin: d.chemin, parametres: d.parametres,
       entetes: Object.fromEntries(Object.entries(d.entetes).filter(([nom]) => ['apikey', 'authorization', 'accept', 'content-type', 'prefer', 'accept-profile', 'content-profile'].includes(nom))
         .map(([nom, v]) => [nom, nom === 'apikey' ? 'CLE' : nom === 'authorization' ? role(v) : v])),
-      corps: d.corps, reponse: d.reponse || null }));
+      corps: d.corps, reponse: d.reponse || null, partage: d.partage || undefined }));
   });
   const commit = (() => { try { return require('child_process').execFileSync('git', ['-C', SOURCE, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch (e) { return 'inconnu'; } })();
   const version = JSON.parse(fs.readFileSync(path.join(SOURCE, 'node_modules', '@supabase', 'supabase-js', 'package.json'), 'utf8')).version;

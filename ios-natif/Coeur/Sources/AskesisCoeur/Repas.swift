@@ -128,6 +128,9 @@ public enum Repas {
         /// Le code-barres du produit, quand la saisie part d'un aliment qui en a un : il suit l'aliment noté, tel
         /// que sa source le donne (un texte, parfois un nombre). Un texte vide : pas de code-barres.
         public var code: JSONValeur = ""
+        /// D'où part la saisie : la source de l'aliment trouvé (« base », « usda », « historique »…) et son nom ; vides pour une saisie
+        /// de zéro. Elle dit si l'aliment est déjà dans la base partagée.
+        public var origine = "", nomOrigine = ""
         public init() {}
     }
 

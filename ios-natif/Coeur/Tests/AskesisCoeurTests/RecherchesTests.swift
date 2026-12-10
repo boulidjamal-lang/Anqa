@@ -63,8 +63,8 @@ final class RelaisRecherches: Transport, @unchecked Sendable {
             } else {
                 let jeton = entetes["authorization"] ?? ""
                 if entetes["apikey"] != "cle-publique" || !jeton.hasPrefix("Bearer ") || jeton == "Bearer cle-publique" { ecarts.append(chemin + " sans la clé du projet ou sans le jeton du compte") }
-                // Nos tables interrogées par code-barres n'ont que six secondes.
-                if parametres.contains("\"eq.") && delai != 6 { ecarts.append(chemin + " par code-barres sans son délai de 6 s") }
+                // Nos tables interrogées par code-barres n'ont que six secondes (pas celles de l'aliment qui part vers la base).
+                if parametres.contains("\"eq.") && delai != 6 && !(rang.map { attendues[$0]["partage"] == true } ?? false) { ecarts.append(chemin + " par code-barres sans son délai de 6 s") }
             }
             if rang == nil && !horsLigne { ecarts.append("demande que l'appli web ne fait pas : " + methode + " " + chemin + " " + parametres + " " + corps) }
             return (rang.flatMap { attendues[$0]["reponse"] }, horsLigne)
@@ -262,9 +262,12 @@ final class RecherchesTests: XCTestCase {
         let avant = depot.coffre.journees
         relais.preparer(c["demandes"]?.liste ?? [], horsLigne: variante == "hors ligne")
         let suite = await modele.chercherCode(lu)
-        let bilan = relais.bilan()
-        XCTAssertEqual(bilan.ecarts, [], ou)
-        XCTAssertEqual(bilan.manquantes, [], ou + " : des demandes de l'appli web n'ont pas été faites")
+        // Les demandes de la recherche, puis (après « Ajouter ») celles de l'aliment qui part vers la base des utilisateurs.
+        func verifierLesDemandes() {
+            let bilan = relais.bilan()
+            XCTAssertEqual(bilan.ecarts, [], ou)
+            XCTAssertEqual(bilan.manquantes, [], ou + " : des demandes de l'appli web n'ont pas été faites")
+        }
 
         var produit: ProduitScanne?
         switch suite {
@@ -304,6 +307,7 @@ final class RecherchesTests: XCTestCase {
         // « Ajouter au repas », avec la quantité tapée.
         guard let ajout = c["ajout"], let p = produit else {
             XCTAssertNil(c["ajout"], ou)
+            verifierLesDemandes()
             return
         }
         switch modele.ajouter(p, quantite: ajout["quantite"]?.texte ?? "") {
@@ -320,6 +324,10 @@ final class RecherchesTests: XCTestCase {
         }
         modele.repondre(garder: true)
         XCTAssertEqual(sansVersion(.objet(Coffre.journeeOuverte(depot.coffre.journees[jour]))), sansVersion(ajout["journee"]), ou + " : la journée après l'ajout")
+        // L'envoi vers la base ne se fait pas attendre : on le laisse finir (et on guette une demande de trop).
+        for _ in 0..<200 where !relais.bilan().manquantes.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+        try? await Task.sleep(for: .milliseconds(80))
+        verifierLesDemandes()
     }
 
     @MainActor
@@ -333,7 +341,7 @@ final class RecherchesTests: XCTestCase {
         // Le compte porte l'identifiant de celui de l'appli web : les aliments « à moi » de la base des utilisateurs sont les siens.
         let moi = JSONValeur.texte(try XCTUnwrap(releve["utilisateur"]?.texte))
         let faux = FauxSupabase()
-        await faux.ajouterCompte("recherches@exemple.test", "mot-de-passe-du-banc", id: moi.texte ?? "")
+        await faux.ajouterCompte("moi@exemple.test", "mot-de-passe-du-banc", id: moi.texte ?? "")
         await faux.poser("profil", [["utilisateur": moi, "donnees": compte["profil"] ?? .nul, "maj": compte["profil"]?["maj"] ?? 1]])
         await faux.poser("journees", (compte["journees"]?.objet ?? [:]).map { ["utilisateur": moi, "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
         let relais = RelaisRecherches(faux: faux)
@@ -342,7 +350,7 @@ final class RecherchesTests: XCTestCase {
         let a = Application(reglages: r, transport: relais, garde: nil, maintenant: { 1_796_724_000 })
         let jour = compte["aujourdHui"]?.texte ?? ""
         a.aujourdHui = { jour }
-        let refus = await a.connecter(email: "recherches@exemple.test", motDePasse: "mot-de-passe-du-banc")
+        let refus = await a.connecter(email: "moi@exemple.test", motDePasse: "mot-de-passe-du-banc")
         XCTAssertNil(refus)
         let depot = try XCTUnwrap(a.depot), recherche = try XCTUnwrap(a.recherche)
         recherche.maintenant = { 1_796_724_000_000 }
@@ -422,7 +430,7 @@ final class RecherchesTests: XCTestCase {
         XCTAssertFalse(retenus.isEmpty)
         await a.deconnecter()
         XCTAssertTrue(a.nomsParCode.isEmpty)
-        let encore = await a.connecter(email: "recherches@exemple.test", motDePasse: "mot-de-passe-du-banc")
+        let encore = await a.connecter(email: "moi@exemple.test", motDePasse: "mot-de-passe-du-banc")
         XCTAssertNil(encore)
         XCTAssertEqual(a.nomsParCode.map { $0.code + "=" + $0.nom }, retenus)
         await a.deconnecter()

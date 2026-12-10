@@ -47,12 +47,16 @@ extension ServeurSupabase {
             requetes.append((table, [("select", s.cle ?? nomCol), (nomCol, "ilike." + exact), ("limit", "1")]))
             if !code.isEmpty, let codeCol = s.codeBarre { requetes.append((table, [("select", s.cle ?? nomCol), (codeCol, "eq." + code), ("limit", "1")])) }
         }
-        var trouve = false
+        // Toutes les demandes partent, dans l'ordre (`Promise.all`) : une qui échoue n'arrête pas les autres.
+        var trouve = false, echec: Error?
         for (t, parametres) in requetes {
-            let r = try await demander("GET", "/rest/v1/" + t, parametres)
-            guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible(t) }
-            if !lignes.isEmpty { trouve = true }
+            do {
+                let r = try await demander("GET", "/rest/v1/" + t, parametres)
+                guard let lignes = (try? JSONValeur(donnees: r.corps))?.liste else { throw ErreurServeur.illisible(t) }
+                if !lignes.isEmpty { trouve = true }
+            } catch { echec = echec ?? error }
         }
+        if let echec { throw echec }
         return trouve
     }
 
