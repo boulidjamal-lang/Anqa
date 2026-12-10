@@ -30,6 +30,7 @@ targets:
         CFBundleDisplayName: Askēsis natif
         NSCameraUsageDescription: L'appareil photo sert à lire le code-barres d'un produit et à photographier un repas pour l'analyser.
         NSHealthShareUsageDescription: Askēsis lit tes pas, ton poids et ta masse grasse dans Santé pour compléter tes journées. Rien n'est écrit dans Santé.
+        NSHealthUpdateUsageDescription: Askēsis n'écrit rien dans Santé : il lit seulement tes pas, ton poids et ta masse grasse.
         LSRequiresIPhoneOS: true
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
