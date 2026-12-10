@@ -144,7 +144,7 @@ struct Onglets: View {
         .onChange(of: application.rappelTouche, initial: true) { _, type in
             // Toucher une notification ouvre ce qu'il faut : la séance (en pause, prévue, avant), sinon Repas du jour.
             guard let type else { return }
-            onglet = ["pause", "seance", "avant", "defi"].contains(type) ? "seance" : "repas"
+            onglet = ["pause", "seance", "avant", "defi"].contains(type) ? "seance" : (type == "profil" ? "profil" : "repas")
             application.rappelTouche = nil
         }
         .onChange(of: application.progresDemande) { _, demande in

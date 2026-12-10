@@ -43,6 +43,9 @@ public final class ModeleRepas {
         public let besoin: Double
         /// « 1,25 / 2,6 L ».
         public let texte: String
+        /// « 1,25 » et « 2,6 » : l'eau bue et le besoin, en litres.
+        public let litresBus: String
+        public let litresBesoin: String
         /// La part du besoin déjà bue, de 0 à 1.
         public let part: Double
         public let atteint: Bool
@@ -50,6 +53,8 @@ public final class ModeleRepas {
         init(bu: Double, besoin: Double) {
             self.bu = bu
             self.besoin = besoin
+            litresBus = Repas.texteLitres(bu)
+            litresBesoin = Repas.texteLitres(besoin)
             texte = Repas.texteLitres(bu) + " / " + Repas.texteLitres(besoin) + "\u{a0}L"
             part = besoin > 0 ? min(1, max(0, bu / besoin)) : 0
             atteint = bu >= besoin
@@ -83,6 +88,86 @@ public final class ModeleRepas {
     public private(set) var pas = Pas(0)
     /// La pesée d'aujourd'hui, si elle est notée.
     public private(set) var pesee: Double?
+    /// Les cartes « Pas du jour » et « Poids » de l'écran (`cartePasHTML`, `carteStatsPoidsHTML`).
+    public private(set) var tuilePas = Calculs.TuileRepas(titre: "Pas du jour", valeur: "—", unite: "", ligne: "", serie: [], repere: 7500, vide: true)
+    public private(set) var tuilePoids = Calculs.TuileRepas(titre: "Poids · 30\u{a0}j", valeur: "—", unite: "", ligne: "", serie: [], repere: nil, vide: true)
+    /// « dont 267 kcal · séance ce soir » sous « Il te reste » : la séance prévue aujourd'hui, déjà comptée dans l'objectif.
+    public private(set) var seancePrevueHeros: (kcal: String, moment: String)?
+    /// « −120 kcal · pour équilibrer ta semaine ».
+    public private(set) var semaineHeros: String?
+    /// Fibres, sucres, sel et gras saturés du jour, quand des aliments les portent (`afficherDetailNutri`).
+    public private(set) var detailNutri: DetailNutri?
+    /// Monte à chaque relecture : les anneaux de la semaine se redessinent.
+    public private(set) var donnees = 0
+    @ObservationIgnored private var calculsCourants: Calculs?
+    @ObservationIgnored private var partsMemo: [String: Double] = [:]
+
+    /// Une ligne du détail nutritionnel.
+    public struct LigneNutri: Equatable, Sendable, Identifiable {
+        public var id: String { libelle }
+        public let libelle: String
+        /// « 12,3 g ».
+        public let valeur: String
+        /// « au plus 38 g par jour ».
+        public let repere: String
+        /// « depasse » (au-delà du repère à ne pas dépasser), « manque » (en dessous de celui à atteindre), ou vide.
+        public let etat: String
+    }
+
+    public struct DetailNutri: Equatable, Sendable {
+        public let lignes: [LigneNutri]
+        /// « tous les aliments renseignés », « sur 2 aliments sur 5 ».
+        public let source: String
+    }
+
+    /// La part de l'objectif mangée un jour (l'anneau de la semaine).
+    public func partDuJour(_ jour: String) -> Double {
+        if let p = partsMemo[jour] { return p }
+        let p = calculsCourants?.partDuJour(jour) ?? 0
+        partsMemo[jour] = p
+        return p
+    }
+
+    /// Aujourd'hui, à l'heure de l'appareil.
+    public var aujourdHui: String { application.aujourdHui() }
+
+    /// Un jour de la roulette de la semaine.
+    public struct JourRoulette: Equatable, Sendable, Identifiable {
+        public var id: String { jour }
+        public let jour: String
+        /// « L », « M », « J »…
+        public let lettre: String
+        public let numero: Int
+        /// Après aujourd'hui : grisé, on n'y va pas.
+        public let futur: Bool
+    }
+
+    /// Les jours de la roulette : de 180 jours avant aujourd'hui (ou 14 avant le jour affiché, s'il est plus ancien) jusqu'à dimanche,
+    /// au moins trois jours après aujourd'hui (`renderSemaine`).
+    public func joursDeLaRoulette() -> [JourRoulette] {
+        let lettres = ["D", "L", "M", "M", "J", "V", "S"]
+        let auj = aujourdHui
+        var debut = Jours.decaler(auj, -180)
+        if MathJS.avant(jour, debut) { debut = Jours.decaler(jour, -14) }
+        let w = Calculs.jourSemaine(auj) ?? 0
+        let dimanche = Jours.decaler(auj, (7 - w) % 7)
+        let fin = MathJS.avant(Jours.decaler(auj, 3), dimanche) ? dimanche : Jours.decaler(auj, 3)
+        var liste: [JourRoulette] = []
+        var d = debut
+        while !MathJS.avant(fin, d) && liste.count < 4000 {
+            let n = Jours.numero(d).map { Jours.civil($0).2 } ?? 0
+            liste.append(JourRoulette(jour: d, lettre: lettres[Calculs.jourSemaine(d) ?? 0], numero: n, futur: MathJS.avant(auj, d)))
+            d = Jours.decaler(d, 1)
+        }
+        return liste
+    }
+
+    /// « Décembre 2026 » : le mois du jour au centre de la semaine.
+    nonisolated public static func moisEtAnnee(_ jour: String) -> String {
+        guard let n = Jours.numero(jour) else { return "" }
+        let (a, m, _) = Jours.civil(n)
+        return mois[m - 1].prefix(1).uppercased() + mois[m - 1].dropFirst() + " \(a)"
+    }
     /// Ce qu'il faut dire après un geste (« Plus de 6 L d'eau aujourd'hui… »).
     public private(set) var message: String?
 
@@ -126,6 +211,27 @@ public final class ModeleRepas {
         pas = Pas(MathJS.nombre(journee["steps"], ou: 0))
         let poids = MathJS.nombre(coffre.journees[aujourdHui]?["weight"])
         pesee = poids.isFinite && poids > 0 ? poids : nil
+        calculsCourants = calculs
+        partsMemo = [:]
+        donnees += 1
+        tuilePas = calculs.tuilePas(jour: jour)
+        tuilePoids = calculs.tuilePoids()
+        // La séance prévue aujourd'hui (déjà dans l'objectif) et ce que la semaine reprend.
+        if let s = cibles.seancePrevue, cibles.prevueObjectif > 0 {
+            seancePrevueHeros = (JSONValeur.nombreFr(MathJS.arrondi(cibles.prevueObjectif), decimales: 0).replacingOccurrences(of: "\u{a0}", with: "\u{202f}") + "\u{a0}kcal", calculs.momentSeance(s))
+        } else { seancePrevueHeros = nil }
+        semaineHeros = cibles.reprise > 0 ? "−" + JSONValeur.nombreFr(cibles.reprise, decimales: 0).replacingOccurrences(of: "\u{a0}", with: "\u{202f}") + "\u{a0}kcal · pour équilibrer ta semaine" : nil
+        if totaux.renseignes > 0 {
+            let rep = Calculs.reperesDetails(kcalObjectif: cibles.cible)
+            func ligne(_ libelle: String, _ v: Double, _ r: Double, _ dec: Int, max: Bool) -> LigneNutri {
+                let hors = max ? v > r : v < r
+                return LigneNutri(libelle: libelle, valeur: JSONValeur.nombreFr(v, decimales: dec) + "\u{a0}g", repere: (max ? "au plus " : "au moins ") + JSONValeur.nombreFr(r, decimales: 0) + "\u{a0}g par jour",
+                                  etat: hors ? (max ? "depasse" : "manque") : "")
+            }
+            detailNutri = DetailNutri(lignes: [ligne("Fibres", totaux.fibres, rep.fibres, 1, max: false), ligne("Sucres", totaux.sucres, rep.sucres, 1, max: true),
+                                               ligne("Sel", totaux.sel, rep.sel, 2, max: true), ligne("Gras saturés", totaux.grasSatures, rep.grasSatures, 1, max: true)],
+                                      source: totaux.renseignes < totaux.aliments ? "sur \(Carnet.accord(Double(totaux.renseignes), "aliment")) sur \(totaux.aliments)" : "tous les aliments renseignés")
+        } else { detailNutri = nil }
     }
 
     /// Les ingrédients d'un aliment venu d'une recette (`renderMeals`).

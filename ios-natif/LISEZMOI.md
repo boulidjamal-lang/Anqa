@@ -364,3 +364,13 @@ Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester 
   `VideosSWTests`). Les fichiers (`assets/videos-sw` du dépôt mon-coach, 92 Mo) sont copiés par la chaîne de compilation dans `ios-natif/App/VideosSW`
   (jamais dans ce dépôt) ; sans eux, l'app compile et montre le corps de chaque exercice. `VideosSW.actif = false` avant toute sortie publique.
 
+## Le haut de l'écran Repas
+
+- **Semaine en roulette, anneaux concentriques, « Il te reste »** (App : `HeroRepas.swift`) : un anneau par jour (calories face à l'objectif), les quatre anneaux du jour
+  (calories, protéines, glucides, lipides), le reste à manger, la séance prévue déjà comptée, le détail fibres / sucres / sel / gras saturés ; toucher une macro ouvre sa
+  courbe dans Progrès. Les calculs des cartes (`CartesRepas.swift` : anneau d'un jour, carte « Pas du jour », carte « Poids ») sont vérifiés contre l'appli web sur
+  240 cas (`CartesRepasTests`, `Tests/generer-cartes-repas.js`).
+- **Gourde** (App : `Gourde.swift`) : la bouteille de verre de l'appli web, dessinée image par image (verre, eau à surface simulée par ressorts, bulles, filet qui tombe,
+  bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Pas, hydratation et poids sont en roulette
+  (`CartesRepasVues.swift`).
+

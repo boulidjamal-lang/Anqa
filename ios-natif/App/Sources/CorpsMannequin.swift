@@ -114,14 +114,17 @@ struct FigureMannequin: View {
     let vue: Mannequin.Vue
     var cadre: Mannequin.Cadre?
     var couleurs: [String: UIColor] = [:]
+    /// Les couleurs du muscle au repos et du contour, quand elles ne sont pas celles du thème.
+    var neutre: UIColor?
+    var contour: UIColor?
     @Environment(\.colorScheme) private var schema
     @Environment(\.displayScale) private var echelle
 
     var body: some View {
         GeometryReader { g in
             let sombre = schema == .dark
-            if let image = RenduMannequin.image(femme: femme, vue: vue, cadre: cadre, couleurs: couleurs, neutre: CouleursCorps.neutre(sombre),
-                                                contour: CouleursCorps.contour(sombre), taille: CGSize(width: g.size.width.rounded(), height: g.size.height.rounded()), echelle: echelle) {
+            if let image = RenduMannequin.image(femme: femme, vue: vue, cadre: cadre, couleurs: couleurs, neutre: neutre ?? CouleursCorps.neutre(sombre),
+                                                contour: contour ?? CouleursCorps.contour(sombre), taille: CGSize(width: g.size.width.rounded(), height: g.size.height.rounded()), echelle: echelle) {
                 Image(uiImage: image).resizable().frame(width: g.size.width, height: g.size.height)
             }
         }

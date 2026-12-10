@@ -76,10 +76,26 @@ struct EcranRepas: View {
     @ViewBuilder
     private func liste(_ modele: ModeleRepas) -> some View {
         List {
+            // La semaine du jour affiché (un anneau par jour), puis le résumé du jour : anneaux, ce qu'il reste, les macros.
             Section {
-                Resume(modele: modele) { journee = true }
+                SemaineRepas(modele: modele)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+            }
+            Section {
+                ResumeRepas(modele: modele, detail: { journee = true }, macro: { application.progresDemande = "repas" }, profil: { application.rappelTouche = "profil" })
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+            // Pas, hydratation (la gourde) et poids, en roulette.
+            Section {
+                RouletteCartesRepas(modele: modele) { mode in
+                    // La pesée est toujours celle d'aujourd'hui : elle ne se propose pas sur un autre jour.
+                    if mode != .poids || modele.estAujourdHui { saisie = modele.saisie(mode) }
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .id("suivi")
             }
             ForEach(modele.sections) { section in
                 Section {
@@ -108,28 +124,6 @@ struct EcranRepas: View {
                             Text("\(ModeleRepas.nombre(section.kcal)) kcal").monospacedDigit()
                         }
                     }
-                }
-            }
-            Section("Hydratation") {
-                CarteEau(modele: modele) { saisie = modele.saisie(.eau) }
-            }
-            Section("Suivi du jour") {
-                Button {
-                    saisie = modele.saisie(.pas)
-                } label: {
-                    LignePas(pas: modele.pas)
-                }
-                .buttonStyle(.plain)
-                .id(modele.estAujourdHui ? "pas" : "suivi")
-                // La pesée est toujours celle d'aujourd'hui : elle ne se propose pas sur un autre jour.
-                if modele.estAujourdHui {
-                    Button {
-                        saisie = modele.saisie(.poids)
-                    } label: {
-                        LignePesee(pesee: modele.pesee)
-                    }
-                    .buttonStyle(.plain)
-                    .id("suivi")
                 }
             }
         }

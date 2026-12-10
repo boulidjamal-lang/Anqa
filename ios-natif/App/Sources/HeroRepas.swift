@@ -1,0 +1,306 @@
+import SwiftUI
+import UIKit
+import AskesisCoeur
+
+/// Les dégradés des anneaux et des jours de la semaine (ceux de l'appli web : `grad-kcal`, `grad-p`…).
+enum DegradesRepas {
+    private static func couleur(_ hex: UInt32) -> Color { Color(uiColor: UIColor(hexa: hex)) }
+
+    static func de(_ a: UInt32, _ b: UInt32) -> LinearGradient {
+        LinearGradient(colors: [couleur(a), couleur(b)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    static let kcal = de(0x34D399, 0x22D3EE)
+    static let kcalTrop = de(0xFB923C, 0xEF4444)
+    static let proteines = de(0xFDA4AF, 0xF43F5E)
+    static let glucides = de(0xFDE68A, 0xF59E0B)
+    static let lipides = de(0xC4B5FD, 0x7C3AED)
+    static let eau = LinearGradient(colors: [couleur(0x7DD3FC), couleur(0x0284C7)], startPoint: .top, endPoint: .bottom)
+}
+
+/// Les quatre anneaux du jour, l'un dans l'autre : les calories dehors, puis les protéines, les glucides et les lipides ; chacun se
+/// remplit avec ce qui a été mangé, face à son objectif. Au-delà de l'objectif de calories, l'anneau passe à l'orange-rouge.
+struct AnneauxConcentriques: View {
+    let kcal: Double
+    let proteines: Double
+    let glucides: Double
+    let lipides: Double
+    let depasse: Bool
+    /// Les calories mangées, au centre.
+    let centre: String
+
+    var body: some View {
+        GeometryReader { g in
+            let s = min(g.size.width, g.size.height) / 158
+            ZStack {
+                anneau(rayon: 72, epaisseur: 12, part: kcal, degrade: depasse ? DegradesRepas.kcalTrop : DegradesRepas.kcal, echelle: s)
+                anneau(rayon: 58, epaisseur: 8, part: proteines, degrade: DegradesRepas.proteines, echelle: s)
+                anneau(rayon: 47, epaisseur: 8, part: glucides, degrade: DegradesRepas.glucides, echelle: s)
+                anneau(rayon: 36, epaisseur: 8, part: lipides, degrade: DegradesRepas.lipides, echelle: s)
+                VStack(spacing: 1) {
+                    Text(centre)
+                        .font(.system(size: 21, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text("kcal").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func anneau(rayon: Double, epaisseur: Double, part: Double, degrade: LinearGradient, echelle: Double) -> some View {
+        ZStack {
+            Circle().stroke(Color.primary.opacity(0.09), lineWidth: epaisseur * echelle)
+            Circle()
+                .trim(from: 0, to: max(0.0001, min(1, part)))
+                .stroke(degrade, style: StrokeStyle(lineWidth: epaisseur * echelle, lineCap: .round))
+                .opacity(part > 0 ? 1 : 0)
+                .shadow(color: Color(red: 34 / 255, green: 211 / 255, blue: 238 / 255).opacity(0.35), radius: 4)
+                .rotationEffect(.degrees(-90))
+                .animation(.easeOut(duration: 1.1), value: part)
+        }
+        .frame(width: rayon * 2 * echelle, height: rayon * 2 * echelle)
+    }
+}
+
+/// Le résumé du jour : les anneaux, ce qu'il reste à manger (« Il te reste 2 140 / 2 140 kcal »), les protéines, glucides et lipides.
+/// Toucher une macro ouvre sa courbe dans Progrès ; le reste de la carte, d'où vient l'objectif (`.summary-card`).
+struct ResumeRepas: View {
+    let modele: ModeleRepas
+    /// Ouvre « Ta journée » : d'où vient l'objectif.
+    let detail: () -> Void
+    /// Ouvre la courbe d'une macro dans Progrès.
+    let macro: () -> Void
+    /// Ouvre le profil (âge et taille manquants).
+    let profil: () -> Void
+
+    private func part(_ mange: Double, _ objectif: Double) -> Double { objectif > 0 ? min(1, max(0, mange / objectif)) : 0 }
+    private func fr(_ x: Double) -> String { ModeleRepas.nombre(x).replacingOccurrences(of: "\u{a0}", with: "\u{202f}") }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 16) {
+            AnneauxConcentriques(kcal: part(modele.totaux.kcal, modele.cibles.cible), proteines: part(modele.totaux.proteines, modele.cibles.proteines),
+                                 glucides: part(modele.totaux.glucides, modele.cibles.glucides), lipides: part(modele.totaux.lipides, modele.cibles.lipides),
+                                 depasse: modele.totaux.kcal > modele.cibles.cible * 1.02, centre: ModeleRepas.nombre(modele.totaux.kcal))
+                .frame(width: 150, height: 150)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(modele.reste >= 0 ? "Il te reste" : "Dépassement")
+                    .font(.system(size: 13, weight: .heavy))
+                    .tracking(0.9)
+                    .foregroundStyle(.secondary)
+                    .textCase(.uppercase)
+                (Text(fr(abs(modele.reste)))
+                    .font(.system(size: 28, weight: .heavy, design: .rounded))
+                    .foregroundStyle(modele.reste >= 0 ? Color.primary : Theme.alerte)
+                    + Text("/\(fr(modele.cibles.cible))\u{a0}kcal")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.secondary))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .padding(.top, 2)
+                if let prevue = modele.seancePrevueHeros {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Image(systemName: "dumbbell.fill").font(.system(size: 11)).foregroundStyle(Theme.accent)
+                        (Text("dont ") + Text(prevue.kcal).fontWeight(.heavy).foregroundStyle(Color.primary) + Text(" · séance \(prevue.moment)"))
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.top, 5)
+                }
+                if let semaine = modele.semaineHeros {
+                    Text(semaine)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 5)
+                }
+                if modele.cibles.estime {
+                    Button(action: profil) {
+                        Text("Objectif estimé : renseigne ton âge et ta taille")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.accent)
+                            .multilineTextAlignment(.leading)
+                            .underline(true, pattern: .dot)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 5)
+                }
+                VStack(spacing: 0) {
+                    ligneMacro("Protéines", modele.totaux.proteines, modele.cibles.proteines, Theme.proteines)
+                    ligneMacro("Glucides", modele.totaux.glucides, modele.cibles.glucides, Theme.glucides)
+                    ligneMacro("Lipides", modele.totaux.lipides, modele.cibles.lipides, Theme.lipides)
+                }
+                .padding(.top, 8)
+                if let detailNutri = modele.detailNutri {
+                    nutri(detailNutri).padding(.top, 8)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(18)
+        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onTapGesture(perform: detail)
+        .accessibilityElement(children: .contain)
+        .accessibilityHint("Montre d'où vient l'objectif du jour")
+    }
+
+    private func ligneMacro(_ nom: String, _ mange: Double, _ objectif: Double, _ couleur: Color) -> some View {
+        Button(action: macro) {
+            HStack(spacing: 8) {
+                Circle().fill(couleur).frame(width: 9, height: 9).shadow(color: couleur, radius: 3)
+                Text(nom).font(.system(size: 15, weight: .semibold))
+                Spacer(minLength: 4)
+                (Text(ModeleRepas.nombre(mange)).fontWeight(.heavy).foregroundStyle(Color.primary) + Text("/\(ModeleRepas.nombre(objectif))\u{a0}g").foregroundStyle(.secondary))
+                    .font(.system(size: 15, weight: .semibold))
+                    .monospacedDigit()
+            }
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(nom) : \(ModeleRepas.nombre(mange)) grammes sur \(ModeleRepas.nombre(objectif))")
+        .accessibilityHint("Voir la courbe et l'objectif")
+    }
+
+    private func nutri(_ detail: ModeleRepas.DetailNutri) -> some View {
+        Flux(espace: 10) {
+            ForEach(detail.lignes) { ligne in
+                (Text(ligne.libelle + " ").foregroundStyle(.secondary)
+                    + Text(ligne.valeur).fontWeight(.semibold).foregroundStyle(ligne.etat == "depasse" ? Theme.alerte : ligne.etat == "manque" ? Theme.glucides : Color.primary))
+                    .font(.system(size: 12))
+                    .accessibilityLabel("\(ligne.libelle) : \(ligne.valeur), \(ligne.repere)")
+            }
+            Text(detail.source).font(.system(size: 11)).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// La semaine du jour affiché : un mini-anneau par jour (calories du jour face à l'objectif), en roulette — les jours défilent sous une
+/// fenêtre fixe au centre, le jour au centre est le jour affiché, et les voisins s'inclinent comme sur une roue (`renderSemaine`).
+struct SemaineRepas: View {
+    let modele: ModeleRepas
+    @State private var centre: String?
+    @State private var attente: Task<Void, Never>?
+    @Environment(\.colorScheme) private var schema
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack {
+                Text(ModeleRepas.moisEtAnnee(centre ?? modele.jour))
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if !modele.estAujourdHui {
+                    Button {
+                        withAnimation { centre = modele.aujourdHui }
+                    } label: {
+                        Text("Aujourd'hui")
+                            .font(.system(size: 12, weight: .heavy))
+                            .foregroundStyle(Theme.accent)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Color.primary.opacity(0.08), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 4)
+            GeometryReader { g in
+                let largeurJour = g.size.width / 7
+                ZStack {
+                    // La fenêtre fixe au centre : le jour dessous est le jour affiché.
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(Color.primary)
+                        .frame(width: largeurJour)
+                        .shadow(color: Color.black.opacity(0.3), radius: 9, y: 5)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(spacing: 0) {
+                            ForEach(modele.joursDeLaRoulette()) { j in
+                                cellule(j, largeur: largeurJour)
+                                    .id(j.jour)
+                            }
+                        }
+                        .scrollTargetLayout()
+                    }
+                    .contentMargins(.horizontal, largeurJour * 3, for: .scrollContent)
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollPosition(id: $centre)
+                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14), .init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
+                                         startPoint: .leading, endPoint: .trailing))
+                }
+            }
+            .frame(height: 76)
+        }
+        .onAppear { if centre == nil { centre = modele.jour } }
+        .onChange(of: modele.jour) { _, jour in
+            if centre != jour { withAnimation { centre = jour } }
+        }
+        .onChange(of: centre) { _, nouveau in
+            // Le défilement s'est arrêté : le jour sous la fenêtre devient le jour affiché ; un jour à venir ramène au jour affiché.
+            attente?.cancel()
+            attente = Task {
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled, let nouveau, nouveau != modele.jour else { return }
+                if nouveau > modele.aujourdHui {
+                    withAnimation { centre = modele.jour }
+                } else {
+                    withAnimation(.easeOut(duration: 0.22)) { modele.aller(nouveau) }
+                }
+            }
+        }
+    }
+
+    private func cellule(_ j: ModeleRepas.JourRoulette, largeur: CGFloat) -> some View {
+        let jour = j.jour, futur = j.futur, numero = j.numero
+        let actif = jour == (centre ?? modele.jour)
+        let part = futur ? 0 : modele.partDuJour(jour)
+        let encre: Color = actif ? Color(uiColor: .systemBackground) : (futur ? Color.secondary : Color.primary)
+        return Button {
+            guard !futur else { return }
+            withAnimation(.easeOut(duration: 0.25)) { centre = jour }
+        } label: {
+            VStack(spacing: 4) {
+                Text(j.lettre)
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundStyle(actif ? Color(uiColor: .systemBackground) : Color.secondary)
+                ZStack {
+                    Circle().stroke(actif ? Color.gray.opacity(0.35) : Color.primary.opacity(0.1), lineWidth: 3.5)
+                    Circle()
+                        .trim(from: 0, to: max(0.001, part))
+                        .stroke(DegradesRepas.kcal, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .opacity(part > 0 ? 1 : 0)
+                    Text("\(numero)")
+                        .font(.system(size: 13, weight: futur ? .semibold : .heavy))
+                        .foregroundStyle(encre)
+                }
+                .frame(width: 34, height: 34)
+                .padding(2)
+            }
+            .padding(.top, 7)
+            .padding(.bottom, 7)
+            .frame(width: largeur)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(futur)
+        .opacity(futur ? 0.45 : 1)
+        .scrollTransition(.interactive, axis: .horizontal) { contenu, phase in
+            // Chaque jour s'incline, rapetisse et s'estompe selon sa distance au centre (en jours : trois et demi d'un bord à l'autre).
+            let distance = phase.value * 3.5, a = min(3.2, abs(distance))
+            return contenu
+                .rotation3DEffect(.degrees(-distance * 16), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                .scaleEffect(1 - a * 0.07)
+                .opacity(1 - a * 0.16)
+        }
+        .accessibilityLabel("\(numero)\(part > 0 ? " : \(Int((part * 100).rounded())) % de l'objectif" : "")")
+        .accessibilityAddTraits(actif ? .isSelected : [])
+    }
+}
