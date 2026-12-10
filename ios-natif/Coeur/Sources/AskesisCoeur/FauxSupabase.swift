@@ -77,6 +77,13 @@ actor FauxSupabase: Transport {
     /// Ce que répondent les fonctions du serveur (`rpc`), par nom.
     var fonctions: [String: JSONValeur] = [:]
     func repondre(_ fonction: String, _ reponse: JSONValeur) { fonctions[fonction] = reponse }
+
+    /// Les réponses de la fonction « ia », dans l'ordre des demandes (statut, corps) ; sans script, une analyse de démonstration.
+    var scriptIA: [(statut: Int, corps: JSONValeur)] = []
+    /// Les demandes reçues par la fonction « ia ».
+    private var demandesIA: [JSONValeur] = []
+    func scripterIA(_ reponses: [(Int, JSONValeur)]) { scriptIA = reponses.map { (statut: $0.0, corps: $0.1) } }
+    func demandesRecues() -> [JSONValeur] { demandesIA }
     func lignes(_ table: String) -> [[String: JSONValeur]] { tables[table] ?? [] }
     func poser(_ table: String, _ lignes: [[String: JSONValeur]]) { tables[table] = lignes }
     func viderJournal() { journal = [] }
@@ -181,6 +188,16 @@ actor FauxSupabase: Transport {
             renouvellements = renouvellements.filter { $0.value != id }
             return Reponse(statut: 204)
         }
+        if chemin == "/functions/v1/ia" {
+            guard uid != nil else { return json(401, ["erreur": "Connecte-toi pour utiliser l'IA."]) }
+            if d.methode == "GET" { return json(200, ["pret": true, "pro": false, "restant": 3, "suivi": true]) }
+            demandesIA.append(corps ?? .nul)
+            if !scriptIA.isEmpty {
+                let r = scriptIA.removeFirst()
+                return json(r.statut, r.corps)
+            }
+            return json(200, FauxSupabase.reponseIADemo(corps ?? .nul))
+        }
         guard chemin.hasPrefix("/rest/v1/") else { return json(404, ["message": .texte("route inconnue du faux serveur : " + chemin)]) }
         guard uid != nil, !toujours401 else { return json(401, ["code": "PGRST301", "message": "JWT expired"]) }
         if let e = erreurTables { return json(e.statut, ["code": .texte(e.code), "message": "erreur du faux serveur"]) }
@@ -212,6 +229,14 @@ actor FauxSupabase: Transport {
                 }
             }
             return json(200, .liste(lignes.prefix(limite).map { .objet($0) }))
+        }
+        if d.methode == "POST", (d.entetes["Prefer"] ?? "").contains("return=representation"), var o = corps?.objet {
+            // Une création simple (un aliment partagé) : la ligne reçoit son identifiant et revient.
+            var t = tables[table] ?? []
+            if o["id"] == nil { o["id"] = .texte("faux-\(t.count + 1)") }
+            t.append(o)
+            tables[table] = t
+            return json(201, .objet(o))
         }
         if d.methode == "POST" {
             let conflit = (parametres.first { $0.0 == "on_conflict" }?.1 ?? "id").split(separator: ",").map(String.init)
@@ -292,6 +317,31 @@ actor FauxSupabase: Transport {
         var o: [String: JSONValeur] = ["profil": profil.map { ["donnees": $0["donnees"] ?? .nul, "maj": $0["maj"] ?? .nul] } ?? .nul, "journees": lignes("journees", "jour")]
         for t in ["programmes_musculation", "seances_musculation", "exercices_perso_musculation"] { o[t] = lignes(t, "id") }
         return .objet(o)
+    }
+}
+
+extension FauxSupabase {
+    /// Ce que répond l'IA de démonstration : l'analyse d'un bol de riz au poulet ; au choix des entrées de la base, « aucune
+    /// ne convient » (les aliments sont créés avec leur estimation).
+    static func reponseIADemo(_ demande: JSONValeur) -> JSONValeur {
+        let texte = demande["parts"]?.liste?.first?["text"]?.texte ?? ""
+        func candidats(_ t: String) -> JSONValeur {
+            var o: JSONValeur = ["candidates": [["content": ["parts": [["text": .texte(t)]]]]]]
+            o["pro"] = false
+            o["restant"] = 2
+            return o
+        }
+        if texte.hasPrefix("Pour chaque aliment reconnu") {
+            let n = texte.components(separatedBy: "Aliment ").count - 1
+            let choix = (1...Swift.max(1, n)).map { JSONValeur.objet(["aliment": .nombre(Double($0)), "entree": 0]) }
+            return candidats(JSONValeur.objet(["choix": .liste(choix)]).json)
+        }
+        let analyse: JSONValeur = ["type": "recette", "nom": "Bol de riz au poulet curry", "echelle": "bol ~14 cm", "aliments": [
+            ["name": "Riz basmati cuit", "unites": .nul, "volume_ml": 280, "densite": 0.8, "grams": 224, "marge": 25, "kcal100": 130, "p100": 2.7, "c100": 28, "f100": 0.3],
+            ["name": "Poulet grillé", "unites": 1, "poids_unite": 150, "grams": 150, "marge": 15, "kcal100": 165, "p100": 31, "c100": 0, "f100": 3.6],
+            ["name": "Sauce curry", "grams": 80, "marge": 30, "kcal100": 110, "p100": 2, "c100": 8, "f100": 8],
+            ["name": "Huile d'olive", "grams": 10, "marge": 40, "kcal100": 884, "p100": 0, "c100": 0, "f100": 100]]]
+        return candidats(analyse.json)
     }
 }
 #endif

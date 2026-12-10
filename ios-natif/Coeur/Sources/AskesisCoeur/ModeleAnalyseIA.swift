@@ -1,0 +1,344 @@
+import Foundation
+import Observation
+
+/// La photo d'un repas, prête pour l'IA : réduite à 1 536 px de côté au plus, en JPEG (une photo d'iPhone pèse plusieurs Mo :
+/// son envoi était la plus grosse part de l'attente) — le dessin la fabrique (`photoPourIA`).
+public struct PhotoPourIA: Equatable, Sendable {
+    public var jpeg: Data
+    public init(jpeg: Data) { self.jpeg = jpeg }
+}
+
+/// Une autre entrée de la base proposée pour un aliment : son rang parmi les propositions, son nom, ses calories pour 100 g.
+public struct AutreEntreeIA: Identifiable, Equatable, Sendable {
+    public let rang: Int
+    public let nom: String
+    public let kcal: Double
+    public var id: Int { rang }
+}
+
+/// Un aliment reconnu, tel que la liste le montre (`renderDetectedRows`).
+public struct LigneAlimentIA: Identifiable, Equatable, Sendable {
+    public let id: Int
+    public let nom: String
+    /// Le poids retenu, en grammes.
+    public let grammes: Double
+    public let kcal: Double
+    /// « Nouvel aliment » : la base ne le connaît pas, il y sera créé.
+    public let nouveau: Bool
+    /// D'où viennent ses valeurs : « Ta base », « Aliments partagés », « valeurs estimées par l'IA »… ; vide s'il n'y en a pas.
+    public let source: String
+    /// La source est sur internet (le globe).
+    public let enLigne: Bool
+    /// Rien n'est sûr : « À vérifier · estimé » ; ou « recherche… » tant que la base n'a pas répondu.
+    public let verification: String
+    /// « 2 × 60 g → 120 g · +20 % · médiane de 3 » : comment le poids a été trouvé.
+    public let detail: String
+    /// Les autres entrées proposées (trois au plus) : leur rang, leur nom, leurs calories pour 100 g.
+    public let autres: [AutreEntreeIA]
+    /// « Créer « Riz cuit » » : revenir à l'estimation de l'IA.
+    public let creer: String?
+}
+
+extension RepasDetecte {
+    /// Les lignes de la liste (`renderDetectedRows`).
+    public var lignes: [LigneAlimentIA] {
+        aliments.map { a in
+            let detail = a.marge != 0
+                ? (a.calcul.isEmpty ? "" : a.calcul + " → ") + "\(JSONValeur.texteJS(a.estime)) g · +\(JSONValeur.texteJS(a.marge)) %" + (a.nbEstimations > 1 ? " · médiane de \(a.nbEstimations)" : "")
+                : ""
+            let source: String, enLigne: Bool, verification: String
+            if a.nouveau {
+                source = a.source ?? "valeurs estimées par l’IA"
+                enLigne = a.source != nil
+                verification = ""
+            } else if let s = a.source {
+                source = s
+                enLigne = a.enLigne
+                verification = ""
+            } else {
+                source = ""
+                enLigne = false
+                verification = a.cherche ? "À vérifier · estimé" : "recherche…"
+            }
+            let autres = a.cherche ? a.propositions.enumerated().filter { $0.element.nom != a.choisi }.prefix(3).map { AutreEntreeIA(rang: $0.offset, nom: $0.element.nom, kcal: $0.element.kcal100) } : []
+            let creer = a.choisi != nil && a.nomIA != nil && a.nomIA?.isEmpty == false ? a.nomIA.map { "Créer « \($0) »" } : nil
+            return LigneAlimentIA(id: a.id, nom: a.nom, grammes: a.grammes, kcal: a.kcal100 * a.grammes / 100, nouveau: a.nouveau, source: source, enLigne: enLigne,
+                                  verification: verification, detail: detail, autres: Array(autres), creer: creer)
+        }
+    }
+
+    /// La note sous la liste (`renderDetectedRows`).
+    public var noteMarge: String {
+        if aliments.isEmpty { return "Aucun aliment : ajoute-en un ci-dessus." }
+        if aliments.contains(where: \.ramene) { return "Poids ramenés au total que tu as donné, dans les proportions vues par l'IA." }
+        if aliments.contains(where: { $0.marge != 0 }) { return "Poids comptés au haut de la marge d'erreur de l'IA, pour ne pas sous-estimer tes calories. Corrige-les si tu les connais." }
+        return ""
+    }
+}
+
+/// La fenêtre « Analyser un repas » : une photo, une description, ou les deux ; l'attente ; puis les aliments reconnus, à
+/// régler et à valider. Mêmes règles que l'appli web (`analyserRepasGemini`, `presenterAnalyseIA`, `confirmerDetectionGemini`).
+@MainActor
+@Observable
+public final class ModeleAnalyseIA {
+    public enum Etat: Equatable, Sendable { case saisie, analyse, resultat }
+
+    /// Ce qui suit « Ajouter ».
+    public enum SuiteAjout: Equatable, Sendable {
+        /// C'est noté : la fenêtre se referme.
+        case fini
+        /// La photo donne trop de calories : c'est noté, on garde ou on retire.
+        case question(String)
+        /// Rien n'a été noté : la phrase dit pourquoi.
+        case refus(String)
+    }
+
+    public let jour: String
+    public private(set) var repas: String
+    private let application: Application
+
+    public private(set) var etat = Etat.saisie
+    public var description = ""
+    public private(set) var photo: PhotoPourIA?
+    /// Ce que la fenêtre dit pendant l'attente : « Reconnaissance des aliments… », « 3 aliments reconnus · recherche dans ta base… ».
+    public private(set) var texteEtat = "Reconnaissance des aliments…"
+    /// La ligne sous l'état pendant les relances (« L'analyse se relance toute seule. ») ; `nil` : pas de relance.
+    public private(set) var noteRelance: String?
+    public private(set) var erreur: String?
+    public private(set) var detecte = RepasDetecte()
+    /// « Rien trouvé pour « Œuf ». Essaie un autre nom. »
+    public private(set) var messageAjout = ""
+    public var nomRecette = ""
+    /// Ce que la personne a écrit, rappelé pendant l'attente.
+    public private(set) var citation = ""
+    public private(set) var photoAnalysee = false
+    public private(set) var question: String?
+    /// La fenêtre est ouverte : sinon l'analyse continue au serveur et son résultat sera annoncé.
+    private var ouverte = true
+    private var ajoutes: (rang: Int, nombre: Int, nouveaux: [JSONValeur])?
+
+    public init(application: Application, jour: String, repas: String) {
+        self.application = application
+        self.jour = jour
+        self.repas = repas
+    }
+
+    /// Une analyse retrouvée au serveur : ses aliments sont à valider, au bon jour et au bon repas (`ouvrirAnalysePrete`).
+    public static func reprise(application: Application, prete: AnalysePrete) -> ModeleAnalyseIA {
+        let valide = prete.suivi.date.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil
+        let m = ModeleAnalyseIA(application: application, jour: valide ? prete.suivi.date : application.aujourdHui(), repas: Repas.ordre.contains(prete.suivi.repas) ? prete.suivi.repas : "lunch")
+        m.citation = prete.suivi.desc.isEmpty ? "" : "« \(prete.suivi.desc) »"
+        m.etat = .analyse
+        Task { await m.presenter(textes: (try? ClientIA.textes(prete.resultat)) ?? [], description: prete.suivi.desc, photo: false) }
+        return m
+    }
+
+    // MARK: Saisie
+
+    public func choisirPhoto(_ p: PhotoPourIA?) {
+        photo = p
+        erreur = nil
+    }
+
+    public func retirerPhoto() { photo = nil }
+
+    /// Une idée touchée remplit la description.
+    public func idee(_ texte: String) { description = texte }
+
+    public static let idees = ["2 œufs, une tartine beurrée", "Big Mac et petite frite", "Bol de riz poulet curry, 400 g"]
+    public static let astucePhoto = "Prends la photo un peu de biais, l'assiette entière dans le cadre : la hauteur des aliments compte pour estimer leur poids."
+
+    /// Les essais gratuits qui restent ce mois-ci (la puce sous la saisie).
+    public var essais: String? {
+        guard let e = application.clientIA?.etat, !e.pro, let r = e.restant else { return nil }
+        return r > 0 ? "\(r) essai\(r > 1 ? "s" : "") IA gratuit\(r > 1 ? "s" : "") ce mois-ci" : "Essais IA du mois utilisés"
+    }
+
+    /// La fenêtre se referme : l'analyse en cours continue au serveur (`fenetreIASuit`).
+    public func fermer() { ouverte = false }
+    public func rouvrir() { ouverte = true }
+
+    // MARK: Analyse
+
+    /// Lance l'analyse (`analyserRepasGemini`).
+    public func analyser() async {
+        let desc = Repas.rogner(description)
+        if let e = AnalyseIA.verifier(description: desc, photo: photo != nil) { erreur = e; return }
+        guard let client = application.clientIA, let depot = application.depot else { return }
+        if client.etat?.pret != true { await client.verifierEtat() }
+        guard client.etat?.pret == true else { erreur = "L'IA n'est pas activée sur ton compte."; return }
+
+        erreur = nil
+        detecte = RepasDetecte()
+        messageAjout = ""
+        citation = desc.isEmpty ? "" : "« \(desc) »"
+        photoAnalysee = photo != nil
+        texteEtat = "Reconnaissance des aliments…"
+        noteRelance = nil
+        etat = .analyse
+        ouverte = true
+
+        let connus = AnalyseIA.nomsConnus(Habitudes(coffre: depot.coffre, nomsParCode: application.nomsParCode))
+        var parts: [JSONValeur] = [.objet(["text": .texte(AnalyseIA.consigne(description: desc, photo: photo != nil, connus: connus))])]
+        if let photo { parts.append(.objet(["inline_data": .objet(["mime_type": "image/jpeg", "data": .texte(photo.jpeg.base64EncodedString())])])) }
+        client.direRelance = { [weak self] texte, note in
+            if let texte { self?.texteEtat = texte }
+            self?.noteRelance = note
+        }
+        client.fenetreSuit = { [weak self] _ in self?.ouverte ?? false }
+        defer {
+            client.direRelance = { _, _ in }
+            client.fenetreSuit = { _ in true }
+        }
+        do {
+            let textes = try await client.analyserRepas(parts: parts, desc: desc, repas: repas, date: jour)
+            noteRelance = nil
+            await presenter(textes: textes, description: desc, photo: photo != nil)
+        } catch let e as ErreurIA {
+            noteRelance = nil
+            // Arrêtée par la personne : dit simplement ; fenêtre refermée pendant l'attente : rien à dire.
+            if e.arret {
+                if e.detachee { return }
+                etat = .saisie
+                if ouverte { erreur = "Analyse arrêtée." }
+                return
+            }
+            etat = .saisie
+            erreur = e.affiche
+        } catch {
+            noteRelance = nil
+            etat = .saisie
+            erreur = "Erreur Gemini : \(error)"
+        }
+    }
+
+    /// « Arrêter » pendant les relances.
+    public func arreter() { application.clientIA?.arreter() }
+
+    /// Refaire l'analyse : retour à la saisie, description et photo gardées.
+    public func refaire() {
+        detecte = RepasDetecte()
+        messageAjout = ""
+        question = nil
+        etat = .saisie
+    }
+
+    /// La réponse de l'IA devient la liste des aliments à valider (`presenterAnalyseIA`).
+    func presenter(textes: [String], description desc: String, photo avecPhoto: Bool) async {
+        guard let repasDetecte = AnalyseIA.presenter(textes: textes, description: desc, photo: avecPhoto) else {
+            etat = .saisie
+            erreur = AnalyseIA.aucunAliment
+            return
+        }
+        detecte = repasDetecte
+        nomRecette = repasDetecte.nomRecette
+        await chercherValeurs(description: desc)
+        etat = .resultat
+    }
+
+    /// Les vraies valeurs, cherchées par le nom (ta base, aliments partagés, déjà mangé, USDA, Open Food Facts) ; puis l'IA
+    /// choisit parmi les entrées (`choisirValeursIA`).
+    private func chercherValeurs(description desc: String) async {
+        let n = detecte.aliments.count
+        let reconnus = "\(n) aliment\(n > 1 ? "s" : "") reconnu\(n > 1 ? "s" : "")"
+        texteEtat = reconnus + " · recherche dans ta base…"
+        etat = .analyse
+        detecte.preparerRecherche()
+        let demandes = detecte.aliments.map { ($0.id, $0.nom) }
+        let recherche = application.recherche
+        var trouvees: [Int: [EntreeIA]] = [:]
+        await withTaskGroup(of: (Int, [EntreeIA]).self) { groupe in
+            for (id, nom) in demandes { groupe.addTask { @MainActor in (id, await recherche?.candidats(nom) ?? []) } }
+            for await (id, liste) in groupe { trouvees[id] = liste }
+        }
+        for i in detecte.aliments.indices { detecte.aliments[i].propositions = trouvees[detecte.aliments[i].id] ?? [] }
+        let aChoisir = detecte.trierEntrees()
+        if !aChoisir.isEmpty {
+            texteEtat = reconnus + " · choix des entrées…"
+            // Une IA muette ou une réponse illisible : les aliments sont créés avec leur estimation.
+            var reponse: JSONValeur?
+            if let client = application.clientIA, let r = try? await client.demanderChoix(AnalyseIA.consigneChoix(detecte.aliments(aChoisir), description: desc)) { reponse = r }
+            detecte.appliquerChoix(aChoisir, reponse: reponse)
+        }
+        detecte.terminerRecherche()
+    }
+
+    // MARK: Résultat
+
+    public var total: RepasDetecte.Totaux { detecte.total }
+    public var lignes: [LigneAlimentIA] { detecte.lignes }
+    public var noteMarge: String { detecte.noteMarge }
+    public var peutAjouter: Bool { !detecte.aliments.isEmpty }
+
+    /// Le texte du bouton (`majTotalIA`) : « Ajouter au déjeuner · 612 kcal », ou « Créer la recette et l'ajouter ».
+    public var bouton: String {
+        if detecte.estRecette { return "Créer la recette et l'ajouter" }
+        return "Ajouter au \((Repas.libelles[repas] ?? "repas").lowercased())"
+    }
+
+    public func regler(_ i: Int, _ texte: String) {
+        guard detecte.aliments.indices.contains(i) else { return }
+        detecte.regler(i, .nombre(Repas.nombreSaisi(texte)))
+    }
+
+    public func pas(_ i: Int, sens: Int) { detecte.pas(i, sens: sens) }
+    public func retirer(_ i: Int) { detecte.retirer(i) }
+    public func proposer(_ i: Int, _ k: Int) { detecte.proposer(i, k) }
+
+    /// Un oubli s'ajoute par son nom, cherché d'abord dans ta base (`ajouterAlimentIA`).
+    public func ajouterParNom(_ saisi: String) async {
+        guard let id = detecte.ajouterAttente(nom: saisi) else { return }
+        messageAjout = ""
+        let propositions = await application.recherche?.candidats(Repas.rogner(saisi)) ?? []
+        messageAjout = detecte.finirAjout(id, propositions: propositions)
+    }
+
+    // MARK: Ajouter
+
+    /// « Ajouter » : les aliments sont notés au repas, ou la recette est créée et une portion notée (`confirmerDetectionGemini`).
+    public func ajouter() async -> SuiteAjout {
+        guard let depot = application.depot, peutAjouter else { return .refus("Aucun aliment à ajouter.") }
+        if detecte.estRecette { return await creerLaRecette() }
+        let avant = (depot.coffre.journees[jour]?["meals"]?[repas]?.liste ?? []).count
+        let notes = detecte.alimentsNotes
+        for a in notes { depot.ajouterAliment(a, jour: jour, repas: repas) }
+        let nouveaux = detecte.alimentsACreer(recette: false)
+        // Une photo mal lue (portion multipliée) se voit au total : on demande.
+        let total = notes.reduce(0) { $0 + ($1["kcal"]?.nombreOuZero ?? 0) }
+        if total <= AnalyseIA.kcalPhoto {
+            partager(nouveaux)
+            return .fini
+        }
+        ajoutes = (avant, notes.count, nouveaux)
+        let texte = "La photo donne \(JSONValeur.nombreFr(total, decimales: 0)) kcal en tout : c'est beaucoup pour un repas. Tu gardes ces aliments ?"
+        question = texte
+        return .question(texte)
+    }
+
+    /// La réponse à la question : on garde (les nouveaux aliments rejoignent la base), ou on retire.
+    public func repondre(garder: Bool) {
+        guard let a = ajoutes, let depot = application.depot else { question = nil; return }
+        if garder {
+            partager(a.nouveaux)
+        } else {
+            for k in stride(from: a.rang + a.nombre - 1, through: a.rang, by: -1) { depot.retirerAliment(jour: jour, repas: repas, rang: k) }
+        }
+        ajoutes = nil
+        question = nil
+    }
+
+    private func creerLaRecette() async -> SuiteAjout {
+        let recette = detecte.recette(id: UUID().uuidString.lowercased(), nom: nomRecette)
+        if let refus = await application.enregistrerRecette(recette) { return .refus(refus) }
+        partager(detecte.alimentsACreer(recette: true))
+        application.noterPortion(recette: Recettes.id(recette), jour: jour, repas: repas)
+        return .fini
+    }
+
+    /// Les aliments que la base ne connaissait pas y sont créés, sans attendre (`enregistrerAlimentDansBase`).
+    private func partager(_ items: [JSONValeur]) {
+        if items.isEmpty { return }
+        let application = self.application
+        Task { for a in items { await application.partagerAliment(a, source: "ia") } }
+    }
+}

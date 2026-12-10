@@ -123,6 +123,8 @@ struct Onglets: View {
     /// Le compte n'a pas de nom d'utilisateur : une fois connecté, on le demande (comme le site), puis plus rien
     /// avant la prochaine connexion.
     @State private var demandeDuNom = false
+    /// Une analyse de repas retrouvée au serveur, ouverte pour validation.
+    @State private var reprise: AnalyseOuverte?
 
     var body: some View {
         TabView(selection: $onglet) {
@@ -146,6 +148,31 @@ struct Onglets: View {
             application.rappelTouche = nil
         }
         .sheet(isPresented: $demandeDuNom, onDismiss: { application.remettreLeChoixDuPseudo() }) { FeuillePseudo() }
+        .overlay(alignment: .top) {
+            if application.analysePrete != nil {
+                AnnonceAnalysePrete {
+                    if let prete = application.prendreAnalysePrete() {
+                        reprise = AnalyseOuverte(modele: ModeleAnalyseIA.reprise(application: application, prete: prete))
+                    }
+                } ignorer: {
+                    application.ignorerAnalysePrete()
+                }
+                .padding(.top, 6)
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.default, value: application.analysePrete != nil)
+        .sheet(item: $reprise) { ouverte in
+            NavigationStack {
+                FeuilleAnalyseIA(modele: ouverte.modele) { reprise = nil }
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { reprise = nil } } }
+            }
+        }
+        .alert("Analyse de ton repas", isPresented: Binding(get: { application.infoIA != nil }, set: { _ in application.infoIA = nil })) {
+            Button("OK") { application.infoIA = nil }
+        } message: {
+            Text(application.infoIA ?? "")
+        }
         .onChange(of: application.pseudoAChoisir, initial: true) { _, besoin in
             demandeDuNom = besoin
         }

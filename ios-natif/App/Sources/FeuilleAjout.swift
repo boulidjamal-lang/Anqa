@@ -23,6 +23,8 @@ struct FeuilleAjout: View {
     @State private var codeBarres = false
     /// La liste des recettes, qui prend la place de la feuille.
     @State private var recettes: RecettesOuvertes?
+    /// L'analyse d'un repas par l'IA, qui prend la place de la feuille.
+    @State private var analyse: AnalyseOuverte?
     @State private var touches = 0
     @FocusState private var quantiteActive: Bool
 
@@ -62,6 +64,15 @@ struct FeuilleAjout: View {
                         }
                         .accessibilityLabel("Lire un code-barres")
                     }
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            quantiteActive = false
+                            analyse = AnalyseOuverte(modele: ModeleAnalyseIA(application: application, jour: modele.jour, repas: modele.repas))
+                        } label: {
+                            Image(systemName: "sparkles")
+                        }
+                        .accessibilityLabel("Analyser un repas avec l'IA")
+                    }
                     ToolbarItemGroup(placement: .keyboard) {
                         if quantiteActive {
                             Spacer()
@@ -86,6 +97,9 @@ struct FeuilleAjout: View {
                 }
                 .navigationDestination(item: $recettes) { ouvertes in
                     FeuilleRecettes(modele: ouvertes.modele) { fermer() }
+                }
+                .navigationDestination(item: $analyse) { ouverte in
+                    FeuilleAnalyseIA(modele: ouverte.modele) { fermer() }
                 }
                 .navigationDestination(item: $saisie) { ouverte in
                     AjoutManuel(depart: ouverte.saisie, repas: Repas.libelles[modele.repas] ?? "") { remplie in
@@ -119,6 +133,8 @@ struct FeuilleAjout: View {
                 codeBarres = true
             case "recettes", "fiche-recette", "editeur-recette":
                 recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
+            case "analyse", "analyse-saisie":
+                analyse = AnalyseOuverte(modele: ModeleAnalyseIA(application: application, jour: modele.jour, repas: modele.repas))
             case "recherche", "trouve":
                 modele.chercher("riz")
             case "portion":

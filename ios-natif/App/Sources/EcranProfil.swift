@@ -93,6 +93,21 @@ struct EcranProfil: View {
                         Text("Des notifications pour les 7 prochains jours, refaites à chaque repas noté : un rappel devenu inutile disparaît.")
                     }
                 }
+                Section {
+                    if let accord = application.accordIADonne {
+                        LabeledContent {
+                            Button("Retirer") { application.retirerAccordIA() }
+                        } label: {
+                            Text("Partage avec l'IA (Gemini) accepté le \(EcranProfil.dateLongue(accord)).")
+                        }
+                    } else {
+                        Text("Askēsis te demandera ton accord avant le premier envoi à l'IA (Gemini).").foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Intelligence artificielle")
+                } footer: {
+                    Text("Seuls la photo ou la description d'un repas partent chez Google, jamais ton nom ni ton email.")
+                }
                 Section("Synchronisation") {
                     Label(etat.texte, systemImage: etat.symbole)
                     if let erreur = application.erreurStockage {
@@ -277,5 +292,19 @@ private struct LigneRappel: View {
 
     private func basculer(_ on: Bool) {
         Task { if let m = await application.changerRappel(sorte, on: on) { message(m) } }
+    }
+}
+
+extension EcranProfil {
+    /// « 1 novembre 2026 » : la date d'un accord, écrite comme sur le site.
+    static func dateLongue(_ iso: String) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let g = ISO8601DateFormatter()
+        guard let d = f.date(from: iso) ?? g.date(from: iso) else { return iso }
+        let ecrit = DateFormatter()
+        ecrit.locale = Locale(identifier: "fr_FR")
+        ecrit.dateFormat = "d MMMM yyyy"
+        return ecrit.string(from: d)
     }
 }

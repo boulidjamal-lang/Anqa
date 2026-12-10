@@ -52,7 +52,7 @@ public final class Application {
     /// Ce qu'il faut dire à la personne en revenant à l'écran de connexion (session fermée par le serveur…).
     public private(set) var avis: String?
     /// Monte d'un cran à chaque changement des données : les écrans se redessinent quand il bouge.
-    public private(set) var version = 0
+    public internal(set) var version = 0
     /// L'enregistrement sur l'appareil a échoué (plus de place) : ce qui est noté n'y est pas encore.
     public private(set) var erreurStockage: String?
     /// Le nom d'utilisateur du compte connecté ; `nil` tant qu'il n'en a pas (ou qu'on ne l'a pas encore lu).
@@ -82,6 +82,16 @@ public final class Application {
     @ObservationIgnored public private(set) var recherche: RechercheEnLigne?
     /// Les aliments dont on a déjà vérifié s'ils sont dans la base commune (une fois par aliment et par session).
     @ObservationIgnored var alimentsVerifies: Set<String> = []
+    /// L'IA du compte, par le serveur (l'analyse d'un repas) ; `nil` sans compte.
+    @ObservationIgnored public internal(set) var clientIA: ClientIA?
+    /// L'accord de la personne pour envoyer ses repas à Gemini est demandé : la question se montre.
+    public internal(set) var accordIAEnAttente = false
+    @ObservationIgnored var suiteAccordIA: CheckedContinuation<Bool, Never>?
+    /// Une analyse restée au serveur est prête : « Ton analyse de repas est prête ».
+    public internal(set) var analysePrete: AnalysePrete?
+    /// Ce que l'IA dit à la personne hors d'une analyse (une analyse qui n'a pas abouti).
+    public var infoIA: String?
+    @ObservationIgnored var veilleIA: Task<Void, Never>?
     /// La musculation du compte connecté (séance en cours, programmes, séances passées) ; `nil` sans compte.
     @ObservationIgnored public private(set) var entrainement: Entrainement?
 
@@ -107,8 +117,8 @@ public final class Application {
     @ObservationIgnored private var chaineRappels: Task<Void, Never> = Task {}
 
     @ObservationIgnored private let transport: any Transport
-    @ObservationIgnored private let horloge: @Sendable () -> Double
-    @ObservationIgnored private var dossierDuCompte: URL?
+    @ObservationIgnored let horloge: @Sendable () -> Double
+    @ObservationIgnored var dossierDuCompte: URL?
     @ObservationIgnored private var stockage: Stockage?
     @ObservationIgnored private var envoiPrevu: Task<Void, Never>?
     @ObservationIgnored private var utilisateur = ""
@@ -232,8 +242,13 @@ public final class Application {
         nomsParCode = Application.lireNoms(dossier)
         recettesPerso = Application.lireRecettes(dossier)
         recherche = RechercheEnLigne(application: self, transport: transport)
+        clientIA = creerClientIA()
         version += 1
         etat = .connectee
+        Task { [weak self] in
+            await self?.clientIA?.verifierEtat()
+            await self?.verifierSuiviIA()
+        }
     }
 
     // MARK: Créer un compte, mot de passe
@@ -754,6 +769,7 @@ public final class Application {
         depot = nil
         entrainement = nil
         recherche = nil
+        oublierIA()
         alimentsVerifies = []
         nomsParCode = []
         recettesPerso = []
@@ -828,6 +844,7 @@ public final class Application {
         await lireSante()
         signatureRappels = ""   // le jour a pu changer pendant l'absence
         majRappels()
+        await verifierSuiviIA()
     }
 
     /// L'app passe en arrière-plan : ce qui est en mémoire descend sur le disque, et ce qui attend part tout de suite.
