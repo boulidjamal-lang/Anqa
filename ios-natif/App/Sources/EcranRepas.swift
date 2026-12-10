@@ -14,6 +14,7 @@ struct EcranRepas: View {
     @State private var quantite: EditionQuantite?
     /// Les ingrédients d'un aliment venu d'une recette, à régler.
     @State private var ingredients: IngredientsOuverts?
+    @State private var icone: IconeOuverte?
     /// La pesée, les pas ou une quantité d'eau, en cours de saisie.
     @State private var saisie: SaisieRapide?
     /// « Ta journée » : d'où vient l'objectif.
@@ -187,6 +188,7 @@ struct EcranRepas: View {
         .sheet(item: $ajout) { feuille in
             FeuilleAjout(modele: feuille, ecran: modele)
         }
+        .sheet(item: $icone) { o in FeuilleIconeAliment(ouverte: o) }
         .sheet(item: $quantite) { fiche in
             FicheQuantite(fiche: fiche, modele: modele)
         }
@@ -255,6 +257,11 @@ struct EcranRepas: View {
                 dupliquer(aliment, modele)
             } label: {
                 Label("Dupliquer", systemImage: "plus.square.on.square")
+            }
+            Button {
+                icone = IconeOuverte(nom: aliment.nom)
+            } label: {
+                Label("Changer l'icône", systemImage: "face.smiling")
             }
             Button(role: .destructive) {
                 withAnimation { modele.retirer(repas: aliment.repas, rang: aliment.rang) }
@@ -409,7 +416,8 @@ struct LigneAliment: View {
     let aliment: ModeleRepas.Aliment
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .center, spacing: 12) {
+            PuceAliment(nom: aliment.nom)
             VStack(alignment: .leading, spacing: 2) {
                 Text(aliment.nom)
                 if !aliment.quantite.isEmpty {

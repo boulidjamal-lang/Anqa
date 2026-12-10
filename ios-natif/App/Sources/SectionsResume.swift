@@ -9,6 +9,8 @@ struct SectionsResume: View {
     let agir: (ProgresResume.Action) -> Void
     /// Ouvre l'onglet d'une tuile (« poids », « nutrition », « muscu », « activite »).
     let ouvrir: (String) -> Void
+    /// Ouvre l'explication de la maintenance réelle.
+    var expliquer: (ExplicationMaintenance) -> Void = { _ in }
 
     var body: some View {
         Section {
@@ -43,6 +45,7 @@ struct SectionsResume: View {
             .listRowBackground(Color.clear)
         }
         Section {
+            Button { expliquer(resume.maintenance.explication) } label: {
             HStack(spacing: 16) {
                 AnneauPart(part: resume.maintenance.part, texte: resume.maintenance.anneau)
                     .id("suite-resume")
@@ -59,9 +62,14 @@ struct SectionsResume: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(.vertical, 4)
+            .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            .accessibilityHint("Explique ce chiffre, calcul à l'appui")
         }
         if !resume.faits.isEmpty {
             Section(ProgresResume.titreFaits) {

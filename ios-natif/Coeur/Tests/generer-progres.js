@@ -430,6 +430,29 @@ function installerBanc() {
   };
 
   /* ----- L'onglet Résumé, tel qu'il s'affiche ----- */
+  /* ----- « Ta maintenance réelle » expliquée : la feuille qu'ouvre la carte ----- */
+  B.maintenance = () => {
+    const c = document.getElementById('maintenance-explication');
+    c.innerHTML = '';
+    ouvrirExplicationMaintenance();
+    const tete = c.querySelector('.mx-tete');
+    const R = { valeur: texte(tete.querySelector('b')), intro: texte(tete.querySelector('p')), sections: [] };
+    c.querySelectorAll(':scope > section').forEach(sec => {
+      const ech = sec.querySelector('.mx-echelle'), repere = ech && ech.querySelector('.mx-repere');
+      R.sections.push({
+        titre: texte(sec.querySelector('h4')),
+        lignes: [...sec.querySelectorAll('ul.mx-calcul > li')].map(li => ({ libelle: texte(li.querySelector('span')), detail: li.querySelector('small') ? texte(li.querySelector('small')) : '',
+          valeur: texte(li.querySelector('b')), total: li.classList.contains('mx-total'), fait: li.classList.contains('fait') })),
+        echelle: ech ? { pct: texte(repere), zone: [...ech.querySelectorAll('.mx-barre i')].findIndex(i => i.classList.contains('ici')), position: repere.style.left,
+          zones: [...ech.querySelectorAll('.mx-zones span')].map(z => [texte(z).replace(texte(z.querySelector('small')), '').trim(), texte(z.querySelector('small'))]) } : null,
+        paragraphes: [...sec.querySelectorAll(':scope > p')].map(texte),
+        conseils: [...sec.querySelectorAll('ul.mx-conseils > li')].map(texte)
+      });
+    });
+    fermerFeuilles();
+    return R;
+  };
+
   B.resume = () => {
     renderResumeProgres();
     const c = document.getElementById('pg-resume'), q = (el, sel) => el.querySelector(sel), R = {};
@@ -573,7 +596,7 @@ function installerBanc() {
         // L'onglet Cardio : avec le sport que l'appli propose, puis avec un sport demandé (qu'il ait ou non des sorties).
         const autre = dirige && dirige.sport || ['course', 'cyclisme', 'natation', 'marche_rapide', 'rameur', 'yoga'][(k + compte.periodes.length) % 6];
         compte.periodes.push(await page.evaluate(async ([p, autre]) => { const r = __banc.periode(p); r.corps = __banc.corps(r.s, r.e); r.repas = __banc.repas(r.s, r.e);
-          r.cardio = [__banc.cardio(r.s, r.e, null), __banc.cardio(r.s, r.e, autre)]; r.muscu = [__banc.muscu(0), __banc.muscu(1)]; r.synthese = __banc.resume(); r.analyse = await __banc.analysePeriode(); return r; }, [p, autre]));
+          r.cardio = [__banc.cardio(r.s, r.e, null), __banc.cardio(r.s, r.e, autre)]; r.muscu = [__banc.muscu(0), __banc.muscu(1)]; r.synthese = __banc.resume(); r.maintenance = __banc.maintenance(); r.analyse = await __banc.analysePeriode(); return r; }, [p, autre]));
       }
       sortie.comptes.push(compte);
     }

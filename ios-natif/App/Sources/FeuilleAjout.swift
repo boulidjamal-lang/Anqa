@@ -386,6 +386,7 @@ struct LigneTrouvee: View {
     var body: some View {
         Button(action: ouvrir) {
             HStack(spacing: 12) {
+                PuceAliment(nom: ligne.nom)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ligne.nom).foregroundStyle(Color.primary)
                     Text(ligne.meta).font(.caption).foregroundStyle(.secondary).monospacedDigit()
@@ -416,6 +417,7 @@ struct LigneAjout: View {
 
     var body: some View {
         HStack(spacing: 12) {
+            PuceAliment(nom: ligne.nom)
             Button(action: ouvrir) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {

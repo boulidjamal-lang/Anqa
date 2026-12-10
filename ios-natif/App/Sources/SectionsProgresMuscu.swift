@@ -8,6 +8,10 @@ struct SectionsProgresMuscu: View {
     let muscu: ProgresMuscu
     var zones: ProgresZones?
     let choisir: (String) -> Void
+    /// Ouvre la fenêtre d'un programme (sa dernière séance en détail).
+    var ouvrirProgramme: (ProgresMuscu.Programme) -> Void = { _ in }
+    var zonesPersonnalisees = false
+    var reglerZones: () -> Void = {}
 
     /// « hausse », « baisse » → la couleur d'une évolution ; le reste, discret.
     private static func sens(_ s: String) -> String { s == "hausse" ? "bon" : s == "baisse" ? "mauvais" : "" }
@@ -37,7 +41,7 @@ struct SectionsProgresMuscu: View {
             if !muscu.force.isEmpty { Text(ProgresMuscu.legendeForce) }
         }
         if let zones {
-            SectionsZones(zones: zones)
+            SectionsZones(zones: zones, personnalisees: zonesPersonnalisees, regler: reglerZones)
         }
         Section(ProgresMuscu.titreProgression) {
             if muscu.exercices.isEmpty {
@@ -125,6 +129,7 @@ struct SectionsProgresMuscu: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(muscu.programmes) { programme in
+                Button { ouvrirProgramme(programme) } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(programme.nom).font(.subheadline.weight(.semibold))
@@ -136,7 +141,11 @@ struct SectionsProgresMuscu: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 2)
+                .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
+                .accessibilityHint("Ouvre la dernière séance de ce programme")
             }
         }
     }

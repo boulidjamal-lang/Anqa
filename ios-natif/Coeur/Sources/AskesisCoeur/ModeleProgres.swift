@@ -207,6 +207,12 @@ public final class ModeleProgres {
         return suite
     }
 
+    /// La séance la plus récente d'un programme, en détail (la fenêtre d'un programme de Progrès › Muscu).
+    public func detailDernierePassage(_ programme: ProgresMuscu.Programme) -> Carnet.DetailSeance? {
+        guard let c = carnet, c.historique.indices.contains(programme.rangDerniere) else { return nil }
+        return c.detail(seance: programme.rangDerniere, fuseau: fuseau)
+    }
+
     /// La fenêtre « Mesures » d'aujourd'hui : le poids, la composition, les mensurations.
     public func mesures() -> SaisieMesures? {
         let auj = application.aujourdHui()

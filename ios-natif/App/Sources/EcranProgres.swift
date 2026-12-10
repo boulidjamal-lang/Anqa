@@ -24,6 +24,9 @@ struct EcranProgres: View {
     @State private var modele: ModeleProgres?
     @State private var poidsVise: SaisieRapide?
     @State private var mesures: SaisieMesures?
+    @State private var programmeOuvert: ProgrammeOuvert?
+    @State private var reglagesMuscu = false
+    @State private var explication: MaintenanceOuverte?
 
     var body: some View {
         NavigationStack {
@@ -46,7 +49,10 @@ struct EcranProgres: View {
             if demonstration == "mesures" { mesures = ecran.mesures() }
             if demonstration == "nutrition" || demonstration == "nutrition2" { ecran.onglet = .repas }
             if demonstration == "activite" || demonstration == "activite2" { ecran.onglet = .cardio }
-            if ["muscu", "muscu2", "muscu3"].contains(demonstration ?? "") { ecran.onglet = .muscu }
+            if ["muscu", "muscu2", "muscu3", "programme-progres", "reglages-zones"].contains(demonstration ?? "") { ecran.onglet = .muscu }
+            if demonstration == "reglages-zones" { reglagesMuscu = true }
+            if demonstration == "maintenance", let m = ecran.synthese?.maintenance { explication = MaintenanceOuverte(explication: m.explication) }
+            if demonstration == "programme-progres", let p = ecran.muscu?.programmes.first, let d = ecran.detailDernierePassage(p) { programmeOuvert = ProgrammeOuvert(programme: p, derniere: d) }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
         .onChange(of: phase) { _, nouvelle in
@@ -94,7 +100,7 @@ struct EcranProgres: View {
                         poidsVise = action == .poidsVise ? modele.saisiePoidsVise() : modele.saisiePoids()
                     }, ouvrir: { onglet in
                         modele.onglet = ["poids": .corps, "nutrition": .repas, "activite": .cardio, "muscu": .muscu][onglet] ?? .resume
-                    })
+                    }, expliquer: { explication = MaintenanceOuverte(explication: $0) })
                 }
                 if application.iaPrete {
                     SectionAnalysePeriode(modele: modele)
@@ -118,7 +124,9 @@ struct EcranProgres: View {
                 }
             case .muscu:
                 if let muscu = modele.muscu {
-                    SectionsProgresMuscu(muscu: muscu, zones: modele.zones) { modele.choisir(exercice: $0) }
+                    SectionsProgresMuscu(muscu: muscu, zones: modele.zones, choisir: { modele.choisir(exercice: $0) }, ouvrirProgramme: { p in
+                        if let d = modele.detailDernierePassage(p) { programmeOuvert = ProgrammeOuvert(programme: p, derniere: d) }
+                    }, zonesPersonnalisees: application.depot?.coffre.profil["zonesPerso"] != nil, reglerZones: { reglagesMuscu = true })
                 }
             }
         }
@@ -151,6 +159,11 @@ struct EcranProgres: View {
         .sheet(item: $photos) { ouvertes in
             FeuillePhotos(modele: ouvertes.modele)
         }
+        .sheet(item: $programmeOuvert) { ouvert in
+            FeuilleProgrammeProgres(ouvert: ouvert)
+        }
+        .sheet(isPresented: $reglagesMuscu) { FeuilleReglagesMuscu(page: .zones) }
+        .sheet(item: $explication) { o in FeuilleMaintenance(explication: o.explication) }
     }
 
     private func choisir(_ cle: String, _ modele: ModeleProgres) {
@@ -647,12 +660,7 @@ struct SectionsRepas: View {
             }
             ForEach(repas.aliments) { aliment in
                 HStack(spacing: 12) {
-                    Image(systemName: "fork.knife")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 34, height: 34)
-                        .background(Color.primary.opacity(0.07), in: Circle())
-                        .accessibilityHidden(true)
+                    PuceAliment(nom: aliment.nom)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(aliment.nom) · \(aliment.fois) fois").font(.subheadline.weight(.medium))
                         Text(aliment.part).font(.footnote).foregroundStyle(.secondary)

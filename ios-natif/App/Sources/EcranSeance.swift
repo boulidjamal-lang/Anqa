@@ -28,6 +28,8 @@ struct EcranSeance: View {
     @State private var modeDeDemonstration: String?
     /// La séance cardio ouverte dans sa fenêtre.
     @State private var saisieCardio: SaisieCardio?
+    /// Les réglages musculation ouverts sur une de leurs pages.
+    @State private var reglages: FeuilleReglagesMuscu.Page?
 
     private var modeAffiche: Binding<String> {
         Binding(get: { modeDeDemonstration ?? mode }, set: { choix in
@@ -51,6 +53,7 @@ struct EcranSeance: View {
             let ecran = ModeleSeance(application: application)
             modele = ecran
             preparerDemonstration(ecran)
+            if demonstration == "reglages-seance" { reglages = .seance }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
         .onChange(of: phase) { _, nouvelle in
@@ -149,10 +152,15 @@ struct EcranSeance: View {
         }
         .listStyle(.insetGrouped)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { reglages = .seance } label: { Image(systemName: "slider.horizontal.3") }
+                    .accessibilityLabel("Réglages musculation")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 TemoinSynchro(synchro: application.synchro)
             }
         }
+        .sheet(item: $reglages) { page in FeuilleReglagesMuscu(page: page) }
         .safeAreaInset(edge: .bottom) {
             if let annulation = modele.annulationCardio {
                 HStack(spacing: 12) {

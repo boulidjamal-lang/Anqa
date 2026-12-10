@@ -742,13 +742,44 @@ final class ProgresTests: XCTestCase {
             let rects = vals.enumerated().map { i, v in [f1(Double(i) * bw + 2), f1(h - v / mx * (h - 2)), f1(Swift.max(2, bw - 4)), f1(v / mx * (h - 2)), i == vals.count - 1 ? "1" : "0.45"] }
             return (rects, objectif.flatMap { $0 != 0 ? f1(h - $0 / mx * (h - 2)) : nil })
         }
-        var phrases = Set<String>(), avecCourbe = 0, avecProjection = 0, calculees = 0, bientot = 0, nbFaits = 0, teintes = Set<String>(), minis = Set<String>(), avecSerie = 0, relevés = 0
+        var phrases = Set<String>(), avecCourbe = 0, avecProjection = 0, calculees = 0, bientot = 0, nbFaits = 0, teintes = Set<String>(), minis = Set<String>(), avecSerie = 0, relevés = 0, explications = 0, explicationsCalculees = 0
         for (k, c) in comptes.enumerated() {
             let calculs = try calculs(c), s = calculs.seriesProgres(), auj = c["aujourdHui"]?.texte ?? "", carnet = Carnet(coffre: coffre(c))
             for p in c["periodes"]?.liste ?? [] {
                 let periode = periode(p["periode"]), r = try XCTUnwrap(p["synthese"]), ou = "compte \(k), période \(p["periode"]?.canonique ?? "?")"
                 let mien = calculs.progresResume(s, periode, carnet: carnet)
                 relevés += 1
+
+                // « Ta maintenance réelle » expliquée.
+                let mx = try XCTUnwrap(p["maintenance"]), ex = mien.maintenance.explication
+                XCTAssertEqual(ex.calculee, mien.maintenance.calculee, ou)
+                XCTAssertEqual(lisse(ex.valeur), lisse(mx["valeur"]?.texte ?? "?"), ou)
+                XCTAssertEqual(lisse(ex.intro), lisse(mx["intro"]?.texte ?? "?"), ou)
+                let sections = mx["sections"]?.liste ?? []
+                XCTAssertEqual(ex.sections.count, sections.count, ou)
+                for (x, y) in zip(ex.sections, sections) {
+                    let ou = ou + " : « \(x.titre) »"
+                    XCTAssertEqual(lisse(x.titre), y["titre"]?.texte, ou)
+                    let lignes = y["lignes"]?.liste ?? []
+                    XCTAssertEqual(x.lignes.count, lignes.count, ou)
+                    for (l, w) in zip(x.lignes, lignes) {
+                        XCTAssertEqual([lisse(l.libelle), lisse(l.detail), lisse(l.valeur)], ["libelle", "detail", "valeur"].map { w[$0]?.texte ?? "?" }, ou)
+                        XCTAssertEqual(l.total, w["total"]?.bool, ou)
+                        XCTAssertEqual(l.fait, w["fait"]?.bool, ou)
+                    }
+                    let echelle = ouNul(y["echelle"])
+                    XCTAssertEqual(x.echelle != nil, echelle != nil, ou)
+                    if let e = x.echelle, let w = echelle {
+                        XCTAssertEqual(lisse("\(e.pct) %"), w["pct"]?.texte, ou)
+                        XCTAssertEqual(e.zone, Int(w["zone"]?.nombre ?? -1), ou)
+                        XCTAssertEqual(Double(MathJS.fixe(e.position, 1)), w["position"]?.texte.flatMap { Double($0.dropLast()) }, ou)
+                        XCTAssertEqual(e.zones.map { [lisse($0.nom), lisse($0.plage)] }, (w["zones"]?.liste ?? []).map(textes), ou)
+                    }
+                    XCTAssertEqual(x.paragraphes.map(lisse), (y["paragraphes"]?.liste ?? []).map { $0.texte ?? "?" }, ou)
+                    XCTAssertEqual(x.conseils.map(lisse), (y["conseils"]?.liste ?? []).map { $0.texte ?? "?" }, ou)
+                }
+                explications += 1
+                if ex.calculee { explicationsCalculees += 1 }
 
                 // Le héros.
                 XCTAssertEqual([mien.titre, mien.phrase], [r["titre"]?.texte ?? "?", r["phrase"]?.texte ?? "?"], ou)
@@ -831,7 +862,9 @@ final class ProgresTests: XCTestCase {
             }
             XCTAssertFalse(auj.isEmpty)
         }
-        print("Progrès › Résumé : \(relevés) relevés, \(avecCourbe) courbes dont \(avecProjection) avec projection, \(calculees) maintenances calculées et \(bientot) à venir, \(nbFaits) faits (\(teintes.sorted())), \(avecSerie) séries en cours, dessins \(minis.sorted())")
+        print("Progrès › Résumé : \(relevés) relevés, \(avecCourbe) courbes dont \(avecProjection) avec projection, \(calculees) maintenances calculées et \(bientot) à venir, \(nbFaits) faits (\(teintes.sorted())), \(avecSerie) séries en cours, dessins \(minis.sorted()), \(explications) explications de la maintenance dont \(explicationsCalculees) calculées")
+        XCTAssertGreaterThan(explicationsCalculees, 30)
+        XCTAssertGreaterThan(explications - explicationsCalculees, 5)
         print("  phrases :", phrases.sorted())
     }
 }

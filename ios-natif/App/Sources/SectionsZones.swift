@@ -41,6 +41,9 @@ enum TeintesZones {
 /// Progrès › Muscu : séries par muscle sur 8 semaines, puis la semaine en cours muscle par muscle.
 struct SectionsZones: View {
     let zones: ProgresZones
+    /// Les seuils ont été personnalisés ; `regler` ouvre les réglages musculation.
+    var personnalisees = false
+    var regler: () -> Void = {}
     @State private var tous = false
 
     var body: some View {
@@ -112,6 +115,7 @@ struct SectionsZones: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            Button(personnalisees ? "Modifier mes zones personnalisées" : "Personnaliser les zones par muscle", action: regler)
         } header: {
             Text(ProgresZones.titreZones)
         }

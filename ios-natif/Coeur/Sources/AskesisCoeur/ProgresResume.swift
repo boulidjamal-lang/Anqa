@@ -61,6 +61,8 @@ public struct ProgresResume: Equatable, Sendable {
         /// L'anneau : la part de la maintenance qu'on mange (de 0 à 1), et ce qu'il dit.
         public let part: Double
         public let anneau: String
+        /// Ce qu'ouvre le toucher de la carte : le calcul pas à pas, avec les chiffres de la personne.
+        public let explication: ExplicationMaintenance
     }
 
     public struct Fait: Equatable, Sendable, Identifiable {
@@ -132,6 +134,11 @@ extension SeriesProgres {
         var manque = 0
         var kcal: Double?
         var compo = false
+        /// Ce que la personne a mangé en moyenne (arrondi), la variation de sa tendance de poids, les deux bouts de la fenêtre
+        /// (rangs dans la série) et ce que la composition corporelle en dit.
+        var moyConso = 0.0, delta = 0.0
+        var debut = 0, fin = 0
+        var detail = Calculs.CompoGrasMaigre()
     }
 
     static let maintenanceJoursMin = 14, maintenanceRepasMin = 10, maintenanceNbPesees = 4
@@ -151,10 +158,15 @@ extension SeriesProgres {
         }
         let moyConso = remplis.reduce(0.0) { $0 + (consomme[$1] ?? 0) } / Double(remplis.count)
         let delta = (lisse[i1] ?? 0) - (lisse[i0] ?? 0)
-        let compo = Calculs.partGrasMaigre(pentePoids: delta / Double(m.jours), points: pointsGras(i0, i1), fenetre: Double(m.jours))
-        let kcal = moyConso - (compo ?? delta * Calculs.kcalParKg / Double(m.jours))
+        let detail = Calculs.partGrasMaigreDetail(pentePoids: delta / Double(m.jours), points: pointsGras(i0, i1), fenetre: Double(m.jours))
+        let kcal = moyConso - (detail.kcalJour ?? delta * Calculs.kcalParKg / Double(m.jours))
         m.kcal = MathJS.arrondi(kcal / 10) * 10
-        m.compo = compo != nil
+        m.compo = detail.kcalJour != nil
+        m.moyConso = MathJS.arrondi(moyConso)
+        m.delta = delta
+        m.debut = i0
+        m.fin = i1
+        m.detail = detail
         return m
     }
 }
@@ -260,12 +272,14 @@ extension Calculs {
             }
             maintenance = ProgresResume.Maintenance(calculee: true, titre: "Ta maintenance réelle", valeur: fr(kcal, 0) + " kcal",
                                                     texte: "Calculée sur \(fenetre) (pesées\(mt.compo ? ", masse grasse" : ""), repas notés), pas sur une formule. " + suite,
-                                                    part: Swift.max(0, Swift.min(1, (pctMaint ?? 0) / 100)), anneau: pctMaint.map { js($0) + " %" } ?? "–")
+                                                    part: Swift.max(0, Swift.min(1, (pctMaint ?? 0) / 100)), anneau: pctMaint.map { js($0) + " %" } ?? "–",
+                                                    explication: ExplicationMaintenance.calculee(mt, mois: mois, b: b, n: n, series: series, e: e))
         } else {
             let reste = SeriesProgres.maintenanceNbPesees - mt.pesees
             maintenance = ProgresResume.Maintenance(calculee: false, titre: "Ta maintenance réelle", valeur: "Bientôt",
                                                     texte: (mt.manque != 0 ? "Encore \(mt.manque) jour\(mt.manque > 1 ? "s" : "") de repas notés et \(SeriesProgres.maintenanceNbPesees) pesées" : "Encore \(reste) pesée\(reste > 1 ? "s" : "")")
-                                                        + " pour la calculer d'après ta balance.", part: 0, anneau: "…")
+                                                        + " pour la calculer d'après ta balance.", part: 0, anneau: "…",
+                                                    explication: ExplicationMaintenance.aVenir(mt, series: series, e: e))
         }
 
         // Ce qui a bougé : trois faits au plus.

@@ -50,6 +50,13 @@ public struct ProgresMuscu: Equatable, Sendable {
         /// « 12 fois ».
         public let fois: String
         public let meta: String
+        /// Où est sa dernière séance dans l'historique (pour en ouvrir le détail).
+        public let rangDerniere: Int
+        /// L'en-tête de sa fenêtre (`voirDetailProgramme`) : « Fait 12 fois », « Dernière fois hier », les deux puces, la légende.
+        public let surtitre: String
+        public let sous: String
+        public let puces: [String]
+        public let noteDerniere: String
     }
 
     /// Un exercice qu'on peut suivre.
@@ -290,8 +297,13 @@ extension Carnet {
             let volumeMoyen = g.seances.reduce(0.0) { $0 + Carnet.volume($1) } / n
             let dureeMoyenne = g.seances.reduce(0.0) { $0 + (MathJS.vrai($1["dureeMin"]) ? MathJS.nombre($1["dureeMin"]) : 0) } / n
             let derniere = g.seances[0]["date"]?.chaineJS ?? "undefined"
+            let proche = DatesFr.proche(derniere, aujourdHui: aujourdHui)
             return ProgresMuscu.Programme(id: cle, nom: g.nom, fois: "\(g.seances.count) fois",
-                                          meta: "Dernière fois \(DatesFr.proche(derniere, aujourdHui: aujourdHui)) · volume moyen \(Carnet.milliersFr(MathJS.arrondi(volumeMoyen))) kg · durée moyenne \(js(MathJS.arrondi(dureeMoyenne))) min")
+                                          meta: "Dernière fois \(proche) · volume moyen \(Carnet.milliersFr(MathJS.arrondi(volumeMoyen))) kg · durée moyenne \(js(MathJS.arrondi(dureeMoyenne))) min",
+                                          rangDerniere: historique.firstIndex(of: g.seances[0]) ?? 0,
+                                          surtitre: "Fait \(g.seances.count) fois", sous: "Dernière fois " + proche.lowercased(),
+                                          puces: ["≈ \(JSONValeur.nombreFr(MathJS.arrondi(volumeMoyen), decimales: 0)) kg / séance", "\(js(MathJS.arrondi(dureeMoyenne))) min en moyenne"],
+                                          noteDerniere: "Dernière séance · " + proche)
         }
 
         // La progression d'un exercice : sa meilleure série de chaque séance où il apparaît.

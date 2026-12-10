@@ -780,16 +780,33 @@ public struct Calculs {
     static let kcalParKg = 7700.0, kcalKgGras = 9440.0, kcalKgMaigre = 1816.0
     static let compoMesuresMin = 8, compoEtendueMin = 21.0, compoIncertitudeMax = 150.0
 
+    /// Ce que la composition corporelle dit de la tendance du poids (`partGrasMaigre`) : de quoi séparer le gras de la
+    /// masse maigre, ou la raison pour laquelle on ne le peut pas.
+    struct CompoGrasMaigre: Equatable {
+        /// Les calories par jour que représente la variation du gras et de la masse maigre.
+        var kcalJour: Double?
+        var penteGras: Double?
+        var penteMaigre: Double?
+        /// Le nombre de mesures retenues.
+        var mesures = 0
+        /// « peu », « courte », « bruit » ou « incoherent » quand on ne peut pas.
+        var raison: String?
+    }
+
     /// Gras ou muscle ? (`partGrasMaigre`) : les calories stockées ou puisées par jour, quand la balance mesure la
     /// masse grasse assez souvent ; sinon `nil` (on garde 7 700 kcal par kilo).
     static func partGrasMaigre(pentePoids: Double, points: [(Double, Double?, Double)], fenetre: Double) -> Double? {
+        partGrasMaigreDetail(pentePoids: pentePoids, points: points, fenetre: fenetre).kcalJour
+    }
+
+    static func partGrasMaigreDetail(pentePoids: Double, points: [(Double, Double?, Double)], fenetre: Double) -> CompoGrasMaigre {
         let pts: [(Double, Double)] = points.compactMap { p in
             guard let poids = p.1, poids > 0, p.2 > 2, p.2 < 70 else { return nil }
             return (p.0, poids * p.2 / 100)
-        }
+        }.sorted { $0.0 < $1.0 }
         let n = pts.count
-        if n < compoMesuresMin { return nil }
-        if pts[n - 1].0 - pts[0].0 < MathJS.max(compoEtendueMin, fenetre / 2) { return nil }
+        if n < compoMesuresMin { return CompoGrasMaigre(mesures: n, raison: "peu") }
+        if pts[n - 1].0 - pts[0].0 < MathJS.max(compoEtendueMin, fenetre / 2) { return CompoGrasMaigre(mesures: n, raison: "courte") }
         let mx = pts.reduce(0) { $0 + $1.0 } / Double(n), my = pts.reduce(0) { $0 + $1.1 } / Double(n)
         let sxx = pts.reduce(0) { $0 + ($1.0 - mx) * ($1.0 - mx) }
         let penteGras = pts.reduce(0) { $0 + ($1.0 - mx) * ($1.1 - my) } / sxx
@@ -797,10 +814,10 @@ public struct Calculs {
             let e = p.1 - my - penteGras * (p.0 - mx)
             return a + e * e
         }
-        if (kcalKgGras - kcalKgMaigre) * (residus / Double(n - 2) / sxx).squareRoot() > compoIncertitudeMax { return nil }
+        if (kcalKgGras - kcalKgMaigre) * (residus / Double(n - 2) / sxx).squareRoot() > compoIncertitudeMax { return CompoGrasMaigre(mesures: n, raison: "bruit") }
         let penteMaigre = pentePoids - penteGras
-        if abs(penteMaigre) * 7 > 0.5 || abs(penteGras) * 7 > 1.5 { return nil }
-        return penteGras * kcalKgGras + penteMaigre * kcalKgMaigre
+        if abs(penteMaigre) * 7 > 0.5 || abs(penteGras) * 7 > 1.5 { return CompoGrasMaigre(mesures: n, raison: "incoherent") }
+        return CompoGrasMaigre(kcalJour: penteGras * kcalKgGras + penteMaigre * kcalKgMaigre, penteGras: penteGras, penteMaigre: penteMaigre, mesures: n)
     }
 
     struct InfosJour {
