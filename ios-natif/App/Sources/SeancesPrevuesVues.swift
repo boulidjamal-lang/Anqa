@@ -12,11 +12,18 @@ struct SectionSeancesPrevues: View {
     private static let noms = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]
 
     var body: some View {
+        // Toujours une section visible : sans ligne, SwiftUI n'exécute jamais le `.task` qui crée le modèle.
         Group {
             if let modele {
                 aujourdHui(modele)
                 if !modele.ecran.avenir.isEmpty { avenir(modele.ecran) }
                 jours(modele)
+            } else {
+                Section {
+                    ProgressView().frame(maxWidth: .infinity)
+                } header: {
+                    Text("Mes séances prévues")
+                }
             }
         }
         .task {
