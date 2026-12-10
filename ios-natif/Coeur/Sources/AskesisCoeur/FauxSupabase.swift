@@ -69,6 +69,8 @@ actor FauxSupabase: Transport {
     func motDePasse(_ email: String) -> String? { comptes[email.lowercased()]?.motDePasse }
     /// Les photos de progression gardées par le serveur : « identifiant/nom.jpg ».
     var photos: [String] = []
+    /// Les photos envoyées : leur chemin, leur taille, les en-têtes de la demande.
+    var envoisPhotos: [(chemin: String, octets: Int, entetes: [String: String])] = []
     /// Le compte a un abonnement payé sur le site : le serveur refuse de le supprimer.
     var abonnementActif = false
     func perimerLesJetons() { acces = [:] }
@@ -173,7 +175,27 @@ actor FauxSupabase: Transport {
             guard let id = uid else { return json(401, ["statusCode": "401", "error": "Unauthorized", "message": "invalid JWT"]) }
             if d.methode == "POST" && chemin == "/storage/v1/object/list/photos-progression" {
                 let prefixe = (corps?["prefix"]?.texte ?? "") + "/"
-                return json(200, .liste(photos.filter { $0.hasPrefix(prefixe) && $0.hasPrefix(id + "/") }.map { ["name": .texte(String($0.dropFirst(prefixe.count)))] }))
+                var noms = photos.filter { $0.hasPrefix(prefixe) && $0.hasPrefix(id + "/") }.map { String($0.dropFirst(prefixe.count)) }
+                noms.sort { $0.utf16.lexicographicallyPrecedes($1.utf16) }
+                if corps?["sortBy"]?["order"]?.texte == "desc" { noms.reverse() }
+                return json(200, .liste(noms.map { ["name": .texte($0)] }))
+            }
+            // Un lien signé par photo, à ouvrir sans clé (comme le vrai serveur : « /object/sign/… » relatif).
+            if d.methode == "POST" && chemin == "/storage/v1/object/sign/photos-progression" {
+                let chemins = (corps?["paths"]?.liste ?? []).compactMap(\.texte)
+                return json(200, .liste(chemins.map { c in
+                    let present = photos.contains(c) && c.hasPrefix(id + "/")
+                    let lien: JSONValeur = present ? .texte("/object/sign/photos-progression/" + c + "?token=jeton-" + String(abs(c.hashValue % 100000))) : .nul
+                    return ["error": present ? .nul : .texte("Object not found"), "path": .texte(c), "signedURL": lien]
+                }))
+            }
+            if d.methode == "POST" && chemin.hasPrefix("/storage/v1/object/photos-progression/") {
+                let cible = String(chemin.dropFirst("/storage/v1/object/photos-progression/".count))
+                guard cible.hasPrefix(id + "/") else { return json(403, ["statusCode": "403", "error": "Unauthorized", "message": "new row violates row-level security policy"]) }
+                if photos.contains(cible) { return json(400, ["statusCode": "409", "error": "Duplicate", "message": "The resource already exists"]) }
+                photos.append(cible)
+                envoisPhotos.append((chemin: cible, octets: d.corps?.count ?? 0, entetes: Dictionary(uniqueKeysWithValues: d.entetes.map { ($0.key.lowercased(), $0.value) })))
+                return json(200, ["Id": .texte("objet-\(photos.count)"), "Key": .texte("photos-progression/" + cible)])
             }
             if d.methode == "DELETE" && chemin == "/storage/v1/object/photos-progression" {
                 let aSupprimer = Set((corps?["prefixes"]?.liste ?? []).compactMap(\.texte).filter { $0.hasPrefix(id + "/") })

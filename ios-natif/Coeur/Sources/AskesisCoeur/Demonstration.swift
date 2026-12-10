@@ -143,6 +143,7 @@ public enum Demonstration {
             ["nom": "Lait demi-écrémé", "grammes": 300, "kcal100": 46, "p100": 3.2, "c100": 4.8, "f100": 1.5],
             ["nom": "Whey vanille", "grammes": 30, "kcal100": 380, "p100": 78, "c100": 6, "f100": 5],
         ]]]])
+        await faux.poserPhotos(["\(utilisateur)/2026-09-08_ab0.jpg", "\(utilisateur)/2026-10-06_cd0.jpg", "\(utilisateur)/2026-11-10_ef0.jpg", "\(utilisateur)/2026-12-01_gh0.jpg"])
         await faux.poser("aliments_base", base())
         await faux.repondre("chercher_aliments", [["id": "d1", "nom": "Riz sauté aux légumes", "kcal100": 142, "p100": 3.4, "c100": 24, "f100": 3.6, "code_barre": "", "est_mien": false, "valide": true]])
         let m = musculation()

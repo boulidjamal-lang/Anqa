@@ -16,6 +16,7 @@ enum JourCivil {
 /// le corps en dit — la tendance du poids, la composition, les mensurations.
 struct EcranProgres: View {
     @Environment(Application.self) private var application
+    @State private var photos: PhotosOuvertes?
     @Environment(\.scenePhase) private var phase
     @Environment(\.ecranDeDemonstration) private var demonstration
     /// La période est gardée d'une ouverture à l'autre.
@@ -40,7 +41,8 @@ struct EcranProgres: View {
             // Pour les captures : toujours les 30 derniers jours, quel que soit le dernier choix.
             let ecran = ModeleProgres(application: application, periode: demonstration == nil ? periodeGardee : "30")
             modele = ecran
-            if ["corps", "compo", "mesures"].contains(demonstration ?? "") { ecran.onglet = .corps }
+            if ["corps", "compo", "mesures", "photos"].contains(demonstration ?? "") { ecran.onglet = .corps }
+            if demonstration == "photos" { photos = PhotosOuvertes(modele: ModelePhotosProgression(application: application)) }
             if demonstration == "mesures" { mesures = ecran.mesures() }
             if demonstration == "nutrition" || demonstration == "nutrition2" { ecran.onglet = .repas }
             if demonstration == "activite" || demonstration == "activite2" { ecran.onglet = .cardio }
@@ -104,6 +106,7 @@ struct EcranProgres: View {
                     } mesurer: {
                         mesures = modele.mesures()
                     }
+                    SectionPhotosProgression { photos = PhotosOuvertes(modele: ModelePhotosProgression(application: application)) }
                 }
             case .repas:
                 if let repas = modele.repas {
@@ -144,6 +147,9 @@ struct EcranProgres: View {
         }
         .sheet(item: $mesures) { saisie in
             FeuilleMesures(saisie: saisie) { modele.enregistrer($0) }
+        }
+        .sheet(item: $photos) { ouvertes in
+            FeuillePhotos(modele: ouvertes.modele)
         }
     }
 

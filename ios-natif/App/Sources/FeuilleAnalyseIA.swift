@@ -27,15 +27,18 @@ enum PhotoRepas {
     }
 
     /// La vignette gardée avec le repas : 480 px de côté au plus, en JPEG (`garderPhotoRepas`).
-    static func vignette(_ image: UIImage) -> Data? {
+    static func vignette(_ image: UIImage) -> Data? { reduite(image, cote: 480, qualite: 0.72) }
+
+    /// La photo réduite à `cote` px au plus, en JPEG (`compresserImage` : 1 280 px pour les photos de progression).
+    static func reduite(_ image: UIImage, cote: CGFloat, qualite: CGFloat) -> Data? {
         let plusGrand = max(image.size.width, image.size.height)
         guard plusGrand > 0 else { return nil }
-        let k = min(1, 480 / plusGrand)
+        let k = min(1, cote / plusGrand)
         let taille = CGSize(width: (image.size.width * k).rounded(), height: (image.size.height * k).rounded())
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let rendu = UIGraphicsImageRenderer(size: taille, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: taille)) }
-        return rendu.jpegData(compressionQuality: 0.72)
+        return rendu.jpegData(compressionQuality: qualite)
     }
 }
 
