@@ -136,7 +136,7 @@ struct EcranProfil: View {
                 Section {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                 } footer: {
-                    Text("Version d'essai de l'app iPhone. Séance, Progrès et le reste arrivent ; l'appli complète reste disponible à côté, sur le même compte.")
+                    Text("Version d'essai de l'app iPhone : l'appli complète reste disponible à côté, sur le même compte.")
                 }
             }
             .navigationTitle("Profil")
