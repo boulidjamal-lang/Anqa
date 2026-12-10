@@ -5,3 +5,5 @@ build/
 build.log
 captures/
 Askesis.entitlements
+# Les copies des vidéos de démonstration : la chaîne de compilation les pose ici (elles restent dans le dépôt mon-coach).
+VideosSW/

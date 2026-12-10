@@ -111,6 +111,10 @@ public final class Application {
     public private(set) var notificationsCoupees = false
     /// Ce que la personne a touché dans une notification (`pause`, `pesee`…) : l'écran qui convient s'ouvre, puis le oublie.
     public var rappelTouche: String?
+    /// L'onglet de Progrès qu'un autre écran demande d'ouvrir (`muscu`, `repas`, `corps`…) ; Progrès l'ouvre, puis l'oublie.
+    public var progresDemande: String?
+    /// Le profil est celui d'une femme : le mannequin de la musculation est alors le mannequin féminin.
+    public var sexeFeminin: Bool { depot?.coffre.profil["gender"] == .texte("f") }
     @ObservationIgnored private var autorisationRappels: Bool?
     @ObservationIgnored private var signatureRappels = ""
     @ObservationIgnored private var signatureRepos = ""

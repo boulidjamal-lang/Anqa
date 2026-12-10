@@ -14,6 +14,8 @@ extension Carnet {
         /// Les groupes musculaires travaillés, du plus au moins présent.
         public let groupes: [String]
         public let series: Int
+        /// Les mêmes groupes avec leur nombre d'exercices, pour le corps.
+        public let poids: [PoidsGroupe]
     }
 
     public func carte(programme rang: Int, aujourdHui: String) -> CarteProgramme {
@@ -23,7 +25,7 @@ extension Carnet {
         let g = groupes(p).enumerated().sorted { a, b in a.element.n != b.element.n ? a.element.n > b.element.n : a.offset < b.offset }.map { Bibliotheque.nomGroupe($0.element.groupe) }
         return CarteProgramme(id: p["id"]?.texte ?? MathJS.cle(p["id"]), rang: rang, nom: MathJS.cle(p["nom"]), exercices: "\(n) exercice\(n > 1 ? "s" : "")",
                               derniere: der.map { "Dernière : " + DatesFr.proche($0["date"]?.texte ?? MathJS.cle($0["date"]), aujourdHui: aujourdHui).lowercased() } ?? "Jamais faite",
-                              groupes: g, series: Carnet.exercices(p).reduce(0) { $0 + Carnet.seriesProgramme($1).count })
+                              groupes: g, series: Carnet.exercices(p).reduce(0) { $0 + Carnet.seriesProgramme($1).count }, poids: poidsGroupes(p))
     }
 
     /// L'aperçu d'un programme avant de le démarrer (`apercuProgramme`).
@@ -48,6 +50,8 @@ extension Carnet {
         /// « 5 exercices », « 15 séries », « ≈ 38 min ».
         public let puces: [String]
         public let lignes: [Ligne]
+        /// Les groupes et leur nombre d'exercices, pour le corps.
+        public let poids: [PoidsGroupe]
     }
 
     public func apercu(programme rang: Int, aujourdHui: String) -> ApercuProgramme {
@@ -69,7 +73,7 @@ extension Carnet {
         return ApercuProgramme(id: p["id"]?.texte ?? MathJS.cle(p["id"]), rang: rang,
                                surtitre: derniere.map { "Dernière fois " + DatesFr.proche($0["date"]?.texte ?? MathJS.cle($0["date"]), aujourdHui: aujourdHui).lowercased() } ?? "Première fois",
                                titre: MathJS.cle(p["nom"]), groupes: cles.prefix(4).joined(separator: ", "),
-                               puces: ["\(exos.count) exercice\(exos.count > 1 ? "s" : "")", "\(series) série\(series > 1 ? "s" : "")", "≈ \(JSONValeur.chaineJS(MathJS.arrondi(Double(series) * 2.5))) min"], lignes: lignes)
+                               puces: ["\(exos.count) exercice\(exos.count > 1 ? "s" : "")", "\(series) série\(series > 1 ? "s" : "")", "≈ \(JSONValeur.chaineJS(MathJS.arrondi(Double(series) * 2.5))) min"], lignes: lignes, poids: poidsGroupes(p))
     }
 
     /// « 1 séance », « 3 séances » (`accord`).
@@ -139,6 +143,8 @@ extension Carnet {
         public let note: String?
         /// Les groupes musculaires travaillés.
         public let groupes: [String]
+        /// Les séries par groupe, pour colorer le corps.
+        public let corps: [PoidsGroupe]
     }
 
     /// `formatNombreFr` : comme `nombreFr`, avec l'espace fine entre les milliers.
@@ -170,6 +176,6 @@ extension Carnet {
                             temps: MathJS.vrai(h["dureeMin"]) ? h["dureeMin"]!.chaineJS + " min" : "—", series: nbSeries, volume: Carnet.nombreFin(Carnet.volume(h), 0) + " kg",
                             records: records.reduce(0) { $0 + $1.count },
                             blocs: Carnet.blocs(exos).map { DetailSeance.Bloc(superset: $0.count > 1, exercices: $0.map { cartes[$0] }) },
-                            note: MathJS.vrai(h["notes"]) ? h["notes"]!.chaineJS : nil, groupes: groupes)
+                            note: MathJS.vrai(h["notes"]) ? h["notes"]!.chaineJS : nil, groupes: groupes, corps: seriesParGroupe(seance: h))
     }
 }

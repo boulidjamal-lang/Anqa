@@ -29,6 +29,8 @@ extension Entrainement {
         public let rang: Int
         public let exerciceId: String?
         public let nom: String
+        /// La clé du groupe musculaire de l'exercice (pour sa vignette).
+        public let groupe: String
         public let replie: Bool
         /// « 2/3 séries ».
         public let progression: String
@@ -155,7 +157,7 @@ extension Entrainement {
         let plage = exo.champs["plage"]
         let objectif = (Series.normaliserPlage(plage) ?? "", mesure.temps ? "30-60" : "8-12")
         guard !exo.replie else {
-            return VueExercice(id: exo.id, rang: ei, exerciceId: exo.exerciceId?.texte, nom: nom, replie: true, progression: progression, fini: fini, bandeau: nil, colonnes: [], tempo: nil,
+            return VueExercice(id: exo.id, rang: ei, exerciceId: exo.exerciceId?.texte, nom: nom, groupe: complet?.groupe ?? "", replie: true, progression: progression, fini: fini, bandeau: nil, colonnes: [], tempo: nil,
                                objectif: objectif, note: nil, avecCharge: avecCharge, auTemps: mesure.temps, series: [])
         }
         let precedente = carnet.dernierePerf(exo.exerciceId)
@@ -227,7 +229,7 @@ extension Entrainement {
             let v = MathJS.vrai(exo.champs["tempo"]) ? exo.champs["tempo"]!.chaineJS : ""
             return (v, v.isEmpty ? "" : Series.resumeTempo(v))
         }()
-        return VueExercice(id: exo.id, rang: ei, exerciceId: exo.exerciceId?.texte, nom: nom, replie: false, progression: progression, fini: fini, bandeau: bandeau(exo, carnet: carnet, mesure: mesure),
+        return VueExercice(id: exo.id, rang: ei, exerciceId: exo.exerciceId?.texte, nom: nom, groupe: complet?.groupe ?? "", replie: false, progression: progression, fini: fini, bandeau: bandeau(exo, carnet: carnet, mesure: mesure),
                            colonnes: ["Série", "Préc."] + (avecCharge ? [mesure.lest ? "Lest" : "Kg"] : []) + [mesure.temps ? "Sec." : "Reps"], tempo: tempo, objectif: objectif, note: note,
                            avecCharge: avecCharge, auTemps: mesure.temps, series: series)
     }

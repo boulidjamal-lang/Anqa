@@ -223,6 +223,11 @@ extension Carnet {
         public let provenance: Bibliotheque.Provenance?
         public let principal: String
         public let secondaires: [String]
+        /// Les clés du muscle principal et des autres, pour colorer le corps.
+        public let groupe: String
+        public let groupesSecondaires: [String]
+        /// L'identifiant de la vidéo de démonstration (bêta), quand l'exercice de la bibliothèque en a une.
+        public let video: String?
         /// « sous-épineux et petit rond » : la coiffe des rotateurs, quand c'est elle qui travaille d'abord.
         public let coiffe: String?
         public let faisceaux: [Faisceaux.Ligne]
@@ -374,6 +379,7 @@ extension Carnet {
         }
         return FicheExercice(id: exo.id, nom: exo.nom, photos: media.photos, provenance: media.photos.first.flatMap(Bibliotheque.provenance),
                              principal: Bibliotheque.nomsGroupes[exo.groupe] ?? "", secondaires: exo.secondaires.filter { $0 != exo.groupe }.compactMap { Bibliotheque.nomsGroupes[$0] },
+                             groupe: exo.groupe, groupesSecondaires: exo.secondaires.filter { $0 != exo.groupe }, video: exo.perso ? nil : VideosSW.video(exo.id),
                              coiffe: Carnet.texteCoiffe(exo), faisceaux: fx.lignes, faisceauxEstimes: fx.estimes,
                              materiel: Bibliotheque.nomsMateriels[exo.materiel] ?? "", modifiable: exo.perso && biblio.siens.contains(exo.id),
                              dUnAutre: exo.perso && !biblio.siens.contains(exo.id), consignes: media.consignes,

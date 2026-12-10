@@ -227,9 +227,13 @@ struct EcranSeance: View {
     /// Séance › Musculation : la séance à faire, les programmes, la bibliothèque, les séances passées.
     @ViewBuilder
     private func musculation(_ modele: ModeleSeance) -> some View {
+            // Une semaine commencée : « Ta semaine » d'abord ; sinon la séance à faire passe devant (`renderVitrineMuscu`).
+            if let corps = modele.corps, corps.series > 0 {
+                heroSemaine(modele, corps)
+            }
             Section {
                 if let duJour = modele.duJour {
-                    CarteSeanceDuJour(seance: duJour) {
+                    CarteSeanceDuJour(seance: duJour, femme: modele.femme) {
                         apercu = modele.apercu(duJour.programme.rang)
                     } demarrer: {
                         demarrer(duJour.programme.id, modele)
@@ -241,6 +245,9 @@ struct EcranSeance: View {
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 }
+            }
+            if let corps = modele.corps, corps.series == 0 {
+                heroSemaine(modele, corps)
             }
             Section {
                 if modele.programmes.isEmpty {
@@ -254,7 +261,7 @@ struct EcranSeance: View {
                                 Button {
                                     apercu = modele.apercu(programme.rang)
                                 } label: {
-                                    VignetteProgramme(programme: programme)
+                                    VignetteProgramme(programme: programme, femme: modele.femme)
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu {
@@ -326,6 +333,14 @@ struct EcranSeance: View {
             }
     }
 
+    private func heroSemaine(_ modele: ModeleSeance, _ corps: Carnet.CorpsSemaine) -> some View {
+        Section {
+            HeroSemaineMuscu(corps: corps, femme: modele.femme) { application.progresDemande = "muscu" }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        }
+    }
+
     private func demarrer(_ programme: String?, _ modele: ModeleSeance) {
         modele.demarrer(programme: programme)
         if modele.question == nil && modele.enCours { enGrand = true }
@@ -393,6 +408,7 @@ struct CarteSeanceEnCours: View {
 
 struct CarteSeanceDuJour: View {
     let seance: ModeleSeance.SeanceDuJour
+    let femme: Bool
     let ouvrir: () -> Void
     let demarrer: () -> Void
 
@@ -403,10 +419,12 @@ struct CarteSeanceDuJour: View {
                 .opacity(0.85)
             Text(seance.programme.nom)
                 .font(.system(size: 28, weight: .bold, design: .rounded))
+                .padding(.trailing, 70)
             if !seance.programme.groupes.isEmpty {
                 Text(seance.programme.groupes.prefix(3).joined(separator: ", "))
                     .font(.subheadline)
                     .opacity(0.9)
+                    .padding(.trailing, 70)
             }
             HStack(spacing: 8) {
                 Puce(texte: seance.programme.exercices)
@@ -427,7 +445,14 @@ struct CarteSeanceDuJour: View {
         .foregroundStyle(Color.white)
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .topTrailing) {
+            // Les muscles du programme allumés sur le corps, derrière le texte.
+            CorpsDesGroupes(poids: seance.programme.poids, femme: femme)
+                .frame(width: 175, height: 230)
+                .offset(x: 10, y: -4)
+        }
         .background(TeintesProgrammes.degrade(seance.programme.rang), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .contentShape(Rectangle())
         .onTapGesture(perform: ouvrir)
         .accessibilityAddTraits(.isButton)
@@ -477,6 +502,7 @@ struct Puce: View {
 
 struct VignetteProgramme: View {
     let programme: Carnet.CarteProgramme
+    let femme: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -494,7 +520,14 @@ struct VignetteProgramme: View {
         .foregroundStyle(Color.white)
         .padding(14)
         .frame(width: 168, height: 150, alignment: .leading)
+        .background(alignment: .topTrailing) {
+            CorpsDesGroupes(poids: programme.poids, femme: femme, haut: .torse)
+                .frame(width: 100, height: 130)
+                .offset(x: 8, y: 20)
+                .opacity(0.95)
+        }
         .background(TeintesProgrammes.degrade(programme.rang), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("Voir et démarrer")

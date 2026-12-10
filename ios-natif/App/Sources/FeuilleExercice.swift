@@ -30,6 +30,7 @@ struct FeuilleExercice: View {
     let exercice: String
     @State var onglet: OngletFiche = .instructions
     @Environment(\.dismiss) private var fermer
+    @Environment(Application.self) private var application
     @State private var periode: Carnet.Periode = .semestre
     @State private var cochees: Set<String> = Carnet.FicheExercice.mesuresCochees
     @State private var passee: SeancePassee?
@@ -93,7 +94,15 @@ struct FeuilleExercice: View {
 
     @ViewBuilder
     private func instructions(_ fiche: Carnet.FicheExercice) -> some View {
-        if !fiche.photos.isEmpty {
+        if let video = fiche.video, MediasSW.url(video, "mp4") != nil {
+            // Bêta : la vidéo de démonstration passe d'abord, avec la mention de sa source.
+            Section {
+                DemonstrationExercice(video: video, nom: fiche.nom)
+                    .listRowInsets(EdgeInsets())
+            } footer: {
+                Text("Vidéo : SmartWorkout.").font(.caption)
+            }
+        } else if !fiche.photos.isEmpty {
             Section {
                 PhotosExercice(photos: fiche.photos, nom: fiche.nom)
                     .listRowInsets(EdgeInsets())
@@ -101,6 +110,14 @@ struct FeuilleExercice: View {
                 if let provenance = fiche.provenance, let lien = URL(string: provenance.lien) {
                     Link(provenance.texte, destination: lien).font(.caption)
                 }
+            }
+        }
+        if fiche.photos.isEmpty && (fiche.video == nil || MediasSW.url(fiche.video ?? "", "mp4") == nil) {
+            // Ni vidéo ni photo : le corps de face et de dos, le muscle principal en vif.
+            Section {
+                CorpsExercice(groupe: fiche.groupe, secondaires: fiche.groupesSecondaires, femme: application.sexeFeminin)
+            } footer: {
+                Text(CorpsExercice.legende(fiche.groupe, fiche.groupesSecondaires)).font(.caption)
             }
         }
         Section("Muscles sollicités") {

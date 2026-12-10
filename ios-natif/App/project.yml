@@ -16,6 +16,11 @@ targets:
     sources:
       - Sources
       - Ressources
+      # Les vidéos de démonstration des exercices (copies SmartWorkout, bêta) : posées là par la chaîne de compilation, depuis
+      # le dépôt mon-coach. Sans elles (compilation locale), les exercices montrent leur corps.
+      - path: VideosSW
+        type: folder
+        optional: true
     dependencies:
       - package: AskesisCoeur
     entitlements:

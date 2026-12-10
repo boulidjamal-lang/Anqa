@@ -40,6 +40,10 @@ public final class ModeleSeance {
     }
 
     public private(set) var duJour: SeanceDuJour?
+    /// Le corps de « Ta semaine » : les muscles de la semaine dans la couleur de leur zone.
+    public private(set) var corps: Carnet.CorpsSemaine?
+    /// Le mannequin féminin plutôt que masculin (le sexe du profil).
+    public private(set) var femme = false
     public private(set) var programmes: [Carnet.CarteProgramme] = []
     public private(set) var seances: [Carnet.CarteSeance] = []
     /// « 3 séances · 42 séries » cette semaine ; vide tant qu'il n'y a rien.
@@ -89,6 +93,7 @@ public final class ModeleSeance {
     public func rafraichir() {
         guard let e = moteur else {
             duJour = nil
+            corps = nil
             programmes = []
             seances = []
             semaine = ""
@@ -102,6 +107,8 @@ public final class ModeleSeance {
         programmes = carnet.programmes.indices.map { carnet.carte(programme: $0, aujourdHui: auj) }
         seances = carnet.historique.indices.map { carnet.carte(seance: $0, aujourdHui: auj) }
         let calculs = Calculs(coffre: e.depot.coffre, aujourdHui: auj, fuseau: fuseau)
+        corps = carnet.corpsSemaine(aujourdHui: auj)
+        femme = e.depot.coffre.profil["gender"] == .texte("f")
         duJour = calculs.seanceAAfficher().map { s in
             SeanceDuJour(titre: s.titre, programme: programmes[s.rang], derniere: s.derniere.isEmpty ? "Jamais faite" : DatesFr.proche(s.derniere, aujourdHui: auj))
         }

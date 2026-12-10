@@ -478,6 +478,7 @@ struct ChoixExercice: View {
 
     private func ligne(_ exercice: Carnet.ChoixExercices.Ligne) -> some View {
         HStack(spacing: 10) {
+            VignetteExercice(exerciceId: exercice.id, groupe: exercice.groupe, taille: 50)
             Button {
                 if let choisir {
                     choisir(exercice.id)

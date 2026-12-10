@@ -352,3 +352,15 @@ Les différences voulues avec l'appli web :
   (l'appli web ferme la fiche et ouvre la séance).
 
 Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester le cœur de l'app iPhone pure ».
+
+## Le corps de la musculation et les vidéos de démonstration
+
+- **Mannequin** (`Mannequin.swift`, `CorpsMuscles.swift`, App : `CorpsMannequin.swift`, `HeroSemaineMuscu.swift`) : les planches face et dos, homme et
+  femme, de l'appli web (`Ressources/mannequin.json`, écrit par `Tests/generer-mannequin.js`). Un lecteur de tracés SVG (M L H V C S Q T A Z) les
+  ramène à des segments ; chaque tracé a la longueur, la boîte et les extrémités que le navigateur lui mesure (325 tracés, `MannequinTests`), et
+  le cadrage d'un corps (`cadrageCorps` : de face ou de dos, haut du corps ou jambes) est celui de l'appli web (1 600 cas). Utilisé dans « Ta semaine »
+  (corps qui pivote, couleurs de zone), la séance du jour, les cartes et l'aperçu des programmes, le détail d'une séance passée, la fiche d'un exercice.
+- **Vidéos SmartWorkout** (bêta, `VideosSW.swift`, `Tests/generer-videos-sw.js`) : la table `VIDEOS_SMARTWORKOUT` de l'appli web (1 057 exercices,
+  `VideosSWTests`). Les fichiers (`assets/videos-sw` du dépôt mon-coach, 92 Mo) sont copiés par la chaîne de compilation dans `ios-natif/App/VideosSW`
+  (jamais dans ce dépôt) ; sans eux, l'app compile et montre le corps de chaque exercice. `VideosSW.actif = false` avant toute sortie publique.
+

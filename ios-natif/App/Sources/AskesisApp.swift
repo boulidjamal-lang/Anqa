@@ -147,6 +147,10 @@ struct Onglets: View {
             onglet = ["pause", "seance", "avant", "defi"].contains(type) ? "seance" : "repas"
             application.rappelTouche = nil
         }
+        .onChange(of: application.progresDemande) { _, demande in
+            // Un autre écran (la carte « Ta semaine », une macro) ouvre le détail dans Progrès.
+            if demande != nil { onglet = "progres" }
+        }
         .sheet(isPresented: $demandeDuNom, onDismiss: { application.remettreLeChoixDuPseudo() }) { FeuillePseudo() }
         .bilanDeSaisonEnAttente()
         .overlay(alignment: .top) {
@@ -180,7 +184,7 @@ struct Onglets: View {
         .onAppear {
             if ["profil", "profil-ia"].contains(demonstration ?? "") { onglet = "profil" }
             if ["corps", "compo", "mesures", "photos", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance"].contains(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

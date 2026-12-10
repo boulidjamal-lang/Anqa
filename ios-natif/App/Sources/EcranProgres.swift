@@ -28,6 +28,13 @@ struct EcranProgres: View {
     @State private var reglagesMuscu = false
     @State private var explication: MaintenanceOuverte?
 
+    /// Un autre écran a demandé un onglet (« Ta semaine » ouvre Muscu) : on l'ouvre, puis on oublie la demande.
+    private func ouvrirOngletDemande() {
+        guard let demande = application.progresDemande, let modele, let onglet = ModeleProgres.Onglet(rawValue: demande) else { return }
+        modele.onglet = onglet
+        application.progresDemande = nil
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -44,6 +51,7 @@ struct EcranProgres: View {
             // Pour les captures : toujours les 30 derniers jours, quel que soit le dernier choix.
             let ecran = ModeleProgres(application: application, periode: demonstration == nil ? periodeGardee : "30")
             modele = ecran
+            ouvrirOngletDemande()
             if ["corps", "compo", "mesures", "photos"].contains(demonstration ?? "") { ecran.onglet = .corps }
             if demonstration == "photos" { photos = PhotosOuvertes(modele: ModelePhotosProgression(application: application)) }
             if demonstration == "mesures" { mesures = ecran.mesures() }
@@ -58,6 +66,8 @@ struct EcranProgres: View {
         .onChange(of: phase) { _, nouvelle in
             if nouvelle == .active { modele?.rafraichir() }
         }
+        .onChange(of: application.progresDemande) { _, _ in ouvrirOngletDemande() }
+        .onAppear { ouvrirOngletDemande() }
     }
 
     @ViewBuilder

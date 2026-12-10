@@ -13,6 +13,24 @@ struct BlocExercice: View {
     let touche: () -> Void
 
     private var ei: Int { exercice.rang }
+    /// La vidéo de démonstration ouverte en grand (toucher la vignette).
+    @State private var zoom = false
+
+    /// La vignette de l'exercice : son aperçu, ou le corps ; elle ouvre la vidéo quand l'exercice en a une.
+    private var vignette: some View {
+        let video = exercice.exerciceId.flatMap { VideosSW.video($0) }
+        return Button {
+            if video != nil { zoom = true }
+        } label: {
+            VignetteExercice(exerciceId: exercice.exerciceId, groupe: exercice.groupe, taille: 46)
+        }
+        .buttonStyle(.plain)
+        .disabled(video == nil)
+        .accessibilityLabel(video == nil ? "" : "Voir la démonstration de \(exercice.nom)")
+        .sheet(isPresented: $zoom) {
+            if let video { VideoZoom(video: video, nom: exercice.nom) }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -28,6 +46,7 @@ struct BlocExercice: View {
             withAnimation { modele.basculerRepli(ei) }
         } label: {
             HStack(spacing: 10) {
+                vignette
                 Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 if exercice.fini {
@@ -46,6 +65,7 @@ struct BlocExercice: View {
     @ViewBuilder
     private var deplie: some View {
         HStack(alignment: .top, spacing: 10) {
+            vignette
             Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
             Spacer(minLength: 8)
             Button {

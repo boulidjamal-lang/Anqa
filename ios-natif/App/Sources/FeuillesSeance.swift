@@ -16,9 +16,9 @@ struct FeuilleProgramme: View {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(apercu.surtitre.uppercased()).font(.caption.weight(.semibold)).opacity(0.85)
-                        Text(apercu.titre).font(.system(size: 28, weight: .bold, design: .rounded))
+                        Text(apercu.titre).font(.system(size: 28, weight: .bold, design: .rounded)).padding(.trailing, 60)
                         if !apercu.groupes.isEmpty {
-                            Text(apercu.groupes).font(.subheadline).opacity(0.9)
+                            Text(apercu.groupes).font(.subheadline).opacity(0.9).padding(.trailing, 60)
                         }
                         HStack(spacing: 8) {
                             ForEach(apercu.puces, id: \.self) { Puce(texte: $0) }
@@ -27,7 +27,13 @@ struct FeuilleProgramme: View {
                     .foregroundStyle(Color.white)
                     .padding(18)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(alignment: .topTrailing) {
+                        CorpsDesGroupes(poids: apercu.poids, femme: modele.femme)
+                            .frame(width: 160, height: 210)
+                            .offset(x: 14, y: -6)
+                    }
                     .background(TeintesProgrammes.degrade(apercu.rang), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
@@ -39,7 +45,8 @@ struct FeuilleProgramme: View {
                         Button {
                             fiche = ExerciceOuvert(id: ligne.exerciceId)
                         } label: {
-                            HStack {
+                            HStack(spacing: 10) {
+                                VignetteExercice(exerciceId: ligne.exerciceId, groupe: ligne.groupe, taille: 46)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(ligne.nom)
                                     Text(ligne.detail).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
@@ -88,6 +95,7 @@ struct FeuilleSeancePassee: View {
     /// Rien : la séance ne se supprime pas d'ici (ouverte depuis la fiche d'un exercice).
     let supprimer: (() -> Void)?
     @Environment(\.dismiss) private var fermer
+    @Environment(Application.self) private var application
 
     var body: some View {
         NavigationStack {
@@ -119,6 +127,16 @@ struct FeuilleSeancePassee: View {
                     }
                 }
                 .monospacedDigit()
+                if !detail.corps.isEmpty {
+                    Section {
+                        CorpsFaceEtDos(poids: detail.corps, femme: application.sexeFeminin)
+                            .frame(height: 230)
+                            .frame(maxWidth: 260)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+                    }
+                    .listRowBackground(Color.clear)
+                }
                 ForEach(detail.blocs) { bloc in
                     Section {
                         ForEach(bloc.exercices) { exercice in

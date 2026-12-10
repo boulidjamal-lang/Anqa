@@ -272,6 +272,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Bêta (testeurs) : les vidéos de démonstration des exercices, copiées du dépôt mon-coach (assets/videos-sw), comme dans
+      # l'app actuelle. Sans elles, l'app compile quand même et montre le corps de chaque exercice.
+      - name: Vidéos de démonstration (copies SmartWorkout, bêta)
+        continue-on-error: true
+        env:
+          WEB_DEMANDE: ${{ inputs.web }}
+        run: |
+          REF="${WEB_DEMANDE:-atlas-3d-main}"
+          git clone --quiet --filter=blob:none --no-checkout https://github.com/boulidjamal-lang/mon-coach.git "$RUNNER_TEMP/web"
+          git -C "$RUNNER_TEMP/web" sparse-checkout set assets/videos-sw
+          git -C "$RUNNER_TEMP/web" checkout --quiet "$REF"
+          mkdir -p VideosSW
+          cp "$RUNNER_TEMP/web/assets/videos-sw/"* VideosSW/
+          echo "mon-coach $REF : $(git -C "$RUNNER_TEMP/web" log -1 --format='%h') — $(ls VideosSW | wc -l) fichiers, $(du -sh VideosSW | cut -f1)"
+
       - name: Xcode stable le plus récent (hors bêta)
         run: bash ../../ios-app/scripts/xcode-stable.sh
 
@@ -349,6 +364,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      # Bêta (testeurs) : les vidéos de démonstration des exercices, copiées du dépôt mon-coach (assets/videos-sw), comme dans
+      # l'app actuelle. Sans elles, l'app compile quand même et montre le corps de chaque exercice.
+      - name: Vidéos de démonstration (copies SmartWorkout, bêta)
+        continue-on-error: true
+        env:
+          WEB_DEMANDE: ${{ inputs.web }}
+        run: |
+          REF="${WEB_DEMANDE:-atlas-3d-main}"
+          git clone --quiet --filter=blob:none --no-checkout https://github.com/boulidjamal-lang/mon-coach.git "$RUNNER_TEMP/web"
+          git -C "$RUNNER_TEMP/web" sparse-checkout set assets/videos-sw
+          git -C "$RUNNER_TEMP/web" checkout --quiet "$REF"
+          mkdir -p VideosSW
+          cp "$RUNNER_TEMP/web/assets/videos-sw/"* VideosSW/
+          echo "mon-coach $REF : $(git -C "$RUNNER_TEMP/web" log -1 --format='%h') — $(ls VideosSW | wc -l) fichiers, $(du -sh VideosSW | cut -f1)"
 
       - name: Xcode stable le plus récent (hors bêta)
         run: bash ../../ios-app/scripts/xcode-stable.sh
