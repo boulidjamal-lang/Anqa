@@ -161,12 +161,20 @@ struct HeroSemaineMuscu: View {
     }
 
     private var puces: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // La phrase d'attente a sa propre ligne : dans la grille des puces elle gardait sa largeur d'une ligne et sortait de la carte.
+            if corps.series == 0 && corps.seriesPrecedentes > 0 {
+                puce(Text("Ta semaine démarre à ta première série : le corps s'allume au fil des séances.").multilineTextAlignment(.leading))
+            }
+            puces2
+        }
+    }
+
+    private var puces2: some View {
         Flux(espace: 8) {
             if corps.series > 0 {
                 puce(HStack(spacing: 7) { pastille("mav"); Text("\(corps.enZoneIdeale)").font(.system(size: 15, weight: .heavy)); Text("en zone idéale") })
                 puce(HStack(spacing: 7) { pastille("sous"); Text("\(corps.aTravailler)").font(.system(size: 15, weight: .heavy)); Text("à travailler") })
-            } else if corps.seriesPrecedentes > 0 {
-                puce(Text("Ta semaine démarre à ta première série : le corps s'allume au fil des séances.").fixedSize(horizontal: false, vertical: true))
             }
             if corps.records > 0 {
                 puce(HStack(spacing: 6) {

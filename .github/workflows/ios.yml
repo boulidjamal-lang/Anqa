@@ -276,10 +276,9 @@ jobs:
       # l'app actuelle. Sans elles, l'app compile quand même et montre le corps de chaque exercice.
       - name: Vidéos de démonstration (copies SmartWorkout, bêta)
         continue-on-error: true
-        env:
-          WEB_DEMANDE: ${{ inputs.web }}
         run: |
-          REF="${WEB_DEMANDE:-atlas-3d-main}"
+          # Toujours la branche du site qui porte les vidéos (la branche de l'app actuelle, base-build-33, ne les a pas).
+          REF="atlas-3d-main"
           git clone --quiet --filter=blob:none --no-checkout https://github.com/boulidjamal-lang/mon-coach.git "$RUNNER_TEMP/web"
           git -C "$RUNNER_TEMP/web" sparse-checkout set assets/videos-sw
           git -C "$RUNNER_TEMP/web" checkout --quiet "$REF"
@@ -369,10 +368,9 @@ jobs:
       # l'app actuelle. Sans elles, l'app compile quand même et montre le corps de chaque exercice.
       - name: Vidéos de démonstration (copies SmartWorkout, bêta)
         continue-on-error: true
-        env:
-          WEB_DEMANDE: ${{ inputs.web }}
         run: |
-          REF="${WEB_DEMANDE:-atlas-3d-main}"
+          # Toujours la branche du site qui porte les vidéos (la branche de l'app actuelle, base-build-33, ne les a pas).
+          REF="atlas-3d-main"
           git clone --quiet --filter=blob:none --no-checkout https://github.com/boulidjamal-lang/mon-coach.git "$RUNNER_TEMP/web"
           git -C "$RUNNER_TEMP/web" sparse-checkout set assets/videos-sw
           git -C "$RUNNER_TEMP/web" checkout --quiet "$REF"

@@ -211,7 +211,9 @@ struct SemaineRepas: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 4)
+            // Un peu de marge : la première ligne d'une section de liste est coupée par l'arrondi de ses coins.
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
             GeometryReader { g in
                 let largeurJour = g.size.width / 7
                 ZStack {
