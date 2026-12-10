@@ -16,6 +16,7 @@ struct EcranProfil: View {
     @State private var feuilleMotDePasse = false
     @State private var messageSante: String?
     @State private var messageRappel: String?
+    @State private var reglagesMuscu: FeuilleReglagesMuscu.Page?
     @State private var santeEnCours = false
     @State private var suppression = false
     @State private var suppressionEnCours = false
@@ -40,6 +41,20 @@ struct EcranProfil: View {
                     corps(modele)
                 }
                 SectionPasseProfil()
+                Section {
+                    Button { reglagesMuscu = .zones } label: {
+                        LabeledContent { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) } label: {
+                            VStack(alignment: .leading, spacing: 2) { Text("Zones de volume").foregroundStyle(.primary); Text("Séries par semaine, muscle par muscle").font(.caption).foregroundStyle(.secondary) }
+                        }
+                    }
+                    Button { reglagesMuscu = .seance } label: {
+                        LabeledContent { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) } label: {
+                            VStack(alignment: .leading, spacing: 2) { Text("Séance").foregroundStyle(.primary); Text("Repos, RIR, incréments de charge").font(.caption).foregroundStyle(.secondary) }
+                        }
+                    }
+                } header: {
+                    Text("Musculation")
+                }
                 Section {
                     LabeledContent("Adresse", value: application.email)
                     if application.pseudoIndisponible {
@@ -140,6 +155,7 @@ struct EcranProfil: View {
                     Text("Version d'essai de l'app iPhone : l'appli complète reste disponible à côté, sur le même compte.")
                 }
             }
+            .sheet(item: $reglagesMuscu) { page in FeuilleReglagesMuscu(page: page) }
             .navigationTitle("Profil")
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
