@@ -146,12 +146,27 @@ public enum JSONValeur: Equatable, Hashable, Sendable {
             i += u.count
         }
 
+        /// Un nombre comme `JSON.parse` le lit : `-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?` — ni zéro devant (`01`), ni
+        /// point seul (`.5`, `1.`), ni plus (`+1`).
         mutating func nombre() throws -> Double {
             let debut = i
+            func chiffres() -> Int {
+                let d = i
+                while i < o.count, o[i] >= 0x30 && o[i] <= 0x39 { i += 1 }
+                return i - d
+            }
             if i < o.count, o[i] == UInt8(ascii: "-") { i += 1 }
-            while i < o.count, (o[i] >= 0x30 && o[i] <= 0x39) || o[i] == UInt8(ascii: ".") || o[i] == UInt8(ascii: "e") || o[i] == UInt8(ascii: "E")
-                    || o[i] == UInt8(ascii: "+") || o[i] == UInt8(ascii: "-") { i += 1 }
-            guard i > debut, let s = String(bytes: o[debut..<i], encoding: .utf8), let n = Double(s) else { throw Erreur.illisible(debut) }
+            if i < o.count, o[i] == 0x30 { i += 1 } else if chiffres() == 0 { throw Erreur.illisible(debut) }
+            if i < o.count, o[i] == UInt8(ascii: ".") {
+                i += 1
+                if chiffres() == 0 { throw Erreur.illisible(debut) }
+            }
+            if i < o.count, o[i] == UInt8(ascii: "e") || o[i] == UInt8(ascii: "E") {
+                i += 1
+                if i < o.count, o[i] == UInt8(ascii: "+") || o[i] == UInt8(ascii: "-") { i += 1 }
+                if chiffres() == 0 { throw Erreur.illisible(debut) }
+            }
+            guard let s = String(bytes: o[debut..<i], encoding: .utf8), let n = Double(s) else { throw Erreur.illisible(debut) }
             return n
         }
 
@@ -193,6 +208,8 @@ public enum JSONValeur: Equatable, Hashable, Sendable {
                     default: throw Erreur.illisible(i)
                     }
                 } else {
+                    // Un retour à la ligne ou une tabulation dans un texte : `JSON.parse` le refuse.
+                    if c < 0x20 { throw Erreur.illisible(i) }
                     brut.append(c)
                     i += 1
                 }
