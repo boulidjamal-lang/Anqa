@@ -30,6 +30,7 @@ struct EcranSeance: View {
     @State private var saisieCardio: SaisieCardio?
     /// Les réglages musculation ouverts sur une de leurs pages.
     @State private var reglages: FeuilleReglagesMuscu.Page?
+    @State private var programmeIA = false
 
     private var modeAffiche: Binding<String> {
         Binding(get: { modeDeDemonstration ?? mode }, set: { choix in
@@ -54,6 +55,7 @@ struct EcranSeance: View {
             modele = ecran
             preparerDemonstration(ecran)
             if demonstration == "reglages-seance" { reglages = .seance }
+            if (demonstration ?? "").hasPrefix("programme-ia") { programmeIA = true }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
         .onChange(of: phase) { _, nouvelle in
@@ -161,6 +163,7 @@ struct EcranSeance: View {
             }
         }
         .sheet(item: $reglages) { page in FeuilleReglagesMuscu(page: page) }
+        .sheet(isPresented: $programmeIA) { FeuilleProgrammeIA() }
         .safeAreaInset(edge: .bottom) {
             if let annulation = modele.annulationCardio {
                 HStack(spacing: 12) {
@@ -271,6 +274,13 @@ struct EcranSeance: View {
                     modele.creerProgramme()
                 } label: {
                     Label("Nouveau programme", systemImage: "plus")
+                }
+                if application.iaPrete {
+                    Button {
+                        programmeIA = true
+                    } label: {
+                        Label("Programme par IA", systemImage: "sparkles")
+                    }
                 }
                 Button {
                     demarrer(nil, modele)

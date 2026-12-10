@@ -214,4 +214,106 @@ final class AnalysesIATests: XCTestCase {
         let aucune = await faux.demandesRecues()
         XCTAssertEqual(aucune.count, 0)
     }
+
+    // MARK: Programme par IA
+
+    @MainActor
+    func testUnProgrammeParIADeBoutEnBout() async throws {
+        let (a, faux) = await connecte()
+        let m = ModeleProgrammeIA(application: a)
+        // Les étapes obligatoires.
+        m.suivant(2)
+        XCTAssertEqual(m.etape, 1)
+        XCTAssertEqual(m.erreurs[1], "Choisis un objectif.")
+        m.choisirObjectif("muscle")
+        m.suivant(2)
+        XCTAssertEqual(m.etape, 2)
+        XCTAssertNil(m.erreurs[1])
+        m.suivant(3)
+        XCTAssertEqual(m.erreurs[2], "Choisis ton expérience.")
+        m.choisirNiveau("intermediaire")
+        m.suivant(3)
+        m.suivant(4)
+        XCTAssertEqual(m.etape, 3)
+        XCTAssertEqual(m.erreurs[3], "Choisis au moins un jour d'entraînement.")
+        m.basculerJour("lu"); m.basculerJour("me"); m.basculerJour("ve")
+        m.suivant(4)
+        XCTAssertEqual(m.erreurs[3], "Choisis une répartition.")
+        m.choisirSplit("haut_bas")
+        m.suivant(4)
+        XCTAssertEqual(m.etape, 4)
+        m.basculerSalleComplete()
+        XCTAssertTrue(m.salleComplete)
+        m.basculerMateriel("elastique")
+        XCTAssertFalse(m.salleComplete)
+        m.choisirPriorite("pectoraux", "priorite")
+        XCTAssertEqual(m.compteurPriorites, "1 / 2 priorités")
+        m.basculerLimite("genou")
+        m.basculerLimite("aucune")
+        XCTAssertTrue(m.reponses.limites.isEmpty && m.aucuneGene, "« Aucune » exclut les autres")
+        m.aller(8)
+        XCTAssertEqual(m.recapitulatif.count, 7)
+        XCTAssertEqual(m.compteur, "Avant de lancer")
+        // L'accord, puis la réponse.
+        _ = repondreALAccord(a, true)
+        await faux.scripterIA([(200, ["candidates": [["content": ["parts": [["text": .texte(FauxSupabase.reponseIADemo(["tache": "programme"])["candidates"]?.liste?.first?["content"]?["parts"]?.liste?.first?["text"]?.texte ?? "")]]]]], "pro": false, "restant": 2])])
+        await m.lancer()
+        XCTAssertEqual(m.etat, .resultats, m.erreur ?? "")
+        XCTAssertEqual(m.propositions.map(\.nom), ["Haut du corps", "Bas du corps"])
+        XCTAssertEqual(m.retenus, [0, 1])
+        XCTAssertEqual(m.explication.count, 3)
+        let demandes = await faux.demandesRecues()
+        XCTAssertEqual(demandes.last?["tache"]?.texte, "programme")
+        XCTAssertTrue(demandes.last?["parts"]?.liste?.first?["text"]?.texte?.contains("Compose 2 programmes") ?? false)
+        let volume = try XCTUnwrap(m.volume)
+        XCTAssertEqual(volume.titre, "Séries par semaine")
+        XCTAssertFalse(volume.lignes.isEmpty)
+        m.basculer(0)
+        XCTAssertEqual(m.retenus, [1])
+        let sans = try XCTUnwrap(m.volume)
+        XCTAssertNotEqual(sans.total, volume.total, "le volume suit les programmes cochés")
+        m.basculer(1)
+        XCTAssertEqual(m.ajouter(), "Sélectionne au moins un programme.")
+        m.basculer(0); m.basculer(1)
+        let avant = a.depot?.coffre.programmes.count ?? 0
+        XCTAssertNil(m.ajouter())
+        XCTAssertEqual(a.depot?.coffre.programmes.count, avant + 2, "les deux programmes rejoignent le compte")
+        let ajoute = try XCTUnwrap(a.depot?.coffre.programmes.last)
+        XCTAssertEqual(ajoute["nom"], .texte("Bas du corps"))
+        XCTAssertEqual(ajoute["exercices"]?.liste?.first?["series"]?.liste?.count, 4)
+        // Revenir modifier ses réponses.
+        m.retourAuRecap()
+        XCTAssertEqual(m.etat, .formulaire)
+        XCTAssertEqual(m.etape, 8)
+    }
+
+    @MainActor
+    func testProgrammeParIAQuandLIAEstRefusee() async throws {
+        let (a, faux) = await connecte(pret: false)
+        let m = ModeleProgrammeIA(application: a)
+        m.choisirObjectif("force"); m.choisirNiveau("debutant"); m.basculerJour("ma")
+        await m.lancer()
+        XCTAssertEqual(m.alerteIA, "L'IA n'est pas activée sur ton compte.")
+        XCTAssertEqual(m.etat, .formulaire)
+        let aucune = await faux.demandesRecues()
+        XCTAssertEqual(aucune.count, 0)
+        // Sans objectif : l'étape où le dire, rien ne part.
+        let neuf = ModeleProgrammeIA(application: a)
+        await neuf.lancer()
+        XCTAssertEqual(neuf.etape, 1)
+        XCTAssertEqual(neuf.erreurs[1], "Choisis un objectif.")
+    }
+
+    @MainActor
+    func testProgrammeParIASansProgrammeExploitable() async throws {
+        let (a, faux) = await connecte()
+        let m = ModeleProgrammeIA(application: a)
+        m.choisirObjectif("forme"); m.choisirNiveau("avance"); m.basculerJour("sa")
+        _ = repondreALAccord(a, true)
+        await faux.scripterIA([reponse("Désolé, je ne peux pas.")])
+        await m.lancer()
+        XCTAssertEqual(m.etat, .formulaire)
+        XCTAssertEqual(m.erreur, "L'IA n'a pas renvoyé de programme exploitable. Réessaie, ou ajuste tes réponses.")
+        XCTAssertTrue(m.propositions.isEmpty)
+    }
 }

@@ -362,6 +362,18 @@ extension FauxSupabase {
             return candidats("Ton suivi est régulier : 6 jours renseignés sur 7, avec 4 jours à ± 10 % de l'objectif. La baisse de 0,4 kg est cohérente avec ton déficit moyen de 140 kcal par jour (−0,1 kg prévu par semaine). Deux conseils : garde tes protéines au-dessus de 1,8 g par kg, et ajoute une séance de 45 minutes pour atteindre 150 minutes d'activité par semaine.")
         case "journee"?:
             return candidats("Journée bien tenue : 1 980 kcal sur 2 150, avec 138 g de protéines sur 140. Il te reste 170 kcal et surtout de l'eau à boire (1,2 L sur 2,6 L). Un yaourt grec ce soir et deux verres d'eau suffiront.")
+        case "programme"?:
+            let exo: (String, Int, Int, Double?, String) -> JSONValeur = { id, series, reps, poids, plage in
+                .objet(["exerciceId": .texte(id), "series": .nombre(Double(series)), "reps": .nombre(Double(reps)), "poids": poids.map { .nombre($0) } ?? .nul, "plage": .texte(plage)])
+            }
+            let reponse: JSONValeur = .objet([
+                "explication": ["Trois séances par semaine : une répartition Haut / Bas tient dans ton emploi du temps.", "Tes pectoraux sont en priorité : plus de séries, en début de séance.", "Le volume reste sous le plafond de chaque muscle."],
+                "programmes": [
+                    .objet(["nom": "Haut du corps", "exercices": [exo("e265", 4, 6, 60, "6-8"), exo("e1", 3, 8, nil, "8-12"), exo("sw-tirage-vertical-a-la-poulie", 3, 10, 45, "10-12"), exo("e82", 3, 12, nil, "12-15")]]),
+                    .objet(["nom": "Bas du corps", "exercices": [exo("e29", 4, 6, 80, "6-8"), exo("e39", 3, 10, 50, "10-12"), exo("e20", 3, 12, nil, "12-15")]]),
+                ],
+            ])
+            return candidats(reponse.json)
         case "recettes"?:
             return candidats("1. Skyr aux fruits rouges et amandes — 5 min : 200 g de skyr, 80 g de fruits rouges, 15 g d'amandes. Environ 230 kcal, 24 g de protéines.\n2. Omelette aux légumes — 10 min : 3 œufs, poivron, oignon, une cuillère d'huile d'olive. Environ 360 kcal, 22 g de protéines.")
         default: break
