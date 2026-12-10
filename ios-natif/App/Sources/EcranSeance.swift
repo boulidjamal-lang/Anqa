@@ -120,6 +120,11 @@ struct EcranSeance: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
+            Section {
+                BandeauSaison()
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
             if let vue = modele.vue {
                 Section {
                     Button {

@@ -39,6 +39,7 @@ struct EcranProfil: View {
                     objectif(modele)
                     corps(modele)
                 }
+                SectionPasseProfil()
                 Section {
                     LabeledContent("Adresse", value: application.email)
                     if application.pseudoIndisponible {

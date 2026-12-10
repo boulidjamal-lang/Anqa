@@ -87,7 +87,7 @@ public struct ReglagesRappels: Equatable, Sendable {
 
     /// Les sortes, dans l'ordre où l'écran les montre.
     public enum Sorte: String, CaseIterable, Sendable {
-        case proteines, seance, avant, pesee, eau, serie
+        case proteines, seance, avant, pesee, eau, serie, defi
 
         /// Le numéro de départ de la sorte : 7 numéros (un par jour) à partir de là.
         public var base: Int {
@@ -98,6 +98,7 @@ public struct ReglagesRappels: Equatable, Sendable {
             case .eau: return 42300
             case .avant: return 42400
             case .serie: return 42500
+            case .defi: return 42600
             }
         }
 
@@ -108,6 +109,7 @@ public struct ReglagesRappels: Equatable, Sendable {
             case .pesee: return "08:00"
             case .eau: return "16:00"
             case .serie: return "20:30"
+            case .defi: return "10:00"
             case .seance, .avant: return nil
             }
         }
@@ -120,6 +122,7 @@ public struct ReglagesRappels: Equatable, Sendable {
             case .pesee: return "Pesée"
             case .eau: return "Hydratation"
             case .serie: return "Série en danger"
+            case .defi: return "Défi de la semaine"
             }
         }
 
@@ -131,6 +134,7 @@ public struct ReglagesRappels: Equatable, Sendable {
             case .pesee: return "Après 7 jours sans pesée"
             case .eau: return "Moins de la moitié bue"
             case .serie: return "Rien de noté ce jour-là"
+            case .defi: return "Le week-end, s'il t'en manque peu"
             }
         }
     }
@@ -264,6 +268,33 @@ extension Calculs {
             if n >= ReglagesRappels.serieMin {
                 let jour = Jours.decaler(aujourdHui, k)
                 ajouter(.serie, k, a(jour, r[.serie].heure ?? ""), "Ta série de \(fr(Double(n))) jours s'arrête ce soir", "Rien de noté aujourd'hui : note un repas avant minuit pour la garder.", jour)
+            }
+        }
+
+        if r[.defi].on {
+            // Le week-end, un défi de la semaine encore faisable et à 1 ou 2 du but.
+            let defis = (passeSaison().semaine ?? []).filter { !$0.ok }
+            let dimanche = Jours.decaler(Calculs.lundiDe(aujourdHui), 6)
+            let noms: [String: (String, String)] = ["muscu": ("séance de muscu", "séances de muscu"), "cardio": ("séance de cardio", "séances de cardio"),
+                                                    "journees": ("journée notée", "journées notées"), "eau": ("jour d'eau atteint", "jours d'eau atteints"), "pesee": ("pesée", "pesées")]
+            var k = 0
+            while k < ReglagesRappels.jours && !MathJS.avant(dimanche, Jours.decaler(aujourdHui, k)) {
+                defer { k += 1 }
+                let d = Jours.decaler(aujourdHui, k), w = Calculs.jourSemaine(d) ?? 1
+                if w != 6 && w != 0 { continue }
+                let restants = (Jours.numero(dimanche) ?? 0) - (Jours.numero(d) ?? 0) + 1
+                var proches: [(i: Int, x: DefiSemaine, manque: Int)] = []
+                for (i, x) in defis.enumerated() {
+                    let manque = x.but - x.fait, double = x.cle == "muscu" || x.cle == "cardio"
+                    if noms[x.cle] != nil && manque <= 2 && manque <= restants * (double ? 2 : 1) { proches.append((i, x, manque)) }
+                }
+                // Les plus proches du but d'abord ; à égalité, l'ordre des défis (le tri de JavaScript est stable).
+                proches.sort { $0.manque != $1.manque ? $0.manque < $1.manque : $0.i < $1.i }
+                guard let o = proches.first else { continue }
+                var texte = "Plus que \(o.manque) \(o.manque > 1 ? noms[o.x.cle]!.1 : noms[o.x.cle]!.0) pour réussir « \(o.x.nom) » : +\(PasseSaisonRegles.gainDefiSemaine) XP."
+                if proches.count > 1 { texte += " " + (proches.count > 2 ? "\(proches.count - 1) autres défis sont" : "Un autre défi est") + " à ta portée." }
+                texte += w == 0 ? " Fin ce soir." : " Fin dimanche soir."
+                ajouter(.defi, k, a(d, r[.defi].heure ?? ""), "Défi de la semaine", texte, d)
             }
         }
 

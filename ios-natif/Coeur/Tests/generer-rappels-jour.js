@@ -7,7 +7,7 @@
    réglages de rappels et une heure du jour au hasard, et note ce que `rappelsPrevus` de l'appli web programme.
    Le cœur Swift (Rappels.swift) doit en programmer exactement les mêmes (RappelsTests).
 
-   (Le rappel du défi de la semaine dépend du passe de saison, que l'app iPhone pure n'a pas : il n'est pas relevé.)
+   (Le rappel du défi de la semaine suit le passe de saison : Saison.swift, vérifié par generer-saison.js.)
 
    À relancer quand ces rappels changent dans l'appli web, après generer-calculs.js :
      node ios-natif/Coeur/Tests/generer-rappels-jour.js <dossier du dépôt mon-coach> [rappels par fuseau]
@@ -31,7 +31,16 @@ async function dansLaPage([monde, reglages, ancre]) {
   if (typeof invaliderHistorique === 'function') invaliderHistorique(); else invaliderAjustement();
   localStorage.setItem(RAPPELS_LS, JSON.stringify(reglages));
   if (ancre) localStorage.setItem(RAPPEL_PESEE_LS, ancre); else localStorage.removeItem(RAPPEL_PESEE_LS);
+  // Un compte sans Pro (Pro est en place sur le serveur et ce compte ne l'a pas) : pas d'ajustement d'après la balance, donc
+  // un autre seuil de « journée notée » dans le passe de saison.
+  const etatAvant = etatPro, sessionAvant = sessionUtilisateur;
+  PRO_EN_VENTE_APP = true;
+  if (!monde.accesPro) { sessionUtilisateur = sessionUtilisateur || { id: 'u1', email: 'moi@exemple.test' }; etatPro = { systeme: true, utilisateur: sessionUtilisateur.id, abonnement: null }; }
+  if (accesPro() !== monde.accesPro) throw new Error('accès Pro : ' + accesPro() + ' au lieu de ' + monde.accesPro);
+  memoSaisonsPassees = null; localStorage.removeItem(DEFIS_GAGNES_LS);
+  if (typeof invaliderHistorique === 'function') invaliderHistorique(); else invaliderAjustement();
   const prevus = rappelsPrevus().map(p => ({ id: p.id, at: p.at.getTime(), titre: p.titre, texte: p.texte, type: p.type, date: p.date }));
+  etatPro = etatAvant; sessionUtilisateur = sessionAvant; PRO_EN_VENTE_APP = false;
   return { prevus, ancreApres: localStorage.getItem(RAPPEL_PESEE_LS) };
 }
 
@@ -57,8 +66,8 @@ async function dansLaPage([monde, reglages, ancre]) {
       for (let k = 0; k < PAR_FUSEAU; k++) {
         const [monde, rang] = mondes[k % mondes.length];
         const reglages = {};
-        ['proteines', 'seance', 'pesee', 'eau', 'avant', 'serie', 'defi'].forEach(t => { reglages[t] = { on: t !== 'defi' && chance(0.65), heure: choix(HEURES) }; if (reglages[t].heure === null) delete reglages[t].heure; });
-        if (chance(0.1)) Object.keys(reglages).forEach(t => { reglages[t].on = t !== 'defi'; });
+        ['proteines', 'seance', 'pesee', 'eau', 'avant', 'serie', 'defi'].forEach(t => { reglages[t] = { on: chance(0.65), heure: choix(HEURES) }; if (reglages[t].heure === null) delete reglages[t].heure; });
+        if (chance(0.1)) Object.keys(reglages).forEach(t => { reglages[t].on = true; });
         const auj = monde.aujourdHui;
         const heure = choix(['05:00', '07:00', '07:59', '08:00', '08:01', '09:30', '12:00', '15:59', '16:00', '17:30', '19:00', '20:29', '20:30', '21:00', '23:30']);
         const instant = await page.evaluate(([d, h]) => new Date(d + 'T' + h + ':00').getTime(), [auj, heure]);
