@@ -31,6 +31,7 @@ struct EcranSeance: View {
     /// Les réglages musculation ouverts sur une de leurs pages.
     @State private var reglages: FeuilleReglagesMuscu.Page?
     @State private var programmeIA = false
+    @State private var aideRoutine = false
 
     private var modeAffiche: Binding<String> {
         Binding(get: { modeDeDemonstration ?? mode }, set: { choix in
@@ -164,6 +165,7 @@ struct EcranSeance: View {
         }
         .sheet(item: $reglages) { page in FeuilleReglagesMuscu(page: page) }
         .sheet(isPresented: $programmeIA) { FeuilleProgrammeIA() }
+        .sheet(isPresented: $aideRoutine) { FeuilleAideRoutine() }
         .safeAreaInset(edge: .bottom) {
             if let annulation = modele.annulationCardio {
                 HStack(spacing: 12) {
@@ -293,6 +295,11 @@ struct EcranSeance: View {
                     demarrer(nil, modele)
                 } label: {
                     Label("Séance vide", systemImage: "play")
+                }
+                Button {
+                    aideRoutine = true
+                } label: {
+                    Label("Comment construire une bonne routine ?", systemImage: "questionmark.circle")
                 }
             } header: {
                 Text("Mes programmes")

@@ -142,6 +142,7 @@ struct ExerciceDeProgramme: View {
     let remplacer: () -> Void
 
     private var i: Int { exercice.rang }
+    @State private var aideTempo = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -188,9 +189,13 @@ struct ExerciceDeProgramme: View {
                     Pastille(icone: "metronome", texte: tempo.isEmpty ? "Tempo" : tempo, vide: tempo.isEmpty)
                 }
                 .buttonStyle(.plain)
+                Button { aideTempo = true } label: { Image(systemName: "questionmark.circle").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Tempo : comment ça marche ?")
             }
             Spacer(minLength: 0)
         }
+        .sheet(isPresented: $aideTempo) { FeuilleAideTempo(tempo: exercice.tempo ?? "").presentationDetents([.medium, .large]) }
         if !exercice.resumeTempo.isEmpty {
             Text(exercice.resumeTempo).font(.caption).foregroundStyle(.secondary)
         }

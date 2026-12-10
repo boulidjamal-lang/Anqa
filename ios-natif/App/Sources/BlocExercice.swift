@@ -15,6 +15,8 @@ struct BlocExercice: View {
     private var ei: Int { exercice.rang }
     /// La vidéo de démonstration ouverte en grand (toucher la vignette).
     @State private var zoom = false
+    /// « Le tempo d'une répétition » : l'aide.
+    @State private var aideTempo = false
 
     /// La vignette de l'exercice : son aperçu, ou le corps ; elle ouvre la vidéo quand l'exercice en a une.
     private var vignette: some View {
@@ -105,9 +107,13 @@ struct BlocExercice: View {
                     Pastille(icone: "metronome", texte: tempo.valeur.isEmpty ? "Tempo" : tempo.valeur, vide: tempo.valeur.isEmpty)
                 }
                 .buttonStyle(.plain)
+                Button { aideTempo = true } label: { Image(systemName: "questionmark.circle").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Tempo : comment ça marche ?")
             }
             Spacer(minLength: 0)
         }
+        .sheet(isPresented: $aideTempo) { FeuilleAideTempo(tempo: exercice.tempo?.valeur ?? "").presentationDetents([.medium, .large]) }
         if let tempo = exercice.tempo, !tempo.resume.isEmpty {
             Text(tempo.resume).font(.caption).foregroundStyle(.secondary)
         }
