@@ -36,6 +36,9 @@ struct BandeauSaison: View {
                 Button { ouvert = true } label: { contenu(modele.passe) }
                     .buttonStyle(.plain)
                     .sheet(isPresented: $ouvert) { FeuillePasseSaison(modele: modele) }
+            } else {
+                // Une vue vide n'apparaît jamais, et sa tâche ne partirait pas : l'emplacement du bandeau, le temps de le calculer.
+                Color.clear.frame(height: 96)
             }
         }
         .task {
