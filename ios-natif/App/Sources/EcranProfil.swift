@@ -9,6 +9,7 @@ struct EcranProfil: View {
     }
 
     @Environment(Application.self) private var application
+    @Environment(\.ecranDeDemonstration) private var demonstration
     @State private var modele: ModeleProfil?
     @State private var confirmation = false
     @State private var feuillePseudo = false
@@ -32,6 +33,7 @@ struct EcranProfil: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             List {
                 if let modele {
                     objectif(modele)
@@ -108,6 +110,7 @@ struct EcranProfil: View {
                 } footer: {
                     Text("Seuls la photo ou la description d'un repas partent chez Google, jamais ton nom ni ton email.")
                 }
+                .id("section-ia")
                 Section("Synchronisation") {
                     Label(etat.texte, systemImage: etat.symbole)
                     if let erreur = application.erreurStockage {
@@ -149,6 +152,13 @@ struct EcranProfil: View {
                     Task { await application.deconnecter() }
                 }
                 Button("Annuler", role: .cancel) {}
+            }
+            // Les captures de l'écran : la liste défilée jusqu'à la section de l'IA.
+            .task {
+                guard demonstration == "profil-ia" else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                proxy.scrollTo("section-ia", anchor: .top)
+            }
             }
         }
         .confirmationDialog("Supprimer ton compte ?", isPresented: $suppression, titleVisibility: .visible) {

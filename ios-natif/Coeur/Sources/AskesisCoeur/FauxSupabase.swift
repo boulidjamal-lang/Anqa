@@ -83,6 +83,9 @@ actor FauxSupabase: Transport {
     /// Les demandes reçues par la fonction « ia ».
     private var demandesIA: [JSONValeur] = []
     func scripterIA(_ reponses: [(Int, JSONValeur)]) { scriptIA = reponses.map { (statut: $0.0, corps: $0.1) } }
+    /// Ce que répond la fonction « ia » à `GET` : où en est l'IA du compte.
+    var etatIA: JSONValeur = ["pret": true, "pro": false, "restant": 3, "suivi": true]
+    func fixerEtatIA(_ e: JSONValeur) { etatIA = e }
     func demandesRecues() -> [JSONValeur] { demandesIA }
     func lignes(_ table: String) -> [[String: JSONValeur]] { tables[table] ?? [] }
     func poser(_ table: String, _ lignes: [[String: JSONValeur]]) { tables[table] = lignes }
@@ -190,7 +193,7 @@ actor FauxSupabase: Transport {
         }
         if chemin == "/functions/v1/ia" {
             guard uid != nil else { return json(401, ["erreur": "Connecte-toi pour utiliser l'IA."]) }
-            if d.methode == "GET" { return json(200, ["pret": true, "pro": false, "restant": 3, "suivi": true]) }
+            if d.methode == "GET" { return json(200, etatIA) }
             demandesIA.append(corps ?? .nul)
             if !scriptIA.isEmpty {
                 let r = scriptIA.removeFirst()

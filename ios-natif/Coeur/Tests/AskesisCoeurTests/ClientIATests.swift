@@ -50,15 +50,22 @@ final class RejoueurIA: Transport, @unchecked Sendable {
 final class ServeurIAScripte: ServeurIA, @unchecked Sendable {
     private let verrou = NSLock()
     private var reponses: [ReponseIA]
+    private var lectures: [LigneAnalyseIA?]
     private var deposes: [JSONValeur] = []
-    init(_ reponses: [ReponseIA]) { self.reponses = reponses }
+    init(_ reponses: [ReponseIA], lignes: [LigneAnalyseIA?] = []) { self.reponses = reponses; lectures = lignes }
     var envoyes: [JSONValeur] { verrou.lock(); defer { verrou.unlock() }; return deposes }
+    /// Les demandes « continuer » : le serveur est prié de relancer l'analyse.
+    var relais: Int { envoyes.filter { $0["continuer"] != nil }.count }
     func appelerIA(_ methode: String, corps: JSONValeur?) async -> ReponseIA {
         verrou.lock(); defer { verrou.unlock() }
         if methode == "POST" { deposes.append(corps ?? .nul) }
         return reponses.isEmpty ? ReponseIA(statut: 418, corps: .objet([:])) : reponses.removeFirst()
     }
-    func lireAnalyseIA(_ id: String) async throws -> LigneAnalyseIA? { nil }
+    /// La ligne de l'analyse, lecture après lecture ; la dernière se répète.
+    func lireAnalyseIA(_ id: String) async throws -> LigneAnalyseIA? {
+        verrou.lock(); defer { verrou.unlock() }
+        return lectures.count > 1 ? lectures.removeFirst() : (lectures.first ?? nil)
+    }
 }
 
 @MainActor
@@ -277,13 +284,15 @@ final class ClientIATests: XCTestCase {
     }
 
     /// Un client aux réglages d'origine (5 s, 10 s, 20 s, 30 s ; 15 minutes au plus), dont le temps ne passe que quand il attend.
-    private func clientDeMontre(_ montre: Montre, _ reponses: [ReponseIA], suivi: Bool) -> (ClientIA, ServeurIAScripte) {
-        let serveur = ServeurIAScripte(reponses)
+    private func clientDeMontre(_ montre: Montre, _ reponses: [ReponseIA], suivi: Bool, lignes: [LigneAnalyseIA?] = []) -> (ClientIA, ServeurIAScripte) {
+        let serveur = ServeurIAScripte(reponses, lignes: lignes)
         let client = ClientIA(serveur: serveur)
         client.etat = EtatIA(pret: true, pro: false, restant: 3, suivi: suivi)
         client.maintenant = { montre.horloge }
         client.attendre = { ms, _, _ in montre.attentes.append(ms); montre.horloge += ms }
         client.nouvelId = { montre.ids += 1; return "id-\(montre.ids)" }
+        client.suivreLeFond = true
+        client.relances.sondageMs = 1000
         return (client, serveur)
     }
 
@@ -328,6 +337,51 @@ final class ClientIATests: XCTestCase {
         XCTAssertEqual(textes, ["ok"])
         XCTAssertEqual(montre.attentes, [1500, 3000])
         XCTAssertEqual(serveur.envoyes.count, 3)
+    }
+
+    func testLesPartiesDUneReponseSontCollees() async throws {
+        let montre = Montre()
+        let deux = ReponseIA(statut: 200, corps: (try? JSONValeur(json: #"{"candidates":[{"content":{"parts":[{"text":"{\"a\":"},{"text":"1}"}]}}]}"#)) ?? .nul)
+        let (client, _) = clientDeMontre(montre, [deux], suivi: false)
+        let textes = try await client.analyserRepas(parts: Self.parts, desc: "riz", repas: "lunch", date: "2026-12-08")
+        XCTAssertEqual(textes, [#"{"a":1}"#])
+    }
+
+    /// Une analyse déposée dont la ligne dit « en attente », `n` fois, puis « prête » : combien de fois le client demande-t-il
+    /// au serveur de la relancer ? `prise` et `maj` : il y a combien de secondes que le serveur s'en occupe, et qu'il l'a touchée.
+    private func relaisPendantLAttente(lectures n: Int, prise: Double?, maj: Double?) async throws -> Int {
+        let montre = Montre()
+        func date(_ ilYa: Double?) -> String? {
+            guard let ilYa else { return nil }
+            let f = ISO8601DateFormatter()
+            f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            return f.string(from: Date(timeIntervalSince1970: (montre.horloge - ilYa * 1000) / 1000))
+        }
+        let attente = LigneAnalyseIA(etat: "attente", resultat: .nul, erreur: nil, essais: 1, priseLe: date(prise), majLe: date(maj))
+        let prete = LigneAnalyseIA(etat: "prete", resultat: Self.reponseOK.corps, erreur: nil, essais: 1, priseLe: date(prise), majLe: date(maj))
+        let depot = ReponseIA(statut: 202, corps: ["suivi": "id-1", "etat": "attente", "essais": 1, "pro": false, "restant": 2])
+        let (client, serveur) = clientDeMontre(montre, [depot], suivi: true, lignes: Array(repeating: attente, count: n) + [prete])
+        let textes = try await client.analyserRepas(parts: Self.parts, desc: "riz", repas: "lunch", date: "2026-12-08")
+        XCTAssertEqual(textes, ["ok"])
+        await client.attendreLeFond()
+        return serveur.relais
+    }
+
+    func testLeServeurEstRelanceQuandPersonneNeSEnOccupe() async throws {
+        // Toujours pris et touché il y a 140 s : libre au bout de 150 s, soit onze lectures d'une seconde plus tard.
+        let tot = try await relaisPendantLAttente(lectures: 8, prise: 140, maj: 140)
+        XCTAssertEqual(tot, 0)
+        let tard = try await relaisPendantLAttente(lectures: 14, prise: 140, maj: 140)
+        XCTAssertEqual(tard, 1)
+        // C'est le dernier passage du serveur qui compte, pas le premier.
+        let recent = try await relaisPendantLAttente(lectures: 8, prise: 4000, maj: 1)
+        XCTAssertEqual(recent, 0)
+        // Personne ne l'a prise : libre tout de suite.
+        let libre = try await relaisPendantLAttente(lectures: 3, prise: nil, maj: nil)
+        XCTAssertEqual(libre, 1)
+        // Libre depuis longtemps : une relance toutes les 10 s, pas plus souvent (aux lectures 0, 11 et 22).
+        let souvent = try await relaisPendantLAttente(lectures: 23, prise: 4000, maj: 4000)
+        XCTAssertEqual(souvent, 3)
     }
 
     func testLIdentifiantDeLAnalyseResteLeMemeAuxRelances() async throws {
