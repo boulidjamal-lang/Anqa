@@ -175,7 +175,7 @@ struct EcranProfil: View {
             .task {
                 guard demonstration == "profil-ia" || demonstration == "seances-prevues" else { return }
                 try? await Task.sleep(for: .milliseconds(400))
-                proxy.scrollTo(demonstration == "profil-ia" ? "section-ia" : "section-seances", anchor: .top)
+                proxy.scrollTo(demonstration == "profil-ia" ? "section-ia" : "section-seances", anchor: demonstration == "profil-ia" ? .top : .center)
             }
             }
         }

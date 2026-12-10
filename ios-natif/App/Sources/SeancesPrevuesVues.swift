@@ -48,13 +48,13 @@ struct SectionSeancesPrevues: View {
         Section {
             if let l = e.aujourdHui { ligne(l, duJour: true) }
             Text(e.noteAujourdHui).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .id("section-seances")
             if let action = e.actionAujourdHui {
                 Button(action) { withAnimation { modele.definirSeanceDuJour(e.aujourdHui == nil) } }
             }
         } header: {
             Text("Mes séances prévues")
         }
-        .id("section-seances")
     }
 
     private func avenir(_ e: EcranSeancesPrevues) -> some View {
