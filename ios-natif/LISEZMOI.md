@@ -383,4 +383,5 @@ Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester 
   muscle, l'alerte au-delà de 10 séries d'un muscle dans une séance.
 - **Bilan initial** (`BilanInitial.swift`, App : `BilanInitialVues.swift`) : le questionnaire de la première connexion (sexe, âge, taille, poids, activité, objectif, puis l'objectif calculé),
   proposé quand le profil du compte n'a pas son marqueur `onboarding` et qu'il a été relu au serveur. Erreurs et objectif vérifiés sur 500 cas (`BilanInitialTests`).
-
+- **Aides** (App : `AidesMuscu.swift`) : « Comment lire le tempo ? » (le « ? » à côté du tempo d'un exercice, dans la séance et dans un programme) et « Créer une bonne routine » (sous les programmes), comme dans l'appli web.
+- **Vidéos SmartWorkout** : copiées au montage de l'app par le CI depuis `atlas-3d-main` du dépôt du site (`assets/videos-sw`, 1 057 exercices, bêta) ; sans elles l'app compile et montre le corps de l'exercice.
