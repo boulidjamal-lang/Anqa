@@ -16,7 +16,10 @@ public struct EstimationPoids: Equatable, Sendable {
 
 /// Un aliment reconnu par l'IA, à valider : son nom, son poids (estimé, puis compté en haut de la marge d'erreur), ses
 /// valeurs pour 100 g, et d'où elles viennent (`detectedBufferGemini`).
-public struct AlimentDetecte: Equatable, Sendable {
+public struct AlimentDetecte: Equatable, Sendable, Identifiable {
+    /// Son rang d'arrivée : il ne change pas quand un autre aliment est retiré (la recherche dans la base, qui prend
+    /// du temps, retrouve ainsi ses aliments).
+    public var id = 0
     public var nom: String
     /// Le poids retenu : l'estimation augmentée de sa marge d'erreur, pour ne jamais sous-estimer les calories.
     public var grammes: Double
@@ -76,6 +79,10 @@ public struct RepasDetecte: Equatable, Sendable {
     public var type = "aliment"
     public var nomRecette = "Recette détectée"
     public var aliments: [AlimentDetecte] = []
+    /// Le numéro du prochain aliment ajouté.
+    var prochainId = 0
+
+    public init() {}
 
     public var estRecette: Bool { type == "recette" }
 
@@ -387,6 +394,8 @@ public enum AnalyseIA {
             if photo { d.x = position(a.brut["x"]); d.y = position(a.brut["y"]) }
             return d
         }
+        for i in repas.aliments.indices { repas.aliments[i].id = i }
+        repas.prochainId = repas.aliments.count
         let total = totalAnnonce(description), somme = repas.aliments.reduce(0) { $0 + $1.estime }
         if total != 0 && somme > 0 && abs(total - somme) > 5 {
             let k = total / somme

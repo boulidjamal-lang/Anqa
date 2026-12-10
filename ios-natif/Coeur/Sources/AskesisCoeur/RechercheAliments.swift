@@ -11,6 +11,8 @@ public struct Produit: Equatable, Sendable {
     /// Pour un aliment d'utilisateur : c'est le mien ; il a été validé.
     public var estMien: Bool?
     public var valide: Bool?
+    /// La marque, quand la source en donne une (OpenFoodFacts) ; vide sinon.
+    public var marque = ""
     /// Valeurs pour 100 g, sous les noms d'OpenFoodFacts : `energy-kcal_100g`, `proteins_100g`,
     /// `carbohydrates_100g`, `fat_100g`, et s'ils sont connus `fiber_100g`, `sugars_100g`, `salt_100g`,
     /// `saturated-fat_100g`.
