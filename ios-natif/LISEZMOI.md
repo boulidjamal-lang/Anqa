@@ -26,7 +26,9 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Recettes : les siennes (créer, modifier, supprimer, une portion d'un toucher, les ingrédients d'un aliment réglés un à un), celles que l'administration partage, et les 1 723 d'Askēsis (catégories, recherche par nom puis ingrédients, affinages « protéinées / mon reste / végétariennes », tri, fiche à ½–4 portions, source citée) | fait, mêmes valeurs, même ordre et mêmes phrases que l'appli web ; écrans écrits |
 | Apple Santé : pas des 7 derniers jours (la plus grande valeur gagne), pesées et masse grasse des 90 derniers (jamais par-dessus une saisie), à l'ouverture et à chaque retour dans l'app, une fois par minute au plus | cœur fait, mêmes journées et mêmes mesures que l'appli web sur 300 comptes au hasard ; lecture HealthKit et réglage dans Profil écrits, à essayer sur un iPhone |
 | Notifications : fin de repos (sonne écran verrouillé), séance laissée en plan 30 min après la dernière action ; rappels des 7 prochains jours — protéines, hydratation, séance prévue (1 h avant, puis si pas faite), pesée, série en danger ; réglés dans Profil | cœur fait, mêmes notifications que l'appli web (468 fins de repos, 201 rappels de pause, 2 438 rappels du jour sous 3 fuseaux) ; envoi par l'iPhone écrit, à essayer ; le rappel « défi de la semaine » attend le passe de saison |
-| Photo ; un aliment nouveau qui rejoint la base des utilisateurs | à faire |
+| Analyser un repas (photo, description, ou les deux) par l'IA en ligne : l'accord demandé une fois, la photo réduite, l'analyse déposée au serveur qui la relance jusqu'à réussir (appli ouverte ou fermée), le résultat retrouvé au retour (« Ton analyse de repas est prête »), puis chaque aliment associé à une entrée de ta base (ou créé), ses quantités réglées, l'ajout au repas ou la création de la recette ; l'aliment nouveau rejoint la base des utilisateurs | fait, mêmes consignes, mêmes calculs (poids, médiane des trois estimations, marge, total annoncé), mêmes demandes au serveur (72 scénarios) et mêmes phrases que l'appli web ; écrans écrits, à essayer sur un iPhone avec le vrai serveur |
+| Analyse d'un repas par Apple Intelligence ou par un modèle sur l'iPhone ; le coach du jour et le bilan de période par l'IA ; les photos de repas gardées en vignette | à faire (l'appli web ne les propose que dans l'app iPhone actuelle) |
+| Un aliment noté à la main, scanné ou repris de la recherche qui rejoint la base des utilisateurs | à faire (seul l'aliment créé par l'IA y arrive pour l'instant) |
 | Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
 | Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours (pavé de saisie, coche, records, repos, RIR, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
 | Séance : créer, modifier, dupliquer, supprimer ses programmes ; la bibliothèque (recherche, muscle, matériel, onglets Tous / Pratiqués / Niveau, exercices proches) ; ses propres exercices (nom, muscles, matériel, au temps, photo) | fait, mêmes règles et même ordre que l'appli web ; écrans écrits |
@@ -144,6 +146,17 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   la fiche, et l'éditeur d'une recette.
 - `Sante.swift` — ce que l'app fait de ce que Santé répond (pas, pesées, masse grasse) et la façon dont elle le demande
   (`SourceSante`, que HealthKit remplit dans l'app : `SanteHealthKit.swift`).
+- `AnalyseRepas.swift`, `ConsigneIA.swift` — l'analyse d'un repas par l'IA : la consigne (recopiée de l'appli web par
+  `Tests/generer-consigne-ia.js`), la lecture de sa réponse (`parseJsonObject`), le poids d'une estimation (unités,
+  volume, densité), la médiane des trois estimations, la marge d'erreur, le total que la personne annonce, la liste
+  des aliments à valider, les quantités réglées, ce qui est noté au repas ou la recette créée. `AnalyseEntrees.swift` —
+  ensuite, les entrées de ta base proposées pour chaque aliment, le choix de l'IA parmi elles (ou la création avec
+  son estimation), l'aliment ajouté par son nom, Open Food Facts cherché par nom. `ClientIA.swift` — le dialogue
+  avec la fonction « ia » du serveur : l'analyse déposée et relancée par le serveur, les relances de l'appli quand le
+  serveur n'a pas la table des analyses, l'annulation, les refus dits clairement, le retour dans l'appli d'une analyse
+  restée au serveur. `ApplicationIA.swift` — l'accord de la personne (gardé dans son profil), l'analyse gardée sur
+  l'appareil. `ModeleAnalyseIA.swift` — la fenêtre « Analyser un repas » sans son dessin. `PartageAliments.swift` —
+  l'aliment nouveau qui rejoint la base des utilisateurs, après avoir vérifié qu'il n'y est pas déjà.
 - `Rappels.swift` — ce que l'app programme comme notifications et quand : fin de chaque repos, séance en plan, rappels
   du jour (`ReglagesRappels`, `Calculs.rappelsPrevus`) ; `CentreDeRappels` est ce que l'iPhone remplit
   (`CentreNotifications.swift`).
@@ -224,6 +237,23 @@ d'après » l'appli web : il est vérifié contre elle.
   ingrédients, ouvre 133 fiches à chaque nombre de portions, et fait afficher 600 listes de la bibliothèque (toutes
   catégories, recherches, affinages, tris, calories restantes) : `RecettesTests` exige les mêmes valeurs, le même
   ordre et les mêmes phrases.
+- `Tests/generer-ia.js` fait analyser à l'appli web 260 repas au hasard (et 35 écrits à la main pour les bords : noms
+  voisins d'une estimation à l'autre, écart de 5 g au total annoncé, douze aliments au plus, place 0 et 100 sur la photo,
+  « + » et « − » aux limites des pas, huit entrées au plus, plus de 80 aliments habituels), l'IA en ligne étant remplacée par des
+  réponses toutes faites (une à trois estimations, propres, entourées de phrases, en blocs de code, tronquées,
+  vides ; poids en unités, en volume, directs ou absurdes ; marges de toutes sortes ; aliments en double, plus de
+  douze) et la recherche dans la base par des listes toutes faites (valeurs incohérentes, noms sans lien, marques
+  d'Open Food Facts) : la consigne envoyée, la liste des aliments, le choix de l'IA, les quantités réglées (« + »,
+  « − », saisie), un aliment ajouté par son nom, un autre retiré, puis l'ajout au repas (avec la question quand la
+  photo donne plus de 2 000 kcal) ou la création de la recette et les aliments nouveaux envoyés à la base ; ainsi que
+  la lecture de 46 textes, 710 poids, 500 détails de calcul, 37 totaux annoncés et 80 recherches Open Food Facts
+  (`AnalyseIATests`). `Tests/generer-ia-serveur.js` fait dialoguer l'appli web, avec sa vraie bibliothèque, face à un
+  faux serveur aux réponses écrites d'avance : 77 scénarios (analyse déposée puis relue, relais du serveur, échec,
+  annulation, arrêt par la personne, fenêtre refermée, réseau coupé, 402 / 401 / 429 / 503 / 504 / 400, sans analyse
+  suivie, accord refusé, retour dans l'appli, aliment créé qui rejoint la base) ; le client Swift doit envoyer les
+  mêmes demandes dans le même ordre et en tirer la même chose, jusqu'aux phrases dites pendant l'attente
+  (`ClientIATests`, qui mesure aussi, à part, les attentes entre deux essais : 5 s, 10 s, 20 s, 30 s, 15 minutes au plus,
+  et l'identifiant gardé d'un essai à l'autre).
 - `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
   bibliothèque) : création de compte, mot de passe oublié, connexion, synchronisation d'un compte de plus de 1 000
   journées, envois, nom d'utilisateur, changement de mot de passe, suppression du compte (photos puis fonction du
@@ -247,6 +277,9 @@ node ios-natif/Coeur/Tests/generer-progres.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-saisies.js   <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-habitudes.js <dossier du dépôt mon-coach>
 node ios-natif/Coeur/Tests/generer-recherches.js <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-ia.js        <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-ia-serveur.js <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-consigne-ia.js <dossier du dépôt mon-coach>
 swift test --package-path ios-natif/Coeur
 ```
 
@@ -269,8 +302,15 @@ Les différences voulues avec l'appli web :
 - un code-barres est cherché même quand l'iPhone se dit hors ligne (les demandes échouent aussitôt, et l'issue est
   la même : l'historique, sinon « Pas de réseau ») ; un produit en attente chez un autre utilisateur n'est jamais
   montré (l'appli web le montre au compte administrateur) ;
-- un produit scanné ajouté au repas ne part pas encore vers la base des utilisateurs (à faire, avec le reste des
-  aliments nouveaux) ;
+- un produit scanné, noté à la main ou repris de la recherche ne part pas encore vers la base des utilisateurs (à faire,
+  avec le partage de l'aliment créé par l'IA, déjà fait) ;
+- l'analyse d'un repas n'a qu'un moteur, l'IA en ligne (Gemini par le serveur d'Askēsis) : ni Apple Intelligence ni modèle
+  sur l'iPhone, et la photo du repas n'est pas gardée en vignette sur la carte du repas ; l'aliment qui manque se
+  cherche à ce moment-là dans la base (l'appli web fait de même, sans le réglage « Chercher les valeurs en ligne »,
+  toujours actif ici) ;
+- l'annulation d'une ancienne analyse attend la réponse du serveur avant le nouveau dépôt (l'appli web les envoie en même
+  temps) ; une réponse de l'IA qui contient un aliment « null » ne fait pas échouer toute l'analyse (l'appli web
+  affiche alors une erreur technique) ;
 - en séance, la demande « Reps en réserve ? » est oubliée avec la séance (l'appli web la garde d'une séance à la
   suivante : elle peut s'afficher sur une série de la nouvelle séance) ;
 - les valeurs d'une série se tapent dans une petite feuille (un champ, « OK »), y compris hors du pavé : les mêmes

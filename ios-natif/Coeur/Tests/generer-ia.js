@@ -112,6 +112,11 @@ async function dansLaPage() {
     '100 G AU TOTAL', 'TOTAL DE 2 KG', 'au total 400 g', 'en tout 400 g', '400 g au total ; 500 g en tout', 'repas total de 250,5 g', 'salade, 12 g au total', 'poids total 420 g',
     'sandwich (total 300 g)', 'total 1,5kg', 'total de   200   g', '250 g   au total', '250 g de pâtes cuites, au total', 'environ 250 g au total'
   ];
+  // Des espaces insécables (que `\s` accepte), un écart de 17 à 28 caractères avant « au total » (20 au plus), des virgules
+  // avant et dans l'écart (seule la première devient un point).
+  DESCRIPTIONS.push('400\u00a0g au total', '400\u202fg au total', '400 g\u00a0au total', '400 g\u202fen tout', 'total de\u00a0350\u00a0g', '1\u00a0000 g au total', '1\u202f200 g au total');
+  [17, 18, 19, 20, 21, 25, 28].forEach(k => DESCRIPTIONS.push('400 g ' + 'a'.repeat(k) + ' au total'));
+  DESCRIPTIONS.push('riz, 400 g de poulet, au total', 'riz, poulet, 400 g au total, merci', '1,2 kg, soit tout au total', 'a, b, c : 300 g au total', '400 g de riz, au total');
   const totaux = DESCRIPTIONS.map(d => ({ desc: d, total: totalAnnonceIA(d) }));
 
   // ----- 4. Des analyses entières -----
@@ -187,6 +192,7 @@ async function dansLaPage() {
     const f = NUTR(nom), k = 0.9 + alea() * 0.2;
     const n = { 'energy-kcal_100g': Math.round(f[0] * k), 'proteins_100g': Math.round(f[1] * k * 10) / 10, 'carbohydrates_100g': Math.round(f[2] * k * 10) / 10, 'fat_100g': Math.round(f[3] * k * 10) / 10 };
     if (chance(0.15)) { const c = choix(Object.keys(n)); n[c] = choix([n[c] * 3, 0, 950, -2, null, 'abc', String(n[c]), 12.3456]); }
+    if (chance(0.2)) n['energy-kcal_100g'] = choix([132.4, 99.5, 250.5, 49.95, 0.4]);
     if (chance(0.04)) delete n[choix(Object.keys(n))];
     if (chance(0.03)) return choix([{}, { 'energy-kcal_100g': 0, 'proteins_100g': 0, 'carbohydrates_100g': 0, 'fat_100g': 0 }]);
     return n;
@@ -194,7 +200,25 @@ async function dansLaPage() {
   const NOMS_RECHERCHE = ['Eau', 'Thé vert', 'The noir', 'Café noir', 'Cafe', 'Tisane menthe', 'Eaux minérales', 'Thés'];
   const variante = nom => choix([() => nom, () => nom, () => nom.toLowerCase(), () => nom + ' cuit', () => 'Autre ' + nom.toLowerCase(), () => nom.split(' ').reverse().join(' '),
     () => nom + 's', () => nom.split(' ')[0] + ' bio', () => choix(NOMS), () => 'Plat de ' + nom.toLowerCase() + ' maison', () => '', () => choix(NOMS_RECHERCHE), () => nom.toUpperCase()])();
+  let fabrication = null;
   const fabriquer = nom => {
+    // Des entrées toutes différentes, en nombre (huit au plus sont gardées), aux noms de 58 à 80 caractères.
+    if (fabrication === 'distincts') {
+      const deja = [0, 1, 2].map(k => ({ name: nom + ' habituel ' + k, source: 'historique', nutriments: nutriments(nom) }));
+      const suite = Array.from({ length: 12 }, (_, k) => {
+        const source = choix(['perso', 'base', 'partage']);
+        const e = { name: (nom + ' base ' + k + ' ' + 'lorem ipsum '.repeat(8)).slice(0, 58 + 2 * k), source, nutriments: nutriments(nom), code: '' };
+        if (source === 'partage') { e.est_mien = false; e.valide = true; }
+        return e;
+      });
+      const off = Array.from({ length: 4 }, (_, k) => ({ name: nom + ' off ' + k, marque: '', source: 'off', nutriments: nutriments(nom) }));
+      return { nom, tous: { deja, suite }, off };
+    }
+    // Une marque qui reprend le nom cherché : elle compte dans la ressemblance des produits OpenFoodFacts.
+    if (fabrication === 'marque') {
+      const off = [['Autre produit', ''], ['Divers', ''], ['Spécial', nom], ['Plat', '']].map(([name, marque]) => ({ name, marque, source: 'off', nutriments: nutriments(nom) }));
+      return { nom, tous: { deja: [], suite: [] }, off };
+    }
     const deja = Array.from({ length: entier(0, 3) }, () => { const n = variante(nom); return { name: n, source: 'historique', nutriments: nutriments(n) }; });
     const suite = Array.from({ length: choix([0, 1, 3, 5, 8, 12]) }, () => {
       const n = variante(nom), source = choix(['perso', 'base', 'base', 'partage', 'partage', 'usda']);
@@ -231,8 +255,36 @@ async function dansLaPage() {
     choixIA = { consigne, reponse: copie(reponse) };
     return copie(reponse);
   };
+  // Des analyses écrites à la main, pour les bords : les noms voisins d'une estimation à l'autre (mots de deux lettres,
+  // ressemblance de 40 %, 50 % pile, 60 %), douze aliments au plus, la place sur la photo (0 et 100 compris), l'écart de 5 g
+  // au total annoncé.
+  const al = (name, grams, extra) => Object.assign({ name, grams, marge: 10, kcal100: 120, p100: 6, c100: 15, f100: 4 }, extra || {});
+  const jeu = (...listes) => listes.map(l => JSON.stringify({ type: 'aliment', aliments: l }));
+  const DIRIGES = [];
+  [false, true].forEach(web => {
+    DIRIGES.push({ web, photo: false, desc: 'un repas', textes: jeu([al('Riz au lait', 100)], [al('Pain au lait', 200)], [al('Riz au lait', 120)]) });
+    DIRIGES.push({ web, photo: false, desc: 'un repas', textes: jeu([al('Riz basmati cuit', 100)], [al('Riz basmati nature', 140)], [al('Riz basmati cuit', 120)]) });
+    DIRIGES.push({ web, photo: false, desc: 'un repas', textes: jeu([al('Riz basmati cuit', 100)], [al('Riz basmati nature bio', 140)], [al('Riz basmati cuit', 120)]) });
+    DIRIGES.push({ web, photo: false, desc: 'un repas', textes: jeu([al('Riz basmati cuit', 100), al('Saumon', 150)], [al('RIZ BASMATI nature', 140), al('Saumon grillé', 160), al('Salade', 50)], [al('Saumon', 130), al('riz basmati cuit', 110)]) });
+    DIRIGES.push({ web, photo: true, desc: '', textes: jeu(NOMS.slice(0, 14).map((n, k) => al(n, 100 + 10 * k, { x: 5 + k, y: 90 - k }))) });
+    DIRIGES.push({ web, photo: true, desc: '', textes: jeu([al('Riz', 100, { x: 100, y: 100 }), al('Poulet', 100, { x: 0, y: 0 }), al('Pomme', 100, { x: 101, y: 50 }), al('Banane', 100, { x: 50.5, y: 100.01 }), al('Thon', 100, { x: '40', y: null })]) });
+    [405, 395, 406, 394, 404, 400, 396, 4999, 20].forEach(somme => {
+      const lourd = Math.round(somme * 0.6);
+      DIRIGES.push({ web, photo: false, desc: '400 g au total', textes: jeu([al('Riz', lourd), al('Poulet', somme - lourd)], [al('Riz', lourd), al('Poulet', somme - lourd)], [al('Riz', lourd), al('Poulet', somme - lourd)]) });
+    });
+  });
+  // Le « + » et le « − » au bord de chaque pas (5, 10, 25 g), une entrée en nombre, une marque proche du nom cherché, plus de
+  // 80 aliments habituels.
+  DIRIGES.push({ web: false, photo: false, desc: 'un repas', textes: jeu(NOMS.slice(0, 8).map(n => al(n, 100))),
+    gestes: [[200, 1], [200, -1], [199, 1], [50, 1], [50, -1], [49, 1], [5, -1], [225, 1]].flatMap(([valeur, pas], i) => [{ i, valeur }, { i, pas }]) });
+  DIRIGES.push({ web: true, photo: false, desc: 'un repas', fabrication: 'distincts', textes: jeu([al('Saumon', 150), al('Pomme', 120)]) });
+  DIRIGES.push({ web: true, photo: false, desc: 'un repas', fabrication: 'distincts', textes: jeu([al('Riz basmati cuit', 200)], [al('Riz basmati cuit', 180)], [al('Riz basmati cuit', 220)]) });
+  DIRIGES.push({ web: true, photo: false, desc: 'un repas', fabrication: 'marque', textes: jeu([al('Yaourt nature', 125), al('Banane', 100)]) });
+  DIRIGES.push({ web: false, photo: false, desc: 'un repas', historique: Array.from({ length: 96 }, (_, k) => (k === 7 ? 'ALIMENT numéro 3' : 'Aliment numéro ' + k)), textes: jeu([al('Riz', 100)]) });
   const pris = [];
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 260 + DIRIGES.length; i++) {
+    const dirige = i >= 260 ? DIRIGES[i - 260] : null;
+    fabrication = dirige ? dirige.fabrication || null : null;
     // L'état du compte : un historique plus ou moins fourni.
     Object.keys(appData).forEach(k => delete appData[k]);
     const nbJours = choix([0, 0, 1, 3, 8]);
@@ -243,21 +295,26 @@ async function dansLaPage() {
         d.meals[m] = Array.from({ length: entier(0, 4) }, () => ({ name: choix(noms), kcal: 100, p: 5, c: 10, f: 3, grams: choix([50, 100, 150]) }));
       });
     }
+    // Un long historique : les 80 premiers noms (distincts) seulement vont à l'IA.
+    if (dirige && dirige.historique) {
+      const d = getDay(jourDe(1));
+      ['breakfast', 'lunch', 'snack', 'dinner'].forEach((m, k) => { d.meals[m] = dirige.historique.filter((_, j) => j % 4 === k).map(n => ({ name: n, kcal: 100, p: 5, c: 10, f: 3, grams: 100 })); });
+    }
     invaliderHistorique();
-    const web = chance(0.6);
+    const web = dirige ? dirige.web : chance(0.6);
     localStorage.setItem('askesis-ia-reglages', JSON.stringify({ moteur: 'gemini', web, coach: true }));
     recherches = []; choixIA = null;
-    const desc = chance(0.45) ? '' : choix(['un yaourt et une pomme', 'Sandwich jambon-beurre, une compote', 'riz, poulet et brocoli, 450 g au total', 'Salade césar "maison" avec croûtons', '  une barre protéinée  ', 'pâtes à la bolognaise (total de 1,2 kg)', "j'ai mangé de l'avocat"]);
-    const avecPhoto = chance(0.55);
+    const desc = dirige ? dirige.desc : chance(0.45) ? '' : choix(['un yaourt et une pomme', 'Sandwich jambon-beurre, une compote', 'riz, poulet et brocoli, 450 g au total', 'Salade césar "maison" avec croûtons', '  une barre protéinée  ', 'pâtes à la bolognaise (total de 1,2 kg)', "j'ai mangé de l'avocat"]);
+    const avecPhoto = dirige ? dirige.photo : chance(0.55);
     // La fenêtre : une description, une photo (une image de 4 pixels suffit : la photo réduite est remplacée plus bas).
     document.getElementById('ai-description').value = desc;
     photoIA = avecPhoto ? new File(['x'], 'repas.jpg', { type: 'image/jpeg' }) : null;
     window.photoPourIA = async () => ({ mime_type: 'image/jpeg', data: 'QUJDREVGR0g=' });
     activeMealId = choix(['breakfast', 'lunch', 'snack', 'dinner']);
     const nbTextes = choix([1, 2, 3, 3, 3]);
-    const textes = Array.from({ length: nbTextes }, () => enveloppe(reponseIA()));
+    const textes = dirige ? dirige.textes.slice() : Array.from({ length: nbTextes }, () => enveloppe(reponseIA()));
     // Parfois une même liste pour les trois : l'écart se joue alors sur les poids.
-    if (chance(0.3) && nbTextes > 1) {
+    if (!dirige && chance(0.3) && nbTextes > 1) {
       const base = reponseIA();
       for (let k = 0; k < nbTextes; k++) {
         const o = JSON.parse(JSON.stringify(base));
@@ -278,7 +335,12 @@ async function dansLaPage() {
     // Puis l'ajout (parfois la quantité d'un aliment réglée avant, ou un aliment retiré).
     if (liste.length) {
       const reglages = [];
-      for (let k = 0; k < entier(0, 4); k++) {
+      for (const g of (dirige && dirige.gestes) || []) {
+        if (!detectedBufferGemini[g.i]) continue;
+        if ('valeur' in g) { reglerQuantiteIA(g.i, g.valeur); reglages.push({ i: g.i, valeur: g.valeur }); }
+        else { pasQuantiteIA(g.i, g.pas); reglages.push({ i: g.i, pas: g.pas }); }
+      }
+      for (let k = 0; k < (dirige ? 0 : entier(0, 4)); k++) {
         const j = entier(0, liste.length - 1);
         if (!detectedBufferGemini[j]) continue;
         const t = alea();
@@ -292,7 +354,7 @@ async function dansLaPage() {
           reglages.push({ ajout: nom, message: document.getElementById('ia-ajout-msg').textContent });
         }
       }
-      const retire = chance(0.2) ? entier(0, detectedBufferGemini.length - 1) : -1;
+      const retire = !dirige && chance(0.2) ? entier(0, detectedBufferGemini.length - 1) : -1;
       if (retire >= 0 && detectedBufferGemini[retire]) retirerAlimentIA(retire); else sortie.retire = -1;
       if (retire >= 0) sortie.retire = retire;
       sortie.reglages = reglages;

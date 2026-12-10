@@ -46,6 +46,21 @@ final class RejoueurIA: Transport, @unchecked Sendable {
     }
 }
 
+/// Un serveur « ia » qui répond dans l'ordre à ce qu'on lui demande, et se souvient des demandes déposées.
+final class ServeurIAScripte: ServeurIA, @unchecked Sendable {
+    private let verrou = NSLock()
+    private var reponses: [ReponseIA]
+    private var deposes: [JSONValeur] = []
+    init(_ reponses: [ReponseIA]) { self.reponses = reponses }
+    var envoyes: [JSONValeur] { verrou.lock(); defer { verrou.unlock() }; return deposes }
+    func appelerIA(_ methode: String, corps: JSONValeur?) async -> ReponseIA {
+        verrou.lock(); defer { verrou.unlock() }
+        if methode == "POST" { deposes.append(corps ?? .nul) }
+        return reponses.isEmpty ? ReponseIA(statut: 418, corps: .objet([:])) : reponses.removeFirst()
+    }
+    func lireAnalyseIA(_ id: String) async throws -> LigneAnalyseIA? { nil }
+}
+
 @MainActor
 final class ClientIATests: XCTestCase {
     private func vecteurs() throws -> JSONValeur {
@@ -190,6 +205,7 @@ final class ClientIATests: XCTestCase {
             XCTAssertEqual(b.accepte, w["accord"]?.bool, "\(nom) accord gardé")
             XCTAssertEqual(b.client.analyse?.detachee ?? false, w["detachee"]?.bool ?? false, "\(nom) détachée")
             XCTAssertEqual(b.veilles, (w["veilles"]?.liste ?? []).compactMap(\.nombre), "\(nom) veille")
+            XCTAssertEqual(b.uneReponse, w["uneReponse"]?.bool ?? false, "\(nom) : une seule réponse retenue")
             if !b.relances.isEmpty { relancees += 1 }
             verifierBilan(b, s)
         }
@@ -250,6 +266,81 @@ final class ClientIATests: XCTestCase {
         XCTAssertEqual(ClientIA.dateMs("2026-12-10T06:34:31.123456+00:00"), 1_796_884_471_123)
         XCTAssertEqual(ClientIA.dateMs("2026-12-10T08:34:31+02:00"), 1_796_884_471_000)
         XCTAssertNil(ClientIA.dateMs("hier"))
+    }
+
+    // MARK: Les attentes et l'identifiant (ce que les scénarios du serveur ne mesurent pas : leur temps est raccourci)
+
+    @MainActor private final class Montre {
+        var horloge = 1_800_000_000_000.0
+        var attentes: [Double] = []
+        var ids = 0
+    }
+
+    /// Un client aux réglages d'origine (5 s, 10 s, 20 s, 30 s ; 15 minutes au plus), dont le temps ne passe que quand il attend.
+    private func clientDeMontre(_ montre: Montre, _ reponses: [ReponseIA], suivi: Bool) -> (ClientIA, ServeurIAScripte) {
+        let serveur = ServeurIAScripte(reponses)
+        let client = ClientIA(serveur: serveur)
+        client.etat = EtatIA(pret: true, pro: false, restant: 3, suivi: suivi)
+        client.maintenant = { montre.horloge }
+        client.attendre = { ms, _, _ in montre.attentes.append(ms); montre.horloge += ms }
+        client.nouvelId = { montre.ids += 1; return "id-\(montre.ids)" }
+        return (client, serveur)
+    }
+
+    private static let reponseOK = ReponseIA(statut: 200, corps: (try? JSONValeur(json: #"{"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}"#)) ?? .nul)
+    private static let panne = ReponseIA(statut: 500, corps: ["erreur": "panne"])
+
+    func testLesAttentesEntreLesEssais() async throws {
+        let montre = Montre()
+        let (client, serveur) = clientDeMontre(montre, Array(repeating: Self.panne, count: 5) + [Self.reponseOK], suivi: false)
+        let textes = try await client.analyserRepas(parts: Self.parts, desc: "riz", repas: "lunch", date: "2026-12-08")
+        XCTAssertEqual(textes, ["ok"])
+        // 5 s, 10 s, 20 s, puis toutes les 30 s (comme IA_DELAIS_RELANCE_MS de l'appli web).
+        XCTAssertEqual(montre.attentes, [5000, 10000, 20000, 30000, 30000])
+        XCTAssertEqual(serveur.envoyes.count, 6)
+        // Sans autre état connu : une analyse déposée, pas de relance chez soi.
+        XCTAssertEqual(RelancesIA().maxMs, 15 * 60000)
+        XCTAssertEqual(RelancesIA().sondageMs, 2500)
+    }
+
+    func testOnPersevereQuinzeMinutes() async throws {
+        let montre = Montre()
+        let debut = montre.horloge
+        let (client, serveur) = clientDeMontre(montre, Array(repeating: Self.panne, count: 200), suivi: false)
+        do {
+            _ = try await client.analyserRepas(parts: Self.parts, desc: "riz", repas: "lunch", date: "2026-12-08")
+            XCTFail("l'analyse aurait dû finir par abandonner")
+        } catch let e as ErreurIA {
+            XCTAssertEqual(e.message, "panne")
+        }
+        let attendu = montre.horloge - debut
+        // Abandon dès que 15 minutes sont écoulées : au-delà de 15 minutes, et pas d'une attente (30 s) de plus.
+        XCTAssertGreaterThan(attendu, 15 * 60000)
+        XCTAssertLessThanOrEqual(attendu, 15 * 60000 + 30000)
+        XCTAssertEqual(serveur.envoyes.count, montre.attentes.count + 1)
+    }
+
+    func testLeServeurSurchargeEstRelanceDeuxFois() async throws {
+        let montre = Montre()
+        let surcharge = ReponseIA(statut: 503, corps: ["erreur": "surchargé"])
+        let (client, serveur) = clientDeMontre(montre, [surcharge, surcharge, Self.reponseOK], suivi: false)
+        let textes = try await client.analyserRepas(parts: Self.parts, desc: "riz", repas: "lunch", date: "2026-12-08")
+        XCTAssertEqual(textes, ["ok"])
+        XCTAssertEqual(montre.attentes, [1500, 3000])
+        XCTAssertEqual(serveur.envoyes.count, 3)
+    }
+
+    func testLIdentifiantDeLAnalyseResteLeMemeAuxRelances() async throws {
+        let montre = Montre()
+        let (client, serveur) = clientDeMontre(montre, [Self.panne, Self.reponseOK], suivi: true)
+        let textes = try await client.analyserRepas(parts: Self.parts, desc: "riz", repas: "lunch", date: "2026-12-08")
+        XCTAssertEqual(textes, ["ok"])
+        XCTAssertEqual(serveur.envoyes.count, 2)
+        let ids = serveur.envoyes.map { $0["suivi"]?.texte }
+        XCTAssertNotNil(ids[0])
+        // Rien n'est compté deux fois : la demande repart sous le même identifiant.
+        XCTAssertEqual(ids[0], ids[1])
+        XCTAssertEqual(montre.ids, 1)
     }
 
     // MARK: Un aliment créé par l'IA rejoint la base partagée

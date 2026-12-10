@@ -89,7 +89,12 @@ const ANALYSES = [
   { nom: 'sans suivi : quota puis réponse', etatIA: SANS_SUIVI, ia: [erreur(429, { erreur: 'x' }), OK(cand(OBJ), { suivi: undefined })] },
   { nom: 'sans suivi : réseau coupé puis réponse', etatIA: SANS_SUIVI, ia: [{ coupure: true }, OK(cand(OBJ), { suivi: undefined })] },
   { nom: 'sans suivi : réponse vide', etatIA: SANS_SUIVI, ia: [{ candidates: [] }] },
-  { nom: 'sans suivi : accord refusé', etatIA: SANS_SUIVI, accord: false, reponseAccord: false, ia: [OK(cand(OBJ))] }
+  { nom: 'sans suivi : accord refusé', etatIA: SANS_SUIVI, accord: false, reponseAccord: false, ia: [OK(cand(OBJ))] },
+  { nom: 'sans suivi : IA pas configurée', etatIA: SANS_SUIVI, ia: [erreur(503, { erreur: "L'IA n'est pas encore configurée sur le serveur." })] },
+  { nom: 'sans suivi : délai dépassé puis réponse', etatIA: SANS_SUIVI, ia: [erreur(504, { erreur: "L'IA n'a pas répondu à temps." }), OK(cand(OBJ), { suivi: undefined })] },
+  { nom: 'sans suivi : erreur 499', etatIA: SANS_SUIVI, ia: [erreur(499, { erreur: 'client fermé' })] },
+  { nom: 'sans suivi : erreur 500 puis réponse', etatIA: SANS_SUIVI, ia: [erreur(500, { erreur: 'x' }), OK(cand(OBJ), { suivi: undefined })] },
+  { nom: 'sans suivi : plusieurs réponses refusées, et une seule aussi', etatIA: SANS_SUIVI, ia: [erreur(400, { error: { code: 400, message: 'Multiple candidates is not enabled for this model' } }), erreur(400, { error: { code: 400, message: 'Multiple candidates is not enabled for this model' } })] }
 ];
 
 const CHOIX = [
@@ -275,6 +280,7 @@ const ITEMS_PARTAGE = [
         sortie.accord = !!userProfile.accordIA;
         sortie.detachee = !!(analyseIA && analyseIA.detachee);
         sortie.veilles = window.__veilles;
+        sortie.uneReponse = !!localStorage.getItem('mc_ia_une_reponse');
         fermerModal('ai-modal');
         return JSON.parse(JSON.stringify(sortie));
       }, [s, PARTS, CONTEXTE]), s.nom);
