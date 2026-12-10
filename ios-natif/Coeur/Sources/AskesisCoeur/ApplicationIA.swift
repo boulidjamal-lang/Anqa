@@ -43,6 +43,7 @@ extension Application {
         veilleIA = nil
         clientIA?.arreter()
         clientIA = nil
+        iaPrete = false
         analysePrete = nil
         infoIA = nil
         // Une question restée sans réponse : refusée, pour ne pas laisser l'analyse suspendue.

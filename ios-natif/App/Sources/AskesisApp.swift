@@ -178,7 +178,7 @@ struct Onglets: View {
         }
         .onAppear {
             if ["profil", "profil-ia"].contains(demonstration ?? "") { onglet = "profil" }
-            if ["corps", "compo", "mesures", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2"].contains(demonstration ?? "") { onglet = "progres" }
+            if ["corps", "compo", "mesures", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }

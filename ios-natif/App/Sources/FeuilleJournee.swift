@@ -5,11 +5,14 @@ import AskesisCoeur
 /// l'eau à boire, ce que la balance y a changé, et ce que chaque ligne veut dire.
 struct FeuilleJournee: View {
     let modele: ModeleRepas
+    @Environment(Application.self) private var application
+    @Environment(\.ecranDeDemonstration) private var demonstration
     @State private var explications = false
     @Environment(\.dismiss) private var fermer
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             List {
                 Section {
                     ForEach(modele.detail.lignes) { ligne in
@@ -37,6 +40,38 @@ struct FeuilleJournee: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+                if application.iaPrete {
+                    Section {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Un bilan de ta nutrition et de ton activité ce jour-là, séance comprise.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            Button {
+                                Task { await modele.analyserJour() }
+                            } label: {
+                                Label("Analyser ma journée", systemImage: "sparkles")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(modele.analyseJour == .enCours)
+                            switch modele.analyseJour {
+                            case .repos:
+                                EmptyView()
+                            case .enCours:
+                                HStack(spacing: 8) {
+                                    ProgressView()
+                                    Text("Analyse en cours…").font(.footnote).foregroundStyle(.secondary)
+                                }
+                            case .texte(let t):
+                                SortieIA(texte: t)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    } header: {
+                        Text("Bilan de la journée")
+                    }
+                    .id("bilan-jour")
+                }
                 Section {
                     DisclosureGroup("D'où viennent ces chiffres ?", isExpanded: $explications) {
                         ForEach(DetailDepense.explications, id: \.titre) { explication in
@@ -51,10 +86,19 @@ struct FeuilleJournee: View {
             }
             .navigationTitle("Ta journée")
             .navigationBarTitleDisplayMode(.inline)
+            .accordIA()
+            .alerteIA(modele.alerteIA) { modele.oublierAlerteIA() }
+            .task {
+                // Pour les captures : l'analyse est lancée d'elle-même.
+                guard demonstration == "analyse-journee" else { return }
+                proxy.scrollTo("bilan-jour", anchor: .top)
+                await modele.analyserJour()
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Terminé") { fermer() }.fontWeight(.semibold)
                 }
+            }
             }
         }
         .presentationDetents([.large])

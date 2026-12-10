@@ -316,3 +316,48 @@ struct CalendrierRegularite: View {
         }
     }
 }
+
+/// « Bilan de la période » : l'IA analyse la période choisie en haut (nutrition, poids, activité, séances de musculation).
+struct SectionAnalysePeriode: View {
+    let modele: ModeleProgres
+    @Environment(\.ecranDeDemonstration) private var demonstration
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Sur la période choisie en haut : nutrition, poids, activité et séances de musculation.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button {
+                    Task { await modele.analyser() }
+                } label: {
+                    Label("Analyser ma période", systemImage: "sparkles")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(modele.analyse == .enCours)
+                switch modele.analyse {
+                case .repos:
+                    EmptyView()
+                case .enCours:
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Analyse de la période…").font(.footnote).foregroundStyle(.secondary)
+                    }
+                case .texte(let t):
+                    SortieIA(texte: t)
+                }
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text("Bilan de la période")
+        }
+        .id("analyse-periode")
+        .accordIA()
+        .alerteIA(modele.alerteIA) { modele.oublierAlerteIA() }
+        .task {
+            // Pour les captures : l'analyse est lancée d'elle-même.
+            if demonstration == "analyse-periode" { await modele.analyser() }
+        }
+    }
+}

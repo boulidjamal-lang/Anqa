@@ -25,6 +25,7 @@ struct FeuilleRecettes: View {
     @Environment(\.ecranDeDemonstration) private var demonstration
     @State private var edition: EditionOuverte?
     @State private var touches = 0
+    @State private var idees: ModeleIdeesRepas?
 
     private var recherche: Binding<String> {
         Binding(get: { modele.recherche }, set: { modele.chercher($0) })
@@ -32,6 +33,9 @@ struct FeuilleRecettes: View {
 
     var body: some View {
         List {
+            if application.iaPrete, let idees {
+                SectionIdeesIA(modele: idees)
+            }
             Section {
                 if modele.siennes.isEmpty {
                     Text("Aucune recette enregistrée pour l'instant.").font(.callout).foregroundStyle(.secondary)
@@ -96,7 +100,10 @@ struct FeuilleRecettes: View {
         .searchable(text: recherche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Une recette, un ingrédient…")
         .scrollDismissesKeyboard(.immediately)
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
-        .task { await modele.charger() }
+        .task {
+            if idees == nil { idees = ModeleIdeesRepas(application: application, jour: modele.jour, repas: modele.repas) }
+            await modele.charger()
+        }
         .onChange(of: application.version) { _, _ in modele.rafraichir() }
         .sheet(item: $edition, onDismiss: { modele.rafraichir() }) { e in
             EditeurRecette(modele: e.modele)

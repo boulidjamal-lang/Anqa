@@ -131,7 +131,7 @@ struct FeuilleAjout: View {
             switch demonstration {
             case "code":
                 codeBarres = true
-            case "recettes", "fiche-recette", "editeur-recette":
+            case "recettes", "idees", "fiche-recette", "editeur-recette":
                 recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
             case "analyse", "analyse-saisie":
                 analyse = AnalyseOuverte(modele: ModeleAnalyseIA(application: application, jour: modele.jour, repas: modele.repas))

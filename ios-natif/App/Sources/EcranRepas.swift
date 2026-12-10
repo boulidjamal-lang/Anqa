@@ -36,14 +36,14 @@ struct EcranRepas: View {
                 let ecran = ModeleRepas(application: application)
                 modele = ecran
                 // Pour les captures : la feuille d'ajout ouverte sur le dîner.
-                if ["ajout", "portion", "manuel", "recherche", "trouve", "code", "recettes", "fiche-recette", "editeur-recette", "analyse", "analyse-saisie"].contains(demonstration ?? "") {
+                if ["ajout", "portion", "manuel", "recherche", "trouve", "code", "recettes", "idees", "fiche-recette", "editeur-recette", "analyse", "analyse-saisie"].contains(demonstration ?? "") {
                     ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
                 }
                 // … ou la quantité du premier aliment du déjeuner.
                 if demonstration == "quantite" { quantite = ecran.edition(repas: "lunch", rang: 0) }
                 // … ou la pesée du jour.
                 if demonstration == "pesee" { saisie = ecran.saisie(.poids) }
-                if demonstration == "journee" { journee = true }
+                if demonstration == "journee" || demonstration == "analyse-journee" { journee = true }
                 // … ou les ingrédients d'une portion de recette, notée au dîner.
                 if demonstration == "ingredients" {
                     application.noterPortion(recette: "demo-porridge", jour: ecran.jour, repas: "dinner")

@@ -1,0 +1,217 @@
+import XCTest
+@testable import AskesisCoeur
+
+/// Les analyses que l'IA fait des chiffres de la personne (sa période, sa journée, des idées de repas), face au faux serveur :
+/// l'IA pas prête, rien à analyser, l'accord, la réponse, les refus. Les consignes elles-mêmes sont celles de l'appli web
+/// (ProgresTests, JourneeIATests).
+final class AnalysesIATests: XCTestCase {
+    private var racine: URL!
+    private let jour = "2026-12-08"
+
+    override func setUp() async throws {
+        racine = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-analyses-\(UUID().uuidString)")
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: racine)
+    }
+
+    @MainActor
+    private func connecte(pret: Bool = true) async -> (Application, FauxSupabase) {
+        let faux = FauxSupabase()
+        await faux.ajouterCompte(Banc.email, Banc.motDePasse, id: "u1")
+        await faux.poser("pseudos", [["utilisateur": "u1", "pseudo": "moi.fit", "partage_seances": true]])
+        await faux.poser("profil", [["utilisateur": "u1", "donnees": ["height": 180, "age": 30, "gender": "m", "weight": 72, "maj": 40], "maj": 40]])
+        await faux.poser("aliments_base", Demonstration.base())
+        await faux.fixerEtatIA(["pret": .bool(pret), "pro": false, "restant": 3, "suivi": true])
+        var r = Reglages(serveur: Banc.base, clePublique: "cle-publique", dossier: racine)
+        r.delaiEnvoi = .milliseconds(15)
+        let a = Application(reglages: r, transport: faux, garde: GardeEnMemoire(), maintenant: { 1_796_724_000 })
+        a.aujourdHui = { "2026-12-08" }
+        await a.demarrer()
+        let erreur = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        XCTAssertNil(erreur)
+        for _ in 0..<100 where a.clientIA?.etat == nil { try? await Task.sleep(for: .milliseconds(10)) }
+        return (a, faux)
+    }
+
+    /// Répond à la question de l'accord dès qu'elle est posée.
+    @MainActor
+    private func repondreALAccord(_ a: Application, _ accepte: Bool) -> Task<Void, Never> {
+        Task { @MainActor in
+            for _ in 0..<400 {
+                if a.accordIAEnAttente { a.repondreAccordIA(accepte); return }
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+        }
+    }
+
+    private func reponse(_ texte: String) -> (Int, JSONValeur) {
+        (200, ["candidates": [["content": ["parts": [["text": .texte(texte)]]]]], "pro": false, "restant": 2])
+    }
+
+    /// Quelques jours bien remplis, pour qu'il y ait de quoi analyser.
+    @MainActor
+    private func remplir(_ a: Application, jours: Int = 4) throws {
+        let depot = try XCTUnwrap(a.depot)
+        for k in 1...jours {
+            let d = Jours.decaler(jour, -k)
+            depot.ajouterAliment(["name": "Riz", "grams": 300, "kcal": 800, "p": 20, "c": 160, "f": 4], jour: d, repas: "lunch")
+            depot.ajouterAliment(["name": "Poulet", "grams": 200, "kcal": 1100, "p": 80, "c": 0, "f": 20], jour: d, repas: "dinner")
+        }
+    }
+
+    // MARK: Analyser ma période
+
+    @MainActor
+    func testLIAPasPretePourLaPeriode() async throws {
+        let (a, faux) = await connecte(pret: false)
+        try remplir(a)
+        let m = ModeleProgres(application: a)
+        await m.analyser()
+        XCTAssertEqual(m.alerteIA, "L'IA n'est pas activée sur ton compte.")
+        XCTAssertEqual(m.analyse, .repos)
+        let aucune = await faux.demandesRecues()
+        XCTAssertEqual(aucune.count, 0)
+        m.oublierAlerteIA()
+        XCTAssertNil(m.alerteIA)
+    }
+
+    @MainActor
+    func testRienAAnalyserSurLaPeriode() async throws {
+        let (a, faux) = await connecte()
+        let m = ModeleProgres(application: a)
+        await m.analyser()
+        XCTAssertEqual(m.analyse, .texte(AnalysePeriode.sansJournee))
+        let aucune = await faux.demandesRecues()
+        XCTAssertEqual(aucune.count, 0)
+    }
+
+    @MainActor
+    func testLIAAnalyseLaPeriode() async throws {
+        let (a, faux) = await connecte()
+        try remplir(a)
+        let m = ModeleProgres(application: a)
+        _ = repondreALAccord(a, true)
+        await faux.scripterIA([reponse("  Belle régularité, continue.\n")])
+        await m.analyser()
+        XCTAssertEqual(m.analyse, .texte("Belle régularité, continue."))
+        let demandes = await faux.demandesRecues()
+        XCTAssertEqual(demandes.count, 1)
+        XCTAssertEqual(demandes[0]["tache"]?.texte, "periode")
+        XCTAssertNil(demandes[0]["candidats"])
+        XCTAssertNil(demandes[0]["suivi"])
+        XCTAssertTrue(demandes[0]["parts"]?.liste?.first?["text"]?.texte?.hasPrefix("Tu es un coach nutrition et préparateur physique.") ?? false)
+        XCTAssertNotNil(a.accordIADonne)
+    }
+
+    @MainActor
+    func testLesRefusDeLIAPourLaPeriode() async throws {
+        let (a, faux) = await connecte()
+        try remplir(a)
+        let m = ModeleProgres(application: a)
+        // L'accord refusé : rien n'est envoyé.
+        let refus = repondreALAccord(a, false)
+        await m.analyser()
+        await refus.value
+        XCTAssertEqual(m.analyse, .texte("Analyse annulée : rien n'a été envoyé."))
+        var demandes = await faux.demandesRecues()
+        XCTAssertEqual(demandes.count, 0)
+        // Les essais du mois utilisés.
+        _ = repondreALAccord(a, true)
+        await faux.scripterIA([(402, ["erreur": "Tes 3 essais IA du mois sont utilisés.", "code": "pro_requis", "restant": 0])])
+        await m.analyser()
+        XCTAssertEqual(m.analyse, .texte("Tes 3 essais IA du mois sont utilisés : ils reviennent le mois prochain."))
+        // Une panne : dite avec le préfixe de l'appli web.
+        await faux.scripterIA([(500, ["erreur": "panne"])])
+        await m.analyser()
+        XCTAssertEqual(m.analyse, .texte("Erreur Gemini : panne"))
+        demandes = await faux.demandesRecues()
+        XCTAssertEqual(demandes.count, 2)
+    }
+
+    // MARK: Analyser ma journée
+
+    @MainActor
+    func testLIAAnalyseLaJournee() async throws {
+        let (a, faux) = await connecte()
+        try remplir(a)
+        let m = ModeleRepas(application: a)
+        m.aller(Jours.decaler(jour, -1))
+        _ = repondreALAccord(a, true)
+        await faux.scripterIA([reponse("\n Journée solide : continue.  ")])
+        await m.analyserJour()
+        XCTAssertEqual(m.analyseJour, .texte("Journée solide : continue."))
+        let demandes = await faux.demandesRecues()
+        XCTAssertEqual(demandes.count, 1)
+        XCTAssertEqual(demandes[0]["tache"]?.texte, "journee")
+        let consigne = try XCTUnwrap(demandes[0]["parts"]?.liste?.first?["text"]?.texte)
+        XCTAssertTrue(consigne.hasPrefix("Tu es un coach nutrition & sport haut de gamme."), consigne)
+        XCTAssertTrue(consigne.contains("Calories consommées: 1900 /"), consigne)
+        XCTAssertTrue(consigne.contains("Sports: aucun."), consigne)
+        // Une panne : dite avec le préfixe de l'appli web.
+        await faux.scripterIA([(500, ["erreur": "panne"])])
+        await m.analyserJour()
+        XCTAssertEqual(m.analyseJour, .texte("Erreur Gemini : panne"))
+    }
+
+    @MainActor
+    func testLIAPasPretePourLaJournee() async throws {
+        let (a, faux) = await connecte(pret: false)
+        let m = ModeleRepas(application: a)
+        await m.analyserJour()
+        XCTAssertEqual(m.alerteIA, "L'IA n'est pas activée sur ton compte.")
+        XCTAssertEqual(m.analyseJour, .repos)
+        let idees = ModeleIdeesRepas(application: a, jour: jour, repas: "lunch")
+        await idees.chercher()
+        XCTAssertEqual(idees.alerteIA, "L'IA n'est pas activée sur ton compte.")
+        XCTAssertEqual(idees.etat, .repos)
+        let aucune = await faux.demandesRecues()
+        XCTAssertEqual(aucune.count, 0)
+    }
+
+    // MARK: Idées de repas
+
+    @MainActor
+    func testDesIdeesDeRepas() async throws {
+        let (a, faux) = await connecte()
+        let m = ModeleIdeesRepas(application: a, jour: jour, repas: "snack")
+        _ = repondreALAccord(a, true)
+        await faux.scripterIA([reponse(#"Voici : [{"nom":"Skyr aux fruits","kcal":230.4,"p":24.6,"c":18.2,"f":4.4,"ingredients":["200 g de skyr","80 g de fruits rouges"]},{"nom":"Omelette","kcal":360,"p":22,"c":4,"f":28,"ingredients":["3 œufs"]}]"#)])
+        await m.chercher()
+        guard case .idees(let l) = m.etat else { return XCTFail("des idées étaient attendues : \(m.etat)") }
+        XCTAssertEqual(l.map(\.nom), ["Skyr aux fruits", "Omelette"])
+        XCTAssertEqual(l.map(\.meta), ["230 kcal · P 25g · G 18g · L 4g", "360 kcal · P 22g · G 4g · L 28g"])
+        XCTAssertEqual(l.map(\.boutonIngredients), ["2 ingrédients", "1 ingrédient"])
+        XCTAssertEqual(l[0].ingredients, ["200 g de skyr", "80 g de fruits rouges"])
+        let demandes = await faux.demandesRecues()
+        XCTAssertEqual(demandes[0]["tache"]?.texte, "recettes")
+        XCTAssertTrue(demandes[0]["parts"]?.liste?.first?["text"]?.texte?.contains("Propose 2 idées de collation simples") ?? false)
+        // Un toucher déplie, un autre replie.
+        XCTAssertNil(m.ideeOuverte)
+        m.basculer(1)
+        XCTAssertEqual(m.ideeOuverte, 1)
+        m.basculer(0)
+        XCTAssertEqual(m.ideeOuverte, 0)
+        m.basculer(0)
+        XCTAssertNil(m.ideeOuverte)
+        // Pas de JSON : la réponse telle quelle.
+        await faux.scripterIA([reponse("  Je ne sais pas.\n")])
+        let libre = ModeleIdeesRepas(application: a, jour: jour, repas: nil)
+        await libre.chercher()
+        XCTAssertEqual(libre.etat, .texte("Je ne sais pas."))
+    }
+
+    @MainActor
+    func testPasDIdeesQuandLObjectifEstAtteint() async throws {
+        let (a, faux) = await connecte()
+        let depot = try XCTUnwrap(a.depot)
+        depot.ajouterAliment(["name": "Festin", "grams": 1000, "kcal": 1400, "p": 50, "c": 100, "f": 50], jour: jour, repas: "lunch")
+        depot.ajouterAliment(["name": "Dessert", "grams": 1000, "kcal": 1400, "p": 50, "c": 100, "f": 50], jour: jour, repas: "dinner")
+        let m = ModeleIdeesRepas(application: a, jour: jour, repas: "dinner")
+        await m.chercher()
+        XCTAssertEqual(m.etat, .texte(IdeesRepas.objectifAtteint))
+        let aucune = await faux.demandesRecues()
+        XCTAssertEqual(aucune.count, 0)
+    }
+}

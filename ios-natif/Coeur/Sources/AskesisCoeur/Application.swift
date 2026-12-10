@@ -53,6 +53,8 @@ public final class Application {
     public private(set) var avis: String?
     /// Monte d'un cran à chaque changement des données : les écrans se redessinent quand il bouge.
     public internal(set) var version = 0
+    /// L'IA du compte est prête : ce qui mène à l'IA ne se montre que dans ce cas (`.ia-seulement`).
+    public internal(set) var iaPrete = false
     /// Les vignettes des repas déjà lues sur le disque (`photoRepas`).
     var cachePhotosRepas: [String: Data] = [:]
     /// L'enregistrement sur l'appareil a échoué (plus de place) : ce qui est noté n'y est pas encore.
@@ -249,6 +251,7 @@ public final class Application {
         etat = .connectee
         Task { [weak self] in
             await self?.clientIA?.verifierEtat()
+            self?.iaPrete = self?.clientIA?.etat?.pret == true
             await self?.verifierSuiviIA()
         }
     }

@@ -135,12 +135,7 @@ struct FeuilleAnalyseIA: View {
             SelecteurAppareil(choisie: { poser($0) }, fermer: { appareil = false }).ignoresSafeArea()
         }
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
-        .alert("Envoyer à Gemini ?", isPresented: Binding(get: { application.accordIAEnAttente }, set: { _ in })) {
-            Button("J'accepte") { application.repondreAccordIA(true) }
-            Button("Non merci", role: .cancel) { application.repondreAccordIA(false) }
-        } message: {
-            Text(ClientIA.questionAccord)
-        }
+        .accordIA()
         .alert("Beaucoup de calories", isPresented: Binding(get: { modele.question != nil }, set: { _ in })) {
             Button("Garder") { modele.repondre(garder: true); termine() }
             Button("Retirer", role: .destructive) { modele.repondre(garder: false); termine() }

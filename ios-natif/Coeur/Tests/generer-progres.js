@@ -283,6 +283,46 @@ function installerBanc() {
       bilan: net(bilanPeriode(s, e)) };
   };
 
+  /* ----- « Analyser ma période » : ce que l'IA reçoit, et ce que la page affiche ----- */
+  B.analysePeriode = async () => {
+    const generer = geminiGenerate, indisponible = iaIndisponible;
+    let appel = null;
+    geminiGenerate = async (parts, type) => { appel = { parts: JSON.parse(JSON.stringify(parts)), type }; return '  Une analyse de test.\n'; };
+    iaIndisponible = () => false;
+    const boite = document.getElementById('analysis-box-stats'), chargeur = document.getElementById('analysis-loader-stats');
+    boite.textContent = ''; boite.classList.add('hidden'); chargeur.classList.add('hidden');
+    try { await lancerAnalysePeriode(); } finally { geminiGenerate = generer; iaIndisponible = indisponible; }
+    return { appel, boite: boite.classList.contains('hidden') ? null : boite.textContent, chargeur: !chargeur.classList.contains('hidden') };
+  };
+
+  /* ----- « Analyser ma journée » et « Idées de l'IA selon mes macros » : ce que l'IA reçoit, ce que la page affiche ----- */
+  const sansIA = async (date, travail) => {
+    const generer = geminiGenerate, indisponible = iaIndisponible, avant = currentDate;
+    iaIndisponible = () => false;
+    currentDate = date;
+    try { return await travail(); } finally { geminiGenerate = generer; iaIndisponible = indisponible; currentDate = avant; }
+  };
+  B.analyseJour = date => sansIA(date, async () => {
+    let appel = null;
+    geminiGenerate = async (parts, type) => { appel = { parts: JSON.parse(JSON.stringify(parts)), type }; return '  Une analyse de test.\n'; };
+    const boite = document.getElementById('analysis-box'), chargeur = document.getElementById('analysis-loader');
+    boite.textContent = ''; boite.classList.add('hidden'); chargeur.classList.add('hidden');
+    await lancerAnalyseJour();
+    return { date, appel, boite: boite.classList.contains('hidden') ? null : boite.textContent, chargeur: !chargeur.classList.contains('hidden') };
+  });
+  B.idees = (date, repas, reponse) => sansIA(date, async () => {
+    let appel = null;
+    geminiGenerate = async (parts, type) => { appel = { parts: JSON.parse(JSON.stringify(parts)), type }; if (reponse === '__erreur__') throw new Error('panne'); return reponse; };
+    const boite = document.getElementById('recette-box'), chargeur = document.getElementById('recette-loader');
+    boite.innerHTML = ''; boite.classList.add('hidden'); chargeur.classList.add('hidden');
+    dernieresIdeesRecettes = []; ideeRecetteDerouleeIndex = null;
+    await chercherRecettesMacros(repas);
+    const cartes = [...boite.querySelectorAll('.choix-recette-carte')].map(c => ({ nom: texte(c.querySelector('.off-nom')), meta: texte(c.querySelector('.off-meta')), bouton: texte(c.querySelector('.serie-paliers-toggle')) }));
+    // Le premier détail déplié : ses ingrédients.
+    if (cartes.length) { basculerIdeeRecette(0); cartes[0].ingredients = [...boite.querySelectorAll('.choix-recette-ingredients div')].map(d => d.textContent); }
+    return { date, repas, reponse, appel, boite: cartes.length ? null : (boite.classList.contains('hidden') ? null : boite.textContent), cartes, chargeur: !chargeur.classList.contains('hidden') };
+  });
+
   /* ----- L'onglet Corps, tel qu'il s'affiche ----- */
   // Un graphique ne redit que ce qui ne se retrouve pas dans les séries : le reste est contrôlé ici même.
   const pareil = (a, b) => JSON.stringify(net(a)) === JSON.stringify(net(b));
@@ -513,6 +553,17 @@ function installerBanc() {
       const compte = dirige ? await page.evaluate(d => __banc.dirige(d.nom, d.jours, d.profil, d.seances), dirige) : await page.evaluate(graine => __banc.compte(graine), 83000 + k * 104729);
       compte.t = t;
       compte.zones = await page.evaluate(() => __banc.zones());
+      // Les analyses de la journée et les idées de repas, en quelques jours : aujourd'hui, les derniers jours notés, ceux d'une séance.
+      const notes = Object.keys(compte.journees).sort().reverse(), dates = [compte.aujourdHui];
+      [0, 1, 2, 5, 11, 25].forEach(i => { if (notes[i] && !dates.includes(notes[i])) dates.push(notes[i]); });
+      (compte.seances || []).map(x => x.date).filter(d => typeof d === 'string').slice(0, 3).forEach(d => { if (!dates.includes(d)) dates.push(d); });
+      compte.analysesJour = [];
+      for (const d of dates) compte.analysesJour.push(await page.evaluate(d => __banc.analyseJour(d), d));
+      const REPONSES = ['[{"nom":"Skyr aux fruits rouges","kcal":230.4,"p":24.6,"c":18.2,"f":4.4,"ingredients":["200 g de skyr","80 g de fruits rouges"]},{"nom":"Omelette aux légumes","kcal":360,"p":22,"c":4,"f":28,"ingredients":["3 œufs"]}]',
+        'Voici mes idées : [{"nom":"","kcal":"abc","p":null,"ingredients":"x"},{"nom":"Soupe <b>chaude</b>","kcal":120.5,"c":9.5,"ingredients":[1,2,3]}] Bon appétit.', 'Je ne sais pas quoi proposer.', '[]', '__erreur__'];
+      compte.idees = [];
+      let v = 0;
+      for (const d of dates.slice(0, 3)) for (const repas of [null, 'breakfast', 'lunch', 'snack', 'dinner']) compte.idees.push(await page.evaluate(([d, repas, rep]) => __banc.idees(d, repas, rep), [d, repas, REPONSES[v++ % REPONSES.length]]));
       // Toutes les périodes nommées, puis des plages choisies à la main (un seul jour, à cheval sur le début des données, tout au
       // bout) ; la dernière est celle dont la période d'avant commence pile au premier des 365 jours.
       const bord = 3 + (k * 7) % 120;
@@ -521,8 +572,8 @@ function installerBanc() {
       for (const p of plages) {
         // L'onglet Cardio : avec le sport que l'appli propose, puis avec un sport demandé (qu'il ait ou non des sorties).
         const autre = dirige && dirige.sport || ['course', 'cyclisme', 'natation', 'marche_rapide', 'rameur', 'yoga'][(k + compte.periodes.length) % 6];
-        compte.periodes.push(await page.evaluate(([p, autre]) => { const r = __banc.periode(p); r.corps = __banc.corps(r.s, r.e); r.repas = __banc.repas(r.s, r.e);
-          r.cardio = [__banc.cardio(r.s, r.e, null), __banc.cardio(r.s, r.e, autre)]; r.muscu = [__banc.muscu(0), __banc.muscu(1)]; r.synthese = __banc.resume(); return r; }, [p, autre]));
+        compte.periodes.push(await page.evaluate(async ([p, autre]) => { const r = __banc.periode(p); r.corps = __banc.corps(r.s, r.e); r.repas = __banc.repas(r.s, r.e);
+          r.cardio = [__banc.cardio(r.s, r.e, null), __banc.cardio(r.s, r.e, autre)]; r.muscu = [__banc.muscu(0), __banc.muscu(1)]; r.synthese = __banc.resume(); r.analyse = await __banc.analysePeriode(); return r; }, [p, autre]));
       }
       sortie.comptes.push(compte);
     }

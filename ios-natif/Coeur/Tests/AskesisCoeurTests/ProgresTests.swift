@@ -429,6 +429,124 @@ final class ProgresTests: XCTestCase {
     /// Progrès › Muscu, période par période, avec l'exercice que l'appli propose puis un autre : les chiffres de la
     /// période, ta force, les records, le niveau de force, les séances par mois et par groupe, les programmes, la
     /// progression d'un exercice.
+    /// « Analyser ma période » : la consigne envoyée à l'IA, mot pour mot celle de l'appli web, ou la phrase qui dit qu'il n'y
+    /// a rien à analyser.
+    func testAnalyserMaPeriode() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        var consignes = 0, riens = 0, pluriels = 0, singuliers = 0, inconnus = 0
+        for (k, c) in comptes.enumerated() {
+            let calculs = try calculs(c), s = calculs.seriesProgres()
+            let carnet = Carnet(coffre: coffre(c))
+            for p in c["periodes"]?.liste ?? [] {
+                let periode = periode(p["periode"]), (premier, dernier) = s.bornes(periode)
+                let debut = periode == .tout ? "0000-01-01" : s.jour(premier), fin = s.jour(dernier)
+                let ou = "compte \(k), période \(p["periode"]?.canonique ?? "?")"
+                let web = try XCTUnwrap(p["analyse"], ou)
+                let muscu = carnet.comptePeriode(debut: debut, fin: fin)
+                switch AnalysePeriode.preparer(s, de: premier, a: dernier, seances: muscu.seances, seriesFaites: muscu.series) {
+                case .consigne(let texte):
+                    let appel = try XCTUnwrap(ouNul(web["appel"]), ou + " : l'appli web n'a rien envoyé")
+                    XCTAssertEqual(appel["type"]?.texte, "periode", ou)
+                    XCTAssertEqual(appel["parts"]?.liste?.count, 1, ou)
+                    XCTAssertEqual(texte, appel["parts"]?.liste?.first?["text"]?.texte, ou)
+                    XCTAssertEqual(web["boite"]?.texte, "Une analyse de test.", ou)
+                    consignes += 1
+                    if muscu.seances > 1 { pluriels += 1 } else { singuliers += 1 }
+                    if texte.contains("inconnu") { inconnus += 1 }
+                case .rien(let phrase):
+                    XCTAssertNil(ouNul(web["appel"]), ou + " : l'appli web a envoyé quelque chose")
+                    XCTAssertEqual(phrase, web["boite"]?.texte, ou)
+                    riens += 1
+                }
+                XCTAssertEqual(web["chargeur"]?.bool, false, ou)
+            }
+        }
+        XCTAssertGreaterThan(consignes, 250)
+        XCTAssertGreaterThan(riens, 150)
+        XCTAssertGreaterThan(pluriels, 50)
+        XCTAssertGreaterThan(singuliers, 20)
+        XCTAssertGreaterThan(inconnus, 20)
+    }
+
+    /// « Analyser ma journée » : la consigne envoyée à l'IA, mot pour mot celle de l'appli web.
+    func testAnalyserMaJournee() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        var jours = 0, avecMuscu = 0, avecPrevue = 0, avecSports = 0, sansNom = 0
+        for (k, c) in comptes.enumerated() {
+            let calculs = try calculs(c)
+            let carnet = Carnet(coffre: coffre(c))
+            for a in c["analysesJour"]?.liste ?? [] {
+                let jour = a["date"]?.texte ?? "?", ou = "compte \(k), jour \(jour)"
+                let appel = try XCTUnwrap(ouNul(a["appel"]), ou)
+                XCTAssertEqual(appel["type"]?.texte, "journee", ou)
+                let attendu = appel["parts"]?.liste?.first?["text"]?.texte
+                XCTAssertEqual(AnalyseJournee.consigne(calculs, carnet: carnet, jour: jour), attendu, ou)
+                XCTAssertEqual(a["boite"]?.texte, "Une analyse de test.", ou)
+                jours += 1
+                if attendu?.contains("Détail de la séance de musculation") == true { avecMuscu += 1 }
+                if attendu?.contains("prévue") == true { avecPrevue += 1 }
+                if attendu?.contains("Sports: aucun") == false { avecSports += 1 }
+                if attendu?.contains("undefined") == true { sansNom += 1 }
+            }
+        }
+        XCTAssertGreaterThan(jours, 250)
+        XCTAssertGreaterThan(avecMuscu, 20)
+        XCTAssertGreaterThanOrEqual(avecPrevue, 1)
+        XCTAssertGreaterThan(avecSports, 50)
+        XCTAssertGreaterThan(sansNom, 5)
+    }
+
+    /// « Idées de l'IA selon mes macros » : la consigne, la phrase quand l'objectif est atteint, et la lecture de la réponse.
+    func testIdeesDeRepas() throws {
+        let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
+        var consignes = 0, atteints = 0, cartes = 0, bruts = 0, pannes = 0, ouverts = 0
+        for (k, c) in comptes.enumerated() {
+            let calculs = try calculs(c)
+            for i in c["idees"]?.liste ?? [] {
+                let jour = i["date"]?.texte ?? "?", repas = ouNul(i["repas"])?.texte, ou = "compte \(k), jour \(jour), repas \(repas ?? "aucun")"
+                switch IdeesRepas.preparer(calculs, jour: jour, repas: repas) {
+                case .rien(let phrase):
+                    XCTAssertNil(ouNul(i["appel"]), ou)
+                    XCTAssertEqual(phrase, i["boite"]?.texte, ou)
+                    atteints += 1
+                    continue
+                case .consigne(let texte):
+                    let appel = try XCTUnwrap(ouNul(i["appel"]), ou + " : l'appli web n'a rien envoyé")
+                    XCTAssertEqual(appel["type"]?.texte, "recettes", ou)
+                    XCTAssertEqual(texte, appel["parts"]?.liste?.first?["text"]?.texte, ou)
+                    consignes += 1
+                }
+                let reponse = i["reponse"]?.texte ?? "?"
+                if reponse == "__erreur__" {
+                    XCTAssertEqual(ErreurIA("panne").affiche, i["boite"]?.texte, ou)
+                    pannes += 1
+                    continue
+                }
+                let web = i["cartes"]?.liste ?? []
+                switch IdeesRepas.lire(reponse) {
+                case .idees(let idees):
+                    XCTAssertEqual(idees.count, web.count, ou)
+                    XCTAssertNil(ouNul(i["boite"]), ou)
+                    for (idee, carte) in zip(idees, web) {
+                        XCTAssertEqual([idee.nom, idee.meta, idee.boutonIngredients], ["nom", "meta", "bouton"].map { carte[$0]?.texte ?? "?" }, ou)
+                        if idee.id == 0 { XCTAssertEqual(idee.ingredients, (carte["ingredients"]?.liste ?? []).map { $0.texte ?? "?" }, ou); ouverts += 1 }
+                        cartes += 1
+                    }
+                case .brut(let texte):
+                    XCTAssertTrue(web.isEmpty, ou)
+                    XCTAssertEqual(texte, i["boite"]?.texte, ou)
+                    bruts += 1
+                }
+            }
+        }
+        XCTAssertGreaterThan(consignes, 400)
+        XCTAssertGreaterThan(atteints, 60)
+        XCTAssertGreaterThan(cartes, 400)
+        XCTAssertGreaterThan(bruts, 200)
+        XCTAssertGreaterThan(pannes, 60)
+        XCTAssertGreaterThan(ouverts, 150)
+    }
+
     func testProgresMuscu() throws {
         let comptes = try XCTUnwrap(releve()["comptes"]?.liste)
         var vus = 0, avecSeances = 0, comparees = 0, forces = 0, records = 0, niveaux = 0, sansRepere = 0, progressions = 0, autres = 0, sorte = Set<String>()

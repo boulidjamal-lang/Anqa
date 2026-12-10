@@ -196,6 +196,46 @@ public final class ModeleRepas {
         return nil
     }
 
+    // MARK: Les analyses de l'IA
+
+    /// Où en est une réponse de l'IA : au repos, en route, ou le texte à montrer (réponse, erreur, ou phrase « rien à analyser »).
+    public enum EtatTexteIA: Equatable, Sendable {
+        case repos
+        case enCours
+        case texte(String)
+    }
+
+    public private(set) var analyseJour = EtatTexteIA.repos
+    /// « L'IA n'est pas activée sur ton compte. » : à dire dans une alerte.
+    public private(set) var alerteIA: String?
+
+    public func oublierAlerteIA() { alerteIA = nil }
+
+    /// Le client de l'IA, prêt : sinon l'alerte (`iaIndisponible`).
+    private func clientPret() async -> ClientIA? {
+        guard let client = application.clientIA else { return nil }
+        if client.etat?.pret != true { await client.verifierEtat() }
+        guard client.etat?.pret == true else {
+            alerteIA = "L'IA n'est pas activée sur ton compte."
+            return nil
+        }
+        return client
+    }
+
+    /// L'IA analyse la journée affichée : nutrition, activité, séance comprise (`lancerAnalyseJour`).
+    public func analyserJour() async {
+        guard let depot = application.depot, let client = await clientPret() else { return }
+        let consigne = AnalyseJournee.consigne(Calculs(coffre: depot.coffre, aujourdHui: application.aujourdHui()), carnet: Carnet(coffre: depot.coffre), jour: jour)
+        analyseJour = .enCours
+        do {
+            analyseJour = .texte(try await client.generer(consigne, tache: "journee").trimmingCharacters(in: .whitespacesAndNewlines))
+        } catch let erreur as ErreurIA {
+            analyseJour = .texte(erreur.affiche)
+        } catch {
+            analyseJour = .texte("Erreur Gemini : \(error)")
+        }
+    }
+
     /// Retire un aliment ; il reste annulable quelques secondes.
     public func retirer(repas: String, rang: Int) {
         guard let depot = application.depot, let aliment = depot.retirerAliment(jour: jour, repas: repas, rang: rang) else { return }

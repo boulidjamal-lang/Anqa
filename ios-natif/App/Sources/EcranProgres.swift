@@ -58,7 +58,7 @@ struct EcranProgres: View {
             liste(modele)
                 .task {
                     // Pour les captures : la suite de l'onglet (composition, mensurations ; répartition, aliments ; records, pas).
-                    guard let suite = ["resume2": "suite-resume", "compo": "suite-corps","nutrition2": "suite-repas", "activite2": "suite-cardio", "muscu2": "suite-zones", "muscu3": "suite-muscu"][demonstration ?? ""] else { return }
+                    guard let suite = ["resume2": "suite-resume", "analyse-periode": "analyse-periode", "compo": "suite-corps","nutrition2": "suite-repas", "activite2": "suite-cardio", "muscu2": "suite-zones", "muscu3": "suite-muscu"][demonstration ?? ""] else { return }
                     try? await Task.sleep(for: .milliseconds(700))
                     defilement.scrollTo(suite, anchor: .top)
                 }
@@ -93,6 +93,9 @@ struct EcranProgres: View {
                     }, ouvrir: { onglet in
                         modele.onglet = ["poids": .corps, "nutrition": .repas, "activite": .cardio, "muscu": .muscu][onglet] ?? .resume
                     })
+                }
+                if application.iaPrete {
+                    SectionAnalysePeriode(modele: modele)
                 }
             case .corps:
                 if let corps = modele.corps {

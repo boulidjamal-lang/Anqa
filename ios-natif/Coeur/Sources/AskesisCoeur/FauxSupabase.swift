@@ -334,6 +334,16 @@ extension FauxSupabase {
             o["restant"] = 2
             return o
         }
+        // Les analyses en texte (période, journée, idées de repas).
+        switch demande["tache"]?.texte {
+        case "periode"?:
+            return candidats("Ton suivi est régulier : 6 jours renseignés sur 7, avec 4 jours à ± 10 % de l'objectif. La baisse de 0,4 kg est cohérente avec ton déficit moyen de 140 kcal par jour (−0,1 kg prévu par semaine). Deux conseils : garde tes protéines au-dessus de 1,8 g par kg, et ajoute une séance de 45 minutes pour atteindre 150 minutes d'activité par semaine.")
+        case "journee"?:
+            return candidats("Journée bien tenue : 1 980 kcal sur 2 150, avec 138 g de protéines sur 140. Il te reste 170 kcal et surtout de l'eau à boire (1,2 L sur 2,6 L). Un yaourt grec ce soir et deux verres d'eau suffiront.")
+        case "recettes"?:
+            return candidats("1. Skyr aux fruits rouges et amandes — 5 min : 200 g de skyr, 80 g de fruits rouges, 15 g d'amandes. Environ 230 kcal, 24 g de protéines.\n2. Omelette aux légumes — 10 min : 3 œufs, poivron, oignon, une cuillère d'huile d'olive. Environ 360 kcal, 22 g de protéines.")
+        default: break
+        }
         if texte.hasPrefix("Pour chaque aliment reconnu") {
             let n = texte.components(separatedBy: "Aliment ").count - 1
             let choix = (1...Swift.max(1, n)).map { JSONValeur.objet(["aliment": .nombre(Double($0)), "entree": 0]) }
