@@ -374,3 +374,13 @@ Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester 
   bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Pas, hydratation et poids sont en roulette
   (`CartesRepasVues.swift`).
 
+## Séances prévues, corps de la séance en cours, première connexion
+
+- **Mes séances prévues** (Profil ; `SeancesPrevues.swift`, App : `SeancesPrevuesVues.swift`) : la séance d'aujourd'hui (avec « Pas de séance aujourd'hui » / « J'ai une séance
+  aujourd'hui »), celles des six jours suivants, les jours repérés / choisis / aucun, le programme de chaque jour. Les textes et les réglages du profil après chaque geste sont
+  ceux de l'appli web (360 cas, 397 gestes : `SeancesPrevuesTests`, `Tests/generer-seances-prevues.js`).
+- **Corps de la séance en cours** (`CorpsSeance.swift`, App : `CorpsSeanceVues.swift`) : les muscles de la semaine — séance en cours comprise — dans la couleur de leur zone, un cadran par
+  muscle, l'alerte au-delà de 10 séries d'un muscle dans une séance.
+- **Bilan initial** (`BilanInitial.swift`, App : `BilanInitialVues.swift`) : le questionnaire de la première connexion (sexe, âge, taille, poids, activité, objectif, puis l'objectif calculé),
+  proposé quand le profil du compte n'a pas son marqueur `onboarding` et qu'il a été relu au serveur. Erreurs et objectif vérifiés sur 500 cas (`BilanInitialTests`).
+

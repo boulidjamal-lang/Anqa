@@ -455,6 +455,19 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(vue.progression, "1/15 séries · exo 1/5")
         ecran.choisirRir(0, 0, 2)
         XCTAssertEqual(ecran.vue?.exercices[0].series[0].rir, "R2")
+        // Le corps de la séance : les pectoraux de la semaine, séance en cours comprise, un cadran par muscle travaillé par le programme.
+        let corps = try XCTUnwrap(ecran.corpsEnCours)
+        let pecs = try XCTUnwrap(corps.cadrans.first { $0.groupe == "pectoraux" })
+        XCTAssertFalse(pecs.secondaire)
+        XCTAssertEqual(pecs.fin, pecs.mrv + 4)
+        XCTAssertGreaterThanOrEqual(pecs.aujourdHui, 1)
+        XCTAssertGreaterThanOrEqual(pecs.semaine, pecs.aujourdHui)
+        XCTAssertEqual(corps.zones["pectoraux"], pecs.zone)
+        XCTAssertTrue(corps.semaine.contains { $0.groupe == "pectoraux" && $0.n == pecs.semaine })
+        XCTAssertEqual(pecs.texteAujourdHui, "+" + ZonesVolume.formatSeries(pecs.aujourdHui) + " auj.")
+        XCTAssertTrue(pecs.detail.hasPrefix("Pectoraux · "), pecs.detail)
+        XCTAssertNil(corps.alerte)
+        XCTAssertGreaterThanOrEqual(corps.cadrans.filter { !$0.secondaire }.count, 3)
         // La séance est gardée sur l'appareil : un autre écran la retrouve.
         XCTAssertEqual(ModeleSeance(application: a).vue?.progression, "1/15 séries · exo 1/5")
         // Une seconde séance demandée pendant celle-ci : la question, et « Annuler » ne change rien.

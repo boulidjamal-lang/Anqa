@@ -80,18 +80,18 @@ struct BarresTuile: View {
         Canvas { contexte, taille in
             guard !valeurs.isEmpty else { return }
             let maxi = max(1, valeurs.max() ?? 1, repere ?? 0) * 1.08
-            let largeur = taille.width / Double(valeurs.count)
-            func y(_ v: Double) -> Double { taille.height - v / maxi * (taille.height - 4) }
+            let largeur = Double(taille.width) / Double(valeurs.count), hauteur = Double(taille.height)
+            func y(_ v: Double) -> Double { hauteur - v / maxi * (hauteur - 4) }
             if let repere {
                 var ligne = Path()
-                ligne.move(to: CGPoint(x: 0, y: y(repere))); ligne.addLine(to: CGPoint(x: taille.width, y: y(repere)))
+                ligne.move(to: CGPoint(x: 0, y: y(repere))); ligne.addLine(to: CGPoint(x: Double(taille.width), y: y(repere)))
                 contexte.stroke(ligne, with: .color(Color.primary.opacity(0.35)), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
             }
             for (i, v) in valeurs.enumerated() where v > 0 {
-                let h = max(3, taille.height - y(v))
-                let rect = CGRect(x: Double(i) * largeur + largeur * 0.18, y: taille.height - h, width: largeur * 0.64, height: h)
+                let h = max(3, hauteur - y(v))
+                let rect = CGRect(x: Double(i) * largeur + largeur * 0.18, y: hauteur - h, width: largeur * 0.64, height: h)
                 contexte.fill(Path(roundedRect: rect, cornerRadius: 3),
-                              with: .linearGradient(Gradient(colors: [Color(uiColor: UIColor(hexa: 0x34D399)), Color(uiColor: UIColor(hexa: 0x22D3EE))]), startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: taille.width, y: rect.maxY)))
+                              with: .linearGradient(Gradient(colors: [Color(uiColor: UIColor(hexa: 0x34D399)), Color(uiColor: UIColor(hexa: 0x22D3EE))]), startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: Double(taille.width), y: rect.maxY)))
             }
         }
         .accessibilityHidden(true)
@@ -109,8 +109,8 @@ struct CourbeTuile: View {
             guard connues.count >= 2, valeurs.count > 1 else { return }
             var mini = connues.map { $0.1 }.min() ?? 0, maxi = connues.map { $0.1 }.max() ?? 1
             if maxi - mini < 0.4 { let m = (maxi + mini) / 2; mini = m - 0.2; maxi = m + 0.2 }
-            let n = Double(valeurs.count - 1)
-            let points = connues.map { CGPoint(x: Double($0.0) / n * taille.width, y: 6 + (1 - ($0.1 - mini) / (maxi - mini)) * (taille.height - 12)) }
+            let n = Double(valeurs.count - 1), largeur = Double(taille.width), hauteur = Double(taille.height)
+            let points = connues.map { CGPoint(x: Double($0.0) / n * largeur, y: 6 + (1 - ($0.1 - mini) / (maxi - mini)) * (hauteur - 12)) }
             var ligne = Path()
             ligne.move(to: points[0])
             for k in 1..<points.count {
@@ -118,11 +118,11 @@ struct CourbeTuile: View {
                 ligne.addCurve(to: b, control1: CGPoint(x: cx, y: a.y), control2: CGPoint(x: cx, y: b.y))
             }
             var aire = ligne
-            aire.addLine(to: CGPoint(x: points[points.count - 1].x, y: taille.height)); aire.addLine(to: CGPoint(x: points[0].x, y: taille.height)); aire.closeSubpath()
-            contexte.fill(aire, with: .linearGradient(Gradient(colors: [couleur.opacity(0.35), couleur.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: taille.height)))
+            aire.addLine(to: CGPoint(x: points[points.count - 1].x, y: hauteur)); aire.addLine(to: CGPoint(x: points[0].x, y: hauteur)); aire.closeSubpath()
+            contexte.fill(aire, with: .linearGradient(Gradient(colors: [couleur.opacity(0.35), couleur.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: hauteur)))
             contexte.stroke(ligne, with: .color(couleur), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
             if let dernier = points.last {
-                let c = CGPoint(x: min(taille.width - 3, dernier.x), y: dernier.y)
+                let c = CGPoint(x: min(largeur - 3, Double(dernier.x)), y: dernier.y)
                 let pastille = Path(ellipseIn: CGRect(x: c.x - 3.4, y: c.y - 3.4, width: 6.8, height: 6.8))
                 contexte.fill(pastille, with: .color(couleur))
                 contexte.stroke(pastille, with: .color(Color(uiColor: .secondarySystemGroupedBackground)), lineWidth: 1.5)

@@ -41,6 +41,7 @@ struct EcranProfil: View {
                     corps(modele)
                 }
                 SectionPasseProfil()
+                SectionSeancesPrevues()
                 Section {
                     Button { reglagesMuscu = .zones } label: {
                         LabeledContent { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) } label: {
@@ -172,9 +173,9 @@ struct EcranProfil: View {
             }
             // Les captures de l'écran : la liste défilée jusqu'à la section de l'IA.
             .task {
-                guard demonstration == "profil-ia" else { return }
+                guard demonstration == "profil-ia" || demonstration == "seances-prevues" else { return }
                 try? await Task.sleep(for: .milliseconds(400))
-                proxy.scrollTo("section-ia", anchor: .top)
+                proxy.scrollTo(demonstration == "profil-ia" ? "section-ia" : "section-seances", anchor: .top)
             }
             }
         }

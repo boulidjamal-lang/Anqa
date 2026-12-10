@@ -121,6 +121,9 @@ struct EcranSeanceEnCours: View {
             ScrollView {
                 LazyVStack(spacing: 14) {
                     EnTeteSeance(vue: vue)
+                    if let corps = modele.corpsEnCours {
+                        CarteCorpsSeance(corps: corps, femme: modele.femme)
+                    }
                     if vue.exercices.isEmpty {
                         Text("Ajoute un premier exercice pour commencer.")
                             .font(.subheadline)

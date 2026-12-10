@@ -79,8 +79,8 @@ enum RenduMannequin {
         format.opaque = false
         let rendu = UIGraphicsImageRenderer(size: taille, format: format).image { contexte in
             let g = contexte.cgContext
-            let s = min(taille.width / zone.largeur, taille.height / zone.hauteur)
-            g.translateBy(x: (taille.width - zone.largeur * s) / 2 - zone.x * s, y: (taille.height - zone.hauteur * s) / 2 - zone.y * s)
+            let s = min(Double(taille.width) / zone.largeur, Double(taille.height) / zone.hauteur)
+            g.translateBy(x: (Double(taille.width) - zone.largeur * s) / 2 - zone.x * s, y: (Double(taille.height) - zone.hauteur * s) / 2 - zone.y * s)
             g.scaleBy(x: s, y: s)
             let base = "\(femme ? "f" : "h")-\(vue.rawValue)"
             let tour = chemin(base + "-contour", contourSVG)
@@ -158,8 +158,8 @@ struct ContourMannequin: Shape {
 
     func path(in rect: CGRect) -> Path {
         guard let planche = Mannequin.planche(femme: femme), let zone = planche.cadres[vue], let contour = planche.contours[vue] else { return Path() }
-        let s = min(rect.width / zone.largeur, rect.height / zone.hauteur)
-        var t = CGAffineTransform(translationX: rect.minX + (rect.width - zone.largeur * s) / 2 - zone.x * s, y: rect.minY + (rect.height - zone.hauteur * s) / 2 - zone.y * s)
+        let s = min(Double(rect.width) / zone.largeur, Double(rect.height) / zone.hauteur)
+        var t = CGAffineTransform(translationX: Double(rect.minX) + (Double(rect.width) - zone.largeur * s) / 2 - zone.x * s, y: Double(rect.minY) + (Double(rect.height) - zone.hauteur * s) / 2 - zone.y * s)
         t = t.scaledBy(x: s, y: s)
         var p = Path()
         for segment in contour.segments {

@@ -103,7 +103,7 @@ final class MoteurGourde {
 
     private func surfaceEnX(_ pts: [CGPoint], _ x: Double) -> Double {
         let i = max(0, min(Self.n, Int(((x - Self.xg) / (Self.xd - Self.xg) * Double(Self.n)).rounded())))
-        return pts[i].y
+        return Double(pts[i].y)
     }
 
     func impulsion(_ x: Double, _ force: Double) {
@@ -372,7 +372,7 @@ extension MoteurGourde {
         ctx.fill(ext, with: lineaire([(0, C.paroi), (0.16, .clear), (0.84, .clear), (1, C.paroi)], de: pt(11, 0), a: pt(49, 0)))
 
         // 3. L'eau.
-        let ySurf = Self.ySurface(part), pts = surface(ySurf), haut = pts.map(\.y).min() ?? ySurf
+        let ySurf = Self.ySurface(part), pts = surface(ySurf), haut: Double = pts.map { Double($0.y) }.min() ?? ySurf
         func courbe(_ p: inout Path, _ pts: [CGPoint]) {
             if pts.count > 2 {
                 for i in 1..<(pts.count - 1) { p.addQuadCurve(to: CGPoint(x: (pts[i].x + pts[i + 1].x) / 2, y: (pts[i].y + pts[i + 1].y) / 2), control: pts[i]) }
@@ -383,9 +383,9 @@ extension MoteurGourde {
             var e = ctx
             e.clip(to: int)
             var eau = Path()
-            eau.move(to: pt(Self.xg - 2, 92)); eau.addLine(to: pt(Self.xg - 2, pts[0].y)); eau.addLine(to: pts[0])
+            eau.move(to: pt(Self.xg - 2, 92)); eau.addLine(to: pt(Self.xg - 2, Double(pts[0].y))); eau.addLine(to: pts[0])
             courbe(&eau, pts)
-            eau.addLine(to: pt(Self.xd + 2, pts[Self.n].y)); eau.addLine(to: pt(Self.xd + 2, 92)); eau.closeSubpath()
+            eau.addLine(to: pt(Self.xd + 2, Double(pts[Self.n].y))); eau.addLine(to: pt(Self.xd + 2, 92)); eau.closeSubpath()
             e.fill(eau, with: lineaire([(0, C.eau[0]), (0.13, C.eau[1]), (0.55, C.eau[2]), (1, C.eau[3])], de: pt(0, haut - 1), a: pt(0, 82)))
             do {
                 var d = e
@@ -419,7 +419,7 @@ extension MoteurGourde {
             ligne.move(to: pts[0]); courbe(&ligne, pts)
             if part > 0.01 {
                 let prof = min(3.4, (Self.vide - ySurf) * 0.5)
-                let fond = pts.map { CGPoint(x: $0.x, y: $0.y - prof * sin(Double.pi * ($0.x - Self.xg) / (Self.xd - Self.xg))) }
+                let fond = pts.map { p -> CGPoint in CGPoint(x: p.x, y: Double(p.y) - prof * sin(Double.pi * (Double(p.x) - Self.xg) / (Self.xd - Self.xg))) }
                 var face = Path()
                 face.move(to: pts[0]); courbe(&face, fond)
                 for i in stride(from: Self.n, through: 0, by: -1) { face.addLine(to: pts[i]) }
@@ -598,9 +598,9 @@ struct VueGourde: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: sansMouvement || phase != .active)) { ligne in
             Canvas { contexte, taille in
-                let echelle = min(taille.width / MoteurGourde.largeur, taille.height / MoteurGourde.hauteur)
+                let echelle = min(Double(taille.width) / MoteurGourde.largeur, Double(taille.height) / MoteurGourde.hauteur)
                 var c = contexte
-                c.translateBy(x: (taille.width - MoteurGourde.largeur * echelle) / 2, y: (taille.height - MoteurGourde.hauteur * echelle) / 2)
+                c.translateBy(x: (Double(taille.width) - MoteurGourde.largeur * echelle) / 2, y: (Double(taille.height) - MoteurGourde.hauteur * echelle) / 2)
                 c.scaleBy(x: echelle, y: echelle)
                 let now = ligne.date.timeIntervalSinceReferenceDate * 1000
                 if sansMouvement { moteur.t = 0 } else { moteur.avancer(now) }

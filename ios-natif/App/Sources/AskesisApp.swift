@@ -151,6 +151,10 @@ struct Onglets: View {
             // Un autre écran (la carte « Ta semaine », une macro) ouvre le détail dans Progrès.
             if demande != nil { onglet = "progres" }
         }
+        // La première connexion : le questionnaire (sexe, âge, taille, poids, activité, objectif), une fois le profil relu au serveur et le nom choisi.
+        .fullScreenCover(isPresented: Binding(get: { (application.bilanInitialAFaire && !demandeDuNom) || demonstration == "bienvenue" }, set: { _ in })) {
+            FeuilleBilanInitial()
+        }
         .sheet(isPresented: $demandeDuNom, onDismiss: { application.remettreLeChoixDuPseudo() }) { FeuillePseudo() }
         .bilanDeSaisonEnAttente()
         .overlay(alignment: .top) {
@@ -182,7 +186,7 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-ia"].contains(demonstration ?? "") { onglet = "profil" }
+            if ["profil", "profil-ia", "seances-prevues"].contains(demonstration ?? "") { onglet = "profil" }
             if ["corps", "compo", "mesures", "photos", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat"].contains(demonstration ?? "") { onglet = "seance" }
         }

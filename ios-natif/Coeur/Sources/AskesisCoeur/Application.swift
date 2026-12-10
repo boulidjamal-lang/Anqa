@@ -47,6 +47,9 @@ public final class Application {
 
     public private(set) var etat: Etat = .demarrage
     public private(set) var synchro: Synchro = .aJour
+    /// Le profil du compte a été relu au serveur au moins une fois depuis la connexion : le bilan initial peut se proposer sans risquer de
+    /// passer devant un compte qui a déjà son profil ailleurs.
+    public private(set) var profilRelu = false
     /// L'adresse du compte connecté.
     public private(set) var email = ""
     /// Ce qu'il faut dire à la personne en revenant à l'écran de connexion (session fermée par le serveur…).
@@ -113,6 +116,15 @@ public final class Application {
     public var rappelTouche: String?
     /// L'onglet de Progrès qu'un autre écran demande d'ouvrir (`muscu`, `repas`, `corps`…) ; Progrès l'ouvre, puis l'oublie.
     public var progresDemande: String?
+    /// Le bilan initial vient d'écrire le profil : les écrans se relisent.
+    public func profilModifieParLeBilan() { version += 1 }
+
+    /// Le questionnaire de la première connexion (le bilan initial) est à faire : le profil du compte n'a pas son marqueur `onboarding`
+    /// (synchronisé : un compte qui se reconnecte depuis un autre téléphone ne le repasse pas).
+    public var bilanInitialAFaire: Bool {
+        guard etat == .connectee, profilRelu, let profil = depot?.coffre.profil else { return false }
+        return !MathJS.vrai(profil["onboarding"])
+    }
     /// Le profil est celui d'une femme : le mannequin de la musculation est alors le mannequin féminin.
     public var sexeFeminin: Bool { depot?.coffre.profil["gender"] == .texte("f") }
     @ObservationIgnored private var autorisationRappels: Bool?
@@ -791,6 +803,7 @@ public final class Application {
         pseudoIndisponible = false
         partageSeances = true
         synchro = .aJour
+        profilRelu = false
         version += 1
     }
 
@@ -831,6 +844,7 @@ public final class Application {
             // Une synchronisation complète a pu rapporter d'un autre appareil des exercices fusionnés depuis.
             if bilan?.complete == true, let e = entrainement { depot.appliquerRedirections(e.carnet.biblio) }
             synchro = .aJour
+            profilRelu = true
             if depot.syncRedemandee { prevoirEnvoi() }
         } catch {
             guard self.depot === depot else { return }

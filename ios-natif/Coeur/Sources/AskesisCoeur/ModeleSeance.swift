@@ -50,6 +50,8 @@ public final class ModeleSeance {
     public private(set) var semaine = ""
     /// La séance en cours, telle qu'elle s'affiche ; `nil` sans séance.
     public private(set) var vue: Entrainement.Vue?
+    /// Le corps de la séance en cours : les muscles de la semaine, un cadran par muscle.
+    public private(set) var corpsEnCours: Entrainement.CorpsEnCours?
     public var question: Question?
     /// Ce qu'on vient de retirer et qu'on peut encore remettre.
     public private(set) var annulation: Entrainement.Annulation?
@@ -98,6 +100,7 @@ public final class ModeleSeance {
             seances = []
             semaine = ""
             vue = nil
+            corpsEnCours = nil
             edition = nil
             cardio = nil
             return
@@ -117,6 +120,7 @@ public final class ModeleSeance {
         let series = cetteSemaine.reduce(0) { $0 + Calculs.seriesFaites($1) }
         semaine = series == 0 ? "" : "\(cetteSemaine.count) séance\(cetteSemaine.count > 1 ? "s" : "") · \(series) série\(series > 1 ? "s" : "")"
         vue = e.vue()
+        corpsEnCours = e.corpsEnCours()
         edition = e.vueEdition()
         cardio = calculs.ecranCardio()
         application.suivreLaSeance()
