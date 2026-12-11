@@ -137,7 +137,13 @@ struct EcranRepas: View {
             // Le coach du jour : un conseil d'après la journée, la semaine, les séances et le poids.
             if !constats.isEmpty {
                 Section {
-                    CarteCoach(constats: constats, dejaEcrit: $coachEcrit) { agirCoach($0, modele) }
+                    CarteCoach(constats: constats, dejaEcrit: $coachEcrit, agir: { agirCoach($0, modele) }, replie: {
+                        // Replié depuis « Masquer », en bas d'une carte haute : son haut revient à l'écran s'il en était sorti.
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(400))
+                            withAnimation(.snappy) { defilement.scrollTo("coach") }
+                        }
+                    })
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                         .id("coach")

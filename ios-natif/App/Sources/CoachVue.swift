@@ -2,12 +2,15 @@ import SwiftUI
 import AskesisCoeur
 
 /// La carte « Coach du jour » de l'écran Repas : le constat principal s'écrit mot à mot, comme une réponse qu'on tape
-/// (sauf mouvement réduit, ou si c'est déjà le texte montré), avec son action ; « Voir l'analyse complète » déplie les autres.
+/// (sauf mouvement réduit, ou si c'est déjà le texte montré), avec son action ; « Voir l'analyse complète » déplie les autres
+/// dans la carte, en douceur, un trait entre chacun, « Masquer » en bas.
 struct CarteCoach: View {
     let constats: [ConstatCoach]
     /// Le dernier message écrit à l'écran : le même ne se réécrit pas à chaque retour sur Repas.
     @Binding var dejaEcrit: String
     let agir: (ActionCoach) -> Void
+    /// Après le repli : la carte revient à l'écran si son haut était sorti par le haut.
+    var replie: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var mouvementReduit
     @Environment(\.colorScheme) private var schema
@@ -17,10 +20,11 @@ struct CarteCoach: View {
     @State private var mots: Int
     @State private var penseEncore = false
 
-    init(constats: [ConstatCoach], dejaEcrit: Binding<String>, agir: @escaping (ActionCoach) -> Void) {
+    init(constats: [ConstatCoach], dejaEcrit: Binding<String>, agir: @escaping (ActionCoach) -> Void, replie: @escaping () -> Void = {}) {
         self.constats = constats
         _dejaEcrit = dejaEcrit
         self.agir = agir
+        self.replie = replie
         _mots = State(initialValue: dejaEcrit.wrappedValue == constats.first?.texte ? .max : 0)
         _penseEncore = State(initialValue: dejaEcrit.wrappedValue != constats.first?.texte)
     }
@@ -37,40 +41,31 @@ struct CarteCoach: View {
                     .frame(width: 34, height: 34)
                     .background(Theme.accent.opacity(0.14), in: Circle())
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 9) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text("COACH DU JOUR")
                         .font(.system(size: 11, weight: .heavy))
                         .tracking(0.8)
                         .foregroundStyle(.secondary)
                     messagePrincipal(principal)
-                    if let action = principal.action { bouton(action, petit: false) }
+                        .padding(.top, 9)
+                    if let action = principal.action { bouton(action, petit: false).padding(.top, 9) }
                     if !autres.isEmpty {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.22)) { ouverte.toggle() }
-                        } label: {
-                            HStack(spacing: 6) {
-                                Text(ouverte ? "Masquer l'analyse" : "Voir l'analyse complète")
-                                Text("\(autres.count)")
-                                    .font(.system(size: 11, weight: .heavy))
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 2)
-                                    .background(Theme.accent.opacity(0.14), in: Capsule())
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .rotationEffect(.degrees(ouverte ? 180 : 0))
-                            }
-                            .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(Theme.accent)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityValue(ouverte ? "déplié" : "replié")
-                    }
-                    if ouverte {
-                        VStack(alignment: .leading, spacing: 12) {
-                            ForEach(autres) { c in ligne(c) }
-                        }
-                        .padding(.top, 2)
-                        .transition(.opacity)
+                        // Repliée : « Voir l'analyse complète ». Dépliée, elle laisse la place aux conseils ; l'un et l'autre
+                        // s'ouvrent et se ferment en hauteur, coupés au bord : rien ne déborde de la carte pendant le mouvement.
+                        boutonDeplier
+                            .padding(.top, 9)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(height: ouverte ? 0 : nil, alignment: .top)
+                            .clipped()
+                            .opacity(ouverte ? 0 : 1)
+                            .allowsHitTesting(!ouverte)
+                            .accessibilityHidden(ouverte)
+                        analyse
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(height: ouverte ? nil : 0, alignment: .top)
+                            .clipped()
+                            .allowsHitTesting(ouverte)
+                            .accessibilityHidden(!ouverte)
                     }
                 }
             }
@@ -85,6 +80,74 @@ struct CarteCoach: View {
             .task(id: principal.texte) { await ecrire(principal) }
             .onAppear { if demonstration == "coach" { ouverte = true } }
         }
+    }
+
+    /// Déplie ou replie l'analyse : la carte grandit en douceur, les conseils arrivent l'un après l'autre.
+    private func basculer(_ ouvrir: Bool) {
+        withAnimation(mouvementReduit ? .easeInOut(duration: 0.2) : .snappy(duration: 0.38)) { ouverte = ouvrir }
+        if !ouvrir { replie() }
+    }
+
+    private var boutonDeplier: some View {
+        Button { basculer(true) } label: {
+            HStack(spacing: 6) {
+                Text("Voir l'analyse complète")
+                Text("\(autres.count)")
+                    .font(.system(size: 11, weight: .heavy))
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Theme.accent.opacity(0.14), in: Capsule())
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .bold))
+            }
+            .font(.system(size: 13.5, weight: .semibold))
+            .foregroundStyle(Theme.accent)
+            .frame(minHeight: 30)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue("replié")
+    }
+
+    /// Les autres conseils, un trait entre chacun, puis « Masquer » en bas de la carte.
+    private var analyse: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(autres.enumerated()), id: \.element.id) { i, c in
+                VStack(alignment: .leading, spacing: 0) {
+                    trait
+                    ligne(c).padding(.vertical, 12)
+                }
+                // Chacun glisse un peu après le précédent ; au repli, tous s'effacent ensemble.
+                .opacity(ouverte ? 1 : 0)
+                .offset(y: ouverte || mouvementReduit ? 0 : -10)
+                .animation(ouverte ? .snappy(duration: 0.34).delay(mouvementReduit ? 0 : 0.08 + Double(i) * 0.06) : .easeOut(duration: 0.14), value: ouverte)
+            }
+            trait
+            Button { basculer(false) } label: {
+                HStack(spacing: 6) {
+                    Text("Masquer")
+                    Image(systemName: "chevron.up").font(.system(size: 11, weight: .bold))
+                }
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Theme.accent)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
+            .padding(.bottom, -6)
+            .opacity(ouverte ? 1 : 0)
+            .animation(ouverte ? .snappy(duration: 0.3).delay(mouvementReduit ? 0 : 0.1 + Double(autres.count) * 0.06) : .easeOut(duration: 0.14), value: ouverte)
+            .accessibilityLabel("Masquer l'analyse")
+        }
+        .padding(.top, 12)
+    }
+
+    private var trait: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(schema == .dark ? 0.12 : 0.08))
+            .frame(height: 1)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder
