@@ -190,6 +190,15 @@ public final class ModeleRepas {
     /// La part de l'objectif déjà mangée, de 0 à 1.
     public var avancement: Double { cibles.cible > 0 ? min(1, max(0, totaux.kcal / cibles.cible)) : 0 }
 
+    /// La carte « Premiers pas » du haut de Repas, ou `nil` quand elle est masquée.
+    public private(set) var premiersPas: PremiersPas?
+
+    /// Masque la carte « Premiers pas » (`masquerPremiersPas`).
+    public func masquerPremiersPas() {
+        application.depot?.enregistrerPremiersPas(masque: true)
+        rafraichir()
+    }
+
     @ObservationIgnored private var biblioCoach: (perso: [JSONValeur], communaute: [JSONValeur], corrections: [JSONValeur], biblio: Bibliotheque)?
 
     /// Ce que dit le coach du jour (`analyseCoach`) pour le jour affiché, du plus important au moins important.
@@ -229,6 +238,7 @@ public final class ModeleRepas {
         let poids = MathJS.nombre(coffre.journees[aujourdHui]?["weight"])
         pesee = poids.isFinite && poids > 0 ? poids : nil
         calculsCourants = calculs
+        premiersPas = calculs.premiersPas()
         partsMemo = [:]
         donnees += 1
         tuilePas = calculs.tuilePas(jour: jour)

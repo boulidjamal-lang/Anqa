@@ -143,5 +143,7 @@ public final class ModeleBilanInitial {
         guard let depot = application.depot, let g = genre, let p = pas, let o = objectif else { return }
         depot.terminerBilanInitial(genre: g, age: BilanInitial.nombre(age), taille: BilanInitial.nombre(taille), poids: BilanInitial.nombre(poids), pas: p, objectif: o, jour: application.aujourdHui())
         application.profilModifieParLeBilan()
+        // Juste après le bilan : « Par où veux-tu commencer ? ».
+        application.interetsAChoisir = true
     }
 }

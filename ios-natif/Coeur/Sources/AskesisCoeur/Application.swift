@@ -118,6 +118,23 @@ public final class Application {
     public var progresDemande: String?
     /// Ce qu'un autre écran (le coach de Repas) demande d'ouvrir dans Séance : `cardio`, ou `programme:` suivi de l'identifiant du programme.
     public var seanceDemandee: String?
+    /// « Par où veux-tu commencer ? » est à montrer : le questionnaire d'accueil vient d'être fini.
+    public var interetsAChoisir = false
+
+    /// Remet la carte « Premiers pas » en haut de Repas (`reafficherPremiersPas`).
+    public func reafficherPremiersPas() {
+        depot?.enregistrerPremiersPas(masque: false)
+        version += 1
+    }
+
+    /// Retient les centres d'intérêt choisis (`validerInterets`) et ouvre l'écran du premier : Repas pour la nutrition, sinon Séance.
+    public func choisirInterets(_ choix: [String]) {
+        let retenus = choix.isEmpty ? PremiersPas.interets : PremiersPas.interets.filter { choix.contains($0) }
+        depot?.enregistrerPremiersPas(interets: retenus, masque: false)
+        interetsAChoisir = false
+        version += 1
+        if !retenus.contains("nutrition") { seanceDemandee = retenus.contains("muscu") ? "muscu" : "cardio-onglet" }
+    }
     /// Le bilan initial vient d'écrire le profil : les écrans se relisent.
     public func profilModifieParLeBilan() { version += 1 }
 

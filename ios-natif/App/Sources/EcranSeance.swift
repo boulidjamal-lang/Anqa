@@ -75,6 +75,8 @@ struct EcranSeance: View {
         if demande == "cardio" {
             mode = "cardio"
             saisieCardio = ecran.saisieCardio()
+        } else if demande == "muscu" || demande == "cardio-onglet" {
+            mode = demande == "muscu" ? "muscu" : "cardio"
         } else if demande.hasPrefix("programme:") {
             let id = String(demande.dropFirst("programme:".count))
             mode = "muscu"

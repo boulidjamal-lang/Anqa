@@ -50,6 +50,11 @@ struct EcranRepas: View {
                 // … ou la pesée du jour.
                 if demonstration == "pesee" { saisie = ecran.saisie(.poids) }
                 if demonstration == "journee" || demonstration == "analyse-journee" { journee = true }
+                // … ou la carte « Premiers pas », au début.
+                if demonstration == "premiers-pas" {
+                    application.depot?.enregistrerPremiersPas(interets: PremiersPas.interets, masque: false)
+                    ecran.rafraichir()
+                }
                 // … ou les ingrédients d'une portion de recette, notée au dîner.
                 if demonstration == "ingredients" {
                     application.noterPortion(recette: "demo-porridge", jour: ecran.jour, repas: "dinner")
@@ -81,6 +86,14 @@ struct EcranRepas: View {
     @ViewBuilder
     private func liste(_ modele: ModeleRepas) -> some View {
         List {
+            // Les premiers pas, tant qu'ils ne sont pas masqués : des étapes qui se cochent toutes seules.
+            if let premiersPas = modele.premiersPas {
+                Section {
+                    CartePremiersPas(premiersPas: premiersPas, masquer: { withAnimation { modele.masquerPremiersPas() } }, faire: { fairePremierPas($0, modele) })
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
             // La semaine du jour affiché (un anneau par jour), puis le résumé du jour : anneaux, ce qu'il reste, les macros.
             Section {
                 SemaineRepas(modele: modele)
@@ -226,6 +239,23 @@ struct EcranRepas: View {
             Text(modele.message ?? "")
         }
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
+    }
+
+    /// Le bouton « Faire › » d'une étape des premiers pas.
+    private func fairePremierPas(_ cle: String, _ modele: ModeleRepas) {
+        switch cle {
+        case "repas":
+            let heure = Calendar.current.component(.hour, from: Date(timeIntervalSince1970: application.horloge()))
+            ajout = ModeleAjout(application: application, jour: modele.jour, repas: Calculs.repasDuMoment(heure: heure))
+        case "pas":
+            saisie = modele.saisie(.pas)
+        case "muscu":
+            application.seanceDemandee = "muscu"
+        case "cardio":
+            application.seanceDemandee = "cardio"
+        default:
+            break
+        }
     }
 
     /// Ce que fait chaque bouton du coach.

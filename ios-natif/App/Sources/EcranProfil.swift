@@ -128,6 +128,21 @@ struct EcranProfil: View {
                     Text("Seuls la photo ou la description d'un repas partent chez Google, jamais ton nom ni ton email.")
                 }
                 .id("section-ia")
+                Section {
+                    Button {
+                        application.reafficherPremiersPas()
+                        application.rappelTouche = "repas"
+                    } label: {
+                        LabeledContent { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Revoir les premiers pas").foregroundStyle(.primary)
+                                Text("La carte d'étapes du haut de Repas").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Aide")
+                }
                 Section("Synchronisation") {
                     Label(etat.texte, systemImage: etat.symbole)
                     if let erreur = application.erreurStockage {

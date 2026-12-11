@@ -159,6 +159,9 @@ struct Onglets: View {
         .fullScreenCover(isPresented: Binding(get: { (application.bilanInitialAFaire && !demandeDuNom) || demonstration == "bienvenue" }, set: { _ in })) {
             FeuilleBilanInitial()
         }
+        // Juste après le questionnaire : « Par où veux-tu commencer ? ».
+        .sheet(isPresented: Binding(get: { (application.interetsAChoisir && !application.bilanInitialAFaire && !demandeDuNom) || demonstration == "interets" },
+                                    set: { if !$0 && application.interetsAChoisir { application.choisirInterets([]) } })) { FeuilleInterets() }
         .sheet(isPresented: $demandeDuNom, onDismiss: { application.remettreLeChoixDuPseudo() }) { FeuillePseudo() }
         .bilanDeSaisonEnAttente()
         .overlay(alignment: .top) {
