@@ -67,6 +67,7 @@ struct EcranGymbro: View {
     @State private var blocage: String?
     @State private var retrait: String?
     @State private var quitterDefi: DefiGymbro?
+    @State private var ficheOuverte: String?
 
     var body: some View {
         NavigationStack {
@@ -75,18 +76,23 @@ struct EcranGymbro: View {
             }
             .navigationTitle("Gymbro")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(item: $ficheOuverte) { p in
+                if let modele { FicheGymbroVue(modele: modele, pseudo: p) }
+            }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { fermer() } } }
         }
         .task {
             if modele == nil {
                 modele = ModeleGymbro(application: application)
                 if demonstration == "gymbro-classement" || demonstration == "gymbro-defi" { modele?.onglet = .classement }
+                if demonstration == "gymbro-fiche" { modele?.onglet = .amis }
                 if demonstration == "gymbro-amis" { modele?.onglet = .amis }
             }
             if let o = application.ouvrirGymbro { modele?.onglet = o == "classement" ? .classement : .activite; application.ouvrirGymbro = nil }
             await modele?.charger()
             if demonstration == "gymbro-classement" { await modele?.chargerSeancesAmis() }
             if demonstration == "gymbro-defi" { modele?.ouvrirNouveauDefi() }
+            if demonstration == "gymbro-fiche" { ficheOuverte = "lea.muscu" }
         }
         .onChange(of: modele?.onglet) { _, onglet in
             if onglet == .classement || onglet == .activite { Task { await modele?.chargerSeancesAmis() } }
@@ -180,11 +186,16 @@ struct EcranGymbro: View {
         return Section {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    BulleGymbro(pseudo: s.pseudo, taille: 40, avatar: modele.profils[s.pseudo.lowercased()]?.avatar)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("@" + s.pseudo).font(.system(size: 16, weight: .bold))
-                        Text("\(modele.date(s)) · \(r.titre)").font(.system(size: 12.5)).foregroundStyle(.secondary)
+                    Button { ficheOuverte = s.pseudo } label: {
+                        HStack(spacing: 10) {
+                            BulleGymbro(pseudo: s.pseudo, taille: 40, avatar: modele.profils[s.pseudo.lowercased()]?.avatar)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("@" + s.pseudo).font(.system(size: 16, weight: .bold)).foregroundStyle(.primary)
+                                Text("\(modele.date(s)) · \(r.titre)").font(.system(size: 12.5)).foregroundStyle(.secondary)
+                            }
+                        }
                     }
+                    .buttonStyle(.plain)
                     Spacer()
                     if record != nil { Text("🏆 Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Color.orange) }
                     Menu {
@@ -322,12 +333,17 @@ struct EcranGymbro: View {
                 ForEach(modele.amis) { l in
                     let p = modele.profils[l.pseudo.lowercased()]
                     HStack(spacing: 12) {
-                        BulleGymbro(pseudo: l.pseudo, taille: 42, avatar: p?.avatar)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("@" + l.pseudo).font(.system(size: 16, weight: .semibold))
-                            if let bio = p?.bio, !bio.isEmpty { Text(bio).font(.system(size: 12.5)).foregroundStyle(.secondary).lineLimit(2) }
+                        Button { ficheOuverte = l.pseudo } label: {
+                            HStack(spacing: 12) {
+                                BulleGymbro(pseudo: l.pseudo, taille: 42, avatar: p?.avatar)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("@" + l.pseudo).font(.system(size: 16, weight: .semibold)).foregroundStyle(.primary)
+                                    if let bio = p?.bio, !bio.isEmpty { Text(bio).font(.system(size: 12.5)).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading) }
+                                }
+                                Spacer()
+                            }
                         }
-                        Spacer()
+                        .buttonStyle(.plain)
                         Menu {
                             Button("Signaler", systemImage: "flag") { signalement = l.pseudo }
                             Button("Bloquer", systemImage: "hand.raised", role: .destructive) { blocage = l.pseudo }

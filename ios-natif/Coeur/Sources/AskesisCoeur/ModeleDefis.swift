@@ -87,3 +87,26 @@ extension ModeleGymbro {
         if let erreur = await application.quitterDefi(d.id) { message = erreur }
     }
 }
+
+extension ModeleGymbro {
+    /// Lit les séances partagées d'un gymbro (90 jours) si elles ne sont pas déjà là, pour sa fiche (`comparerGymbro`).
+    public func chargerFiche(_ pseudo: String, force: Bool = false) async {
+        if !force && seancesAmis[pseudo.lowercased()] != nil { return }
+        guard let serveur = try? await application.compte.serveur() else { return }
+        if let lues = try? await serveur.gymbroSeances(pseudo) { seancesAmis[pseudo.lowercased()] = lues }
+        else { ficheEnEchec.insert(pseudo.lowercased()) }
+    }
+
+    /// Ses séances n'ont pas pu être lues.
+    public func ficheIndisponible(_ pseudo: String) -> Bool { seancesAmis[pseudo.lowercased()] == nil && ficheEnEchec.contains(pseudo.lowercased()) }
+
+    /// La fiche d'un gymbro face à moi, une fois ses séances lues.
+    public func fiche(_ pseudo: String) -> FaceAFace? {
+        guard let siennes = seancesAmis[pseudo.lowercased()] else { return nil }
+        let c = application.depot?.coffre ?? Coffre()
+        let depuis = Jours.decaler(aujourdHui, -90)
+        let miennes = c.seances.filter { !MathJS.avant($0["date"]?.texte ?? "", depuis) }
+        return Gymbro.faceAFace(pseudo: pseudo, siennes: siennes, miennes: miennes, carnet: carnet, aujourdHui: aujourdHui, profil: profils[pseudo.lowercased()],
+                                saison: saisons.first { $0.pseudo.lowercased() == pseudo.lowercased() })
+    }
+}

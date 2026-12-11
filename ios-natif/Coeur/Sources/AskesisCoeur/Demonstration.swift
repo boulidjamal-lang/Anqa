@@ -160,6 +160,20 @@ public enum Demonstration {
                                            ["pseudo": "tom_fit", "seance_id": "ami-2", "respects": 0, "mon_respect": true,
                                             "donnees": ["id": "ami-2", "date": "2026-12-05", "programmeNom": "Haut du corps", "dureeMin": 48, "exercices": [
                                                 ["exerciceId": "e3", "series": [["fait": true, "poids": 80, "reps": 8], ["fait": true, "poids": 80, "reps": 7]]]]]]])
+        // Les séances partagées d'un gymbro (90 jours) : la plus récente bat un record.
+        let seancesAmi: [(jour: String, titre: String, duree: Int, exos: [(id: String, poids: Double, reps: Int)])] = [
+            ("2026-12-07", "Push", 62, [("e1", 105, 6), ("e39", 40, 10), ("e69", 25, 12)]),
+            ("2026-12-05", "Legs", 71, [("e265", 120, 6), ("e82", 180, 10), ("e108", 70, 12)]),
+            ("2026-12-02", "Push", 58, [("e1", 100, 8), ("e39", 37.5, 10), ("e69", 25, 12)]),
+            ("2026-11-28", "Legs", 66, [("e265", 115, 6), ("e82", 170, 10), ("e108", 65, 12)]),
+            ("2026-11-24", "Push", 55, [("e1", 100, 7), ("e39", 35, 10), ("e69", 22.5, 12)]),
+            ("2026-11-12", "Legs", 64, [("e265", 110, 6), ("e82", 160, 10), ("e108", 65, 12)]),
+            ("2026-10-30", "Push", 52, [("e1", 95, 8), ("e39", 35, 10), ("e69", 22.5, 12)]),
+        ]
+        await faux.repondre("gymbro_seances", .liste(seancesAmi.enumerated().map { i, s in
+            ["seance_id": .texte("ami-s\(i)"), "donnees": ["date": .texte(s.jour), "programmeNom": .texte(s.titre), "dureeMin": .nombre(Double(s.duree)),
+                "exercices": .liste(s.exos.map { e in ["exerciceId": .texte(e.id), "series": .liste((0..<3).map { _ in ["fait": true, "poids": .nombre(e.poids), "reps": .nombre(Double(e.reps))] })] })]]
+        }))
         await faux.repondre("mes_defis", [
             ["id": "11111111-1111-4111-8111-111111111111", "createur": "lea.muscu", "exercice_id": "e1", "exercice_nom": "Développé couché", "critere": "charge",
              "debut": "2026-12-03", "fin": "2026-12-16", "mon_statut": "accepte",

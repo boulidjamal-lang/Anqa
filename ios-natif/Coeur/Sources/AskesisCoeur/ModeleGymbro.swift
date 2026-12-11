@@ -27,7 +27,7 @@ public final class ModeleGymbro {
     public private(set) var profils: [String: ProfilAmi] = [:]
     public private(set) var saisons: [SaisonAmie] = []
     /// Les séances de chaque ami sur 90 jours (pour la régularité), par nom en minuscules.
-    public private(set) var seancesAmis: [String: [JSONValeur]] = [:]
+    public internal(set) var seancesAmis: [String: [JSONValeur]] = [:]
     public private(set) var enChargement = false
     public private(set) var charge = false
     public private(set) var recherche = ""
@@ -38,6 +38,8 @@ public final class ModeleGymbro {
     public private(set) var monPseudo: String
     public private(set) var visibles = 8
 
+    /// Les gymbros dont les séances n'ont pas pu être lues (leur fiche dit « indisponible »).
+    var ficheEnEchec: Set<String> = []
     /// Le formulaire « Lancer un défi » quand il est ouvert.
     public var brouillon: BrouillonDefi?
     @ObservationIgnored let application: Application
