@@ -27,6 +27,6 @@ public final class ModeleVitrine {
         let calculs = Calculs(coffre: coffre, aujourdHui: application.aujourdHui())
         chiffres = calculs.chiffresVitrine()
         regularite = calculs.regularite()
-        badges = calculs.badges(carnet: Carnet(coffre: coffre, biblio: biblio!.biblio), gymbros: application.gymbroAmis)
+        badges = calculs.badges(carnet: Carnet(coffre: coffre, biblio: biblio!.biblio), gymbros: application.gymbroAmis) + calculs.badgesDeSaison() + calculs.badgesDeVictoire()
     }
 }

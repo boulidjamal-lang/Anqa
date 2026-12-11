@@ -244,6 +244,9 @@ struct EcranProfil: View {
             Text(messageSante ?? "")
         }
         .sheet(isPresented: $gymbro) { EcranGymbro() }
+        // Une alerte de défi (dépassé…) demande d'ouvrir Gymbro.
+        .onChange(of: application.ouvrirGymbro) { _, o in if o != nil { gymbro = true } }
+        .onAppear { if application.ouvrirGymbro != nil { gymbro = true } }
         // Pour les captures : l'écran Gymbro ouvert.
         .task { if (demonstration ?? "").hasPrefix("gymbro") { try? await Task.sleep(for: .milliseconds(500)); gymbro = true } }
         .sheet(isPresented: $feuillePseudo) { FeuillePseudo() }

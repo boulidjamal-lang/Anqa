@@ -188,6 +188,14 @@ struct Onglets: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { reprise = nil } } }
             }
         }
+        // Un défi entre gymbros gagné, ou un gymbro qui passe devant moi.
+        .alert("Défi gagné !", isPresented: Binding(get: { application.defiGagne != nil }, set: { if !$0 { application.defiGagne = nil } })) {
+            Button("Super !") { application.defiGagne = nil }
+        } message: { Text("\(application.defiGagne?.exercice ?? "") · badge Vainqueur et +\(Defis.xpVictoire) XP de saison") }
+        .alert("Tu t'es fait dépasser", isPresented: Binding(get: { application.defiDepasse != nil && application.defiGagne == nil }, set: { if !$0 { application.defiDepasse = nil } })) {
+            Button("Voir") { application.defiDepasse = nil; onglet = "profil"; application.ouvrirGymbro = "classement" }
+            Button("Plus tard", role: .cancel) { application.defiDepasse = nil }
+        } message: { Text("@\(application.defiDepasse?.devant ?? "") t'a dépassé : \(application.defiDepasse?.exercice ?? "")") }
         .alert("Analyse de ton repas", isPresented: Binding(get: { application.infoIA != nil }, set: { _ in application.infoIA = nil })) {
             Button("OK") { application.infoIA = nil }
         } message: {
@@ -197,7 +205,7 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-ia", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis"].contains(demonstration ?? "") { onglet = "profil" }
+            if ["profil", "profil-ia", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi"].contains(demonstration ?? "") { onglet = "profil" }
             if ["corps", "compo", "mesures", "photos", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat"].contains(demonstration ?? "") { onglet = "seance" }
         }

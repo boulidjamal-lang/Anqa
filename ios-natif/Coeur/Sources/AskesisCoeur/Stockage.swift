@@ -19,6 +19,8 @@ extension Coffre {
             j["seanceEnCours"] = s
             if !reposEnCours.isEmpty { j["reposEnCours"] = nombres(reposEnCours) }
         }
+        if !defisGagnes.isEmpty { j["defisGagnes"] = .liste(defisGagnes) }
+        if !rangsDefis.isEmpty { j["rangsDefis"] = nombres(rangsDefis) }
         return .objet(j)
     }
 
@@ -43,6 +45,8 @@ extension Coffre {
             seanceEnCours = s
             reposEnCours = nombres(j["reposEnCours"])
         }
+        defisGagnes = j["defisGagnes"]?.liste ?? []
+        rangsDefis = nombres(j["rangsDefis"])
     }
 
     /// Ce qui a changé de `ancien` à ce coffre, ou `nil` si rien : seulement les journées touchées, le profil s'il a
@@ -90,6 +94,8 @@ extension Coffre {
         // La séance en cours : écrite entière à chaque geste (quelques kilo-octets), `null` quand il n'y en a plus.
         if ancien.seanceEnCours != seanceEnCours { d["seanceEnCours"] = seanceEnCours ?? .nul }
         if ancien.reposEnCours != reposEnCours { d["reposEnCours"] = nombres(reposEnCours) }
+        if ancien.defisGagnes != defisGagnes { d["defisGagnes"] = .liste(defisGagnes) }
+        if ancien.rangsDefis != rangsDefis { d["rangsDefis"] = nombres(rangsDefis) }
         return d.isEmpty ? nil : .objet(d)
     }
 
@@ -117,6 +123,8 @@ extension Coffre {
         if let l = d["communaute"]?.liste { communaute = l }
         if let s = d["seanceEnCours"] { seanceEnCours = s.estObjetSimple ? s : nil }
         if d["reposEnCours"] != nil { reposEnCours = nombres(d["reposEnCours"]) }
+        if let l = d["defisGagnes"]?.liste { defisGagnes = l }
+        if d["rangsDefis"] != nil { rangsDefis = nombres(d["rangsDefis"]) }
     }
 }
 

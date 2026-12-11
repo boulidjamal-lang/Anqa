@@ -43,10 +43,12 @@ public struct Vitrine: Equatable, Sendable {
         /// Ce qu'il reste : `v` sur `but`, avec son unité.
         public let progres: (v: Double, but: Double)?
         public let unite: String
+        /// Les couleurs de la médaille (`#rrggbb`, du haut gauche au bas droit) des badges de saison et de victoire ; vide pour les autres.
+        public var couleurs: [UInt32] = []
 
         public static func == (a: Badge, b: Badge) -> Bool {
             a.cle == b.cle && a.nom == b.nom && a.detail == b.detail && a.ok == b.ok && a.valeur == b.valeur && a.explication == b.explication
-                && a.seuils == b.seuils && a.niveau == b.niveau && a.unite == b.unite && a.progres?.v == b.progres?.v && a.progres?.but == b.progres?.but
+                && a.seuils == b.seuils && a.niveau == b.niveau && a.unite == b.unite && a.couleurs == b.couleurs && a.progres?.v == b.progres?.v && a.progres?.but == b.progres?.but
         }
     }
 
@@ -168,5 +170,37 @@ extension Calculs {
             badge("eclair", "Explosif", pmax >= 25 ? "Palier 25 atteint" : "Atteins le palier 25", ok: pmax >= 25,
                   explication: "Atteins le palier 25 du passe de saison, dans n’importe quelle saison.", progres: (Double(Swift.min(pmax, 25)), 25), unite: "paliers")
         ]
+    }
+
+    // MARK: Les badges de saison et de victoire
+
+    /// Les couleurs d'une médaille de saison (`MEDAILLES_SAISON`).
+    static let medaillesSaison: [String: [UInt32]] = [
+        "bronze": [0xFCD34D, 0xB45309], "argent": [0xF8FAFC, 0x94A3B8], "or": [0xFEF08A, 0xF59E0B],
+        "platine": [0xE0F2FE, 0x7DD3FC, 0xA78BFA], "legende": [0xFBBF24, 0xF43F5E, 0x8B5CF6]
+    ]
+    static let couleursVictoire: [UInt32] = [0xFDE68A, 0xF59E0B]
+
+    /// Un badge de saison par saison où le palier 10 est atteint, au métal du plus haut badge gagné (`vitrineHTML`).
+    public func badgesDeSaison() -> [Vitrine.Badge] {
+        let p = passeSaison()
+        let toutes = [(saison: p.saison, palier: p.palier, enCours: true)] + saisonsPassees().map { (saison: $0.saison, palier: $0.palier, enCours: false) }
+        return toutes.filter { $0.palier >= 10 }.compactMap { x in
+            guard let r = PasseSaisonRegles.recompenses.last(where: { $0.sorte == .badge && $0.palier <= x.palier }) else { return nil }
+            let s = x.saison
+            return Vitrine.Badge(cle: "saison-" + s.id, nom: r.nom.replacingOccurrences(of: "Badge ", with: "") + " · " + s.nom,
+                                 detail: (x.enCours ? "Saison en cours" : "Saison \(s.nom) \(s.annee)") + ", palier \(x.palier)", ok: true, valeur: "\(x.palier)",
+                                 explication: "\(r.nom), gagné au palier \(r.palier) de la saison \(s.nom) \(s.annee)\(x.enCours ? " (en cours)" : "").",
+                                 seuils: [], niveau: 0, progres: nil, unite: "", couleurs: Calculs.medaillesSaison[r.cle] ?? [])
+        }
+    }
+
+    /// Un badge « Vainqueur » par défi gagné contre mes gymbros, les douze derniers, le plus récent d'abord (`vitrineHTML`).
+    public func badgesDeVictoire() -> [Vitrine.Badge] {
+        defisGagnes.suffix(12).reversed().map { v in
+            Vitrine.Badge(cle: "victoire-" + v.id, nom: "Vainqueur", detail: v.exercice + " · " + DatesFr.courte(v.fin), ok: true, valeur: "1er",
+                          explication: "Premier du défi entre gymbros sur \(v.exercice), terminé le \(DatesFr.courte(v.fin)).", seuils: [], niveau: 0, progres: nil, unite: "",
+                          couleurs: Calculs.couleursVictoire)
+        }
     }
 }

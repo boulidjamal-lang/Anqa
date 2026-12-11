@@ -124,6 +124,7 @@ public final class ModeleSeance {
         edition = e.vueEdition()
         cardio = calculs.ecranCardio()
         application.suivreLaSeance()
+        application.apresSeanceDefis()
     }
 
     /// Le temps passe (chaque seconde, tant que l'écran de la séance est affiché) : le chrono, les repos.

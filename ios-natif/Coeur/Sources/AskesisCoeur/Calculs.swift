@@ -218,6 +218,8 @@ public struct Calculs {
     public let accesPro: Bool
     /// Le fuseau de l'appareil : ne sert qu'à lire l'heure de début des séances.
     public let fuseau: TimeZone
+    /// Les défis entre gymbros gagnés (gardés sur l'appareil) : ils donnent de l'XP de saison et le badge « Vainqueur ».
+    public var defisGagnes: [DefiGagne] = []
 
     private let jours: [String]
     private let mesures: [String: JSONValeur]
@@ -248,6 +250,7 @@ public struct Calculs {
     public init(coffre: Coffre, aujourdHui: String, accesPro: Bool = true, fuseau: TimeZone = .current) {
         self.init(journees: coffre.journees, profil: coffre.profil, programmes: coffre.programmes, seances: coffre.seances,
                   aujourdHui: aujourdHui, accesPro: accesPro, fuseau: fuseau)
+        defisGagnes = coffre.defisGagnes.compactMap(DefiGagne.init(json:))
     }
 
     // MARK: Ce qui a été mangé

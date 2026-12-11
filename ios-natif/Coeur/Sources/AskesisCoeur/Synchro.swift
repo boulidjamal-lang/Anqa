@@ -75,6 +75,10 @@ public struct Coffre: Equatable, Sendable {
     /// l'appareil : seule la séance terminée part au serveur.
     public var seanceEnCours: JSONValeur?
     public var reposEnCours: [String: Double] = [:]
+    /// Les défis entre gymbros gagnés (`askesis_defis_gagnes`) et le dernier rang vu dans chacun (`askesis_defis_rangs`) :
+    /// comme dans l'appli web, ils restent sur l'appareil.
+    public var defisGagnes: [JSONValeur] = []
+    public var rangsDefis: [String: Double] = [:]
 
     public init() {}
 
@@ -227,6 +231,14 @@ public final class Depot {
         if coffre.seanceEnCours == seance && coffre.reposEnCours == repos { return }
         coffre.seanceEnCours = seance
         coffre.reposEnCours = repos
+        garder?(coffre)
+    }
+
+    /// Garde les défis gagnés et les rangs vus. Rien ne part au serveur.
+    public func garderDefis(gagnes: [JSONValeur], rangs: [String: Double]) {
+        if coffre.defisGagnes == gagnes && coffre.rangsDefis == rangs { return }
+        coffre.defisGagnes = gagnes
+        coffre.rangsDefis = rangs
         garder?(coffre)
     }
 

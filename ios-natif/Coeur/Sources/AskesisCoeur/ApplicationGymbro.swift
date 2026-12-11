@@ -9,6 +9,7 @@ extension Application {
             gymbroAmis = liens.filter(\.acceptee).count
         }
         await publierMaSaison(serveur)
+        await chargerDefis()
     }
 
     /// Mon cadre : celui que j'ai choisi, sinon le plus beau débloqué ; « aucun » l'enlève (`monCadre`).

@@ -38,7 +38,9 @@ public final class ModeleGymbro {
     public private(set) var monPseudo: String
     public private(set) var visibles = 8
 
-    @ObservationIgnored private let application: Application
+    /// Le formulaire « Lancer un défi » quand il est ouvert.
+    public var brouillon: BrouillonDefi?
+    @ObservationIgnored let application: Application
     @ObservationIgnored private var biblio: (perso: [JSONValeur], communaute: [JSONValeur], corrections: [JSONValeur], biblio: Bibliotheque)?
 
     public init(application: Application) {
@@ -58,7 +60,7 @@ public final class ModeleGymbro {
 
     private var calculs: Calculs { Calculs(coffre: application.depot?.coffre ?? Coffre(), aujourdHui: application.aujourdHui()) }
 
-    private var carnet: Carnet {
+    var carnet: Carnet {
         let c = application.depot?.coffre ?? Coffre()
         if biblio == nil || biblio!.perso != c.exercicesPerso || biblio!.communaute != c.communaute || biblio!.corrections != c.corrections {
             biblio = (c.exercicesPerso, c.communaute, c.corrections, Bibliotheque(perso: c.exercicesPerso, communaute: c.communaute, corrections: c.corrections))
@@ -103,6 +105,7 @@ public final class ModeleGymbro {
             application.gymbroDemandes = demandesRecues.count
             application.gymbroAmis = amis.count
         } catch { message = Gymbro.message(error) }
+        await application.chargerDefis(force: true)
         if let lus = try? await serveur.gymbroProfils() { profils = Dictionary(lus.map { ($0.pseudo.lowercased(), $0) }, uniquingKeysWith: { a, _ in a }) }
         if let lues = try? await serveur.gymbroSaisons() { saisons = lues }
         do {

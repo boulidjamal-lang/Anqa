@@ -159,6 +159,17 @@ public enum Demonstration {
                                            ["pseudo": "tom_fit", "seance_id": "ami-2", "respects": 0, "mon_respect": true,
                                             "donnees": ["id": "ami-2", "date": "2026-12-05", "programmeNom": "Haut du corps", "dureeMin": 48, "exercices": [
                                                 ["exerciceId": "e3", "series": [["fait": true, "poids": 80, "reps": 8], ["fait": true, "poids": 80, "reps": 7]]]]]]])
+        await faux.repondre("mes_defis", [
+            ["id": "11111111-1111-4111-8111-111111111111", "createur": "lea.muscu", "exercice_id": "e1", "exercice_nom": "Développé couché", "critere": "charge",
+             "debut": "2026-12-03", "fin": "2026-12-16", "mon_statut": "accepte",
+             "membres": [["pseudo": "lea.muscu", "statut": "accepte", "score": 85], ["pseudo": "tom_fit", "statut": "accepte", "score": 72.5],
+                         ["pseudo": "alex.fit", "statut": "accepte", "score": 0], ["pseudo": "sam.run", "statut": "invite", "score": 0]]],
+            ["id": "22222222-2222-4222-8222-222222222222", "createur": "tom_fit", "exercice_id": "e265", "exercice_nom": "Squat", "critere": "reps",
+             "debut": "2026-12-08", "fin": "2026-12-21", "mon_statut": "invite",
+             "membres": [["pseudo": "tom_fit", "statut": "accepte", "score": 0], ["pseudo": "alex.fit", "statut": "invite", "score": 0]]],
+            ["id": "33333333-3333-4333-8333-333333333333", "createur": "alex.fit", "exercice_id": "e82", "exercice_nom": "Presse à cuisses", "critere": "tonnage",
+             "debut": "2026-11-23", "fin": "2026-12-06", "mon_statut": "accepte",
+             "membres": [["pseudo": "lea.muscu", "statut": "accepte", "score": 99000], ["pseudo": "alex.fit", "statut": "accepte", "score": 14200]]]])
         await faux.repondre("gymbro_respects_recus", [["pseudo": "lea.muscu", "seance_id": "s1", "seance_date": "2026-12-07", "cree_le": "2026-12-08T07:00:00Z"]])
         await faux.repondre("chercher_aliments", [["id": "d1", "nom": "Riz sauté aux légumes", "kcal100": 142, "p100": 3.4, "c100": 24, "f100": 3.6, "code_barre": "", "est_mien": false, "valide": true]])
         let m = musculation()

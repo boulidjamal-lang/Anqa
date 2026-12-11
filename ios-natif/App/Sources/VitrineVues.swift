@@ -143,6 +143,7 @@ struct Medaillon: View {
     let taille: CGFloat
 
     private var degrade: [Color] {
+        if badge.couleurs.count >= 2 { return badge.couleurs.map { Color(hex: $0) } }
         switch badge.cle {
         case "serie": return [Color(hex: 0xFBBF24), Color(hex: 0xF97316)]
         case "seances": return [Color(hex: 0xA78BFA), Color(hex: 0x6366F1)]
@@ -156,6 +157,7 @@ struct Medaillon: View {
     }
 
     private var symbole: String {
+        if !badge.couleurs.isEmpty { return "trophy.fill" }
         switch badge.cle {
         case "serie": return "flame.fill"
         case "seances": return "dumbbell.fill"
@@ -184,7 +186,7 @@ struct Medaillon: View {
         .overlay {
             if badge.ok, badge.niveau > 0 { Circle().strokeBorder(Medaillon.metaux[min(badge.niveau, 5) - 1], lineWidth: 3) }
         }
-        .shadow(color: badge.ok ? degrade[1].opacity(0.35) : .clear, radius: 6, y: 3)
+        .shadow(color: badge.ok ? degrade[degrade.count - 1].opacity(0.35) : .clear, radius: 6, y: 3)
     }
 }
 

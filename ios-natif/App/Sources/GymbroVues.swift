@@ -66,6 +66,7 @@ struct EcranGymbro: View {
     @State private var signalement: String?
     @State private var blocage: String?
     @State private var retrait: String?
+    @State private var quitterDefi: DefiGymbro?
 
     var body: some View {
         NavigationStack {
@@ -79,11 +80,13 @@ struct EcranGymbro: View {
         .task {
             if modele == nil {
                 modele = ModeleGymbro(application: application)
-                if demonstration == "gymbro-classement" { modele?.onglet = .classement }
+                if demonstration == "gymbro-classement" || demonstration == "gymbro-defi" { modele?.onglet = .classement }
                 if demonstration == "gymbro-amis" { modele?.onglet = .amis }
             }
+            if let o = application.ouvrirGymbro { modele?.onglet = o == "classement" ? .classement : .activite; application.ouvrirGymbro = nil }
             await modele?.charger()
             if demonstration == "gymbro-classement" { await modele?.chargerSeancesAmis() }
+            if demonstration == "gymbro-defi" { modele?.ouvrirNouveauDefi() }
         }
         .onChange(of: modele?.onglet) { _, onglet in
             if onglet == .classement || onglet == .activite { Task { await modele?.chargerSeancesAmis() } }
@@ -112,6 +115,11 @@ struct EcranGymbro: View {
         .alert("Gymbro", isPresented: Binding(get: { modele.message != nil }, set: { if !$0 { modele.message = nil } })) {
             Button("OK", role: .cancel) { modele.message = nil }
         } message: { Text(modele.message ?? "") }
+        .sheet(isPresented: Binding(get: { modele.brouillon != nil }, set: { if !$0 { modele.brouillon = nil } })) { FeuilleNouveauDefi(modele: modele) }
+        .confirmationDialog("Quitter ce défi ?", isPresented: Binding(get: { quitterDefi != nil }, set: { if !$0 { quitterDefi = nil } }), titleVisibility: .visible) {
+            Button("Quitter", role: .destructive) { if let d = quitterDefi { Task { await modele.quitterLeDefi(d) } }; quitterDefi = nil }
+            Button("Annuler", role: .cancel) { quitterDefi = nil }
+        } message: { Text("Ton score disparaît du classement.") }
         .confirmationDialog("Signaler ce compte ?", isPresented: Binding(get: { signalement != nil }, set: { if !$0 { signalement = nil } }), titleVisibility: .visible) {
             ForEach(["Contenu inapproprié", "Harcèlement", "Faux compte ou spam", "Autre"], id: \.self) { motif in
                 Button(motif) { if let p = signalement { Task { await modele.signaler(p, motif: motif) } }; signalement = nil }
@@ -226,6 +234,7 @@ struct EcranGymbro: View {
         @Bindable var m = modele
         let liste = modele.participants()
         return List {
+            SectionDefis(modele: modele, quitter: $quitterDefi)
             Section {
                 Picker("Classer par", selection: $m.mesure) { ForEach(ModeleGymbro.Mesure.allCases) { Text($0.libelle).tag($0) } }
                     .pickerStyle(.segmented)

@@ -146,6 +146,17 @@ public final class Application {
     public internal(set) var gymbroAmis = 0
     @ObservationIgnored var saisonPubliee = ""
 
+    /// Mes défis entre gymbros (lus du serveur), le dernier dépassement à signaler et le dernier défi gagné à fêter.
+    public internal(set) var defis: [DefiGymbro] = []
+    public var defiDepasse: DefiDepasse?
+    public var defiGagne: DefiGagne?
+    /// Un écran demande d'ouvrir Gymbro sur cet onglet (« classement ») : Profil l'ouvre, Gymbro le lit.
+    public var ouvrirGymbro: String?
+    /// Le serveur n'a pas encore le SQL des défis.
+    public internal(set) var defisIndisponibles = false
+    @ObservationIgnored var defisChargesA: Double = 0
+    @ObservationIgnored var tacheScoresDefis: Task<Void, Never>?
+
     /// Le questionnaire de la première connexion (le bilan initial) est à faire : le profil du compte n'a pas son marqueur `onboarding`
     /// (synchronisé : un compte qui se reconnecte depuis un autre téléphone ne le repasse pas).
     public var bilanInitialAFaire: Bool {

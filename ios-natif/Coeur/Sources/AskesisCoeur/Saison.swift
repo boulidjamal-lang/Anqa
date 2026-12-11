@@ -5,8 +5,7 @@ import Foundation
 /// semaine : 50 paliers de 250 XP, une récompense tous les 5. Tout se recalcule d'après les données (une séance
 /// supprimée retire son XP).
 ///
-/// Ce que l'app iPhone pure n'a pas : les défis entre gymbros (leurs victoires sont gardées sur l'appareil, côté web) ne
-/// comptent donc pas dans l'XP d'ici, et le cadre d'avatar choisi et le classement entre amis ne sont pas repris.
+/// Les défis entre gymbros gagnés (gardés sur l'appareil, comme sur le site) comptent dans l'XP de la saison de leur dernier jour.
 public struct Saison: Equatable, Sendable, Identifiable {
     public let id: String
     public let annee: Int
@@ -228,6 +227,7 @@ extension Calculs {
                 if l == lundiAuj { semaine = d }
                 l = Jours.decaler(l, 7)
             }
+            detail.defiGymbro = defisGagnes.filter { !MathJS.avant($0.fin, s.debut) && !MathJS.avant(s.fin, $0.fin) }.count * PasseSaisonRegles.gainDefiGymbro
         }
         let xp = detail.total
         let ecart = (Jours.numero(s.fin) ?? 0) - (Jours.numero(auj) ?? 0)
