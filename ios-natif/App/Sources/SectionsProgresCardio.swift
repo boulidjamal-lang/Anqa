@@ -132,7 +132,7 @@ struct AnneauPart: View {
                 .stroke(Color.primary.opacity(0.1), lineWidth: 8)
             Circle()
                 .trim(from: 0, to: max(0, min(1, part)))
-                .stroke(Color.primary, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .stroke(LinearGradient(colors: Degrade.orange, startPoint: .top, endPoint: .bottom), style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(texte)
                 .font(.footnote.weight(.bold))

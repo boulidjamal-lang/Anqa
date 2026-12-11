@@ -181,9 +181,10 @@ struct CourbeHeros: View {
         Canvas { contexte, taille in
             let k = taille.width / ProgresResume.Courbe.largeur
             func p(_ pt: ProgresResume.Point) -> CGPoint { CGPoint(x: pt.x * k, y: pt.y * k) }
-            let encre = Color.primary
+            // La tendance à la couleur de l'onglet ; la projection reste verte (l'objectif).
+            let encre = Theme.progres
             for pt in courbe.pesees {
-                contexte.fill(Path(ellipseIn: CGRect(x: p(pt).x - 2.4 * k, y: p(pt).y - 2.4 * k, width: 4.8 * k, height: 4.8 * k)), with: .color(Theme.accent.opacity(0.75)))
+                contexte.fill(Path(ellipseIn: CGRect(x: p(pt).x - 2.4 * k, y: p(pt).y - 2.4 * k, width: 4.8 * k, height: 4.8 * k)), with: .color(Theme.progres.opacity(0.45)))
             }
             var ligne = Path()
             for (rang, pt) in courbe.tendance.enumerated() { if rang == 0 { ligne.move(to: p(pt)) } else { ligne.addLine(to: p(pt)) } }

@@ -39,13 +39,13 @@ enum TeintesIntensite {
         Color(uiColor: UIColor { traits in UIColor(hexa: traits.userInterfaceStyle == .dark ? sombre : clair) })
     }
 
+    /// Les trois intensités en orange, de plus en plus soutenu (la couleur du cardio) ; en sombre, l'intense est la plus claire.
     static func fond(_ n: Double) -> Color {
-        // En clair, le gris du milieu est un peu plus soutenu que dans l'appli web : le blanc s'y lit mieux.
-        n >= 3 ? couleur(0x0B0B0C, 0xF5F5F7) : n >= 2 ? couleur(0x6E6E75, 0x8E8E95) : couleur(0xCFCFD5, 0x4A4A50)
+        n >= 3 ? couleur(0xC2410C, 0xFDBA74) : n >= 2 ? couleur(0xF97316, 0xF97316) : couleur(0xFED7AA, 0x9A3412)
     }
 
     static func texte(_ n: Double) -> Color {
-        n >= 2 ? couleur(0xFFFFFF, 0x0A0A0B) : couleur(0x0B0B0C, 0xF5F5F7)
+        n >= 2 ? couleur(0xFFFFFF, 0x1C0A02) : couleur(0x431407, 0xFFEDD5)
     }
 }
 
