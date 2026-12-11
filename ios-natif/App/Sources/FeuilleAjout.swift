@@ -63,24 +63,6 @@ struct FeuilleAjout: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Terminé") { fermer() }.fontWeight(.semibold)
                     }
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            quantiteActive = false
-                            codeBarres = true
-                        } label: {
-                            Image(systemName: "barcode.viewfinder")
-                        }
-                        .accessibilityLabel("Lire un code-barres")
-                    }
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            quantiteActive = false
-                            analyse = AnalyseOuverte(modele: ModeleAnalyseIA(application: application, jour: modele.jour, repas: modele.repas))
-                        } label: {
-                            Image(systemName: "sparkles")
-                        }
-                        .accessibilityLabel("Analyser un repas avec l'IA")
-                    }
                     ToolbarItemGroup(placement: .keyboard) {
                         if quantiteActive {
                             Spacer()
@@ -173,6 +155,38 @@ struct FeuilleAjout: View {
                 .pickerStyle(.segmented)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
+            }
+
+            // Les autres façons d'ajouter, nommées, au même endroit, pour le repas choisi juste au-dessus (elles étaient en
+            // icônes muettes en haut à gauche, et en bas d'une longue liste). Pendant une recherche, les résultats passent devant.
+            if !modele.enRecherche {
+                Section {
+                    HStack(spacing: 10) {
+                        TuileAjout(symbole: "barcode.viewfinder", couleurs: Degrade.indigo, titre: "Scanner") {
+                            quantiteActive = false
+                            codeBarres = true
+                        }
+                        .accessibilityLabel("Lire un code-barres")
+                        if application.iaPrete || application.iaSurIphone {
+                            TuileAjout(symbole: "sparkles", couleurs: Degrade.violet, titre: "Photo IA") {
+                                quantiteActive = false
+                                analyse = AnalyseOuverte(modele: ModeleAnalyseIA(application: application, jour: modele.jour, repas: modele.repas))
+                            }
+                            .accessibilityLabel("Photo ou description : l'IA reconnaît les aliments")
+                        }
+                        TuileAjout(symbole: "book.closed.fill", couleurs: Degrade.orange, titre: "Recette") {
+                            quantiteActive = false
+                            recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
+                        }
+                        .accessibilityLabel("Choisir une recette")
+                        TuileAjout(symbole: "square.and.pencil", couleurs: Degrade.teal, titre: "À la main") {
+                            saisirALaMain()
+                        }
+                        .accessibilityLabel("Saisir un aliment à la main")
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
             }
 
             if modele.vide {
@@ -293,35 +307,29 @@ struct FeuilleAjout: View {
                 }
             }
 
-            Section {
-                Button {
-                    quantiteActive = false
-                    codeBarres = true
-                } label: {
-                    LigneVers(symbole: "barcode.viewfinder", couleurs: Degrade.indigo, titre: "Lire un code-barres")
+            // Pendant une recherche, après les résultats : l'aliment cherché, saisi à la main.
+            if modele.enRecherche {
+                Section {
+                    Button(action: saisirALaMain) {
+                        LigneVers(symbole: "square.and.pencil", couleurs: Degrade.teal, titre: "Saisir « \(modele.recherche.trimmingCharacters(in: .whitespacesAndNewlines)) » à la main")
+                    }
+                } footer: {
+                    Text("Les calories et les macros de l'étiquette, pour 100 g.")
                 }
-                Button {
-                    quantiteActive = false
-                    recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
-                } label: {
-                    LigneVers(symbole: "book.closed.fill", couleurs: Degrade.orange, titre: "Choisir une recette")
-                }
-                Button {
-                    quantiteActive = false
-                    var vide = Repas.Saisie()
-                    if modele.enRecherche { vide.nom = modele.recherche.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    vide.quantite = "100"
-                    saisie = SaisieOuverte(saisie: vide)
-                } label: {
-                    LigneVers(symbole: "square.and.pencil", couleurs: Degrade.teal, titre: modele.enRecherche ? "Saisir « \(modele.recherche.trimmingCharacters(in: .whitespacesAndNewlines)) » à la main" : "Saisir à la main")
-                }
-            } footer: {
-                Text("Les calories et les macros de l'étiquette, pour 100 g.")
             }
         }
         .listStyle(.insetGrouped)
         .contentMargins(.top, 4, for: .scrollContent)
         .scrollDismissesKeyboard(.immediately)
+    }
+
+    /// La saisie à la main : vide, ou au nom cherché.
+    private func saisirALaMain() {
+        quantiteActive = false
+        var vide = Repas.Saisie()
+        if modele.enRecherche { vide.nom = modele.recherche.trimmingCharacters(in: .whitespacesAndNewlines) }
+        vide.quantite = "100"
+        saisie = SaisieOuverte(saisie: vide)
     }
 
     private func ajouter(_ reglee: Portion) {
@@ -362,6 +370,38 @@ struct FeuilleAjout: View {
 }
 
 /// Un repas déjà pris, à reprendre tel quel.
+/// Une façon d'ajouter (scanner, photo IA, recette, à la main) : une tuile, son icône et son nom.
+struct TuileAjout: View {
+    let symbole: String
+    let couleurs: [Color]
+    let titre: String
+    let action: () -> Void
+
+    init(symbole: String, couleurs: [Color], titre: String, action: @escaping () -> Void) {
+        self.symbole = symbole
+        self.couleurs = couleurs
+        self.titre = titre
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 7) {
+                TuileIcone(symbole: symbole, couleurs: couleurs, taille: 34)
+                Text(titre)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 78)
+            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 struct CarteReprise: View {
     let reprise: ModeleAjout.Reprise
     let reprendre: () -> Void
