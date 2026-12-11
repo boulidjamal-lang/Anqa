@@ -48,6 +48,14 @@ public struct ConstatCoach: Equatable, Sendable, Identifiable {
     public let icone: String
     public let texte: String
     public let action: ActionCoach?
+
+    public init(cle: String, prio: Int, icone: String, texte: String, action: ActionCoach?) {
+        self.cle = cle
+        self.prio = prio
+        self.icone = icone
+        self.texte = texte
+        self.action = action
+    }
 }
 
 extension ConstatCoach {

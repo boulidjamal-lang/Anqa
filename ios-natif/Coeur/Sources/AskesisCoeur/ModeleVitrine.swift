@@ -7,7 +7,7 @@ import Observation
 public final class ModeleVitrine {
     public private(set) var chiffres = Vitrine.Chiffres(seances: 0, joursSuivis: 0, dAffilee: 0)
     public private(set) var regularite = Vitrine.Regularite(cases: [], suivis: 0, mois: [])
-    /// Les badges de l'appli web, sauf « En équipe » : il compte les gymbros, que cette app n'a pas encore.
+    /// Les badges de l'appli web (« En équipe » compte mes gymbros acceptés).
     public private(set) var badges: [Vitrine.Badge] = []
 
     @ObservationIgnored private let application: Application
@@ -27,6 +27,6 @@ public final class ModeleVitrine {
         let calculs = Calculs(coffre: coffre, aujourdHui: application.aujourdHui())
         chiffres = calculs.chiffresVitrine()
         regularite = calculs.regularite()
-        badges = calculs.badges(carnet: Carnet(coffre: coffre, biblio: biblio!.biblio)).filter { $0.cle != "gymbro" }
+        badges = calculs.badges(carnet: Carnet(coffre: coffre, biblio: biblio!.biblio), gymbros: application.gymbroAmis)
     }
 }

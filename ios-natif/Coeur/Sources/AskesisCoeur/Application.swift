@@ -141,6 +141,11 @@ public final class Application {
     /// Le bilan initial vient d'écrire le profil : les écrans se relisent.
     public func profilModifieParLeBilan() { version += 1 }
 
+    /// Les demandes de gymbros à accepter, et les gymbros acceptés (lus du serveur : pastille de Profil, badge « En équipe »).
+    public internal(set) var gymbroDemandes = 0
+    public internal(set) var gymbroAmis = 0
+    @ObservationIgnored var saisonPubliee = ""
+
     /// Le questionnaire de la première connexion (le bilan initial) est à faire : le profil du compte n'a pas son marqueur `onboarding`
     /// (synchronisé : un compte qui se reconnecte depuis un autre téléphone ne le repasse pas).
     public var bilanInitialAFaire: Bool {

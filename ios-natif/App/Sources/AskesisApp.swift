@@ -119,6 +119,7 @@ struct Racine: View {
 struct Onglets: View {
     @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
+    @Environment(\.scenePhase) private var phase
     @State private var onglet = "repas"
     /// Le compte n'a pas de nom d'utilisateur : une fois connecté, on le demande (comme le site), puis plus rien
     /// avant la prochaine connexion.
@@ -141,6 +142,9 @@ struct Onglets: View {
                 .tabItem { Label("Profil", systemImage: "person.crop.circle") }
                 .tag("profil")
         }
+        // Mes gymbros (demandes à accepter, amis) et ma saison publiée : au lancement et à chaque retour dans l'app.
+        .task { await application.actualiserGymbro() }
+        .onChange(of: phase) { _, nouvelle in if nouvelle == .active { Task { await application.actualiserGymbro() } } }
         .onChange(of: application.rappelTouche, initial: true) { _, type in
             // Toucher une notification ouvre ce qu'il faut : la séance (en pause, prévue, avant), sinon Repas du jour.
             guard let type else { return }
@@ -193,7 +197,7 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-ia", "seances-prevues"].contains(demonstration ?? "") { onglet = "profil" }
+            if ["profil", "profil-ia", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis"].contains(demonstration ?? "") { onglet = "profil" }
             if ["corps", "compo", "mesures", "photos", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat"].contains(demonstration ?? "") { onglet = "seance" }
         }

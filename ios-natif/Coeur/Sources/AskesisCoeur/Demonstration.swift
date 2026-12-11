@@ -145,6 +145,21 @@ public enum Demonstration {
         ]]]])
         await faux.poserPhotos(["\(utilisateur)/2026-09-08_ab0.jpg", "\(utilisateur)/2026-10-06_cd0.jpg", "\(utilisateur)/2026-11-10_ef0.jpg", "\(utilisateur)/2026-12-01_gh0.jpg"])
         await faux.poser("aliments_base", base())
+        // Les gymbros de la démonstration : un ami qui s'entraîne, un autre, une demande à accepter.
+        await faux.repondre("gymbro_mes_liens", [["pseudo": "lea.muscu", "sens": "envoyee", "statut": "acceptee"], ["pseudo": "tom_fit", "sens": "recue", "statut": "acceptee"],
+                                                  ["pseudo": "sam.run", "sens": "recue", "statut": "attente"]])
+        await faux.repondre("gymbro_profils", [["pseudo": "lea.muscu", "bio": "Pompes et pâtes. Objectif : 100 kg au développé.", "avatar": .nul, "membre_depuis": "2026-03-04T10:00:00Z"],
+                                                ["pseudo": "tom_fit", "bio": "", "avatar": .nul, "membre_depuis": "2026-05-12T10:00:00Z"]])
+        await faux.repondre("gymbro_saisons", [["pseudo": "lea.muscu", "saison": ["id": .texte(Saison.de("2026-12-08").id), "xp": 2310, "palier": 9, "cadre": .nul]],
+                                                ["pseudo": "tom_fit", "saison": ["id": .texte(Saison.de("2026-12-08").id), "xp": 5120, "palier": 20, "cadre": "bronze"]]])
+        await faux.repondre("gymbro_fil", [["pseudo": "lea.muscu", "seance_id": "ami-1", "respects": 3, "mon_respect": false,
+                                            "donnees": ["id": "ami-1", "date": "2026-12-07", "programmeNom": "Jambes", "dureeMin": 62, "exercices": [
+                                                ["exerciceId": "e1", "series": [["fait": true, "poids": 100, "reps": 8], ["fait": true, "poids": 100, "reps": 8], ["fait": true, "poids": 105, "reps": 6]]],
+                                                ["exerciceId": "e2", "series": [["fait": true, "poids": 60, "reps": 12], ["fait": true, "poids": 60, "reps": 10]]]]]],
+                                           ["pseudo": "tom_fit", "seance_id": "ami-2", "respects": 0, "mon_respect": true,
+                                            "donnees": ["id": "ami-2", "date": "2026-12-05", "programmeNom": "Haut du corps", "dureeMin": 48, "exercices": [
+                                                ["exerciceId": "e3", "series": [["fait": true, "poids": 80, "reps": 8], ["fait": true, "poids": 80, "reps": 7]]]]]]])
+        await faux.repondre("gymbro_respects_recus", [["pseudo": "lea.muscu", "seance_id": "s1", "seance_date": "2026-12-07", "cree_le": "2026-12-08T07:00:00Z"]])
         await faux.repondre("chercher_aliments", [["id": "d1", "nom": "Riz sauté aux légumes", "kcal100": 142, "p100": 3.4, "c100": 24, "f100": 3.6, "code_barre": "", "est_mien": false, "valide": true]])
         let m = musculation()
         await faux.poser("programmes_musculation", m.programmes.map { ["utilisateur": .texte(utilisateur), "id": $0["id"] ?? .nul, "donnees": $0, "maj": $0["maj"] ?? 1] })

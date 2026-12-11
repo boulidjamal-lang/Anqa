@@ -12,6 +12,7 @@ struct EcranProfil: View {
     @Environment(\.ecranDeDemonstration) private var demonstration
     @State private var modele: ModeleProfil?
     @State private var confirmation = false
+    @State private var gymbro = false
     @State private var feuillePseudo = false
     @State private var feuilleMotDePasse = false
     @State private var messageSante: String?
@@ -37,6 +38,25 @@ struct EcranProfil: View {
             ScrollViewReader { proxy in
             List {
                 SectionVitrineProfil()
+                Section {
+                    Button { gymbro = true } label: {
+                        LabeledContent {
+                            HStack(spacing: 8) {
+                                if application.gymbroDemandes > 0 {
+                                    Text("\(application.gymbroDemandes)").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white)
+                                        .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(Color.red))
+                                        .accessibilityLabel("\(application.gymbroDemandes) demande\(application.gymbroDemandes > 1 ? "s" : "") à accepter")
+                                }
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                            }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Gymbro").foregroundStyle(.primary)
+                                Text("Tes amis, leur activité, le classement").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
                 if let modele {
                     objectif(modele)
                     corps(modele)
@@ -223,6 +243,9 @@ struct EcranProfil: View {
         } message: {
             Text(messageSante ?? "")
         }
+        .sheet(isPresented: $gymbro) { EcranGymbro() }
+        // Pour les captures : l'écran Gymbro ouvert.
+        .task { if (demonstration ?? "").hasPrefix("gymbro") { try? await Task.sleep(for: .milliseconds(500)); gymbro = true } }
         .sheet(isPresented: $feuillePseudo) { FeuillePseudo() }
         .sheet(isPresented: $feuilleMotDePasse) { FeuilleMotDePasse() }
         .task {
