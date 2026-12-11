@@ -131,7 +131,9 @@ final class ApplicationTests: XCTestCase {
         let ecran = ModeleRepas(application: a)
         XCTAssertEqual(ecran.sections[0].aliments.map(\.nom), ["Skyr"])
         XCTAssertNil(ecran.noter(riz(), repas: "lunch"))
-        try await Task.sleep(nanoseconds: 80_000_000)   // l'envoi prévu échoue : pas de réseau
+        // L'envoi prévu échoue : pas de réseau. Sur un Mac chargé il peut mettre plus de 80 ms : on laisse jusqu'à 3 s.
+        try await Task.sleep(nanoseconds: 80_000_000)
+        for _ in 0..<150 where a.synchro == .enCours { try await Task.sleep(nanoseconds: 20_000_000) }
         XCTAssertEqual(a.synchro, .enAttente)
         XCTAssertEqual(a.etat, .connectee, "hors ligne, on reste connecté")
         let auServeur = await dejeunerServeur(faux)
