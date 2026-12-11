@@ -29,6 +29,8 @@ final class MannequinTests: XCTestCase {
             XCTAssertEqual(c["sexe"]?.texte, a.sexe)
             XCTAssertEqual(c["vue"]?.texte, a.vue.rawValue)
             XCTAssertEqual(c["slug"]?.texte, a.slug)
+            // Les trapèzes du dos sont redessinés dans l'app (testLesTrapezesDuDosSontRedessines) : seul leur rang compte ici.
+            if a.vue == .dos && a.slug == "trapezius" { vus += 1; continue }
             let longueur = c["longueur"]?.nombre ?? 0
             let b = c["boite"]?.liste?.map { $0.nombre ?? 0 } ?? []
             let debut = c["debut"]?.liste?.map { $0.nombre ?? 0 } ?? []
@@ -53,6 +55,62 @@ final class MannequinTests: XCTestCase {
             vus += 1
         }
         print("Mannequin : \(vus) tracés, écart de longueur au plus de \(String(format: "%.4f", ecartLongueur * 100)) %")
+    }
+
+    /// Les trapèzes du dos de l'app : symétriques autour de la colonne, dans la silhouette, et par-dessus les rhomboïdes (le
+    /// trait de 6 unités qui lisse chaque muscle déborde de 3 : aucun bout de rhomboïde ne dépasse en lamelle).
+    func testLesTrapezesDuDosSontRedessines() throws {
+        func dedans(_ p: (x: Double, y: Double), _ poly: [(x: Double, y: Double)]) -> Bool {
+            var c = false
+            var j = poly.count - 1
+            for i in poly.indices {
+                let a = poly[i], b = poly[j]
+                if (a.y > p.y) != (b.y > p.y), p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x { c.toggle() }
+                j = i
+            }
+            return c
+        }
+        func distance(_ p: (x: Double, y: Double), _ poly: [(x: Double, y: Double)]) -> Double {
+            var d = Double.infinity
+            for i in poly.indices.dropFirst() {
+                let a = poly[i - 1], b = poly[i]
+                let dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy
+                let t = l > 0 ? max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0
+                d = min(d, hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)))
+            }
+            return d
+        }
+        for femme in [false, true] {
+            let planche = try XCTUnwrap(Mannequin.planche(femme: femme))
+            let dos = try XCTUnwrap(planche.musclesDansLOrdre[.dos])
+            let trap = try XCTUnwrap(dos.first { $0.slug == "trapezius" })
+            XCTAssertEqual(trap.traces, (Mannequin.trapezes[femme] ?? []).map(CheminSVG.init), "les trapèzes de l'app")
+            XCTAssertEqual(trap.traces.count, 2)
+            XCTAssertEqual(planche.muscles[.dos]?.last?.slug, "trapezius", "dessinés en dernier")
+            let gauche = trap.traces[0].polylignes(pas: 24).flatMap { $0 }, droite = trap.traces[1].polylignes(pas: 24).flatMap { $0 }
+            // Le miroir : la colonne passe au milieu des deux pointes du haut.
+            let axe = (gauche[0].x + droite[0].x) / 2
+            XCTAssertEqual(gauche.count, droite.count)
+            for (g, d) in zip(gauche, droite) {
+                XCTAssertEqual(g.x, 2 * axe - d.x, accuracy: 0.01)
+                XCTAssertEqual(g.y, d.y, accuracy: 0.01)
+            }
+            // Dans la silhouette (le dessin est découpé au contour : quelques unités de trop au bord du cou ne se voient pas).
+            let contour = try XCTUnwrap(planche.contours[.dos]).polylignes(pas: 24)
+            var horsDuCorps = 0.0
+            for p in gauche + droite where !contour.contains(where: { dedans(p, $0) }) {
+                horsDuCorps = max(horsDuCorps, contour.map { distance(p, $0) }.min() ?? .infinity)
+            }
+            XCTAssertLessThanOrEqual(horsDuCorps, 6, "\(femme ? "femme" : "homme") : les trapèzes restent dans le corps")
+            // Par-dessus les rhomboïdes.
+            let rhombo = try XCTUnwrap(dos.first { $0.slug == "rhomboids" })
+            for (k, t) in rhombo.traces.enumerated() {
+                let poly = k == 0 ? gauche : droite
+                for p in t.polylignes(pas: 8).flatMap({ $0 }) {
+                    XCTAssertTrue(dedans(p, poly) || distance(p, poly) <= 3, "\(femme ? "femme" : "homme") : rhomboïde (\(p.x), \(p.y)) sous le trapèze")
+                }
+            }
+        }
     }
 
     func testLesCadragesSontCeuxDeLAppliWeb() throws {

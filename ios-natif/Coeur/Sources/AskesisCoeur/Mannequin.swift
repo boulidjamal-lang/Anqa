@@ -321,24 +321,39 @@ public enum Mannequin {
         let dos: [EntreeMuscle]
     }
 
+    /// Les trapèzes de l'app. Ceux de la planche du site sont un cerf-volant à bords droits, pointu jusqu'au bas du dos, qui
+    /// découpait les dorsaux en triangles (« mal dessinés ») : ceux-ci partent du bas du crâne, suivent le cou jusqu'aux
+    /// épaules, longent l'épine de l'omoplate, puis descendent en pointe jusqu'au milieu du dos ; ils recouvrent les
+    /// rhomboïdes, comme sur un vrai dos. La moitié droite est le miroir de la gauche autour de la colonne. Toujours deux
+    /// tracés, au même rang dans la planche.
+    public static let trapezes: [Bool: [String]] = [
+        false: ["M1081 240C1066 243 1051 257 1038 274C1021 296 999 309 978 318C990 326 1004 337 1017 345C1022 380 1058 452 1081 494Z",
+                "M1087 240C1102 243 1117 257 1130 274C1147 296 1169 309 1190 318C1178 326 1164 337 1151 345C1146 380 1110 452 1087 494Z"],
+        true: ["M1140 262C1126 264 1110 273 1098 284C1084 292 1068 295 1055 297C1064 310 1072 324 1080 333C1084 362 1112 404 1140 456Z",
+               "M1146 262C1160 264 1176 273 1188 284C1202 292 1218 295 1231 297C1222 310 1214 324 1206 333C1202 362 1174 404 1146 456Z"],
+    ]
+
     private static let planches: [Bool: Planche] = {
         guard let url = Bundle.module.url(forResource: "mannequin", withExtension: "json"),
               let donnees = try? Data(contentsOf: url),
               let brutes = try? JSONDecoder().decode([String: PlancheBrute].self, from: donnees) else { return [:] }
-        func fabriquer(_ b: PlancheBrute) -> Planche {
+        func fabriquer(_ b: PlancheBrute, femme: Bool) -> Planche {
             var cadres: [Vue: Cadre] = [:], contours: [Vue: CheminSVG] = [:], muscles: [Vue: [Muscle]] = [:], ordre: [Vue: [Muscle]] = [:]
             for vue in Vue.allCases {
                 if let t = b.vb[vue.rawValue], let c = Cadre(t) { cadres[vue] = c }
                 if let t = b.contour[vue.rawValue] { contours[vue] = CheminSVG(t) }
-                let liste = (vue == .face ? b.face : b.dos).map { Muscle(slug: $0.slug, groupe: groupeParSlug[$0.slug], traces: $0.traces.map(CheminSVG.init)) }
+                let liste = (vue == .face ? b.face : b.dos).map { e in
+                    let traces = e.slug == "trapezius" && vue == .dos ? (trapezes[femme] ?? e.traces) : e.traces
+                    return Muscle(slug: e.slug, groupe: groupeParSlug[e.slug], traces: traces.map(CheminSVG.init))
+                }
                 ordre[vue] = liste
                 muscles[vue] = liste.filter { $0.slug != "trapezius" } + liste.filter { $0.slug == "trapezius" }
             }
             return Planche(cadres: cadres, contours: contours, muscles: muscles, musclesDansLOrdre: ordre)
         }
         var sortie: [Bool: Planche] = [:]
-        if let h = brutes["homme"] { sortie[false] = fabriquer(h) }
-        if let f = brutes["femme"] { sortie[true] = fabriquer(f) }
+        if let h = brutes["homme"] { sortie[false] = fabriquer(h, femme: false) }
+        if let f = brutes["femme"] { sortie[true] = fabriquer(f, femme: true) }
         return sortie
     }()
 
