@@ -159,6 +159,7 @@ struct FeuilleAjout: View {
 
             // Les autres façons d'ajouter, nommées, au même endroit, pour le repas choisi juste au-dessus (elles étaient en
             // icônes muettes en haut à gauche, et en bas d'une longue liste). Pendant une recherche, les résultats passent devant.
+            // (Pas de tuile « À la main » : on tape le nom dans la recherche, et « Saisir … à la main » suit les résultats.)
             if !modele.enRecherche {
                 Section {
                     HStack(spacing: 10) {
@@ -179,10 +180,6 @@ struct FeuilleAjout: View {
                             recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
                         }
                         .accessibilityLabel("Choisir une recette")
-                        TuileAjout(symbole: "square.and.pencil", couleurs: Degrade.teal, titre: "À la main") {
-                            saisirALaMain()
-                        }
-                        .accessibilityLabel("Saisir un aliment à la main")
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -370,7 +367,7 @@ struct FeuilleAjout: View {
 }
 
 /// Un repas déjà pris, à reprendre tel quel.
-/// Une façon d'ajouter (scanner, photo IA, recette, à la main) : une tuile, son icône et son nom.
+/// Une façon d'ajouter (scanner, photo IA, recette) : une tuile, son icône et son nom.
 struct TuileAjout: View {
     let symbole: String
     let couleurs: [Color]
