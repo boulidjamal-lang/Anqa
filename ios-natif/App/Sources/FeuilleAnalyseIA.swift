@@ -155,7 +155,12 @@ struct FeuilleAnalyseIA: View {
     private func lancer() {
         champActif = false
         touches += 1
-        Task { await modele.analyser() }
+        // L'analyse continue si l'on quitte l'app ; finie hors de l'écran, une notification le dit (`AnalyseDeFond`).
+        Task {
+            AnalyseDeFond.partagee.commencer()
+            await modele.analyser()
+            await AnalyseDeFond.partagee.apres(modele, application: application)
+        }
     }
 
     // MARK: Saisie

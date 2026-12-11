@@ -151,6 +151,9 @@ extension Application {
         try? Data(ClientIA.modele.utf8).write(to: f, options: .atomic)
     }
 
+    /// Une analyse en ligne est encore gardée au serveur (pas encore rendue, ni annoncée, ni oubliée).
+    public var analyseEnSuspens: Bool { lireSuiviIA() != nil }
+
     /// Une analyse gardée au serveur et que la fenêtre ne suit plus (refermée, appli quittée puis rouverte) : on la surveille
     /// jusqu'à son résultat, annoncé par un message à toucher (`verifierSuiviIA`).
     public func verifierSuiviIA() async {

@@ -57,6 +57,8 @@ final class Demarrage {
         case .active:
             Task { await application.auPremierPlan() }
         case .background:
+            // Une analyse IA en cours continue (`AnalyseDeFond`).
+            AnalyseDeFond.partagee.enArrierePlan()
             // Le temps d'envoyer ce qui attend, avant que l'iPhone ne mette l'app en pause.
             let tache = UIApplication.shared.beginBackgroundTask(withName: "envoi")
             Task {
