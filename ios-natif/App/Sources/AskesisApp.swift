@@ -187,8 +187,11 @@ struct Onglets: View {
             }
         }
         .overlay(alignment: .top) {
-            BandeauInvitationDuo { invitationOuverte = $0 }
-                .padding(.top, application.analysePrete != nil ? 70 : 6)
+            // (Les captures de Repas et du salut s'en passent : l'invitation de démonstration cacherait le haut de l'écran.)
+            if !["salut", "repas"].contains(demonstration ?? "") {
+                BandeauInvitationDuo { invitationOuverte = $0 }
+                    .padding(.top, application.analysePrete != nil ? 70 : 6)
+            }
         }
         .sheet(item: $invitationOuverte) { inv in
             FeuilleInvitationDuo(invitation: inv) { application.seanceDemandee = "encours" }
