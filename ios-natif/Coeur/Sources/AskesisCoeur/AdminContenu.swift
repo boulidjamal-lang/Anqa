@@ -15,6 +15,10 @@ public struct RecetteAdmin: Equatable, Sendable, Identifiable {
     public var nom: String { donnees["nom"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? "" }
     public var partagee: Bool { MathJS.vrai(donnees["partagee"]) }
     public var ingredients: [JSONValeur] { donnees["ingredients"]?.liste ?? [] }
+    /// « Flocons d'avoine — 80 g », un par ingrédient.
+    public var lignesIngredients: [String] {
+        ingredients.map { (($0["nom"].map { $0.estNul ? "" : $0.chaineJS }) ?? "") + " — \(Int(MathJS.arrondi(MathJS.nombre($0["grammes"], ou: 0)))) g" }
+    }
 }
 
 /// Les recettes de tous les comptes (`afficherFeuillRecettesAdmin`) : les rendre accessibles à tous, les modifier, les supprimer.
@@ -246,7 +250,7 @@ public final class ModeleExercicesAdmin {
         return e.estBase ? VideosSW.video(e.id) : nil
     }
 
-    static func estLienImage(_ u: String) -> Bool {
+    public static func estLienImage(_ u: String) -> Bool {
         let l = u.lowercased()
         if l.contains("/asset/image/") { return true }
         for ext in ["jpg", "jpeg", "png", "webp", "gif", "avif"] {

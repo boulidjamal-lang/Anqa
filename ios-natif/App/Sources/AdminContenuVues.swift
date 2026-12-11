@@ -323,8 +323,8 @@ struct FeuilleRecettesAdmin: View {
             }
             .buttonStyle(.plain)
             if deroulee == r.id {
-                ForEach(Array(r.ingredients.enumerated()), id: \.offset) { _, i in
-                    Text((i["nom"]?.chaineJS ?? "") + " — \(Int(MathJS.arrondi(MathJS.nombre(i["grammes"], ou: 0)))) g").font(.caption).foregroundStyle(.secondary)
+                ForEach(Array(r.lignesIngredients.enumerated()), id: \.offset) { _, ligne in
+                    Text(ligne).font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
