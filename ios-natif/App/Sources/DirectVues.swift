@@ -166,6 +166,7 @@ struct DirectVue: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         Section {
             if d.ex.isEmpty { Text("Pas encore d’exercice.").font(.callout).foregroundStyle(.secondary) }
