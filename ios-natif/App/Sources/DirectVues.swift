@@ -197,7 +197,7 @@ struct DirectVue: View {
             }
         }
         Section {
-            let il = Int(MathJS.max(0, MathJS.arrondi((t - d.maj) / 1000)))
+            let il = Int(max(0, ((t - d.maj) / 1000).rounded()))
             Text("Mis à jour " + (il < 60 ? "il y a \(il) s" : Direct.ilYA(d.maj, maintenant: t))).font(.caption).foregroundStyle(.secondary)
             BoutonEncourager(pseudo: d.pseudo, grand: true)
         }
@@ -328,10 +328,10 @@ struct ZoneDuo: View {
 /// Sous un de mes exercices : ses séries à lui, quand on s'entraîne à deux (`duoLigneHTML`).
 struct LigneDuo: View {
     @Environment(Application.self) private var application
-    let exerciceId: JSONValeur?
+    let exerciceId: String?
 
     var body: some View {
-        if let d = application.duoAccepte, let p = application.directDe(d.pseudo), let id = exerciceId?.texte, let e = p.ex.first(where: { $0.id == id }) {
+        if let d = application.duoAccepte, let p = application.directDe(d.pseudo), let id = exerciceId, let e = p.ex.first(where: { $0.id == id }) {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 let t = application.maintenant.timeIntervalSince1970 * 1000
                 let r = Direct.resume(p, maintenant: t), repos = Direct.reposEcoule(p, maintenant: t)
@@ -370,7 +370,7 @@ struct FeuilleInviterDuo: View {
             List {
                 if let s = application.entrainement?.seance {
                     Section {
-                        Text(MathJS.vrai(s.champs["programmeId"])
+                        Text(s.champs["programmeId"]?.estVraiJS == true
                              ? "Ton gymbro reçoit ta séance **\(s.nom)** : mêmes exercices, dans le même ordre, avec **ses** charges. Vous voyez les séries de l'autre en direct, et chacun garde la séance dans son historique."
                              : "Ton gymbro rejoint ta séance libre avec **ses** charges : il reçoit les exercices déjà ajoutés, et ceux que vous ajoutez ensuite se rajoutent d'un geste chez l'autre. Vous voyez les séries de l'autre en direct.")
                             .font(.callout).foregroundStyle(.secondary)

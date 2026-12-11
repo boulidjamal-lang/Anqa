@@ -347,8 +347,7 @@ public final class ModeleRepas {
     /// Le client de l'IA, prêt : sinon l'alerte (`iaIndisponible`).
     private func clientPret() async -> ClientIA? {
         guard let client = application.clientIA else { return nil }
-        if client.etat?.pret != true { await client.verifierEtat() }
-        guard client.etat?.pret == true else {
+        guard await client.pretPour(tache: "journee") else {
             alerteIA = "L'IA n'est pas activée sur ton compte."
             return nil
         }

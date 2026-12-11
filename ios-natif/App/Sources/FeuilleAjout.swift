@@ -133,7 +133,7 @@ struct FeuilleAjout: View {
                 codeBarres = true
             case "recettes", "idees", "fiche-recette", "editeur-recette":
                 recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
-            case "analyse", "analyse-saisie":
+            case "analyse", "analyse-apple", "analyse-saisie":
                 analyse = AnalyseOuverte(modele: ModeleAnalyseIA(application: application, jour: modele.jour, repas: modele.repas))
             case "recherche", "trouve":
                 modele.chercher("riz")

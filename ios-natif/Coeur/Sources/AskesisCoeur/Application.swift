@@ -58,6 +58,15 @@ public final class Application {
     public internal(set) var version = 0
     /// L'IA du compte est prête : ce qui mène à l'IA ne se montre que dans ce cas (`.ia-seulement`).
     public internal(set) var iaPrete = false
+    /// Apple Intelligence est prête sur cet iPhone et c'est elle le moteur : le texte (coach, idées, bilan, analyse d'un repas
+    /// décrit) se fait sur l'iPhone, sans réseau ni compte IA.
+    public internal(set) var iaSurIphone = false
+    /// Ce que sait faire l'iPhone (`etatIAIphone`) ; `nil` : pas encore lu, ou pas d'Apple Intelligence dans cette version.
+    public internal(set) var etatIAIphone: EtatMoteurLocal?
+    /// Apple Intelligence, branchée par l'app (FoundationModels) ; `nil` : seule l'IA en ligne répond.
+    @ObservationIgnored public var moteurLocal: (any MoteurLocalIA)? {
+        didSet { clientIA?.moteurLocal = moteurLocal }
+    }
     /// Les vignettes des repas déjà lues sur le disque (`photoRepas`).
     var cachePhotosRepas: [String: Data] = [:]
     /// L'enregistrement sur l'appareil a échoué (plus de place) : ce qui est noté n'y est pas encore.
@@ -343,6 +352,7 @@ public final class Application {
         Task { [weak self] in
             await self?.clientIA?.verifierEtat()
             self?.iaPrete = self?.clientIA?.etat?.pret == true
+            await self?.majMoteurIA()
             await self?.verifierSuiviIA()
         }
     }

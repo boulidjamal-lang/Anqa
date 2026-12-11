@@ -35,8 +35,39 @@ extension Application {
         c.veiller = { [weak self] delai in self?.veillerSuiviIA(delai ?? 600) }
         c.uneSeuleReponse = { [weak self] in self?.lireUneSeuleReponse() ?? false }
         c.retenirUneSeuleReponse = { [weak self] in self?.garderUneSeuleReponse() }
+        c.moteurLocal = moteurLocal
+        c.reglageMoteur = { [weak self] in self?.moteurIAChoisi ?? .apple }
         return c
     }
+
+    // MARK: Le moteur : Apple Intelligence ou l'IA en ligne
+
+    private var fichierMoteurIA: URL? { dossierDuCompte?.appendingPathComponent("ia-moteur") }
+
+    /// Le moteur choisi dans Profil, gardé sur cet iPhone (`reglagesIA().moteur`) : Apple Intelligence tant qu'on ne choisit pas
+    /// l'IA en ligne.
+    public var moteurIAChoisi: MoteurIA {
+        guard let f = fichierMoteurIA, let t = try? String(contentsOf: f, encoding: .utf8) else { return .apple }
+        return t == MoteurIA.gemini.rawValue ? .gemini : .apple
+    }
+
+    public func choisirMoteurIA(_ m: MoteurIA) {
+        guard let f = fichierMoteurIA else { return }
+        if m == .apple { try? FileManager.default.removeItem(at: f) } else { try? Data(m.rawValue.utf8).write(to: f, options: .atomic) }
+        iaSurIphone = clientIA?.appleIntelligencePrete == true && m == .apple
+        version += 1
+    }
+
+    /// Relit ce que sait faire l'iPhone, et ce qui en découle pour les écrans (`majEtatIAIphone`).
+    public func majMoteurIA() async {
+        guard let c = clientIA else { return }
+        await c.rafraichirMoteurLocal()
+        etatIAIphone = c.etatLocal
+        iaSurIphone = c.moteurActif() == .apple
+    }
+
+    /// Ce qui mène à l'IA pour du texte (coach, idées de repas, bilan) se montre quand l'IA en ligne est là, ou Apple Intelligence.
+    public var iaPourTexte: Bool { iaPrete || iaSurIphone }
 
     func oublierIA() {
         veilleIA?.cancel()
@@ -44,6 +75,8 @@ extension Application {
         clientIA?.arreter()
         clientIA = nil
         iaPrete = false
+        iaSurIphone = false
+        etatIAIphone = nil
         analysePrete = nil
         infoIA = nil
         // Une question restée sans réponse : refusée, pour ne pas laisser l'analyse suspendue.

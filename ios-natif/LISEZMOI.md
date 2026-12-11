@@ -27,7 +27,8 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Apple Santé : pas des 7 derniers jours (la plus grande valeur gagne), pesées et masse grasse des 90 derniers (jamais par-dessus une saisie), à l'ouverture et à chaque retour dans l'app, une fois par minute au plus | cœur fait, mêmes journées et mêmes mesures que l'appli web sur 300 comptes au hasard ; lecture HealthKit et réglage dans Profil écrits, à essayer sur un iPhone |
 | Notifications : fin de repos (sonne écran verrouillé), séance laissée en plan 30 min après la dernière action ; rappels des 7 prochains jours — protéines, hydratation, séance prévue (1 h avant, puis si pas faite), pesée, série en danger ; réglés dans Profil | cœur fait, mêmes notifications que l'appli web (468 fins de repos, 201 rappels de pause, 2 438 rappels du jour sous 3 fuseaux) ; envoi par l'iPhone écrit, à essayer ; le rappel « défi de la semaine » attend le passe de saison |
 | Analyser un repas (photo, description, ou les deux) par l'IA en ligne : l'accord demandé une fois, la photo réduite, l'analyse déposée au serveur qui la relance jusqu'à réussir (appli ouverte ou fermée), le résultat retrouvé au retour (« Ton analyse de repas est prête »), puis chaque aliment associé à une entrée de ta base (ou créé), ses quantités réglées, l'ajout au repas ou la création de la recette ; l'aliment nouveau rejoint la base des utilisateurs | fait, mêmes consignes, mêmes calculs (poids, médiane des trois estimations, marge, total annoncé), mêmes demandes au serveur (72 scénarios) et mêmes phrases que l'appli web ; écrans écrits, à essayer sur un iPhone avec le vrai serveur |
-| Analyse d'un repas par Apple Intelligence ou par un modèle sur l'iPhone | à faire (l'appli web ne les propose que dans l'app iPhone actuelle) |
+| Analyse d'un repas par Apple Intelligence (sur l'iPhone, sans réseau ni accord ; le texte dès iOS 26, la photo avec iOS 27), le coach du jour, les idées de repas et le bilan de période par elle aussi ; choix du moteur dans Profil › Intelligence artificielle ; repli sur l'IA en ligne si elle échoue (coach, idées, bilan) ou manque | fait côté cœur (14 scénarios avec un faux moteur : aucune demande en ligne, aucun accord, la photo seulement quand l'iPhone la lit, le choix du moteur, les replis) ; le modèle lui-même (FoundationModels, même code que l'app Capacitor) ne se lance que sur un iPhone compatible : à essayer sur un vrai iPhone 15 Pro ou plus récent |
+| Analyse d'un repas par le modèle libre téléchargé (Gemma, MLX) | pas repris : 3,6 Go à télécharger, et l'app native n'a pas le module ; Apple Intelligence et l'IA en ligne suffisent |
 | Un aliment noté à la main, scanné ou repris de la recherche qui rejoint la base des utilisateurs (une fois gardé, jamais un aliment déjà dans la base) ; la photo d'un repas gardée en vignette avec lui (40 au plus, sur l'iPhone) | fait, mêmes demandes que l'appli web (`PartageAjoutTests`) |
 | Envoi sur TestFlight (app « Askesis Natif ») | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures, puis envoi) |
 | Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours (pavé de saisie, coche, records, repos, RIR, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
@@ -317,10 +318,11 @@ Les différences voulues avec l'appli web :
   montré (l'appli web le montre au compte administrateur) ;
 - un produit scanné, noté à la main ou repris de la recherche ne part pas encore vers la base des utilisateurs (à faire,
   avec le partage de l'aliment créé par l'IA, déjà fait) ;
-- l'analyse d'un repas n'a qu'un moteur, l'IA en ligne (Gemini par le serveur d'Askēsis) : ni Apple Intelligence ni modèle
-  sur l'iPhone, et la photo du repas n'est pas gardée en vignette sur la carte du repas ; l'aliment qui manque se
-  cherche à ce moment-là dans la base (l'appli web fait de même, sans le réglage « Chercher les valeurs en ligne »,
-  toujours actif ici) ;
+- l'analyse d'un repas a deux moteurs, Apple Intelligence (sur l'iPhone) et l'IA en ligne (Gemini par le serveur d'Askēsis) ;
+  le modèle libre téléchargé (Gemma) de l'app Capacitor n'est pas repris. Avec Apple Intelligence avant iOS 27, une photo seule
+  est refusée (« Décris ton repas en quelques mots ») et une photo accompagnée d'une description n'envoie que la description,
+  comme l'appli web ; les programmes par l'IA restent en ligne. L'aliment qui manque se cherche à ce moment-là dans la base
+  (l'appli web fait de même, sans le réglage « Chercher les valeurs en ligne », toujours actif ici) ;
 - l'annulation d'une ancienne analyse attend la réponse du serveur avant le nouveau dépôt (l'appli web les envoie en même
   temps) ; une réponse de l'IA qui contient un aliment « null » ne fait pas échouer toute l'analyse (l'appli web
   affiche alors une erreur technique) ;

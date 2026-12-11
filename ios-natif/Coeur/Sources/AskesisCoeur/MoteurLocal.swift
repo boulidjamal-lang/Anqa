@@ -1,0 +1,109 @@
+import Foundation
+
+/// Ce que l'iPhone sait faire sans réseau (`etatIAIphone`) : Apple Intelligence lit le texte dès iOS 26, la photo avec iOS 27.
+public struct EtatMoteurLocal: Equatable, Sendable {
+    /// Apple Intelligence répond (texte).
+    public var appareil: Bool
+    /// … et lit aussi les photos.
+    public var vision: Bool
+    /// Pourquoi elle n'est pas là (« Apple Intelligence est désactivée dans Réglages »).
+    public var raison: String
+
+    public init(appareil: Bool, vision: Bool = false, raison: String = "") {
+        self.appareil = appareil
+        self.vision = vision
+        self.raison = raison
+    }
+
+    public static let absent = EtatMoteurLocal(appareil: false, vision: false, raison: "Apple Intelligence indisponible sur cet iPhone")
+}
+
+/// Ce que dit le modèle du téléphone quand il refuse ou échoue : un message écrit pour la personne.
+public struct ErreurMoteurLocal: Error, Equatable, Sendable {
+    public var message: String
+    public init(_ message: String) { self.message = message }
+}
+
+/// Le moteur d'une analyse : Apple Intelligence, sur l'iPhone (rien ne part sur internet), ou l'IA en ligne (Gemini).
+public enum MoteurIA: String, Sendable, CaseIterable {
+    case apple, gemini
+
+    public var nom: String { self == .apple ? "Apple Intelligence" : "IA en ligne" }
+}
+
+/// Apple Intelligence vue du cœur (`NATIF.IAApple`) : l'app la branche (FoundationModels), les tests y mettent un faux.
+/// Les réponses ont la forme de celles de l'IA en ligne, lues ensuite par les mêmes règles.
+public protocol MoteurLocalIA: Sendable {
+    func etat() async -> EtatMoteurLocal
+    /// Un repas : texte, photo JPEG, ou les deux. Rend l'objet JSON `{type, nom, aliments: [{name, grams, marge, kcal100,
+    /// p100, c100, f100, x, y}]}` (`IAApple.analyserRepas`). `connus` : les aliments que la personne mange souvent.
+    func analyserRepas(texte: String, photo: Data?, connus: String) async throws -> String
+    /// Pour chaque aliment, l'entrée de la base qui lui correspond : `{"choix": [{"aliment": 1, "entree": 2}]}` (`IAApple.choisir`).
+    func choisir(consigne: String) async throws -> String
+    /// Une réponse libre à une consigne (coach du jour, idées de repas, bilan de période : `IAApple.analyser`).
+    func repondre(consigne: String) async throws -> String
+}
+
+extension ClientIA {
+    /// Les demandes que l'iPhone prend en charge quand Apple Intelligence est le moteur ; les programmes restent en ligne
+    /// (leur catalogue est trop long pour lui : `TYPES_IA_IPHONE`).
+    public static let tachesLocales: Set<String> = ["journee", "recettes", "periode"]
+
+    /// Relit ce que sait faire l'iPhone (`majEtatIAIphone`).
+    public func rafraichirMoteurLocal() async {
+        guard let m = moteurLocal else { etatLocal = nil; return }
+        etatLocal = await m.etat()
+    }
+
+    /// Apple Intelligence est prête : une analyse peut se faire sur l'iPhone (`appleIntelligencePrete`).
+    public var appleIntelligencePrete: Bool { moteurLocal != nil && etatLocal?.appareil == true }
+
+    /// Le moteur d'une analyse (`moteurIAActif`) : celui qui est choisi s'il est prêt ; sinon l'IA en ligne.
+    public func moteurActif() -> MoteurIA {
+        if reglageMoteur() == .gemini { return .gemini }
+        return appleIntelligencePrete ? .apple : .gemini
+    }
+
+    /// De quoi lancer cette demande : l'IA du compte est activée, ou l'iPhone s'en charge (`iaIndisponible`).
+    public func pretPour(tache: String) async -> Bool {
+        await rafraichirMoteurLocal()
+        if Self.tachesLocales.contains(tache), moteurActif() == .apple { return true }
+        if etat?.pret != true { await verifierEtat() }
+        return etat?.pret == true
+    }
+
+    /// Ce que dit une erreur du moteur local, pour la personne.
+    static func texteLocal(_ erreur: Error) -> String {
+        if let e = erreur as? ErreurMoteurLocal { return e.message }
+        if let e = erreur as? ErreurIA { return e.message }
+        return String(describing: erreur)
+    }
+
+    /// L'analyse d'un repas par Apple Intelligence (`analyserRepasGemini`, moteur « apple ») : une seule estimation, sur
+    /// l'iPhone. Un échec n'est pas repris en ligne : il est dit, sous le nom du moteur.
+    public func analyserRepasLocal(description: String, photo: Data?, connus: [String]) async throws -> [String] {
+        guard let m = moteurLocal else { throw ErreurIA.lisible("Apple Intelligence : indisponible sur cet iPhone.") }
+        let jeton = Analyse()
+        analyse = jeton
+        do {
+            let json = try await m.analyserRepas(texte: description, photo: photo, connus: connus.joined(separator: " ; "))
+            if jeton.arretee { throw ErreurIA.arretee() }
+            return [json]
+        } catch let e as ErreurIA where e.arret {
+            throw e
+        } catch {
+            if jeton.arretee { throw ErreurIA.arretee() }
+            throw ErreurIA.lisible("Apple Intelligence : " + Self.texteLocal(error))
+        }
+    }
+
+    /// Le choix parmi les entrées de la base (`demanderChoixIA`) : par Apple Intelligence quand elle est le moteur,
+    /// sinon en ligne. Illisible ou refusé : `nil`, les aliments sont alors créés avec leur estimation.
+    public func choisirEntrees(_ consigne: String, moteur: MoteurIA) async -> JSONValeur? {
+        if moteur == .apple, let m = moteurLocal {
+            guard let t = try? await m.choisir(consigne: consigne) else { return nil }
+            return AnalyseIA.lire(t)
+        }
+        return try? await demanderChoix(consigne)
+    }
+}

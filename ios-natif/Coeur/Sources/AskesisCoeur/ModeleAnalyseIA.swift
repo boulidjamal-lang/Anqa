@@ -117,6 +117,8 @@ public final class ModeleAnalyseIA {
     /// Ce que la personne a écrit, rappelé pendant l'attente.
     public private(set) var citation = ""
     public private(set) var photoAnalysee = false
+    /// Le moteur de l'analyse en cours ou finie (la puce « Apple Intelligence » / « IA en ligne » de la fenêtre).
+    public private(set) var moteur = MoteurIA.gemini
     public private(set) var question: String?
     /// La fenêtre est ouverte : sinon l'analyse continue au serveur et son résultat sera annoncé.
     private var ouverte = true
@@ -155,7 +157,7 @@ public final class ModeleAnalyseIA {
 
     /// Les essais gratuits qui restent ce mois-ci (la puce sous la saisie).
     public var essais: String? {
-        guard let e = application.clientIA?.etat, !e.pro, let r = e.restant else { return nil }
+        guard application.clientIA?.moteurActif() != .apple, let e = application.clientIA?.etat, !e.pro, let r = e.restant else { return nil }
         return r > 0 ? "\(r) essai\(r > 1 ? "s" : "") IA gratuit\(r > 1 ? "s" : "") ce mois-ci" : "Essais IA du mois utilisés"
     }
 
@@ -170,22 +172,31 @@ public final class ModeleAnalyseIA {
         let desc = Repas.rogner(description)
         if let e = AnalyseIA.verifier(description: desc, photo: photo != nil) { erreur = e; return }
         guard let client = application.clientIA, let depot = application.depot else { return }
-        if client.etat?.pret != true { await client.verifierEtat() }
-        guard client.etat?.pret == true else { erreur = "L'IA n'est pas activée sur ton compte."; return }
+        await client.rafraichirMoteurLocal()
+        let moteurChoisi = client.moteurActif()
+        if moteurChoisi == .gemini {
+            if client.etat?.pret != true { await client.verifierEtat() }
+            guard client.etat?.pret == true else { erreur = "L'IA n'est pas activée sur ton compte."; return }
+        }
+        // Apple Intelligence sans la photo (avant iOS 27) : la description suffit, sinon on le dit.
+        let avecPhoto = photo != nil && (moteurChoisi != .apple || client.etatLocal?.vision == true)
+        if photo != nil && !avecPhoto && desc.isEmpty {
+            erreur = "Sur cet iPhone, Apple Intelligence lit le texte mais pas encore les photos (iOS 27). Décris ton repas en quelques mots."
+            return
+        }
 
         erreur = nil
+        moteur = moteurChoisi
         detecte = RepasDetecte()
         messageAjout = ""
         citation = desc.isEmpty ? "" : "« \(desc) »"
-        photoAnalysee = photo != nil
+        photoAnalysee = avecPhoto
         texteEtat = "Reconnaissance des aliments…"
         noteRelance = nil
         etat = .analyse
         ouverte = true
 
         let connus = AnalyseIA.nomsConnus(Habitudes(coffre: depot.coffre, nomsParCode: application.nomsParCode))
-        var parts: [JSONValeur] = [.objet(["text": .texte(AnalyseIA.consigne(description: desc, photo: photo != nil, connus: connus))])]
-        if let photo { parts.append(.objet(["inline_data": .objet(["mime_type": "image/jpeg", "data": .texte(photo.jpeg.base64EncodedString())])])) }
         client.direRelance = { [weak self] texte, note in
             if let texte { self?.texteEtat = texte }
             self?.noteRelance = note
@@ -196,9 +207,16 @@ public final class ModeleAnalyseIA {
             client.fenetreSuit = { _ in true }
         }
         do {
-            let textes = try await client.analyserRepas(parts: parts, desc: desc, repas: repas, date: jour)
+            let textes: [String]
+            if moteurChoisi == .apple {
+                textes = try await client.analyserRepasLocal(description: desc, photo: avecPhoto ? photo?.jpeg : nil, connus: Array(connus.prefix(80)))
+            } else {
+                var parts: [JSONValeur] = [.objet(["text": .texte(AnalyseIA.consigne(description: desc, photo: photo != nil, connus: connus))])]
+                if let photo { parts.append(.objet(["inline_data": .objet(["mime_type": "image/jpeg", "data": .texte(photo.jpeg.base64EncodedString())])])) }
+                textes = try await client.analyserRepas(parts: parts, desc: desc, repas: repas, date: jour)
+            }
             noteRelance = nil
-            await presenter(textes: textes, description: desc, photo: photo != nil)
+            await presenter(textes: textes, description: desc, photo: avecPhoto)
         } catch let e as ErreurIA {
             noteRelance = nil
             // Arrêtée par la personne : dit simplement ; fenêtre refermée pendant l'attente : rien à dire.
@@ -262,7 +280,7 @@ public final class ModeleAnalyseIA {
             texteEtat = reconnus + " · choix des entrées…"
             // Une IA muette ou une réponse illisible : les aliments sont créés avec leur estimation.
             var reponse: JSONValeur?
-            if let client = application.clientIA, let r = try? await client.demanderChoix(AnalyseIA.consigneChoix(detecte.aliments(aChoisir), description: desc)) { reponse = r }
+            if let client = application.clientIA { reponse = await client.choisirEntrees(AnalyseIA.consigneChoix(detecte.aliments(aChoisir), description: desc), moteur: moteur) }
             detecte.appliquerChoix(aChoisir, reponse: reponse)
         }
         detecte.terminerRecherche()

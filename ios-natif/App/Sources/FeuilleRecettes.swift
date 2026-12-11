@@ -33,7 +33,7 @@ struct FeuilleRecettes: View {
 
     var body: some View {
         List {
-            if application.iaPrete, let idees {
+            if application.iaPourTexte, let idees {
                 SectionIdeesIA(modele: idees)
             }
             Section {

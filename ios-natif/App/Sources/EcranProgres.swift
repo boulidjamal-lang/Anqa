@@ -112,7 +112,7 @@ struct EcranProgres: View {
                         modele.onglet = ["poids": .corps, "nutrition": .repas, "activite": .cardio, "muscu": .muscu][onglet] ?? .resume
                     }, expliquer: { explication = MaintenanceOuverte(explication: $0) })
                 }
-                if application.iaPrete {
+                if application.iaPourTexte {
                     SectionAnalysePeriode(modele: modele)
                 }
             case .corps:

@@ -165,6 +165,23 @@ struct EcranProfil: View {
                     }
                 }
                 Section {
+                    if let iphone = application.etatIAIphone {
+                        Picker("Moteur", selection: Binding(get: { application.moteurIAChoisi }, set: { application.choisirMoteurIA($0) })) {
+                            Text("Apple Intelligence").tag(MoteurIA.apple)
+                            Text("IA en ligne").tag(MoteurIA.gemini)
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityLabel("Moteur de l'intelligence artificielle")
+                        if iphone.appareil {
+                            Text(application.moteurIAChoisi == .apple
+                                 ? (iphone.vision ? "Sur ton iPhone : le texte et les photos se lisent sans réseau, rien ne part sur internet."
+                                                  : "Sur ton iPhone : le texte se lit sans réseau, rien ne part sur internet. Les photos viendront avec iOS 27.")
+                                 : "L'IA en ligne (Gemini) lit aussi les photos ; elle te demande ton accord avant le premier envoi.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        } else {
+                            Text(iphone.raison + " : l'IA en ligne répond à sa place.").font(.footnote).foregroundStyle(Theme.alerte)
+                        }
+                    }
                     if let accord = application.accordIADonne {
                         LabeledContent {
                             Button("Retirer") { application.retirerAccordIA() }

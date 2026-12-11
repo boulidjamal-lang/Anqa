@@ -43,6 +43,7 @@ final class Demarrage {
         #endif
         let a = Application(reglages: .production, garde: TrousseauSession())
         a.sourceSante = SanteHealthKit()
+        a.moteurLocal = MoteurApple()
         let centre = CentreNotifications()
         centre.reception = { [weak a] extra in a?.rappelTouche = extra["rappel"] }
         a.centreRappels = centre

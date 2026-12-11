@@ -123,8 +123,7 @@ public final class ModeleProgres {
     public func analyser() async {
         guard let series, let carnet else { return }
         guard let client = application.clientIA else { return }
-        if client.etat?.pret != true { await client.verifierEtat() }
-        guard client.etat?.pret == true else {
+        guard await client.pretPour(tache: "periode") else {
             alerteIA = "L'IA n'est pas activée sur ton compte."
             return
         }

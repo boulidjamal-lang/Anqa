@@ -117,7 +117,7 @@ struct FeuilleAnalyseIA: View {
         .onAppear {
             modele.rouvrir()
             switch demonstration {
-            case "analyse":
+            case "analyse", "analyse-apple":
                 modele.description = "Bol de riz poulet curry, 400 g"
                 lancer()
             case "analyse-saisie":
@@ -225,13 +225,18 @@ struct FeuilleAnalyseIA: View {
 
     // MARK: Analyse
 
+    /// Le moteur de l'analyse : Apple Intelligence (sur l'iPhone) ou l'IA en ligne.
+    private var puceMoteur: some View {
+        modele.moteur == .apple ? Etiquette("Apple Intelligence", icone: "sparkles") : Etiquette("IA en ligne", icone: "globe")
+    }
+
     private var analyse: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let apercu {
                 Image(uiImage: apercu).resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: 220).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(alignment: .topLeading) { Etiquette("IA en ligne", icone: "globe").padding(10) }
+                    .overlay(alignment: .topLeading) { puceMoteur.padding(10) }
             } else {
-                Etiquette("IA en ligne", icone: "globe")
+                puceMoteur
             }
             if !modele.citation.isEmpty {
                 Text(modele.citation).font(.callout.italic()).foregroundStyle(.secondary)

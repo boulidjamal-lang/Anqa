@@ -170,6 +170,12 @@ public final class ClientIA {
     public var retenirUneSeuleReponse: @MainActor () -> Void = {}
     /// Les attentes entre deux demandes quand le serveur est surchargé : 1,5 s puis 3 s.
     public var delaisSurcharge: [Double] = [1500, 3000]
+    /// Apple Intelligence sur l'iPhone (`NATIF.IAApple`) ; `nil` : pas branchée (les tests, un Mac).
+    public var moteurLocal: (any MoteurLocalIA)?
+    /// Ce que sait faire l'iPhone, relu avant chaque demande (`rafraichirMoteurLocal`).
+    public internal(set) var etatLocal: EtatMoteurLocal?
+    /// Le moteur choisi dans Profil (`reglagesIA().moteur`) : Apple Intelligence d'abord, quand elle est là.
+    public var reglageMoteur: @MainActor () -> MoteurIA = { .apple }
 
     /// Ce que donne la lecture d'une analyse suivie.
     enum Lecture { case erreur, absente, ligne(LigneAnalyseIA) }
@@ -183,7 +189,7 @@ public final class ClientIA {
         }
     }
 
-    public private(set) var analyse: Analyse?
+    public internal(set) var analyse: Analyse?
     /// Les demandes qu'on n'attend pas (annuler, relancer) : le test les attend.
     public private(set) var enFond: [Task<Void, Never>] = []
     /// Garder trace des demandes qu'on n'attend pas (pour qu'un test les attende).

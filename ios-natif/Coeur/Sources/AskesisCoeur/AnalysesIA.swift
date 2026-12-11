@@ -61,8 +61,18 @@ extension Carnet {
 extension ClientIA {
     /// `geminiGenerate` : une consigne, une réponse en texte (avec l'accord de la personne). `tache` : « periode »,
     /// « journee », « recettes », « programme ».
+    ///
+    /// Le coach du jour, les idées de repas et le bilan de période se font sur l'iPhone quand Apple Intelligence est le
+    /// moteur ; si elle échoue (demande trop longue…), l'IA en ligne prend le relais quand elle est là (`geminiGenerate`).
     public func generer(_ consigne: String, tache: String) async throws -> String {
-        try await textes([.objet(["text": .texte(consigne)])], tache: tache, candidats: 1)[0]
+        if Self.tachesLocales.contains(tache), moteurActif() == .apple, let m = moteurLocal {
+            do {
+                return try await m.repondre(consigne: consigne)
+            } catch {
+                if etat?.pret != true { throw ErreurIA.lisible("Apple Intelligence : " + Self.texteLocal(error)) }
+            }
+        }
+        return try await textes([.objet(["text": .texte(consigne)])], tache: tache, candidats: 1)[0]
     }
 }
 

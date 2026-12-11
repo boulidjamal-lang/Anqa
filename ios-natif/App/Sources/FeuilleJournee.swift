@@ -40,7 +40,7 @@ struct FeuilleJournee: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                if application.iaPrete {
+                if application.iaPourTexte {
                     Section {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Un bilan de ta nutrition et de ton activité ce jour-là, séance comprise.")

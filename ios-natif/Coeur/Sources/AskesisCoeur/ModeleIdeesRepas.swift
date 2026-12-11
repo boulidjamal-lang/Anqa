@@ -33,8 +33,7 @@ public final class ModeleIdeesRepas {
 
     public func chercher() async {
         guard let depot = application.depot, let client = application.clientIA else { return }
-        if client.etat?.pret != true { await client.verifierEtat() }
-        guard client.etat?.pret == true else {
+        guard await client.pretPour(tache: "recettes") else {
             alerteIA = "L'IA n'est pas activée sur ton compte."
             return
         }
