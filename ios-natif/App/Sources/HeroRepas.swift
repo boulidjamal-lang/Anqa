@@ -266,7 +266,7 @@ struct SemaineRepas: View {
         let jour = j.jour, futur = j.futur, numero = j.numero
         let actif = jour == (centre ?? modele.jour)
         let part = futur ? 0 : modele.partDuJour(jour)
-        let encre: Color = actif ? Color(uiColor: .systemBackground) : (futur ? Color.primary.opacity(0.6) : Color.primary)
+        let encre: Color = actif ? Color(uiColor: .systemBackground) : (futur ? Color.primary.opacity(0.78) : Color.primary)
         return Button {
             guard !futur else { return }
             withAnimation(.easeOut(duration: 0.25)) { centre = jour }
@@ -296,7 +296,7 @@ struct SemaineRepas: View {
         }
         .buttonStyle(.plain)
         .disabled(futur)
-        .opacity(futur ? 0.6 : 1)
+        .opacity(futur ? 0.85 : 1)
         .scrollTransition(.interactive, axis: .horizontal) { contenu, phase in
             // Chaque jour s'incline, rapetisse et s'estompe selon sa distance au centre (en jours : trois et demi d'un bord à l'autre).
             let distance = phase.value * 3.5, a = min(3.2, abs(distance))
