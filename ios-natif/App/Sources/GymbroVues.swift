@@ -68,6 +68,8 @@ struct EcranGymbro: View {
     @State private var retrait: String?
     @State private var quitterDefi: DefiGymbro?
     @State private var ficheOuverte: String?
+    @State private var directOuvert: String?
+    @State private var invitation: DuoGymbro?
 
     var body: some View {
         NavigationStack {
@@ -79,6 +81,10 @@ struct EcranGymbro: View {
             .navigationDestination(item: $ficheOuverte) { p in
                 if let modele { FicheGymbroVue(modele: modele, pseudo: p) }
             }
+            .navigationDestination(item: $directOuvert) { p in
+                if let modele { DirectVue(modele: modele, pseudo: p) }
+            }
+            .sheet(item: $invitation) { inv in FeuilleInvitationDuo(invitation: inv) { application.seanceDemandee = "encours"; fermer() } }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { fermer() } } }
         }
         .task {
@@ -86,14 +92,19 @@ struct EcranGymbro: View {
                 modele = ModeleGymbro(application: application)
                 if demonstration == "gymbro-classement" || demonstration == "gymbro-defi" { modele?.onglet = .classement }
                 if demonstration == "gymbro-fiche" { modele?.onglet = .amis }
+                if demonstration == "gymbro-direct" { modele?.onglet = .activite }
                 if demonstration == "gymbro-amis" { modele?.onglet = .amis }
             }
             if let o = application.ouvrirGymbro { modele?.onglet = o == "classement" ? .classement : .activite; application.ouvrirGymbro = nil }
             await modele?.charger()
+            await application.chargerDirect(force: true)
+            if demonstration == "gymbro-direct" { directOuvert = "lea.muscu" }
             if demonstration == "gymbro-classement" { await modele?.chargerSeancesAmis() }
             if demonstration == "gymbro-defi" { modele?.ouvrirNouveauDefi() }
             if demonstration == "gymbro-fiche" { ficheOuverte = "lea.muscu" }
         }
+        .onAppear { application.directRapide = true }
+        .onDisappear { application.directRapide = false }
         .onChange(of: modele?.onglet) { _, onglet in
             if onglet == .classement || onglet == .activite { Task { await modele?.chargerSeancesAmis() } }
         }
@@ -146,6 +157,28 @@ struct EcranGymbro: View {
 
     private func activite(_ modele: ModeleGymbro) -> some View {
         List {
+            if let inv = application.invitationDuo() {
+                Section {
+                    Button { invitation = inv } label: {
+                        HStack(spacing: 12) {
+                            BulleGymbro(pseudo: inv.pseudo, taille: 36)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("@\(inv.pseudo) t'invite à sa séance").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.primary)
+                                Text(inv.programme?.nom ?? "Séance libre").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text("Rejoindre").font(.system(size: 13, weight: .bold)).padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Theme.accent)).foregroundStyle(.white)
+                        }
+                    }
+                }
+            }
+            if !application.directVisibles.isEmpty {
+                Section {
+                    ForEach(application.directVisibles) { ami in
+                        CarteDirect(ami: ami, avatar: modele.profils[ami.pseudo.lowercased()]?.avatar) { directOuvert = ami.pseudo }
+                    }
+                } header: { HStack(spacing: 6) { PointDirect(); Text("En ce moment") } }
+            }
             if !modele.respectsRecus.isEmpty {
                 let noms = Array(NSOrderedSet(array: modele.respectsRecus.map(\.pseudo))) as? [String] ?? []
                 let qui = noms.prefix(2).map { "@" + $0 }.joined(separator: ", ") + (noms.count > 2 ? " et \(noms.count - 2) autre\(noms.count > 3 ? "s" : "")" : "")

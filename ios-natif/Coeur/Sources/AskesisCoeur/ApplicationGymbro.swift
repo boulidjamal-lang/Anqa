@@ -11,6 +11,8 @@ extension Application {
         await publierMaSaison(serveur)
         await chargerDefis()
         await chargerProfilSocial()
+        await chargerDirect()
+        await rafraichirWithings()
     }
 
     /// Mon cadre : celui que j'ai choisi, sinon le plus beau débloqué ; « aucun » l'enlève (`monCadre`).

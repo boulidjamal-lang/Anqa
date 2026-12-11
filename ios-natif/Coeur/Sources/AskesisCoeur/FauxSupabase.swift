@@ -223,6 +223,12 @@ actor FauxSupabase: Transport {
             }
             return json(200, FauxSupabase.reponseIADemo(corps ?? .nul))
         }
+        if chemin == "/functions/v1/withings" {
+            guard uid != nil else { return json(401, ["erreur": "Connecte-toi pour relier ta balance."]) }
+            let action = corps?["action"]?.texte ?? ""
+            guard let r = fonctions["withings:" + action] else { return json(404, ["erreur": "Action inconnue."]) }
+            return json(200, r)
+        }
         guard chemin.hasPrefix("/rest/v1/") else { return json(404, ["message": .texte("route inconnue du faux serveur : " + chemin)]) }
         guard uid != nil, !toujours401 else { return json(401, ["code": "PGRST301", "message": "JWT expired"]) }
         if let e = erreurTables { return json(e.statut, ["code": .texte(e.code), "message": "erreur du faux serveur"]) }

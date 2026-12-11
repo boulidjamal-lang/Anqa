@@ -126,6 +126,8 @@ struct Onglets: View {
     @State private var demandeDuNom = false
     /// Une analyse de repas retrouvée au serveur, ouverte pour validation.
     @State private var reprise: AnalyseOuverte?
+    /// Une invitation à s'entraîner à deux, ouverte pour la rejoindre.
+    @State private var invitationOuverte: DuoGymbro?
 
     var body: some View {
         TabView(selection: $onglet) {
@@ -144,6 +146,8 @@ struct Onglets: View {
         }
         // Mes gymbros (demandes à accepter, amis) et ma saison publiée : au lancement et à chaque retour dans l'app.
         .task { await application.actualiserGymbro() }
+        // Les séances en direct de mes gymbros et mes invitations : interrogées tant que l'app est au premier plan.
+        .task(id: phase == .active) { if phase == .active { await application.boucleDirect() } }
         .onChange(of: phase) { _, nouvelle in if nouvelle == .active { Task { await application.actualiserGymbro() } } }
         .onChange(of: application.rappelTouche, initial: true) { _, type in
             // Toucher une notification ouvre ce qu'il faut : la séance (en pause, prévue, avant), sinon Repas du jour.
@@ -181,6 +185,19 @@ struct Onglets: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
+        .overlay(alignment: .top) {
+            BandeauInvitationDuo { invitationOuverte = $0 }
+                .padding(.top, application.analysePrete != nil ? 70 : 6)
+        }
+        .sheet(item: $invitationOuverte) { inv in
+            FeuilleInvitationDuo(invitation: inv) { application.seanceDemandee = "encours" }
+        }
+        .alert(application.annonceDirect?.titre ?? "", isPresented: Binding(get: { application.annonceDirect != nil }, set: { if !$0 { application.annonceDirect = nil } })) {
+            Button("OK") { application.annonceDirect = nil }
+        } message: { Text(application.annonceDirect?.sous ?? "") }
+        .alert("Gymbro", isPresented: Binding(get: { application.infoDirect != nil }, set: { if !$0 { application.infoDirect = nil } })) {
+            Button("OK", role: .cancel) { application.infoDirect = nil }
+        } message: { Text(application.infoDirect ?? "") }
         .animation(.default, value: application.analysePrete != nil)
         .sheet(item: $reprise) { ouverte in
             NavigationStack {
@@ -205,9 +222,9 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-ia", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "profil-modif"].contains(demonstration ?? "") { onglet = "profil" }
+            if ["profil", "profil-ia", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif"].contains(demonstration ?? "") { onglet = "profil" }
             if ["corps", "compo", "mesures", "photos", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance"].contains(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

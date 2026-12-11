@@ -174,6 +174,18 @@ public enum Demonstration {
             ["seance_id": .texte("ami-s\(i)"), "donnees": ["date": .texte(s.jour), "programmeNom": .texte(s.titre), "dureeMin": .nombre(Double(s.duree)),
                 "exercices": .liste(s.exos.map { e in ["exerciceId": .texte(e.id), "series": .liste((0..<3).map { _ in ["fait": true, "poids": .nombre(e.poids), "reps": .nombre(Double(e.reps))] })] })]]
         }))
+        // Un gymbro en pleine séance (une série en cours sur le deuxième exercice) et une invitation à s'entraîner à deux.
+        let t = await faux.maintenant * 1000
+        func iso(_ ms: Double) -> String { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime]; return f.string(from: Date(timeIntervalSince1970: ms / 1000)) }
+        await faux.repondre("gymbro_direct", ["direct": [["pseudo": "lea.muscu", "maj": .texte(iso(t - 20_000)), "donnees": ["v": 1, "nom": "Haut du corps", "debut": .nombre(t - 18 * 60_000), "repos": .nombre(t - 40_000), "rc": 90, "ex": [
+            ["id": "e1", "nom": "Développé couché", "n": 3, "s": [[100, 8, 0], [100, 8, 0], [105, 6, 1]]],
+            ["id": "e39", "nom": "Développé militaire", "n": 3, "s": [[40, 10, 0], .nul, .nul]],
+            ["id": "e69", "nom": "Extension triceps", "n": 3, "s": []]]]]],
+            "duos": [["id": "duo-demo", "pseudo": "tom_fit", "statut": "attente", "hote": false, "cree_le": .texte(iso(t - 10 * 60_000)),
+                      "programme": ["nom": "Jambes", "debut": .nombre(t - 12 * 60_000), "ex": [["id": "e265", "nom": "Squat", "n": 4], ["id": "e82", "nom": "Presse à cuisses", "n": 3], ["id": "e108", "nom": "Mollets", "n": 3]]]]]])
+        await faux.repondre("withings:etat", ["connecte": true, "autorise": true])
+        await faux.repondre("withings:mesures", ["status": 0, "body": ["measuregrps": [["grpid": 1, "date": .nombre(await faux.maintenant - 3600 * 5), "measures": [
+            ["value": 75300, "unit": -3, "type": 1], ["value": 1850, "unit": -2, "type": 6], ["value": 5820, "unit": -2, "type": 76]]]]]])
         await faux.repondre("mes_defis", [
             ["id": "11111111-1111-4111-8111-111111111111", "createur": "lea.muscu", "exercice_id": "e1", "exercice_nom": "Développé couché", "critere": "charge",
              "debut": "2026-12-03", "fin": "2026-12-16", "mon_statut": "accepte",

@@ -75,6 +75,9 @@ struct EcranSeance: View {
         if demande == "cardio" {
             mode = "cardio"
             saisieCardio = ecran.saisieCardio()
+        } else if demande == "encours" {
+            mode = "muscu"
+            if ecran.enCours { enGrand = true }
         } else if demande == "muscu" || demande == "cardio-onglet" {
             mode = demande == "muscu" ? "muscu" : "cardio"
         } else if demande.hasPrefix("programme:") {
@@ -114,8 +117,10 @@ struct EcranSeance: View {
                 exemple.note = "Sortie longue"
                 saisieCardio = exemple
             }
-        case "encours", "exercices", "bilan":
+        case "encours", "encours-duo", "exercices", "bilan":
             ecran.demarrer(programme: "p-haut")
+            // Pour les captures : une séance à deux avec @lea.muscu, déjà acceptée.
+            if demonstration == "encours-duo" { application.entrainement?.definirDuo(DuoEnCours(id: "duo-demo-2", pseudo: "lea.muscu", hote: true, statut: .acceptee)) }
             ecran.appliquerSuggestion(0)
             ecran.valider(0, 0)
             ecran.choisirRir(0, 0, 2)

@@ -121,6 +121,7 @@ struct EcranSeanceEnCours: View {
             ScrollView {
                 LazyVStack(spacing: 14) {
                     EnTeteSeance(vue: vue)
+                    ZoneDuo()
                     if let corps = modele.corpsEnCours {
                         CarteCorpsSeance(corps: corps, femme: modele.femme)
                     }

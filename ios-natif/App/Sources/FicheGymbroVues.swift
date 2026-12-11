@@ -16,6 +16,21 @@ struct FicheGymbroVue: View {
     var body: some View {
         let f = modele.fiche(pseudo)
         List {
+            if let live = application.directVisibleDe(pseudo) {
+                let t = application.maintenant.timeIntervalSince1970 * 1000
+                Section {
+                    NavigationLink {
+                        DirectVue(modele: modele, pseudo: pseudo)
+                    } label: {
+                        HStack(spacing: 8) {
+                            PointDirect()
+                            Text("**En séance** · " + live.nom + (Direct.resume(live, maintenant: t).minutes.map { " · depuis \($0) min" } ?? "")).font(.subheadline)
+                            Spacer()
+                            Text("Suivre").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                        }
+                    }
+                }
+            }
             if let f {
                 entete(f)
                 if f.lignes.isEmpty {

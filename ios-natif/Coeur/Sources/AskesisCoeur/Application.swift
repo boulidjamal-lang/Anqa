@@ -172,6 +172,12 @@ public final class Application {
     @ObservationIgnored var duoIgnores: Set<String> = []
     @ObservationIgnored var encouragementsVus: [String] = []
 
+    /// La balance Withings : reliée (au serveur), ouverte à ce compte, et à quand remonte la dernière lecture.
+    public internal(set) var withingsConnecte = false
+    public internal(set) var withingsAutorise = false
+    public internal(set) var withingsConnu = false
+    @ObservationIgnored var derniereLectureWithings = -1e12
+
     /// Mes défis entre gymbros (lus du serveur), le dernier dépassement à signaler et le dernier défi gagné à fêter.
     public internal(set) var defis: [DefiGymbro] = []
     public var defiDepasse: DefiDepasse?

@@ -16,6 +16,9 @@ struct EcranProfil: View {
     @State private var feuillePseudo = false
     @State private var feuilleMotDePasse = false
     @State private var messageSante: String?
+    @State private var messageBalance: String?
+    @State private var balanceEnCours = false
+    @State private var deconnexionBalance = false
     @State private var messageRappel: String?
     @State private var reglagesMuscu: FeuilleReglagesMuscu.Page?
     @State private var santeEnCours = false
@@ -120,6 +123,33 @@ struct EcranProfil: View {
                     Text("Santé")
                 } footer: {
                     Text("Les pas des 7 derniers jours, tes pesées et ta masse grasse arrivent tout seuls. Une saisie plus haute n'est jamais écrasée, un jour déjà pesé garde sa pesée.")
+                }
+                if application.withingsVisible {
+                    Section {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Balance Withings")
+                                Text(application.withingsConnecte ? "Reliée — poids et composition" : "Pas encore reliée").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if balanceEnCours { ProgressView() }
+                            else if application.withingsConnecte {
+                                Button("Importer") {
+                                    balanceEnCours = true
+                                    Task { messageBalance = await application.importerMaintenantWithings(); balanceEnCours = false }
+                                }.buttonStyle(.bordered)
+                            }
+                        }
+                        if application.withingsConnecte {
+                            Button("Déconnecter la balance", role: .destructive) { deconnexionBalance = true }
+                        }
+                    } header: {
+                        Text("Balance")
+                    } footer: {
+                        Text(application.withingsConnecte
+                             ? "Tes pesées des 90 derniers jours arrivent toutes seules (poids, masse grasse, muscle, os, eau). Un jour déjà pesé garde sa pesée."
+                             : "Relie ta balance une fois depuis le site (Réglages › Balance Withings) : elle se synchronise ensuite ici.")
+                    }
                 }
                 Section {
                     ForEach(ReglagesRappels.Sorte.allCases, id: \.self) { sorte in
@@ -238,6 +268,13 @@ struct EcranProfil: View {
         } message: {
             Text(messageRappel ?? "")
         }
+        .alert("Balance Withings", isPresented: Binding(get: { messageBalance != nil }, set: { if !$0 { messageBalance = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(messageBalance ?? "") }
+        .confirmationDialog("Déconnecter ta balance ?", isPresented: $deconnexionBalance, titleVisibility: .visible) {
+            Button("Déconnecter", role: .destructive) { Task { await application.deconnecterWithings() } }
+            Button("Annuler", role: .cancel) {}
+        } message: { Text("Tes pesées déjà importées restent. Tu pourras la relier à nouveau depuis le site.") }
         .alert("Apple Santé", isPresented: Binding(get: { messageSante != nil }, set: { if !$0 { messageSante = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

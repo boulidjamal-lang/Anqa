@@ -37,6 +37,7 @@ struct BlocExercice: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if exercice.replie { replie } else { deplie }
+            LigneDuo(exerciceId: exercice.exerciceId)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

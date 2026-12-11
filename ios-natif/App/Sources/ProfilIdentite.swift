@@ -64,6 +64,9 @@ struct FeuilleProfilPerso: View {
                             partage = v
                             Task { if let m = await application.changerPartageSeances(v) { message = m; partage = application.partageSeances } }
                         }))
+                        if partage && application.directActif {
+                            Toggle("Montrer ma séance en cours", isOn: Binding(get: { application.partageDirect }, set: { application.changerPartageDirect($0) }))
+                        }
                     }
                 }
                 if application.profilSocialIndisponible {
