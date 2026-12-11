@@ -189,6 +189,7 @@ struct SemaineRepas: View {
     @State private var centre: String?
     @State private var attente: Task<Void, Never>?
     @Environment(\.colorScheme) private var schema
+    @Environment(Application.self) private var application
 
     var body: some View {
         VStack(spacing: 6) {
@@ -210,6 +211,7 @@ struct SemaineRepas: View {
                     }
                     .buttonStyle(.plain)
                 }
+                TemoinSynchro(synchro: application.synchro).font(.system(size: 15))
             }
             // Un peu de marge : la première ligne d'une section de liste est coupée par l'arrondi de ses coins.
             .padding(.horizontal, 16)
@@ -234,7 +236,8 @@ struct SemaineRepas: View {
                     .contentMargins(.horizontal, largeurJour * 3, for: .scrollContent)
                     .scrollTargetBehavior(.viewAligned)
                     .scrollPosition(id: $centre)
-                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14), .init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
+                    // Les bords s'estompent sans disparaître : les jours voisins restent lisibles.
+                    .mask(LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .black, location: 0.1), .init(color: .black, location: 0.9), .init(color: .black.opacity(0.45), location: 1)],
                                          startPoint: .leading, endPoint: .trailing))
                 }
             }
@@ -263,24 +266,24 @@ struct SemaineRepas: View {
         let jour = j.jour, futur = j.futur, numero = j.numero
         let actif = jour == (centre ?? modele.jour)
         let part = futur ? 0 : modele.partDuJour(jour)
-        let encre: Color = actif ? Color(uiColor: .systemBackground) : (futur ? Color.secondary : Color.primary)
+        let encre: Color = actif ? Color(uiColor: .systemBackground) : (futur ? Color.primary.opacity(0.6) : Color.primary)
         return Button {
             guard !futur else { return }
             withAnimation(.easeOut(duration: 0.25)) { centre = jour }
         } label: {
             VStack(spacing: 4) {
                 Text(j.lettre)
-                    .font(.system(size: 10.5, weight: .bold))
-                    .foregroundStyle(actif ? Color(uiColor: .systemBackground) : Color.secondary)
+                    .font(.system(size: 11.5, weight: .bold))
+                    .foregroundStyle(actif ? Color(uiColor: .systemBackground) : Color.primary.opacity(0.7))
                 ZStack {
-                    Circle().stroke(actif ? Color.gray.opacity(0.35) : Color.primary.opacity(0.1), lineWidth: 3.5)
+                    Circle().stroke(actif ? Color.gray.opacity(0.35) : Color.primary.opacity(0.22), lineWidth: 3.5)
                     Circle()
                         .trim(from: 0, to: max(0.001, part))
                         .stroke(DegradesRepas.kcal, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .opacity(part > 0 ? 1 : 0)
                     Text("\(numero)")
-                        .font(.system(size: 13, weight: futur ? .semibold : .heavy))
+                        .font(.system(size: 15, weight: futur ? .semibold : .heavy, design: .rounded))
                         .foregroundStyle(encre)
                 }
                 .frame(width: 34, height: 34)
@@ -293,14 +296,14 @@ struct SemaineRepas: View {
         }
         .buttonStyle(.plain)
         .disabled(futur)
-        .opacity(futur ? 0.45 : 1)
+        .opacity(futur ? 0.6 : 1)
         .scrollTransition(.interactive, axis: .horizontal) { contenu, phase in
             // Chaque jour s'incline, rapetisse et s'estompe selon sa distance au centre (en jours : trois et demi d'un bord à l'autre).
             let distance = phase.value * 3.5, a = min(3.2, abs(distance))
             return contenu
-                .rotation3DEffect(.degrees(-distance * 16), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-                .scaleEffect(1 - a * 0.07)
-                .opacity(1 - a * 0.16)
+                .rotation3DEffect(.degrees(-distance * 12), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                .scaleEffect(1 - a * 0.05)
+                .opacity(1 - a * 0.07)
         }
         .accessibilityLabel("\(numero)\(part > 0 ? " : \(Int((part * 100).rounded())) % de l'objectif" : "")")
         .accessibilityAddTraits(actif ? .isSelected : [])

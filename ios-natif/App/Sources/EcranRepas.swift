@@ -156,32 +156,8 @@ struct EcranRepas: View {
         }
         .listStyle(.insetGrouped)
         .contentMargins(.top, 8, for: .scrollContent)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                HStack(spacing: 14) {
-                    Button { modele.reculer() } label: { Image(systemName: "chevron.left") }
-                        .accessibilityLabel("Jour précédent")
-                    VStack(spacing: 1) {
-                        Text(modele.titre).font(.headline)
-                        if !modele.sousTitre.isEmpty {
-                            Text(modele.sousTitre).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(minWidth: 150)
-                    .accessibilityElement(children: .combine)
-                    Button { modele.avancer() } label: { Image(systemName: "chevron.right") }
-                        .accessibilityLabel("Jour suivant")
-                }
-            }
-            ToolbarItem(placement: .topBarLeading) {
-                if !modele.estAujourdHui {
-                    Button("Aujourd'hui") { modele.revenirAujourdHui() }
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                TemoinSynchro(synchro: application.synchro)
-            }
-        }
+        // Pas de barre du haut : la roulette des jours (mois, « Aujourd'hui », jours) fait déjà ce travail ; le témoin de synchro est dans son en-tête.
+        .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom) {
             if let annulation = modele.annulation {
                 HStack(spacing: 12) {
