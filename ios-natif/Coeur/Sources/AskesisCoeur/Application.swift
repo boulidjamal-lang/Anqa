@@ -151,6 +151,27 @@ public final class Application {
     /// Le serveur n'a pas encore ce qu'il faut pour le profil (le SQL n'est pas exécuté).
     public internal(set) var profilSocialIndisponible = false
 
+    /// Les séances en cours de mes gymbros, mes invitations à s'entraîner à deux, et ce qu'il faut dire à la personne (encouragement, partenaire, erreur).
+    public internal(set) var directAmis: [DirectAmi] = []
+    public internal(set) var duos: [DuoGymbro] = []
+    public internal(set) var directActif = false
+    public internal(set) var encouragesLe: [String: Double] = [:]
+    public var annonceDirect: AnnonceDirect?
+    public var infoDirect: String?
+    /// Une fenêtre qui suit le direct est ouverte (séance à deux, Gymbro) : le serveur est interrogé plus souvent.
+    public var directRapide = false
+    @ObservationIgnored var directEnvoye = ""
+    @ObservationIgnored var directPublie = false
+    @ObservationIgnored var directBattement = 0.0
+    @ObservationIgnored var directDernier = 0.0
+    @ObservationIgnored var directIndispoJusqua = 0.0
+    @ObservationIgnored var directChargement = false
+    @ObservationIgnored var directTour = 0
+    @ObservationIgnored var tacheEnvoiDirect: Task<Void, Never>?
+    @ObservationIgnored var recordsDuoVus: Set<String>?
+    @ObservationIgnored var duoIgnores: Set<String> = []
+    @ObservationIgnored var encouragementsVus: [String] = []
+
     /// Mes défis entre gymbros (lus du serveur), le dernier dépassement à signaler et le dernier défi gagné à fêter.
     public internal(set) var defis: [DefiGymbro] = []
     public var defiDepasse: DefiDepasse?
@@ -298,6 +319,11 @@ public final class Application {
         depot = d
         let e = Entrainement(depot: d)
         entrainement = e
+        e.apresChangement = { [weak self] in self?.majDirectSession() }
+        e.apresFin = { [weak self, weak e] terminee, seance, repos in
+            guard let self, let e else { return }
+            self.finDirect(seance: seance, repos: repos, terminee: terminee, reposCible: e.reposCible)
+        }
         // Les exercices fusionnés dans la bibliothèque depuis la dernière ouverture : les programmes et les séances
         // gardés ici passent sur l'exercice gardé.
         d.appliquerRedirections(e.carnet.biblio)

@@ -298,6 +298,9 @@ public final class Entrainement {
     /// Le programme en cours de création ou de modification (voir Programmes.swift).
     public internal(set) var edition: EditionProgramme?
     var reposSignales: Set<String> = []
+    /// L'app est prévenue quand la séance change (pour la publier à mes gymbros) et quand elle se termine ou est abandonnée.
+    public var apresChangement: (() -> Void)?
+    public var apresFin: ((_ terminee: Bool, _ seance: SeanceEnCours, _ repos: [String: Double]) -> Void)?
     private var oubliVu = 0.0
     private var compteur = 0
     private var ecrit: JSONValeur?
@@ -370,6 +373,7 @@ public final class Entrainement {
         let json = seance?.json
         ecrit = json
         depot.garderSeance(json, repos: seance == nil ? [:] : repos)
+        apresChangement?()
     }
 
     private func serie(_ ei: Int, _ si: Int) -> [String: JSONValeur]? {
@@ -401,6 +405,34 @@ public final class Entrainement {
         poser(SeanceEnCours(id: jeton(), champs: champs, exercices: c.exercicesDeSeance(programme).map { SeanceEnCours.exercice($0, id: jeton()) }))
         return true
     }
+
+    /// Démarre la séance d'un gymbro qu'on rejoint (`rejoindreDuo`) : mêmes exercices, même ordre, même nombre de séries ; les charges
+    /// sont les miennes (la dernière fois sur chaque exercice, comme un programme).
+    public func demarrerDuo(nom: String, exercices: [ExoDuo], duo: DuoEnCours) {
+        let c = carnet
+        let programme: JSONValeur = ["exercices": .liste(exercices.map { e in
+            ["exerciceId": .texte(e.id), "series": .liste((0..<e.n).map { _ in ["poids": .nul, "reps": .nul] }), "supersetSuivant": .bool(e.ss)]
+        })]
+        let faits = c.exercicesDeSeance(programme).enumerated().map { i, v -> SeanceEnCours.Exercice in
+            var x = SeanceEnCours.exercice(v, id: jeton())
+            if i < exercices.count {
+                if c.trouver(x.exerciceId) == nil { x.champs["nom"] = .texte(exercices[i].nom) }
+                if x.series.count > exercices[i].n { x.series = Array(x.series.prefix(exercices[i].n)) }
+            }
+            return x
+        }
+        poser(SeanceEnCours(id: jeton(), champs: ["programmeId": .nul, "programmeNom": .texte(nom), "debut": .nombre(maintenant), "notes": "", "duo": duo.json], exercices: faits))
+    }
+
+    /// Le duo de la séance en cours (invitation envoyée, séance à deux, refusée…), ou rien : gardé dans la séance, sur l'appareil.
+    public func definirDuo(_ duo: DuoEnCours?) {
+        guard seance != nil else { return }
+        if let duo { seance!.champs["duo"] = duo.json } else { seance!.champs["duo"] = nil }
+        garder(noter: false)
+    }
+
+    /// Le duo de la séance en cours.
+    public var duo: DuoEnCours? { DuoEnCours(json: seance?.champs["duo"]) }
 
     /// Démarre une séance vide (`demarrerSeanceLibre`).
     public func demarrerLibre() {
@@ -967,6 +999,7 @@ public final class Entrainement {
             sport.append(["type": "musculation", "time": .nombre(dureeMin), "seriesFaites": .nombre(Double(seriesFaites)), "source": "seance", "nom": nom])
             j["workouts"] = .liste(sport)
         }
+        apresFin?(true, s, repos)
         seance = nil
         repos = [:]
         paliersOuverts = []
@@ -1015,6 +1048,7 @@ public final class Entrainement {
 
     /// Abandonne la séance : rien n'est rangé dans l'historique (`abandonnerSeanceMaintenant`).
     public func abandonner() {
+        if let s = seance { apresFin?(false, s, repos) }
         seance = nil
         repos = [:]
         paliersOuverts = []
