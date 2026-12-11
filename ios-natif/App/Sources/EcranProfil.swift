@@ -36,11 +36,13 @@ struct EcranProfil: View {
         NavigationStack {
             ScrollViewReader { proxy in
             List {
+                SectionVitrineProfil()
                 if let modele {
                     objectif(modele)
                     corps(modele)
                 }
                 SectionPasseProfil()
+                SectionBadgesProfil()
                 SectionSeancesPrevues()
                 Section {
                     Button { reglagesMuscu = .zones } label: {
