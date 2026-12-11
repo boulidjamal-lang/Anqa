@@ -56,7 +56,7 @@ struct SectionVitrineProfil: View {
                 }
             }
             HStack {
-                ForEach(r.mois, id: \.self) { m in
+                ForEach(Array(r.mois.enumerated()), id: \.offset) { _, m in
                     Text(m).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }

@@ -121,6 +121,9 @@ public final class Application {
     /// « Par où veux-tu commencer ? » est à montrer : le questionnaire d'accueil vient d'être fini.
     public var interetsAChoisir = false
 
+    /// L'instant présent, à l'horloge de l'app (celle des captures est fixe).
+    public var maintenant: Date { Date(timeIntervalSince1970: horloge()) }
+
     /// Remet la carte « Premiers pas » en haut de Repas (`reafficherPremiersPas`).
     public func reafficherPremiersPas() {
         depot?.enregistrerPremiersPas(masque: false)

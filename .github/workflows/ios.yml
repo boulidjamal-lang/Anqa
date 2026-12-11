@@ -44,6 +44,10 @@ on:
         description: "Envoyer l'app iPhone pure sur TestFlight (app « Askesis Natif »), après ses tests et ses captures"
         type: boolean
         default: false
+      ecrans:
+        description: "Les écrans à photographier (noms séparés par des espaces, ex. « coach profil ») ; vide : tous"
+        type: string
+        default: ''
       image:
         description: "Mac de compilation : macos-latest (Xcode 26) ou xcode-27 (Xcode 27)"
         type: choice
@@ -306,6 +310,8 @@ jobs:
           if [ $code -ne 0 ]; then tail -60 build.log; exit $code; fi
 
       - name: Lancer l'app et photographier chaque écran
+        env:
+          ECRANS_DEMANDES: ${{ inputs.ecrans }}
         run: bash scripts/captures.sh build/Build/Products/Debug-iphonesimulator/Askesis.app captures
 
       # L'app envoyée sur TestFlight est compilée autrement (« Release » : sans le compte de démonstration ni le faux

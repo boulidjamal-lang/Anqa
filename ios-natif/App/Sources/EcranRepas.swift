@@ -245,7 +245,7 @@ struct EcranRepas: View {
     private func fairePremierPas(_ cle: String, _ modele: ModeleRepas) {
         switch cle {
         case "repas":
-            let heure = Calendar.current.component(.hour, from: Date(timeIntervalSince1970: application.horloge()))
+            let heure = Calendar.current.component(.hour, from: application.maintenant)
             ajout = ModeleAjout(application: application, jour: modele.jour, repas: Calculs.repasDuMoment(heure: heure))
         case "pas":
             saisie = modele.saisie(.pas)
