@@ -32,6 +32,8 @@ struct EcranSeance: View {
     @State private var reglages: FeuilleReglagesMuscu.Page?
     @State private var programmeIA = false
     @State private var aideRoutine = false
+    /// Les séances passées : repliées à l'ouverture de l'app, dépliées d'un toucher.
+    @State private var seancesDepliees = false
 
     private var modeAffiche: Binding<String> {
         Binding(get: { modeDeDemonstration ?? mode }, set: { choix in
@@ -303,6 +305,14 @@ struct EcranSeance: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
+            } header: {
+                Text("Mes programmes")
+            } footer: {
+                if !modele.programmes.isEmpty { Text("Appui long sur un programme : le modifier, le dupliquer, le supprimer.") }
+            }
+            // Les actions dans leur propre bloc : collées sous les vignettes (fond transparent), leur fond gris commençait
+            // sans coins arrondis, sous un trait.
+            Section {
                 Button {
                     modele.creerProgramme()
                 } label: {
@@ -325,10 +335,6 @@ struct EcranSeance: View {
                 } label: {
                     LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Comment construire une bonne routine ?")
                 }
-            } header: {
-                Text("Mes programmes")
-            } footer: {
-                if !modele.programmes.isEmpty { Text("Appui long sur un programme : le modifier, le dupliquer, le supprimer.") }
             }
             Section {
                 Button {
@@ -339,26 +345,39 @@ struct EcranSeance: View {
             } footer: {
                 Text("La fiche de chaque exercice : comment le faire, tes records, ta progression.")
             }
+            // Les séances passées : une ligne qui se déplie, repliée au départ.
             Section {
-                if modele.seances.isEmpty {
-                    Text("Tes séances terminées s'afficheront ici.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(modele.seances) { seance in
-                    Button {
-                        if let d = modele.detail(seance.rang) { passee = SeancePassee(rang: seance.rang, detail: d) }
-                    } label: {
-                        LigneSeancePassee(seance: seance)
+                Button {
+                    withAnimation(.snappy) { seancesDepliees.toggle() }
+                } label: {
+                    HStack(spacing: 8) {
+                        LibelleReglage(symbole: "clock.arrow.circlepath", couleurs: Degrade.teal, titre: "Séances passées",
+                                       precision: modele.semaine.isEmpty
+                                           ? (modele.seances.isEmpty ? "Aucune pour l'instant" : "\(modele.seances.count) séance\(modele.seances.count > 1 ? "s" : "")")
+                                           : "Cette semaine : \(modele.semaine)")
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.down")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                            .rotationEffect(.degrees(seancesDepliees ? 0 : -90))
                     }
-                    .buttonStyle(.plain)
+                    .contentShape(Rectangle())
                 }
-            } header: {
-                HStack {
-                    Text("Séances passées")
-                    Spacer()
-                    if !modele.semaine.isEmpty {
-                        Text("Cette semaine : \(modele.semaine)")
+                .buttonStyle(.plain)
+                .accessibilityHint(seancesDepliees ? "Replie la liste" : "Déplie la liste")
+                if seancesDepliees {
+                    if modele.seances.isEmpty {
+                        Text("Tes séances terminées s'afficheront ici.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(modele.seances) { seance in
+                        Button {
+                            if let d = modele.detail(seance.rang) { passee = SeancePassee(rang: seance.rang, detail: d) }
+                        } label: {
+                            LigneSeancePassee(seance: seance)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }
