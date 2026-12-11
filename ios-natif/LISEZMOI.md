@@ -368,6 +368,12 @@ Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester 
 
 ## Le haut de l'écran Repas
 
+- **Cartes des repas** (App : `RepasDuJourVues.swift` ; règles dans `ModeleRepas.swift`, vérifiées contre l'appli web sur 160 journées, `generer-repas-cartes.js`) :
+  la frise « Ta journée » (un rond par repas, un fil qui avance avec les repas notés ; un repas noté y mène, un repas vide s'ajoute), puis
+  chaque repas en carte — icône du moment sur un dégradé, nom et nombre d'aliments (le toucher replie ou déplie la liste, retenu sur
+  l'iPhone), total, « + », barre d'équilibre (part des calories de chaque macro) et macros en grammes ; chaque aliment a son icône
+  teintée de sa macro dominante. Un repas vide tient sur une ligne en pointillés, avec la part de l'objectif qui lui revient
+  (« ≈ 580 kcal pour ce repas »).
 - **Semaine en roulette, anneaux concentriques, « Il te reste »** (App : `HeroRepas.swift`) : un anneau par jour (calories face à l'objectif), les quatre anneaux du jour
   (calories, protéines, glucides, lipides), le reste à manger, la séance prévue déjà comptée, le détail fibres / sucres / sel / gras saturés ; toucher une macro ouvre sa
   courbe dans Progrès. L'écran n'a pas de barre de dates en haut : la roulette (mois, « Aujourd'hui », jours, témoin de synchronisation) fait ce travail, et ses jours voisins restent bien lisibles. Au démarrage de l'app seulement, un salut se montre au-dessus (App : `SalutDemarrage.swift`, texte dans `Salut.swift`, vérifié) : le logo, la date, « Bonjour » ou « Bonsoir » (de 18 h à 4 h) avec le nom d'utilisateur, et la photo de profil qui ouvre Profil ; il se replie au bout de 5 s. Les calculs des cartes (`CartesRepas.swift` : anneau d'un jour, carte « Pas du jour », carte « Poids ») sont vérifiés contre l'appli web sur

@@ -546,6 +546,8 @@ struct LigneAliment: View {
             }
         }
         .padding(.vertical, 2)
+        // Les traits entre aliments partent du bord des icônes (`border-top` de `.food-item`).
+        .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] }
         .accessibilityElement(children: .combine)
     }
 }

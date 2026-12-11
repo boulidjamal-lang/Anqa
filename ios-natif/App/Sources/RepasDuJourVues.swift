@@ -143,6 +143,8 @@ struct EnTeteRepas: View {
             LegendeMacros(legende: section.legende)
         }
         .padding(.vertical, 6)
+        // Le trait sous l'en-tête part du bord du contenu, comme ceux des aliments.
+        .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] }
     }
 }
 
