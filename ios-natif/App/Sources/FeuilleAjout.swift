@@ -37,6 +37,14 @@ struct FeuilleAjout: View {
         })
     }
 
+    /// La portion réglée sous une ligne, sans jamais la forcer : quand elle redevient vide (panneau refermé, repas ou recherche
+    /// changés, retour dans l'app), le panneau qui s'efface lit encore sa dernière valeur au lieu de faire planter l'app
+    /// (`Binding($portion)` déballait une valeur absente), et il ne réécrit jamais la portion d'une autre ligne.
+    private func liaison(_ actuelle: Portion) -> Binding<Portion> {
+        Binding(get: { portion.flatMap { $0.cle == actuelle.cle ? $0 : nil } ?? actuelle },
+                set: { nouvelle in if portion?.cle == nouvelle.cle { portion = nouvelle } })
+    }
+
     private var recherche: Binding<String> {
         Binding(get: { modele.recherche }, set: { nouvelle in
             guard nouvelle != modele.recherche else { return }
@@ -211,7 +219,8 @@ struct FeuilleAjout: View {
                         } masquer: {
                             withAnimation { modele.masquer(ligne.id) }
                         }
-                        if portion?.cle == ligne.id, let reglage = Binding($portion) {
+                        if let actuelle = portion, actuelle.cle == ligne.id {
+                            let reglage = liaison(actuelle)
                             PanneauPortion(portion: reglage, actif: $quantiteActive) {
                                 ajouter(reglage.wrappedValue)
                             } modifier: {
@@ -243,7 +252,8 @@ struct FeuilleAjout: View {
                             quantiteActive = false
                             withAnimation { portion = portion?.cle == ligne.id ? nil : modele.portion(ligne.id) }
                         }
-                        if portion?.cle == ligne.id, let reglage = Binding($portion) {
+                        if let actuelle = portion, actuelle.cle == ligne.id {
+                            let reglage = liaison(actuelle)
                             PanneauPortion(portion: reglage, actif: $quantiteActive) {
                                 ajouter(reglage.wrappedValue)
                             } modifier: {
