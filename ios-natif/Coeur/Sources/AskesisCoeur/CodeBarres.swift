@@ -25,6 +25,32 @@ public struct ProduitScanne: Equatable, Sendable {
     public var provenance: String { source.isEmpty ? "" : "Trouvé dans : " + source }
 }
 
+/// Un code-barres tapé dans la recherche (`codeBarreComplet`, `majRechercheAjout`).
+public enum CodeBarre {
+    /// Le code complet : 8, 12, 13 ou 14 chiffres (le reste est ignoré) dont la clé de contrôle est juste ; `nil` sinon.
+    public static func complet(_ v: String) -> String? {
+        let chiffres = v.unicodeScalars.filter { $0.value >= 48 && $0.value <= 57 }.map { Int($0.value) - 48 }
+        guard [8, 12, 13, 14].contains(chiffres.count), let cle = chiffres.last else { return nil }
+        var somme = 0
+        for (i, d) in chiffres.dropLast().reversed().enumerated() { somme += d * (i % 2 == 0 ? 3 : 1) }
+        return (10 - somme % 10) % 10 == cle ? String(chiffres.map { Character(String($0)) }) : nil
+    }
+
+    /// Que des chiffres (et des blancs), 8 à 14 chiffres : sans doute un code-barres, à chercher d'un toucher ; ses chiffres.
+    public static func ressemble(_ q: String) -> String? {
+        let sansBlancs = String(q.filter { !$0.isWhitespace })
+        guard (8...14).contains(sansBlancs.count), sansBlancs.unicodeScalars.allSatisfy({ $0.value >= 48 && $0.value <= 57 }) else { return nil }
+        return sansBlancs
+    }
+
+    /// À chercher tout de suite (`majRechercheAjout`) : que des chiffres et des blancs, et un code complet.
+    public static func aChercherToutDeSuite(_ q: String) -> String? {
+        let t = q.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, t.allSatisfy({ $0.isWhitespace || ("0"..."9").contains($0) }) else { return nil }
+        return complet(t)
+    }
+}
+
 /// Ce que donne la recherche d'un code-barres.
 public enum SuiteCode: Equatable, Sendable {
     case trouve(ProduitScanne)

@@ -13,6 +13,8 @@ struct EcranCodeBarres: View {
     }
 
     let modele: ModeleAjout
+    /// Un code tapé dans la recherche de la feuille : cherché tout de suite, sans caméra (`chercherCodeDepuisRecherche`).
+    var codeDepart: String? = nil
     /// Passe à la saisie à la main (produit introuvable, fiche sans calories).
     let aLaMain: (Repas.Saisie) -> Void
     /// Un produit vient d'être ajouté au repas.
@@ -152,6 +154,12 @@ struct EcranCodeBarres: View {
             // Pour les captures : un code déjà tapé, et son produit.
             if demonstration == "code" {
                 code = "3033490004743"
+                chercher()
+                return
+            }
+            // Le code vient de la recherche : il est déjà là, pas de caméra.
+            if let codeDepart {
+                code = codeDepart
                 chercher()
                 return
             }

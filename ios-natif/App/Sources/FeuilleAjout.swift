@@ -21,6 +21,10 @@ struct FeuilleAjout: View {
     @State private var saisie: SaisieOuverte?
     /// L'écran du code-barres, par-dessus la feuille.
     @State private var codeBarres = false
+    /// Le code tapé dans la recherche qu'il cherche tout de suite (sans caméra) ; `nil` : le scanner.
+    @State private var codeDepart: String?
+    /// Le dernier code cherché depuis la recherche : il ne se rouvre pas tout seul (`dernierCodeRecherche`).
+    @State private var dernierCode = ""
     /// La liste des recettes, qui prend la place de la feuille.
     @State private var recettes: RecettesOuvertes?
     /// L'analyse d'un repas par l'IA, qui prend la place de la feuille.
@@ -50,6 +54,12 @@ struct FeuilleAjout: View {
             guard nouvelle != modele.recherche else { return }
             portion = nil
             modele.chercher(nouvelle)
+            // Un code-barres complet tapé : cherché tout de suite dans ta base puis OpenFoodFacts, comme au scanner.
+            if let code = CodeBarre.aChercherToutDeSuite(nouvelle) {
+                if code != dernierCode { ouvrirCode(code) }
+            } else if nouvelle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                dernierCode = ""
+            }
         })
     }
 
@@ -72,7 +82,7 @@ struct FeuilleAjout: View {
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { pied }
                 .navigationDestination(isPresented: $codeBarres) {
-                    EcranCodeBarres(modele: modele) { remplie in
+                    EcranCodeBarres(modele: modele, codeDepart: codeDepart) { remplie in
                         // L'écran du code-barres se referme, puis la saisie à la main s'ouvre à sa place.
                         codeBarres = false
                         Task {
@@ -165,6 +175,7 @@ struct FeuilleAjout: View {
                     HStack(spacing: 10) {
                         TuileAjout(symbole: "barcode.viewfinder", couleurs: Degrade.indigo, titre: "Scanner") {
                             quantiteActive = false
+                            codeDepart = nil
                             codeBarres = true
                         }
                         .accessibilityLabel("Lire un code-barres")
@@ -183,6 +194,16 @@ struct FeuilleAjout: View {
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+                }
+            }
+
+            // Que des chiffres (8 à 14) : sans doute un code-barres, cherché d'un toucher (s'il était complet, il l'a déjà été).
+            if modele.enRecherche, let chiffres = CodeBarre.ressemble(modele.recherche) {
+                Section {
+                    Button { ouvrirCode(chiffres) } label: {
+                        LigneVers(symbole: "barcode", couleurs: Degrade.indigo, titre: "Chercher le code-barres \(chiffres)",
+                                  precision: CodeBarre.complet(chiffres) != nil ? "Produit dans OpenFoodFacts et tes aliments" : "Le code semble incomplet : vérifie-le")
+                    }
                 }
             }
 
@@ -318,6 +339,14 @@ struct FeuilleAjout: View {
         .listStyle(.insetGrouped)
         .contentMargins(.top, 4, for: .scrollContent)
         .scrollDismissesKeyboard(.immediately)
+    }
+
+    /// Un code-barres de la recherche : l'écran du code-barres le cherche tout de suite, sans caméra.
+    private func ouvrirCode(_ code: String) {
+        dernierCode = code
+        quantiteActive = false
+        codeDepart = code
+        codeBarres = true
     }
 
     /// La saisie à la main : vide, ou au nom cherché.
