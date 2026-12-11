@@ -100,7 +100,7 @@ public enum Gymbro {
         return SeanceAmi(pseudo: pseudo, seance: id, donnees: d, respects: Int(MathJS.max(0, n.rounded(.down))), monRespect: r["mon_respect"] == .bool(true))
     }
 
-    static func avatarValide(_ a: JSONValeur?) -> String? {
+    public static func avatarValide(_ a: JSONValeur?) -> String? {
         guard let t = a?.texte, t.utf8.count <= 40000, t.hasPrefix("data:image/jpeg;base64,") else { return nil }
         let corps = t.dropFirst("data:image/jpeg;base64,".count)
         guard !corps.isEmpty, corps.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "+" || $0 == "/" || $0 == "=") }) else { return nil }

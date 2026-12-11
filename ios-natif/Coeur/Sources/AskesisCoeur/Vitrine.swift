@@ -182,9 +182,9 @@ extension Calculs {
     static let couleursVictoire: [UInt32] = [0xFDE68A, 0xF59E0B]
 
     /// Un badge de saison par saison où le palier 10 est atteint, au métal du plus haut badge gagné (`vitrineHTML`).
-    public func badgesDeSaison() -> [Vitrine.Badge] {
-        let p = passeSaison()
-        let toutes = [(saison: p.saison, palier: p.palier, enCours: true)] + saisonsPassees().map { (saison: $0.saison, palier: $0.palier, enCours: false) }
+    public func badgesDeSaison(_ passe: PasseSaison? = nil, passees: [SaisonPassee]? = nil) -> [Vitrine.Badge] {
+        let p = passe ?? passeSaison()
+        let toutes = [(saison: p.saison, palier: p.palier, enCours: true)] + (passees ?? saisonsPassees()).map { (saison: $0.saison, palier: $0.palier, enCours: false) }
         return toutes.filter { $0.palier >= 10 }.compactMap { x in
             guard let r = PasseSaisonRegles.recompenses.last(where: { $0.sorte == .badge && $0.palier <= x.palier }) else { return nil }
             let s = x.saison

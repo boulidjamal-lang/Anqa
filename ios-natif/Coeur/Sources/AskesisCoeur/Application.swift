@@ -69,7 +69,7 @@ public final class Application {
     /// Le serveur n'a pas encore ce qu'il faut pour les noms d'utilisateur (le SQL n'est pas exécuté).
     public private(set) var pseudoIndisponible = false
     /// Si le compte partage ses séances avec ses gymbros (par défaut oui).
-    public private(set) var partageSeances = true
+    public internal(set) var partageSeances = true
     /// Les recettes du compte, gardées sur l'appareil (lues à chaque connexion), et celles que l'administration a rendues
     /// accessibles à tous.
     public private(set) var recettesPerso: [JSONValeur] = []
@@ -146,6 +146,11 @@ public final class Application {
     public internal(set) var gymbroAmis = 0
     @ObservationIgnored var saisonPubliee = ""
 
+    /// Ma photo et ma bio, visibles par mes gymbros (`monProfil`) ; `nil` tant qu'elles ne sont pas lues.
+    public internal(set) var profilSocial: ProfilSocial?
+    /// Le serveur n'a pas encore ce qu'il faut pour le profil (le SQL n'est pas exécuté).
+    public internal(set) var profilSocialIndisponible = false
+
     /// Mes défis entre gymbros (lus du serveur), le dernier dépassement à signaler et le dernier défi gagné à fêter.
     public internal(set) var defis: [DefiGymbro] = []
     public var defiDepasse: DefiDepasse?
@@ -179,7 +184,7 @@ public final class Application {
     @ObservationIgnored var dossierDuCompte: URL?
     @ObservationIgnored private var stockage: Stockage?
     @ObservationIgnored private var envoiPrevu: Task<Void, Never>?
-    @ObservationIgnored private var utilisateur = ""
+    @ObservationIgnored var utilisateur = ""
 
     public init(reglages: Reglages, transport: any Transport = TransportURLSession(), garde: (any GardeSession)? = nil,
                 maintenant: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 }) {

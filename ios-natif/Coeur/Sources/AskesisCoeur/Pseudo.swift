@@ -73,6 +73,19 @@ public enum Pseudo {
     private static let partielNormalise: [String] = partiel.map(forme).filter { $0.count >= 4 }
     private static let exactNormalise: Set<String> = Set(exact.map(forme))
 
+    /// Les mots exacts qui ne sont que des insultes : sans les noms réservés (« team », « support »… sont des mots normaux dans une phrase).
+    private static let exactTexte: Set<String> = Set(exact.prefix(upTo: exact.firstIndex(of: "admin") ?? exact.endIndex).map(forme))
+
+    /// Ce texte libre (la bio du profil) est-il refusé (`texteInterdit`) ? Les mêmes insultes qu'un nom, mais pas les noms réservés.
+    public static func texteInterdit(_ t: String) -> Bool {
+        let brut = t.lowercased()
+        if brut.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
+        let tout = forme(brut)
+        if partielNormalise.contains(where: { tout.contains($0) }) { return true }
+        let separateurs = CharacterSet(charactersIn: ".,;:!?'’\"()-_/").union(.whitespacesAndNewlines)
+        return brut.components(separatedBy: separateurs).map(forme).contains { f in !f.isEmpty && (exactTexte.contains(f) || partielNormalise.contains(where: { f.contains($0) })) }
+    }
+
     /// Ce nom est-il refusé (`pseudoInterdit`) ?
     public static func interdit(_ p: String) -> Bool {
         let brut = p.lowercased()

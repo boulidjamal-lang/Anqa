@@ -102,6 +102,11 @@ extension ServeurSupabase {
         _ = try await demander("POST", "/rest/v1/profils", [("on_conflict", "utilisateur")], corps: Data(ligne.json.utf8), plus: ["Prefer": "resolution=merge-duplicates"])
     }
 
+    /// Partage, ou non, mes séances avec mes gymbros (`basculerPartageSeances`).
+    public func ecrirePartageSeances(_ actif: Bool) async throws {
+        _ = try await demander("PATCH", "/rest/v1/pseudos", [("utilisateur", "eq." + utilisateur)], corps: Data(JSONValeur.objet(["partage_seances": .bool(actif)]).json.utf8))
+    }
+
     /// Publie ma saison pour que mes gymbros me voient dans le classement (`publierMaSaison`).
     public func publierSaison(id: String, xp: Int, palier: Int, cadre: String?) async throws {
         let saison: JSONValeur = ["id": .texte(id), "xp": .nombre(Double(xp)), "palier": .nombre(Double(palier)), "cadre": cadre.map { .texte($0) } ?? .nul]

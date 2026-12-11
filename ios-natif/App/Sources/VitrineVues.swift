@@ -5,12 +5,15 @@ import AskesisCoeur
 struct SectionVitrineProfil: View {
     @Environment(Application.self) private var application
     @State private var modele: ModeleVitrine?
+    @State private var modifier = false
     @Environment(\.colorScheme) private var schema
+    @Environment(\.ecranDeDemonstration) private var demonstration
 
     var body: some View {
         // Toujours une section visible : sans ligne, SwiftUI n'exécute jamais le `.task` qui crée le modèle.
         Section {
             if let modele {
+                CarteIdentite(modele: modele) { modifier = true }
                 HStack(spacing: 0) {
                     chiffre(modele.chiffres.seances, "séances")
                     chiffre(modele.chiffres.joursSuivis, "jours suivis")
@@ -25,8 +28,12 @@ struct SectionVitrineProfil: View {
         } header: {
             Text("Ma vitrine")
         }
-        .task { if modele == nil { modele = ModeleVitrine(application: application) } }
+        .task {
+            if modele == nil { modele = ModeleVitrine(application: application) }
+            if demonstration == "profil-modif" { try? await Task.sleep(for: .milliseconds(600)); modifier = true }
+        }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
+        .sheet(isPresented: $modifier) { if let modele { FeuilleProfilPerso(modele: modele) } }
     }
 
     private func chiffre(_ n: Int, _ legende: String) -> some View {
