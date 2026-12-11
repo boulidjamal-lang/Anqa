@@ -103,6 +103,7 @@ struct FicheGymbroVue: View {
     private func semaine(_ f: FaceAFace) -> some View {
         Section {
             Text(gras(f.verdict)).font(.system(size: 15)).frame(maxWidth: .infinity)
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             HStack {
                 Text("Toi").frame(maxWidth: .infinity, alignment: .leading)
                 Text("@" + pseudo).frame(maxWidth: .infinity, alignment: .trailing)

@@ -14,6 +14,8 @@ struct SectionVitrineProfil: View {
         Section {
             if let modele {
                 CarteIdentite(modele: modele) { modifier = true }
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                    .sheet(isPresented: $modifier) { FeuilleProfilPerso(modele: modele) }
                 HStack(spacing: 0) {
                     chiffre(modele.chiffres.seances, "séances")
                     chiffre(modele.chiffres.joursSuivis, "jours suivis")
@@ -33,7 +35,6 @@ struct SectionVitrineProfil: View {
             if demonstration == "profil-modif" { try? await Task.sleep(for: .milliseconds(600)); modifier = true }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
-        .sheet(isPresented: $modifier) { if let modele { FeuilleProfilPerso(modele: modele) } }
     }
 
     private func chiffre(_ n: Int, _ legende: String) -> some View {

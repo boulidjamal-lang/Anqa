@@ -276,7 +276,7 @@ actor FauxSupabase: Transport {
                         return json(409, ["code": "23505", "message": "duplicate key value violates unique constraint \"pseudos_pseudo_nu_key\""])
                     }
                 }
-                if let i = t.firstIndex(where: { x in conflit.allSatisfy { x[$0] == o[$0] } }) { t[i] = o } else { t.append(o) }
+                if let i = t.firstIndex(where: { x in conflit.allSatisfy { x[$0] == o[$0] } }) { t[i].merge(o) { _, neuf in neuf } } else { t.append(o) }
             }
             tables[table] = t
             return Reponse(statut: 201)
