@@ -60,7 +60,7 @@ struct SectionsProgresMuscu: View {
                         .foregroundStyle(.secondary)
                 } else {
                     CourbeJours(etiquettes: muscu.progression.map(\.etiquette), ligne: muscu.progression.map { $0.valeur }, points: muscu.progression.map { $0.valeur },
-                                nomLigne: muscu.mesure, nomPoints: muscu.mesure, unite: Self.unite(muscu.mesure), couleur: Theme.accent, compacte: true)
+                                nomLigne: muscu.mesure, nomPoints: muscu.mesure, unite: Self.unite(muscu.mesure), couleur: Theme.progres, compacte: true)
                         .frame(height: 200)
                         .padding(.vertical, 4)
                         .accessibilityLabel("\(muscu.mesure), séance après séance")
@@ -199,15 +199,19 @@ struct LigneForce: View {
 /// Une petite courbe sans axes, pour montrer d'un coup d'œil d'où l'on vient.
 struct MiniCourbe: View {
     let valeurs: [Double]
+    var couleur: Color = Theme.progres
+
+    private var bas: Double { valeurs.min() ?? 0 }
 
     var body: some View {
         Chart {
             ForEach(Array(valeurs.enumerated()), id: \.offset) { rang, valeur in
-                AreaMark(x: .value("Séance", rang), y: .value("1RM", valeur))
-                    .foregroundStyle(Color.primary.opacity(0.13))
+                // L'aire part du plus bas de la courbe et s'efface vers le bas (depuis zéro, elle remplissait tout en gris).
+                AreaMark(x: .value("Séance", rang), yStart: .value("1RM", bas), yEnd: .value("1RM", valeur))
+                    .foregroundStyle(LinearGradient(colors: [couleur.opacity(0.28), couleur.opacity(0)], startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.monotone)
                 LineMark(x: .value("Séance", rang), y: .value("1RM", valeur))
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(couleur)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.monotone)
             }
@@ -230,14 +234,14 @@ struct BarresComptes: View {
         Chart(comptes) { compte in
             if horizontales {
                 BarMark(x: .value(nom, compte.n), y: .value("Groupe", compte.etiquette))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(LinearGradient(colors: Degrade.bleu, startPoint: .leading, endPoint: .trailing))
                     .cornerRadius(5)
                     .annotation(position: .trailing, spacing: 4) {
                         Text("\(compte.n)").font(.caption2).foregroundStyle(.secondary).monospacedDigit()
                     }
             } else {
                 BarMark(x: .value("Mois", compte.etiquette), y: .value(nom, compte.n))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(LinearGradient(colors: Array(Degrade.bleu.reversed()), startPoint: .top, endPoint: .bottom))
                     .cornerRadius(5)
             }
         }

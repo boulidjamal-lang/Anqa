@@ -177,6 +177,7 @@ struct EcranSeance: View {
             }
         }
         .listStyle(.insetGrouped)
+        .haloOnglet(Theme.seance)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button { reglages = .seance } label: { Image(systemName: "slider.horizontal.3") }
@@ -305,24 +306,24 @@ struct EcranSeance: View {
                 Button {
                     modele.creerProgramme()
                 } label: {
-                    Label("Nouveau programme", systemImage: "plus")
+                    LibelleReglage(symbole: "plus", couleurs: Degrade.teal, titre: "Nouveau programme")
                 }
                 if application.iaPrete {
                     Button {
                         programmeIA = true
                     } label: {
-                        Label("Programme par IA", systemImage: "sparkles")
+                        LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Programme par IA", precision: "Construit d'après tes objectifs et ton emploi du temps")
                     }
                 }
                 Button {
                     demarrer(nil, modele)
                 } label: {
-                    Label("Séance vide", systemImage: "play")
+                    LibelleReglage(symbole: "play.fill", couleurs: Degrade.vert, titre: "Séance vide", precision: "Tu ajoutes les exercices au fil de la séance")
                 }
                 Button {
                     aideRoutine = true
                 } label: {
-                    Label("Comment construire une bonne routine ?", systemImage: "questionmark.circle")
+                    LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Comment construire une bonne routine ?")
                 }
             } header: {
                 Text("Mes programmes")
@@ -333,7 +334,7 @@ struct EcranSeance: View {
                 Button {
                     bibliotheque = true
                 } label: {
-                    Label("Bibliothèque d'exercices", systemImage: "books.vertical")
+                    LigneVers(symbole: "books.vertical.fill", couleurs: Degrade.indigo, titre: "Bibliothèque d'exercices")
                 }
             } footer: {
                 Text("La fiche de chaque exercice : comment le faire, tes records, ta progression.")

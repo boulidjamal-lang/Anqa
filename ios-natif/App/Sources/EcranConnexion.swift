@@ -31,6 +31,16 @@ struct EcranConnexion: View {
         ScrollView {
             VStack(spacing: 22) {
                 VStack(spacing: 8) {
+                    // Le T d'Askēsis, en dégradé vert.
+                    Image("LogoT")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 46, height: 60)
+                        .foregroundStyle(LinearGradient(colors: Degrade.vert, startPoint: .top, endPoint: .bottom))
+                        .shadow(color: Theme.accent.opacity(0.35), radius: 10, x: 0, y: 6)
+                        .padding(.bottom, 6)
+                        .accessibilityHidden(true)
                     Text("Askēsis")
                         .font(.system(size: 46, weight: .heavy, design: .rounded))
                     Text(creation ? "Crée ton compte : un compte par personne." : "Tes repas, tes séances, tes progrès.")
@@ -38,7 +48,7 @@ struct EcranConnexion: View {
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
-                .padding(.top, 56)
+                .padding(.top, 40)
                 .padding(.bottom, 4)
 
                 if let avis = application.avis {
@@ -130,7 +140,16 @@ struct EcranConnexion: View {
             .padding(.bottom, 32)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Theme.fond.ignoresSafeArea())
+        .background {
+            // Un halo vert derrière le haut de l'écran.
+            ZStack(alignment: .top) {
+                Theme.fond
+                RadialGradient(colors: [Theme.accent.opacity(0.22), Theme.accent.opacity(0)], center: .top, startRadius: 0, endRadius: 420)
+                    .frame(height: 460)
+                    .frame(maxWidth: .infinity)
+            }
+            .ignoresSafeArea()
+        }
         .alert("Mot de passe oublié", isPresented: Binding(get: { question != nil }, set: { if !$0 { repondre(false) } })) {
             Button("Envoyer l'email") { repondre(true) }
             Button("Annuler", role: .cancel) { repondre(false) }

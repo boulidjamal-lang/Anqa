@@ -141,6 +141,7 @@ struct EcranProgres: View {
             }
         }
         .listStyle(.insetGrouped)
+        .haloOnglet(Theme.progres)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -221,7 +222,7 @@ struct SectionsCorps: View {
         }
         Section(ProgresCorps.titreCourbe) {
             if !corps.sansGraphique {
-                CourbeJours(etiquettes: corps.etiquettes, ligne: corps.tendance, points: corps.pesees, nomLigne: "Tendance 7 j", nomPoints: "Pesée", unite: "kg", couleur: Color.primary)
+                CourbeJours(etiquettes: corps.etiquettes, ligne: corps.tendance, points: corps.pesees, nomLigne: "Tendance 7 j", nomPoints: "Pesée", unite: "kg", couleur: Theme.progres)
                     .frame(height: 220)
                     .padding(.vertical, 4)
                     .accessibilityLabel("Courbe de poids : les pesées et leur moyenne sur 7 jours")
@@ -429,6 +430,9 @@ struct CourbeJours: View {
         Chart {
             ForEach(Array(ligne.enumerated()), id: \.offset) { rang, valeur in
                 if let valeur, valeur.isFinite {
+                    AreaMark(x: .value("Jour", Double(rang)), yStart: .value(nomLigne, etendue.lowerBound), yEnd: .value(nomLigne, valeur))
+                        .foregroundStyle(LinearGradient(colors: [couleur.opacity(compacte ? 0.16 : 0.22), couleur.opacity(0)], startPoint: .top, endPoint: .bottom))
+                        .interpolationMethod(.monotone)
                     LineMark(x: .value("Jour", Double(rang)), y: .value(nomLigne, valeur), series: .value("Série", nomLigne))
                         .foregroundStyle(couleur)
                         .lineStyle(StrokeStyle(lineWidth: compacte ? 2 : 2.5, lineCap: .round, lineJoin: .round))
@@ -438,7 +442,7 @@ struct CourbeJours: View {
             ForEach(Array(points.enumerated()), id: \.offset) { rang, valeur in
                 if let valeur, valeur.isFinite {
                     PointMark(x: .value("Jour", Double(rang)), y: .value(nomPoints, valeur))
-                        .foregroundStyle(compacte ? couleur : Theme.accent)
+                        .foregroundStyle(compacte ? couleur : couleur.opacity(0.55))
                         .symbolSize(compacte ? 18 : 30)
                 }
             }
@@ -581,7 +585,7 @@ struct SectionsRepas: View {
         case "c": return Theme.glucides
         case "f": return Theme.lipides
         case "eau": return Theme.eau
-        default: return Color.primary
+        default: return Theme.progres
         }
     }
 

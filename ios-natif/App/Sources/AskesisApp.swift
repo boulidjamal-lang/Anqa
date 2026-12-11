@@ -130,21 +130,38 @@ struct Onglets: View {
     /// Une invitation à s'entraîner à deux, ouverte pour la rejoindre.
     @State private var invitationOuverte: DuoGymbro?
 
+    /// La couleur de l'onglet choisi (`html.design2 body.sur-…`) : vert pour Repas, vert d'eau pour Séance, bleu pour Progrès,
+    /// violet pour Profil.
+    private var couleurOnglet: Color {
+        switch onglet {
+        case "seance": return Theme.seance
+        case "progres": return Theme.progres
+        case "profil": return Theme.profil
+        default: return Theme.accent
+        }
+    }
+
     var body: some View {
         TabView(selection: $onglet) {
+            // Les écrans gardent le vert d'Askēsis ; seule l'icône de l'onglet choisi prend la couleur de l'onglet.
             EcranRepas()
+                .tint(Theme.accent)
                 .tabItem { Label("Repas", systemImage: "fork.knife") }
                 .tag("repas")
             EcranSeance()
+                .tint(Theme.accent)
                 .tabItem { Label("Séance", systemImage: "dumbbell.fill") }
                 .tag("seance")
             EcranProgres()
+                .tint(Theme.accent)
                 .tabItem { Label("Progrès", systemImage: "chart.line.uptrend.xyaxis") }
                 .tag("progres")
             EcranProfil()
+                .tint(Theme.accent)
                 .tabItem { Label("Profil", systemImage: "person.crop.circle") }
                 .tag("profil")
         }
+        .tint(couleurOnglet)
         // Mes gymbros (demandes à accepter, amis) et ma saison publiée : au lancement et à chaque retour dans l'app.
         .task { await application.actualiserGymbro() }
         // Les séances en direct de mes gymbros et mes invitations : interrogées tant que l'app est au premier plan.

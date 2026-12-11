@@ -288,13 +288,13 @@ struct FeuilleAjout: View {
                     quantiteActive = false
                     codeBarres = true
                 } label: {
-                    Label("Lire un code-barres", systemImage: "barcode.viewfinder")
+                    LigneVers(symbole: "barcode.viewfinder", couleurs: Degrade.indigo, titre: "Lire un code-barres")
                 }
                 Button {
                     quantiteActive = false
                     recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
                 } label: {
-                    Label("Choisir une recette", systemImage: "book.closed")
+                    LigneVers(symbole: "book.closed.fill", couleurs: Degrade.orange, titre: "Choisir une recette")
                 }
                 Button {
                     quantiteActive = false
@@ -303,7 +303,7 @@ struct FeuilleAjout: View {
                     vide.quantite = "100"
                     saisie = SaisieOuverte(saisie: vide)
                 } label: {
-                    Label(modele.enRecherche ? "Saisir « \(modele.recherche.trimmingCharacters(in: .whitespacesAndNewlines)) » à la main" : "Saisir à la main", systemImage: "square.and.pencil")
+                    LigneVers(symbole: "square.and.pencil", couleurs: Degrade.teal, titre: modele.enRecherche ? "Saisir « \(modele.recherche.trimmingCharacters(in: .whitespacesAndNewlines)) » à la main" : "Saisir à la main")
                 }
             } footer: {
                 Text("Les calories et les macros de l'étiquette, pour 100 g.")

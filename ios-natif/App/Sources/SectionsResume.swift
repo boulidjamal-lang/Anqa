@@ -216,13 +216,26 @@ struct TuileResume: View {
     let tuile: ProgresResume.Tuile
     let ouvrir: () -> Void
 
+    /// L'icône de la tuile, d'après l'onglet qu'elle ouvre.
+    private var icone: (symbole: String, couleurs: [Color]) {
+        switch tuile.onglet {
+        case "poids": return ("scalemass.fill", Degrade.bleu)
+        case "nutrition": return ("fork.knife", Degrade.vert)
+        case "muscu": return ("dumbbell.fill", Degrade.indigo)
+        case "activite": return ("heart.fill", Degrade.orange)
+        default: return ("chart.bar.fill", Degrade.gris)
+        }
+    }
+
     var body: some View {
         Button(action: ouvrir) {
             VStack(alignment: .leading, spacing: 4) {
-                HStack {
+                HStack(spacing: 7) {
+                    TuileIcone(symbole: icone.symbole, couleurs: icone.couleurs, taille: 22)
                     Text(tuile.titre)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right")
                         .font(.caption2.weight(.bold))
@@ -266,7 +279,7 @@ struct TuileResume: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.primary.opacity(0.1))
-                    Capsule().fill(Color.primary).frame(width: g.size.width * CGFloat(part))
+                    Capsule().fill(LinearGradient(colors: Degrade.bleu, startPoint: .leading, endPoint: .trailing)).frame(width: g.size.width * CGFloat(part))
                 }
             }
             .frame(height: 6)
@@ -286,12 +299,12 @@ struct MiniBarres: View {
         Chart {
             ForEach(Array(valeurs.enumerated()), id: \.offset) { rang, v in
                 BarMark(x: .value("Semaine", rang), y: .value("Valeur", v), width: .ratio(0.7))
-                    .foregroundStyle(Color.primary.opacity(rang == valeurs.count - 1 ? 1 : 0.45))
+                    .foregroundStyle(Theme.progres.opacity(rang == valeurs.count - 1 ? 1 : 0.4))
                     .cornerRadius(2.5)
             }
             if let objectif {
                 RuleMark(y: .value("Objectif", objectif))
-                    .foregroundStyle(Color.primary.opacity(0.55))
+                    .foregroundStyle(Color.primary.opacity(0.45))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
         }

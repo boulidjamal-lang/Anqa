@@ -16,7 +16,9 @@ struct FeuilleJournee: View {
             List {
                 Section {
                     ForEach(modele.detail.lignes) { ligne in
-                        HStack(alignment: .firstTextBaseline) {
+                        HStack(alignment: .center, spacing: 12) {
+                            let i = FeuilleJournee.icone(ligne.libelle)
+                            TuileIcone(symbole: i.symbole, couleurs: i.couleurs, taille: 28)
                             Text(ligne.libelle)
                             Spacer(minLength: 12)
                             Text(ligne.valeur).monospacedDigit().foregroundStyle(ligne.total ? Color.primary : Color.secondary)
@@ -33,8 +35,9 @@ struct FeuilleJournee: View {
                     }
                 }
                 Section {
-                    HStack {
-                        Label(modele.detail.eau.libelle, systemImage: "drop")
+                    HStack(spacing: 12) {
+                        TuileIcone(symbole: "drop.fill", couleurs: Degrade.cyan, taille: 28)
+                        Text(modele.detail.eau.libelle)
                         Spacer(minLength: 12)
                         Text(modele.detail.eau.valeur).monospacedDigit().foregroundStyle(.secondary)
                     }
@@ -102,5 +105,19 @@ struct FeuilleJournee: View {
             }
         }
         .presentationDetents([.large])
+    }
+}
+
+extension FeuilleJournee {
+    /// La tuile de chaque ligne de la dépense, d'après son libellé.
+    static func icone(_ libelle: String) -> (symbole: String, couleurs: [Color]) {
+        if libelle.hasPrefix("Métabolisme") || libelle.hasPrefix("Ramené") { return ("flame.fill", Degrade.orange) }
+        if libelle.hasPrefix("Vie courante") { return ("figure.stand", Degrade.cyan) }
+        if libelle.hasPrefix("Pas") { return ("figure.walk", Degrade.vert) }
+        if libelle.hasPrefix("Séance") { return ("dumbbell.fill", Degrade.teal) }
+        if libelle.hasPrefix("Ajustement") { return ("scalemass.fill", Degrade.bleu) }
+        if libelle.hasPrefix("Dépense") { return ("bolt.fill", Degrade.rose) }
+        if libelle.hasPrefix("Objectif") { return ("target", Degrade.vert) }
+        return ("circle.fill", Degrade.gris)
     }
 }

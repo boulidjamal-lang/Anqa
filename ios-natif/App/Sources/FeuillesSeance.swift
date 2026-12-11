@@ -111,22 +111,29 @@ struct FeuilleSeancePassee: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
                 }
+                // Les chiffres de la séance, en tuiles.
                 Section {
-                    LabeledContent("Temps", value: detail.temps)
-                    LabeledContent("Séries", value: String(detail.series))
-                    LabeledContent("Volume total", value: detail.volume)
-                    LabeledContent("Records") {
-                        HStack(spacing: 6) {
-                            if detail.records > 0 { Image(systemName: "trophy.fill") }
-                            Text(String(detail.records))
-                        }
-                        .foregroundStyle(detail.records > 0 ? Theme.glucides : Color.secondary)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        TuileStat(symbole: "clock.fill", couleurs: Degrade.teal, valeur: detail.temps, libelle: "Durée")
+                        TuileStat(symbole: "square.stack.3d.up.fill", couleurs: Degrade.indigo, valeur: String(detail.series), libelle: detail.series > 1 ? "Séries" : "Série")
+                        TuileStat(symbole: "scalemass.fill", couleurs: Degrade.bleu, valeur: detail.volume, libelle: "Volume total")
+                        TuileStat(symbole: "trophy.fill", couleurs: detail.records > 0 ? Degrade.or : Degrade.gris, valeur: String(detail.records), libelle: detail.records > 1 ? "Records" : "Record")
                     }
-                    if !detail.groupes.isEmpty {
-                        LabeledContent("Muscles", value: detail.groupes.map(Bibliotheque.nomGroupe).joined(separator: ", "))
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+                if !detail.groupes.isEmpty {
+                    Section {
+                        HStack(alignment: .top, spacing: 12) {
+                            TuileIcone(symbole: "figure.strengthtraining.traditional", couleurs: Degrade.rose)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Muscles").font(.caption).foregroundStyle(.secondary)
+                                Text(detail.groupes.map(Bibliotheque.nomGroupe).joined(separator: ", "))
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
                     }
                 }
-                .monospacedDigit()
                 if !detail.corps.isEmpty {
                     Section {
                         CorpsFaceEtDos(poids: detail.corps, femme: application.sexeFeminin)

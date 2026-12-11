@@ -112,7 +112,7 @@ struct SectionsProgresCardio: View {
             }
             if cardio.pasParJour.contains(where: { ($0 ?? 0) > 0 }) {
                 CourbeObjectif(etiquettes: cardio.etiquettes, valeurs: cardio.pasParJour, objectifs: cardio.pasParJour.map { _ in nil }, weekEnds: [], nom: "Pas", unite: "",
-                               couleur: Theme.accent)
+                               couleur: Theme.cardio)
                     .frame(height: 180)
                     .padding(.vertical, 4)
                     .accessibilityLabel("Pas de chaque jour de la période")
@@ -369,14 +369,14 @@ struct CourbeAllure: View {
         Chart {
             ForEach(points) { point in
                 AreaMark(x: .value("Sortie", Double(point.id)), yStart: .value(nom, pire), yEnd: .value(nom, point.valeur))
-                    .foregroundStyle(Color.primary.opacity(0.1))
+                    .foregroundStyle(LinearGradient(colors: [Theme.cardio.opacity(0.26), Theme.cardio.opacity(0)], startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.monotone)
                 LineMark(x: .value("Sortie", Double(point.id)), y: .value(nom, point.valeur))
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(Theme.cardio)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.monotone)
                 PointMark(x: .value("Sortie", Double(point.id)), y: .value(nom, point.valeur))
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(Theme.cardio)
                     .symbolSize(28)
             }
             if let choisi {

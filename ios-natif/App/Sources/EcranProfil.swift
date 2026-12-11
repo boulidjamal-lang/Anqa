@@ -43,22 +43,9 @@ struct EcranProfil: View {
                 SectionVitrineProfil()
                 Section {
                     Button { gymbro = true } label: {
-                        LabeledContent {
-                            HStack(spacing: 8) {
-                                if application.gymbroDemandes > 0 {
-                                    Text("\(application.gymbroDemandes)").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white)
-                                        .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(Color.red))
-                                        .accessibilityLabel("\(application.gymbroDemandes) demande\(application.gymbroDemandes > 1 ? "s" : "") à accepter")
-                                }
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                            }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Gymbro").foregroundStyle(.primary)
-                                Text("Tes amis, leur activité, le classement").font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
+                        LigneVers(symbole: "person.2.fill", couleurs: Degrade.rose, titre: "Gymbro", precision: "Tes amis, leur activité, le classement", badge: application.gymbroDemandes)
                     }
+                    .accessibilityValue(application.gymbroDemandes > 0 ? "\(application.gymbroDemandes) demande\(application.gymbroDemandes > 1 ? "s" : "") à accepter" : "")
                 }
                 if let modele {
                     objectif(modele)
@@ -69,29 +56,39 @@ struct EcranProfil: View {
                 SectionSeancesPrevues()
                 Section {
                     Button { reglagesMuscu = .zones } label: {
-                        LabeledContent { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) } label: {
-                            VStack(alignment: .leading, spacing: 2) { Text("Zones de volume").foregroundStyle(.primary); Text("Séries par semaine, muscle par muscle").font(.caption).foregroundStyle(.secondary) }
-                        }
+                        LigneVers(symbole: "chart.bar.fill", couleurs: Degrade.indigo, titre: "Zones de volume", precision: "Séries par semaine, muscle par muscle")
                     }
                     Button { reglagesMuscu = .seance } label: {
-                        LabeledContent { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) } label: {
-                            VStack(alignment: .leading, spacing: 2) { Text("Séance").foregroundStyle(.primary); Text("Repos, RIR, incréments de charge").font(.caption).foregroundStyle(.secondary) }
-                        }
+                        LigneVers(symbole: "slider.horizontal.3", couleurs: Degrade.teal, titre: "Séance", precision: "Repos, RIR, incréments de charge")
                     }
                 } header: {
                     Text("Musculation")
                 }
                 Section {
-                    LabeledContent("Adresse", value: application.email)
+                    LabeledContent {
+                        Text(application.email).lineLimit(1).truncationMode(.middle)
+                    } label: {
+                        LibelleReglage(symbole: "envelope.fill", couleurs: Degrade.gris, titre: "Adresse")
+                    }
                     if application.pseudoIndisponible {
-                        LabeledContent("Nom d'utilisateur", value: "—")
+                        LabeledContent {
+                            Text("—")
+                        } label: {
+                            LibelleReglage(symbole: "at", couleurs: Degrade.gris, titre: "Nom d'utilisateur")
+                        }
                     } else {
                         Button { feuillePseudo = true } label: {
-                            LabeledContent("Nom d'utilisateur", value: application.pseudo.map { "@" + $0 } ?? "Pas encore choisi")
+                            LabeledContent {
+                                Text(application.pseudo.map { "@" + $0 } ?? "Pas encore choisi")
+                            } label: {
+                                LibelleReglage(symbole: "at", couleurs: Degrade.gris, titre: "Nom d'utilisateur")
+                            }
                         }
                         .foregroundStyle(.primary)
                     }
-                    Button("Changer mon mot de passe") { feuilleMotDePasse = true }
+                    Button { feuilleMotDePasse = true } label: {
+                        LigneVers(symbole: "key.fill", couleurs: Degrade.gris, titre: "Changer mon mot de passe")
+                    }
                 } header: {
                     Text("Compte")
                 } footer: {
@@ -99,10 +96,8 @@ struct EcranProfil: View {
                 }
                 Section {
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Apple Santé")
-                            Text(application.santeConnectee ? "Connecté — pas, poids et masse grasse" : "Pas et poids").font(.caption).foregroundStyle(.secondary)
-                        }
+                        LibelleReglage(symbole: "heart.fill", couleurs: Degrade.rose, titre: "Apple Santé",
+                                       precision: application.santeConnectee ? "Connecté — pas, poids et masse grasse" : "Pas et poids")
                         Spacer()
                         if santeEnCours {
                             ProgressView()
@@ -127,10 +122,8 @@ struct EcranProfil: View {
                 if application.withingsVisible {
                     Section {
                         HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Balance Withings")
-                                Text(application.withingsConnecte ? "Reliée — poids et composition" : "Pas encore reliée").font(.caption).foregroundStyle(.secondary)
-                            }
+                            LibelleReglage(symbole: "scalemass.fill", couleurs: Degrade.bleu, titre: "Balance Withings",
+                                           precision: application.withingsConnecte ? "Reliée — poids et composition" : "Pas encore reliée")
                             Spacer()
                             if balanceEnCours { ProgressView() }
                             else if application.withingsConnecte {
@@ -186,10 +179,10 @@ struct EcranProfil: View {
                         LabeledContent {
                             Button("Retirer") { application.retirerAccordIA() }
                         } label: {
-                            Text("Partage avec l'IA (Gemini) accepté le \(EcranProfil.dateLongue(accord)).")
+                            LibelleReglage(symbole: "hand.raised.fill", couleurs: Degrade.violet, titre: "Partage avec l'IA (Gemini)", precision: "Accepté le \(EcranProfil.dateLongue(accord))")
                         }
                     } else {
-                        Text("Askēsis te demandera ton accord avant le premier envoi à l'IA (Gemini).").foregroundStyle(.secondary)
+                        LibelleReglage(symbole: "hand.raised.fill", couleurs: Degrade.violet, titre: "Partage avec l'IA (Gemini)", precision: "Askēsis te demandera ton accord avant le premier envoi.")
                     }
                 } header: {
                     Text("Intelligence artificielle")
@@ -202,44 +195,64 @@ struct EcranProfil: View {
                         application.reafficherPremiersPas()
                         application.rappelTouche = "repas"
                     } label: {
-                        LabeledContent { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Revoir les premiers pas").foregroundStyle(.primary)
-                                Text("La carte d'étapes du haut de Repas").font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
+                        LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Revoir les premiers pas", precision: "La carte d'étapes du haut de Repas")
                     }
                 } header: {
                     Text("Aide")
                 }
                 Section("Synchronisation") {
-                    Label(etat.texte, systemImage: etat.symbole)
-                    if let erreur = application.erreurStockage {
-                        Label("L'enregistrement sur cet iPhone a échoué : \(erreur)", systemImage: "externaldrive.badge.exclamationmark")
-                            .foregroundStyle(Theme.alerte)
+                    HStack(spacing: 12) {
+                        TuileIcone(symbole: etat.symbole, couleurs: { if case .erreur = application.synchro { return Degrade.rouge } else { return Degrade.cyan } }())
+                        Text(etat.texte)
                     }
-                    Button("Synchroniser maintenant") {
+                    if let erreur = application.erreurStockage {
+                        HStack(spacing: 12) {
+                            TuileIcone(symbole: "externaldrive.badge.exclamationmark", couleurs: Degrade.rouge)
+                            Text("L'enregistrement sur cet iPhone a échoué : \(erreur)").foregroundStyle(Theme.alerte)
+                        }
+                    }
+                    Button {
                         Task { await application.synchroniser(.manuel) }
+                    } label: {
+                        HStack(spacing: 12) {
+                            TuileIcone(symbole: "arrow.triangle.2.circlepath", couleurs: Degrade.cyan)
+                            Text("Synchroniser maintenant")
+                        }
                     }
                     .disabled(application.synchro == .enCours)
                 }
                 Section {
-                    Button("Se déconnecter", role: .destructive) { confirmation = true }
+                    Button(role: .destructive) { confirmation = true } label: {
+                        HStack(spacing: 12) {
+                            TuileIcone(symbole: "rectangle.portrait.and.arrow.right", couleurs: Degrade.rouge)
+                            Text("Se déconnecter")
+                        }
+                    }
                 } footer: {
                     Text("Ce que tu as noté reste gardé sur cet iPhone pour ce compte.")
                 }
                 Section {
-                    Button("Supprimer mon compte", role: .destructive) { suppression = true }
-                        .disabled(suppressionEnCours)
+                    Button(role: .destructive) { suppression = true } label: {
+                        HStack(spacing: 12) {
+                            TuileIcone(symbole: "trash.fill", couleurs: Degrade.rouge)
+                            Text("Supprimer mon compte")
+                        }
+                    }
+                    .disabled(suppressionEnCours)
                 } footer: {
                     Text("Efface pour de bon ton compte et toutes tes données, sur tous tes appareils.")
                 }
                 Section {
-                    LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                    LabeledContent {
+                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                    } label: {
+                        LibelleReglage(symbole: "info", couleurs: Degrade.gris, titre: "Version")
+                    }
                 } footer: {
                     Text("Version d'essai de l'app iPhone : l'appli complète reste disponible à côté, sur le même compte.")
                 }
             }
+            .haloOnglet(Theme.profil)
             .sheet(item: $reglagesMuscu) { page in FeuilleReglagesMuscu(page: page) }
             .navigationTitle("Profil")
             .scrollDismissesKeyboard(.interactively)
@@ -322,13 +335,17 @@ struct EcranProfil: View {
     /// L'objectif (il vaut à partir d'aujourd'hui) et son ajustement d'après la balance.
     private func objectif(_ modele: ModeleProfil) -> some View {
         Section {
-            Picker("Objectif actuel", selection: Binding(get: { modele.fiche.objectif }, set: { modele.choisirObjectif($0) })) {
+            Picker(selection: Binding(get: { modele.fiche.objectif }, set: { modele.choisirObjectif($0) })) {
                 ForEach(FicheProfil.objectifs) { choix in
                     Text(choix.nom).tag(choix.id)
                 }
+            } label: {
+                LibelleReglage(symbole: "target", couleurs: Degrade.vert, titre: "Objectif actuel")
             }
-            Toggle("Ajuster mon objectif d'après ma balance", isOn: Binding(get: { modele.fiche.suitLaBalance }, set: { modele.suivreLaBalance($0) }))
-                .disabled(!modele.fiche.balanceReglable)
+            Toggle(isOn: Binding(get: { modele.fiche.suitLaBalance }, set: { modele.suivreLaBalance($0) })) {
+                LibelleReglage(symbole: "scalemass.fill", couleurs: Degrade.bleu, titre: "Ajuster mon objectif d'après ma balance")
+            }
+            .disabled(!modele.fiche.balanceReglable)
         } header: {
             Text("Objectif")
         } footer: {
@@ -345,12 +362,14 @@ struct EcranProfil: View {
     /// Ce qui sert aux calculs : le sexe, l'âge, la taille.
     private func corps(_ modele: ModeleProfil) -> some View {
         Section {
-            Picker("Sexe", selection: Binding(get: { modele.fiche.sexe }, set: { modele.choisirSexe($0) })) {
+            Picker(selection: Binding(get: { modele.fiche.sexe }, set: { modele.choisirSexe($0) })) {
                 Text("Homme").tag("m")
                 Text("Femme").tag("f")
+            } label: {
+                LibelleReglage(symbole: "figure.stand", couleurs: Degrade.cyan, titre: "Sexe")
             }
             HStack {
-                Text("Âge")
+                LibelleReglage(symbole: "calendar", couleurs: Degrade.orange, titre: "Âge")
                 Spacer()
                 TextField("25", text: Binding(get: { modele.age }, set: { modele.age = $0 }))
                     .keyboardType(.numberPad)
@@ -361,7 +380,7 @@ struct EcranProfil: View {
                 Text("ans").foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
             }
             HStack {
-                Text("Taille")
+                LibelleReglage(symbole: "ruler.fill", couleurs: Degrade.indigo, titre: "Taille")
                 Spacer()
                 TextField("175", text: Binding(get: { modele.taille }, set: { modele.taille = $0 }))
                     .keyboardType(.decimalPad)
@@ -387,12 +406,22 @@ private struct LigneRappel: View {
 
     private var reglage: ReglagesRappels.Reglage { application.reglagesRappels[sorte] }
 
+    /// La tuile de chaque rappel.
+    private var icone: (symbole: String, couleurs: [Color]) {
+        switch sorte {
+        case .proteines: return ("fork.knife", Degrade.vert)
+        case .seance: return ("dumbbell.fill", Degrade.teal)
+        case .avant: return ("clock.fill", Degrade.orange)
+        case .pesee: return ("scalemass.fill", Degrade.bleu)
+        case .eau: return ("drop.fill", Degrade.cyan)
+        case .serie: return ("flame.fill", Degrade.rose)
+        case .defi: return ("trophy.fill", Degrade.or)
+        }
+    }
+
     var body: some View {
         HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(sorte.titre)
-                Text(sorte.precision).font(.caption).foregroundStyle(.secondary)
-            }
+            LibelleReglage(symbole: icone.symbole, couleurs: icone.couleurs, titre: sorte.titre, precision: sorte.precision)
             Spacer(minLength: 8)
             if sorte.heureParDefaut != nil {
                 DatePicker("Heure du rappel : \(sorte.titre)", selection: Binding(get: { date(reglage.heure ?? sorte.heureParDefaut ?? "18:00") }, set: { choisir(heure: $0) }), displayedComponents: .hourAndMinute)
