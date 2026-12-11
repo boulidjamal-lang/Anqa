@@ -52,6 +52,7 @@ struct TuileStats: View {
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: RouletteCartesRepas.hauteurCarte, alignment: .topLeading)
             .background(Theme.carte, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -145,40 +146,52 @@ struct CarteHydratation: View {
     private var litres: String { moteur.texteAffiche ?? modele.eau.litresBus }
 
     var body: some View {
-        HStack(spacing: 12) {
-            VueGourde(moteur: moteur)
-                .frame(width: 66)
-            VStack(alignment: .leading, spacing: 8) {
-                // Le titre, et à sa droite ce qu'on vient de verser (« +250 ml »), sans ligne à lui.
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("Hydratation").font(.system(size: 15, weight: .heavy))
-                    Spacer(minLength: 4)
-                    Text(etiquette ?? " ")
-                        .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(Theme.eau)
-                        .opacity(etiquette == nil ? 0 : 1)
-                        .animation(.easeOut(duration: 0.3), value: etiquette)
-                        .accessibilityHidden(true)
+        // La gourde, le titre et la quantité ; dessous, les cinq boutons sur une seule ligne, sur toute la largeur (`#bloc-eau`).
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 16) {
+                VueGourde(moteur: moteur)
+                    .frame(width: 54)
+                    // La toile garde de la place au-dessus du bouchon pour le filet d'eau : elle mord sur la marge.
+                    .padding(.top, -10)
+                VStack(alignment: .leading, spacing: 2) {
+                    // Le titre, et à sa droite ce qu'on vient de verser (« +250 ml »).
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("Hydratation").font(.system(size: 17, weight: .semibold)).foregroundStyle(.secondary)
+                        Spacer(minLength: 4)
+                        Text(etiquette ?? " ")
+                            .font(.system(size: 13, weight: .heavy))
+                            .foregroundStyle(Theme.eau)
+                            .opacity(etiquette == nil ? 0 : 1)
+                            .animation(.easeOut(duration: 0.3), value: etiquette)
+                            .accessibilityHidden(true)
+                    }
+                    (Text(litres).font(.system(size: 34, weight: .heavy, design: .rounded)).foregroundStyle(Color.primary)
+                        + Text(" / \(modele.eau.litresBesoin)\u{a0}L").font(.system(size: 17, weight: .bold)).foregroundStyle(.secondary))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .accessibilityLabel("Eau bue : \(modele.eau.texte)\(modele.eau.atteint ? ", besoin du jour couvert" : "")")
                 }
-                (Text(litres).font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundStyle(Color.primary)
-                    + Text(" / \(modele.eau.litresBesoin)\u{a0}L").font(.system(size: 14, weight: .bold)).foregroundStyle(.secondary))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .accessibilityLabel("Eau bue : \(modele.eau.texte)\(modele.eau.atteint ? ", besoin du jour couvert" : "")")
-                Flux(espace: 6) {
-                    bouton("+250 ml") { ajouter(250) }
-                    bouton("+500 ml") { ajouter(500) }
-                    bouton("+1 L") { ajouter(1000) }
-                    boutonIcone("ellipsis", "Autre quantité d'eau", action: autre)
-                    boutonIcone("minus", "Retirer 250 ml") { retirer() }
-                        .disabled(modele.eau.bu <= 0)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 0) {
+                bouton("+250 ml") { ajouter(250) }
+                Spacer(minLength: 6)
+                bouton("+500 ml") { ajouter(500) }
+                Spacer(minLength: 6)
+                bouton("+1 L") { ajouter(1000) }
+                Spacer(minLength: 6)
+                boutonIcone("ellipsis", "Autre quantité d'eau", action: autre)
+                Spacer(minLength: 6)
+                boutonIcone("minus", "Retirer 250 ml") { retirer() }
+                    .disabled(modele.eau.bu <= 0)
+            }
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, minHeight: RouletteCartesRepas.hauteurCarte, alignment: .leading)
         .background(Theme.carte, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
         .onAppear {
             moteur.atteint = modele.eau.atteint
@@ -235,10 +248,12 @@ struct CarteHydratation: View {
     private func bouton(_ titre: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(titre)
-                .font(.system(size: 13, weight: .bold))
-                .padding(.horizontal, 9)
-                .frame(minHeight: 30)
-                .background(Theme.eau.opacity(0.16), in: Capsule())
+                .font(.system(size: 14, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 34)
+                .background(Color.primary.opacity(0.07), in: Capsule())
                 .foregroundStyle(Theme.eau)
         }
         .buttonStyle(.plain)
@@ -248,9 +263,9 @@ struct CarteHydratation: View {
     private func boutonIcone(_ symbole: String, _ libelle: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbole)
-                .font(.system(size: 13, weight: .bold))
-                .frame(width: 32, height: 30)
-                .background(Theme.eau.opacity(0.16), in: Capsule())
+                .font(.system(size: 14, weight: .bold))
+                .frame(width: 40, height: 34)
+                .background(Color.primary.opacity(0.07), in: Capsule())
                 .foregroundStyle(Theme.eau)
         }
         .buttonStyle(.plain)
