@@ -489,6 +489,8 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      # « ecrans: natif » : les plantages de l'app iPhone pure (Askesis Natif) plutôt que ceux de l'app Capacitor.
+      BUNDLE_ID: ${{ inputs.ecrans == 'natif' && 'com.jambou.askesis.natif' || 'com.jambou.askesis' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
