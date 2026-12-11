@@ -25,6 +25,8 @@ struct EcranRepas: View {
     @State private var coachEcrit = ""
     /// La fiche d'une recette ouverte depuis le coach.
     @State private var recetteCoach: RecetteDuCoach?
+    /// Les repas repliés, gardés sur cet appareil d'un jour à l'autre (`mc_repas_replies`).
+    @AppStorage("repas-replies") private var repliesTexte = ""
 
     var body: some View {
         NavigationStack {
@@ -73,18 +75,22 @@ struct EcranRepas: View {
     @ViewBuilder
     private func contenu(_ modele: ModeleRepas) -> some View {
         ScrollViewReader { defilement in
-            liste(modele)
+            liste(modele, defilement)
                 .task {
-                    // Pour les captures : le bas de l'écran (l'eau, les pas, la pesée).
-                    guard demonstration == "suivi" || demonstration == "coach" else { return }
-                    try? await Task.sleep(for: .milliseconds(demonstration == "coach" ? 900 : 400))
-                    if demonstration == "coach" { defilement.scrollTo("coach", anchor: .top) } else { defilement.scrollTo("suivi", anchor: .bottom) }
+                    // Pour les captures : le bas de l'écran (l'eau, les pas, la pesée), le coach, ou les repas.
+                    guard ["suivi", "coach", "repas-liste"].contains(demonstration ?? "") else { return }
+                    try? await Task.sleep(for: .milliseconds(demonstration == "suivi" ? 400 : 900))
+                    switch demonstration {
+                    case "coach": defilement.scrollTo("coach", anchor: .top)
+                    case "repas-liste": defilement.scrollTo("frise", anchor: .top)
+                    default: defilement.scrollTo("suivi", anchor: .bottom)
+                    }
                 }
         }
     }
 
     @ViewBuilder
-    private func liste(_ modele: ModeleRepas) -> some View {
+    private func liste(_ modele: ModeleRepas, _ defilement: ScrollViewProxy) -> some View {
         List {
             // Le salut du démarrage : logo, « Bonjour », photo ; il se replie au bout de quelques secondes.
             if application.salutAffiche && (demonstration == nil || demonstration == "salut") {
@@ -138,37 +144,61 @@ struct EcranRepas: View {
                 .listRowBackground(Color.clear)
                 .id("suivi")
             }
-            ForEach(modele.sections) { section in
-                Section {
-                    if let donnees = section.photo, let image = UIImage(data: donnees) {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(maxWidth: .infinity, minHeight: 120, maxHeight: 140)
-                            .clipped()
-                            .listRowInsets(EdgeInsets())
-                            .accessibilityLabel("Photo du repas")
-                    }
-                    ForEach(section.aliments) { aliment in
-                        ligne(aliment, modele)
-                    }
-                    Button {
+            // Ta journée : un rond par repas, reliés par un fil qui avance avec les repas notés.
+            Section {
+                FriseJournee(modele: modele) { section in
+                    if section.aliments.isEmpty {
                         ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
-                    } label: {
-                        Label("Ajouter", systemImage: "plus")
+                    } else {
+                        withAnimation(.snappy) { defilement.scrollTo("repas-" + section.id, anchor: .top) }
                     }
-                } header: {
-                    HStack {
-                        Text(section.titre)
-                        Spacer()
-                        if section.kcal > 0 {
-                            Text("\(ModeleRepas.nombre(section.kcal)) kcal").monospacedDigit()
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .id("frise")
+            }
+            ForEach(modele.sections) { section in
+                if section.aliments.isEmpty {
+                    // Un repas vide : une invitation sur une ligne, dans un cadre en pointillés.
+                    Section {
+                        RepasVide(section: section, conseil: modele.conseil(section.id)) {
+                            ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
+                        }
+                        .listRowBackground(FondRepasVide())
+                        .id("repas-" + section.id)
+                    }
+                } else {
+                    let replie = replies.contains(section.id)
+                    Section {
+                        if let donnees = section.photo, let image = UIImage(data: donnees) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity)
+                                .frame(height: replie ? 72 : 140)
+                                .clipped()
+                                .overlay(LinearGradient(colors: [.clear, Theme.carte.opacity(0.9)], startPoint: .center, endPoint: .bottom))
+                                .listRowInsets(EdgeInsets())
+                                .listRowSeparator(.hidden)
+                                .accessibilityLabel("Photo du repas")
+                        }
+                        EnTeteRepas(section: section, replie: replie) {
+                            basculer(section.id)
+                        } ajouter: {
+                            ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
+                        }
+                        .id("repas-" + section.id)
+                        if !replie {
+                            ForEach(section.aliments) { aliment in
+                                ligne(aliment, modele)
+                            }
                         }
                     }
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(14)
         .contentMargins(.top, 8, for: .scrollContent)
         // Pas de barre du haut : la roulette des jours (mois, « Aujourd'hui », jours) fait déjà ce travail ; le témoin de synchro est dans son en-tête.
         .toolbar(.hidden, for: .navigationBar)
@@ -336,6 +366,16 @@ struct EcranRepas: View {
         }
     }
 
+    private var replies: Set<String> { Set(repliesTexte.split(separator: ",").map(String.init)) }
+
+    /// Replie ou déplie un repas (`basculerRepas`).
+    private func basculer(_ repas: String) {
+        var r = replies
+        if r.contains(repas) { r.remove(repas) } else { r.insert(repas) }
+        withAnimation(.snappy) { repliesTexte = r.sorted().joined(separator: ",") }
+        touches += 1
+    }
+
     private func dupliquer(_ aliment: ModeleRepas.Aliment, _ modele: ModeleRepas) {
         withAnimation { modele.dupliquer(repas: aliment.repas, rang: aliment.rang) }
         touches += 1
@@ -482,19 +522,30 @@ struct LigneAliment: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            PuceAliment(nom: aliment.nom)
+            PuceAliment(nom: aliment.nom, taille: 40, teinte: aliment.dominante.couleur)
             VStack(alignment: .leading, spacing: 2) {
                 Text(aliment.nom)
-                if !aliment.quantite.isEmpty {
-                    Text(aliment.quantite).font(.caption).foregroundStyle(.secondary)
+                    .font(.body.weight(.medium))
+                    .lineLimit(2)
+                HStack(spacing: 6) {
+                    if !aliment.quantite.isEmpty { Text(aliment.quantite) }
+                    if !aliment.ingredients.isEmpty {
+                        Label("\(aliment.ingredients.count) ingrédient\(aliment.ingredients.count > 1 ? "s" : "")", systemImage: "list.bullet")
+                            .labelStyle(.titleAndIcon)
+                    }
                 }
-            }
-            Spacer(minLength: 12)
-            Text("\(ModeleRepas.nombre(aliment.kcal)) kcal")
-                .font(.subheadline)
+                .font(.caption)
                 .foregroundStyle(.secondary)
-                .monospacedDigit()
+            }
+            Spacer(minLength: 10)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(ModeleRepas.nombre(aliment.kcal))
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+                Text("kcal").font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+            }
         }
+        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
     }
 }

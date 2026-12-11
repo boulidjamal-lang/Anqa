@@ -16,8 +16,18 @@ public final class ModeleRepas {
         /// « 150 g », « 25 cl »…
         public let quantite: String
         public let kcal: Double
+        /// Protéines, glucides et lipides, en grammes (`it.p`, `it.c`, `it.f`).
+        public var proteines: Double = 0
+        public var glucides: Double = 0
+        public var lipides: Double = 0
         /// Les ingrédients d'un aliment venu d'une recette : son poids découle d'eux, c'est eux qu'on ajuste.
         public var ingredients: [Ingredient] = []
+
+        /// La macro qui apporte le plus de calories : elle teinte l'icône de l'aliment (`--teinte` de `renderMeals`).
+        public var dominante: Macro {
+            let p = proteines * 4, c = glucides * 4, f = lipides * 9
+            return p >= Swift.max(c, f) ? .proteines : c >= f ? .glucides : .lipides
+        }
 
         public struct Ingredient: Identifiable, Equatable, Sendable {
             public let id: Int
@@ -35,6 +45,45 @@ public final class ModeleRepas {
         /// La vignette de la photo analysée par l'IA pour ce repas, si elle est gardée.
         public let photo: Data?
         public let aliments: [Aliment]
+
+        /// Les macros du repas, en grammes (`repas-macros`).
+        public var proteines: Double { aliments.reduce(0) { $0 + $1.proteines } }
+        public var glucides: Double { aliments.reduce(0) { $0 + $1.glucides } }
+        public var lipides: Double { aliments.reduce(0) { $0 + $1.lipides } }
+        /// La part des calories venant de chaque macro, dans l'ordre protéines, glucides, lipides (`repas-equilibre`) ; zéro partout
+        /// sans macros.
+        public var equilibre: (proteines: Double, glucides: Double, lipides: Double) {
+            let p = proteines * 4, c = glucides * 4, f = lipides * 9, somme = p + c + f
+            guard somme > 0 else { return (0, 0, 0) }
+            return (p / somme, c / somme, f / somme)
+        }
+        /// « 32 g prot. », « 45 g gluc. », « 12 g lip. » : les macros du repas sous sa barre (`repas-macros`).
+        public var legende: [String] {
+            [(proteines, "prot."), (glucides, "gluc."), (lipides, "lip.")].map { "\(Int(MathJS.arrondi($0.0))) g \($0.1)" }
+        }
+        /// « 1 aliment », « 3 aliments ».
+        public var nombre: String { "\(aliments.count) aliment\(aliments.count > 1 ? "s" : "")" }
+        /// « Ajouter ton petit-déjeuner », « Ajouter une collation »… (`meal-card--vide`).
+        public var invitation: String {
+            "Ajouter " + (["breakfast": "ton petit-déjeuner", "lunch": "ton déjeuner", "snack": "une collation", "dinner": "ton dîner"][id] ?? titre)
+        }
+    }
+
+    /// Les trois macros, pour teinter un aliment.
+    public enum Macro: Sendable { case proteines, glucides, lipides }
+
+    /// Ce que pèse un repas dans la journée, pour dire combien il conseille d'en manger quand il est vide (`friseJourneeHTML`).
+    public nonisolated static let partsRepas: [String: Double] = ["breakfast": 0.25, "lunch": 0.35, "snack": 0.1, "dinner": 0.3]
+
+    /// « 480 » : la part de l'objectif `cible` qui revient au repas, à 10 kcal près (`friseJourneeHTML`).
+    public nonisolated static func conseil(cible: Double, repas: String) -> String {
+        JSONValeur.nombreFr(MathJS.arrondi(cible * (partsRepas[repas] ?? 0) / 10) * 10, decimales: 0)
+    }
+
+    /// « ≈ 480 kcal » sous un repas vide ; `nil` sans objectif.
+    public func conseil(_ repas: String) -> String? {
+        guard cibles.cible > 0, ModeleRepas.partsRepas[repas] != nil else { return nil }
+        return "≈\u{a0}" + ModeleRepas.conseil(cible: cibles.cible, repas: repas) + "\u{a0}kcal"
     }
 
     /// L'eau bue dans la journée affichée, face au besoin du jour.
@@ -227,8 +276,7 @@ public final class ModeleRepas {
         sections = Repas.ordre.map { repas in
             let liste = journee["meals"]?[repas]?.liste ?? []
             return Section(id: repas, titre: Repas.libelles[repas] ?? repas, kcal: Calculs.kcalRepas(journee, repas), photo: application.photoRepas(jour: jour, repas: repas), aliments: liste.enumerated().map { rang, a in
-                Aliment(id: "\(repas)-\(rang)-\(a.canonique.hashValue)", repas: repas, rang: rang, nom: a["name"]?.texte.flatMap { $0.isEmpty ? nil : $0 } ?? "Aliment",
-                        quantite: ModeleRepas.quantite(a), kcal: MathJS.arrondi(MathJS.nombre(a["kcal"], ou: 0)), ingredients: ModeleRepas.ingredients(a))
+                ModeleRepas.aliment(a, repas: repas, rang: rang)
             })
         }
         (titre, sousTitre) = ModeleRepas.titres(jour, aujourdHui: aujourdHui)
@@ -259,6 +307,20 @@ public final class ModeleRepas {
                                                ligne("Sel", totaux.sel, rep.sel, 2, max: true), ligne("Gras saturés", totaux.grasSatures, rep.grasSatures, 1, max: true)],
                                       source: totaux.renseignes < totaux.aliments ? "sur \(Carnet.accord(Double(totaux.renseignes), "aliment")) sur \(totaux.aliments)" : "tous les aliments renseignés")
         } else { detailNutri = nil }
+    }
+
+    /// Un aliment noté, tel que l'écran le montre (`renderMeals`).
+    nonisolated static func aliment(_ a: JSONValeur, repas: String, rang: Int) -> Aliment {
+        Aliment(id: "\(repas)-\(rang)-\(a.canonique.hashValue)", repas: repas, rang: rang, nom: a["name"]?.texte.flatMap { $0.isEmpty ? nil : $0 } ?? "Aliment",
+                quantite: ModeleRepas.quantite(a), kcal: MathJS.arrondi(MathJS.nombre(a["kcal"], ou: 0)),
+                proteines: grammes(a["p"]), glucides: grammes(a["c"]), lipides: grammes(a["f"]),
+                ingredients: ModeleRepas.ingredients(a))
+    }
+
+    /// Des grammes de macro tels que les lit l'appli web (`Number(it.p) || 0`) : un nombre fini, sinon zéro.
+    nonisolated static func grammes(_ v: JSONValeur?) -> Double {
+        let n = MathJS.nombre(v, ou: 0)
+        return n.isFinite ? n : 0
     }
 
     /// Les ingrédients d'un aliment venu d'une recette (`renderMeals`).

@@ -188,7 +188,7 @@ struct Onglets: View {
         }
         .overlay(alignment: .top) {
             // (Les captures de Repas et du salut s'en passent : l'invitation de démonstration cacherait le haut de l'écran.)
-            if !["salut", "repas"].contains(demonstration ?? "") {
+            if !["salut", "repas", "repas-liste"].contains(demonstration ?? "") {
                 BandeauInvitationDuo { invitationOuverte = $0 }
                     .padding(.top, application.analysePrete != nil ? 70 : 6)
             }

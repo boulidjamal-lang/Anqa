@@ -5,13 +5,15 @@ import AskesisCoeur
 struct PuceAliment: View {
     let nom: String
     var taille: CGFloat = 34
+    /// La couleur de sa macro dominante, qui teinte le fond (`--teinte`) ; `nil` : un gris neutre.
+    var teinte: Color? = nil
     @Environment(Application.self) private var application
 
     var body: some View {
         Text(IconesAliments.de(nom, profil: application.depot?.coffre.profil ?? [:]))
             .font(.system(size: taille * 0.52))
             .frame(width: taille, height: taille)
-            .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: taille * 0.3, style: .continuous))
+            .background(teinte.map { $0.opacity(0.16) } ?? Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: taille * 0.32, style: .continuous))
             .accessibilityHidden(true)
     }
 }
