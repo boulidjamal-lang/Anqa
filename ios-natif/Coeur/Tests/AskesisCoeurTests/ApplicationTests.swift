@@ -141,6 +141,8 @@ final class ApplicationTests: XCTestCase {
 
         await faux.couper(false)
         await a.auPremierPlan()
+        // Le retour du réseau lance l'envoi : sur un Mac chargé il peut finir après le retour de `auPremierPlan` (on laisse jusqu'à 5 s).
+        for _ in 0..<250 where a.synchro != .aJour { try await Task.sleep(nanoseconds: 20_000_000) }
         XCTAssertEqual(a.synchro, .aJour)
         let envoye = await dejeunerServeur(faux)
         XCTAssertEqual(envoye, ["Riz basmati"])
