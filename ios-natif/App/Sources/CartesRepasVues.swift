@@ -16,42 +16,41 @@ struct TuileStats: View {
 
     var body: some View {
         Button(action: ouvrir) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 9) {
                     Image(systemName: symbole)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(teinte)
-                        .frame(width: 34, height: 34)
-                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .frame(width: 28, height: 28)
+                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                     Text(tuile.titre)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(tuile.valeur)
-                        .font(.system(size: 34, weight: .heavy, design: .rounded))
+                        .font(.system(size: 28, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                     if !tuile.unite.isEmpty {
-                        Text(tuile.unite).font(.system(size: 15, weight: .bold)).foregroundStyle(.secondary)
+                        Text(tuile.unite).font(.system(size: 14, weight: .bold)).foregroundStyle(.secondary)
                     }
                 }
-                .padding(.top, 4)
                 if sorte == .poids && !tuile.vide {
                     Text(tuile.ligne)
-                        .font(.system(size: 13, weight: .semibold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
+                        .font(.system(size: 12, weight: .semibold))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3)
                         .background(Color.primary.opacity(0.08), in: Capsule())
                 } else {
-                    Text(tuile.ligne).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).lineLimit(2)
+                    Text(tuile.ligne).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 graphique
-                    .frame(height: 46)
+                    .frame(height: 32)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 210, alignment: .topLeading)
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: RouletteCartesRepas.hauteurCarte, alignment: .topLeading)
             .background(Theme.carte, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
@@ -146,23 +145,26 @@ struct CarteHydratation: View {
     private var litres: String { moteur.texteAffiche ?? modele.eau.litresBus }
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             VueGourde(moteur: moteur)
-                .frame(width: 96)
-                .padding(.vertical, 4)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Hydratation").font(.system(size: 17, weight: .heavy))
+                .frame(width: 66)
+            VStack(alignment: .leading, spacing: 8) {
+                // Le titre, et à sa droite ce qu'on vient de verser (« +250 ml »), sans ligne à lui.
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Hydratation").font(.system(size: 15, weight: .heavy))
+                    Spacer(minLength: 4)
+                    Text(etiquette ?? " ")
+                        .font(.system(size: 13, weight: .heavy))
+                        .foregroundStyle(Theme.eau)
+                        .opacity(etiquette == nil ? 0 : 1)
+                        .animation(.easeOut(duration: 0.3), value: etiquette)
+                        .accessibilityHidden(true)
+                }
                 (Text(litres).font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundStyle(Color.primary)
                     + Text(" / \(modele.eau.litresBesoin)\u{a0}L").font(.system(size: 14, weight: .bold)).foregroundStyle(.secondary))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .accessibilityLabel("Eau bue : \(modele.eau.texte)\(modele.eau.atteint ? ", besoin du jour couvert" : "")")
-                Text(etiquette ?? " ")
-                    .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(Theme.eau)
-                    .opacity(etiquette == nil ? 0 : 1)
-                    .animation(.easeOut(duration: 0.3), value: etiquette)
-                    .accessibilityHidden(true)
                 Flux(espace: 6) {
                     bouton("+250 ml") { ajouter(250) }
                     bouton("+500 ml") { ajouter(500) }
@@ -174,8 +176,8 @@ struct CarteHydratation: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 210, alignment: .leading)
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: RouletteCartesRepas.hauteurCarte, alignment: .leading)
         .background(Theme.carte, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
         .onAppear {
@@ -234,8 +236,8 @@ struct CarteHydratation: View {
         Button(action: action) {
             Text(titre)
                 .font(.system(size: 13, weight: .bold))
-                .padding(.horizontal, 10)
-                .frame(minHeight: 32)
+                .padding(.horizontal, 9)
+                .frame(minHeight: 30)
                 .background(Theme.eau.opacity(0.16), in: Capsule())
                 .foregroundStyle(Theme.eau)
         }
@@ -247,7 +249,7 @@ struct CarteHydratation: View {
         Button(action: action) {
             Image(systemName: symbole)
                 .font(.system(size: 13, weight: .bold))
-                .frame(width: 34, height: 32)
+                .frame(width: 32, height: 30)
                 .background(Theme.eau.opacity(0.16), in: Capsule())
                 .foregroundStyle(Theme.eau)
         }
@@ -263,6 +265,8 @@ struct RouletteCartesRepas: View {
     let modele: ModeleRepas
     let saisir: (SaisieRapide.Mode) -> Void
     @State private var centre: String? = "eau"
+    /// La hauteur des trois cartes (210 avant : la partie hydratation prenait trop de place).
+    static let hauteurCarte: CGFloat = 160
 
     var body: some View {
         GeometryReader { g in
@@ -288,7 +292,7 @@ struct RouletteCartesRepas: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $centre)
         }
-        .frame(height: 226)
+        .frame(height: Self.hauteurCarte + 12)
     }
 }
 
