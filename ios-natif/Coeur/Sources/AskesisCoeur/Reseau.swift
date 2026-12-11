@@ -25,11 +25,18 @@ public struct Demande: Equatable, Sendable {
 public struct Reponse: Equatable, Sendable {
     public var statut: Int
     public var corps: Data
+    /// Les en-têtes de la réponse, noms en minuscules (« content-range » : le nombre de lignes demandé par
+    /// `Prefer: count=exact`).
+    public var entetes: [String: String]
 
-    public init(statut: Int, corps: Data = Data()) {
+    public init(statut: Int, corps: Data = Data(), entetes: [String: String] = [:]) {
         self.statut = statut
         self.corps = corps
+        self.entetes = entetes
     }
+
+    /// Deux réponses sont les mêmes à statut et corps égaux : les en-têtes ne sont que des précisions.
+    public static func == (a: Reponse, b: Reponse) -> Bool { a.statut == b.statut && a.corps == b.corps }
 }
 
 public protocol Transport: Sendable {
@@ -80,7 +87,9 @@ public struct TransportURLSession: Transport, @unchecked Sendable {
         return try await withCheckedThrowingContinuation { suite in
             session.dataTask(with: requete) { donnees, reponse, erreur in
                 if let http = reponse as? HTTPURLResponse {
-                    suite.resume(returning: Reponse(statut: http.statusCode, corps: donnees ?? Data()))
+                    var entetes: [String: String] = [:]
+                    for (nom, valeur) in http.allHeaderFields { entetes[String(describing: nom).lowercased()] = String(describing: valeur) }
+                    suite.resume(returning: Reponse(statut: http.statusCode, corps: donnees ?? Data(), entetes: entetes))
                 } else {
                     suite.resume(throwing: ErreurServeur.reseau(erreur?.localizedDescription ?? "pas de réponse du serveur"))
                 }

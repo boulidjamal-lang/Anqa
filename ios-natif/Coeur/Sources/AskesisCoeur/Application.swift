@@ -156,6 +156,15 @@ public final class Application {
     /// Le bilan initial vient d'écrire le profil : les écrans se relisent.
     public func profilModifieParLeBilan() { version += 1 }
 
+    /// Le serveur reconnaît ce compte comme administrateur (`est_admin`) : l'onglet Administration s'ouvre.
+    public internal(set) var estAdmin = false
+    /// Le message de l'administrateur à afficher en haut de Repas du jour (`annonceActuelle`).
+    public internal(set) var annonce: Annonce?
+    @ObservationIgnored var annonceChargeeLe: Double = 0
+    @ObservationIgnored var appareilNoteLe: Double = 0
+    /// L'heure de la dernière synchronisation réussie (secondes).
+    @ObservationIgnored public internal(set) var derniereSynchroReussie: Double?
+
     /// Les demandes de gymbros à accepter, et les gymbros acceptés (lus du serveur : pastille de Profil, badge « En équipe »).
     public internal(set) var gymbroDemandes = 0
     public internal(set) var gymbroAmis = 0
@@ -221,7 +230,7 @@ public final class Application {
     @ObservationIgnored private var minuteurRappels: Task<Void, Never>?
     @ObservationIgnored private var chaineRappels: Task<Void, Never> = Task {}
 
-    @ObservationIgnored private let transport: any Transport
+    @ObservationIgnored let transport: any Transport
     @ObservationIgnored let horloge: @Sendable () -> Double
     @ObservationIgnored var dossierDuCompte: URL?
     @ObservationIgnored private var stockage: Stockage?
@@ -889,6 +898,10 @@ public final class Application {
         dossierDuCompte = nil
         stockage = nil
         utilisateur = ""
+        estAdmin = false
+        annonce = nil
+        annonceChargeeLe = 0
+        appareilNoteLe = 0
         pseudo = nil
         pseudoAChoisir = false
         pseudoIndisponible = false
@@ -936,6 +949,7 @@ public final class Application {
             if bilan?.complete == true, let e = entrainement { depot.appliquerRedirections(e.carnet.biblio) }
             synchro = .aJour
             profilRelu = true
+            derniereSynchroReussie = horloge()
             if depot.syncRedemandee { prevoirEnvoi() }
         } catch {
             guard self.depot === depot else { return }

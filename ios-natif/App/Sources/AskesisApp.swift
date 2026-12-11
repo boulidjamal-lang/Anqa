@@ -41,6 +41,8 @@ final class Demarrage {
             return
         }
         #endif
+        // Ce que l'appareil dit de lui à l'Administration (`plateformeAppareil`).
+        Application.plateformeAppareil = (UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone") + " · app native"
         let a = Application(reglages: .production, garde: TrousseauSession())
         a.sourceSante = SanteHealthKit()
         a.moteurLocal = MoteurApple()
@@ -162,10 +164,23 @@ struct Onglets: View {
                 .tint(Theme.accent)
                 .tabItem { Label("Profil", systemImage: "person.crop.circle") }
                 .tag("profil")
+            // L'Administration : seulement pour le compte que le serveur reconnaît comme administrateur.
+            if application.estAdmin || (demonstration ?? "").hasPrefix("admin") {
+                EcranAdmin()
+                    .tint(Theme.accent)
+                    .tabItem { Label("Admin", systemImage: "crown.fill") }
+                    .tag("admin")
+            }
         }
         .tint(couleurOnglet)
         // Mes gymbros (demandes à accepter, amis) et ma saison publiée : au lancement et à chaque retour dans l'app.
         .task { await application.actualiserGymbro() }
+        // L'administrateur reconnu par le serveur, le message à tous, l'appareil noté : au lancement et au retour.
+        .task {
+            await application.actualiserAdmin()
+            if (demonstration ?? "").hasPrefix("admin") { onglet = "admin" }
+        }
+        .onChange(of: phase) { _, nouvelle in if nouvelle == .active { Task { await application.actualiserAdmin() } } }
         // Les séances en direct de mes gymbros et mes invitations : interrogées tant que l'app est au premier plan.
         .task(id: phase == .active) { if phase == .active { await application.boucleDirect() } }
         .onChange(of: phase) { _, nouvelle in if nouvelle == .active { Task { await application.actualiserGymbro() } } }
@@ -207,7 +222,7 @@ struct Onglets: View {
         }
         .overlay(alignment: .top) {
             // (Les captures de Repas et du salut s'en passent : l'invitation de démonstration cacherait le haut de l'écran.)
-            if !["salut", "repas", "repas-liste", "premiers-pas", "astuces", "astuces-seance", "astuces-progres", "astuces-profil"].contains(demonstration ?? "") {
+            if !["salut", "repas", "repas-liste", "premiers-pas", "astuces", "astuces-seance", "astuces-progres", "astuces-profil", "annonce"].contains(demonstration ?? "") && !(demonstration ?? "").hasPrefix("admin") {
                 BandeauInvitationDuo { invitationOuverte = $0 }
                     .padding(.top, application.analysePrete != nil ? 70 : 6)
             }

@@ -242,9 +242,15 @@ public final class ModeleEditionRecette {
     public private(set) var enCours = false
     @ObservationIgnored private var numeroRecherche = 0
 
+    /// Pour l'Administration : la recette d'un autre compte s'enregistre et se supprime chez lui.
+    @ObservationIgnored private var enregistreur: ((JSONValeur) async -> String?)?
+    @ObservationIgnored private var suppresseur: (() async -> String?)?
+
     /// - Parameter recette: la recette à modifier ; `nil` pour une nouvelle.
-    public init(application: Application, recette: JSONValeur? = nil) {
+    public init(application: Application, recette: JSONValeur? = nil, enregistrer: ((JSONValeur) async -> String?)? = nil, supprimer: (() async -> String?)? = nil) {
         self.application = application
+        enregistreur = enregistrer
+        suppresseur = supprimer
         existante = recette != nil
         let o = recette?.objet ?? ["id": .texte(UUID().uuidString.lowercased()), "nom": "", "portions": 1, "ingredients": []]
         base = o
@@ -363,11 +369,13 @@ public final class ModeleEditionRecette {
     public func enregistrer() async -> String? {
         if Repas.rogner(nom).isEmpty { return "Donne un nom à la recette." }
         if ingredients.isEmpty { return "Ajoute au moins un ingrédient." }
+        if let enregistreur { return await enregistreur(recette) }
         return await application.enregistrerRecette(recette)
     }
 
     /// Supprime la recette (après la confirmation de la personne).
     public func supprimer() async -> String? {
-        await application.supprimerRecette(id: id)
+        if let suppresseur { return await suppresseur() }
+        return await application.supprimerRecette(id: id)
     }
 }

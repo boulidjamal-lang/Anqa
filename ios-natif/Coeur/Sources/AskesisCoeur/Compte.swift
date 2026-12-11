@@ -94,6 +94,18 @@ public actor Compte {
         return try poser(r)
     }
 
+    /// Le mot de passe du compte connecté est-il celui-ci ? Une connexion à part, qui ne touche pas à la session
+    /// (l'Administration le demande avant d'effacer un compte). `false` : refusé par le serveur.
+    public func verifierMotDePasse(_ motDePasse: String) async throws -> Bool {
+        guard let s = session else { throw Compte.sansSession }
+        do {
+            _ = try await demander("/auth/v1/token", [("grant_type", "password")], corps: ["email": .texte(s.email), "password": .texte(motDePasse)])
+            return true
+        } catch let ErreurServeur.refus(statut, _, _) where statut == 400 || statut == 401 || statut == 422 {
+            return false
+        }
+    }
+
     /// Création d'un compte (`signUp` de l'appli web) : l'adresse, le mot de passe, et l'accord donné (conditions et
     /// données de santé) gardé dans le compte. Le lien de confirmation reçu par email ramène à `retour`.
     public func creerCompte(email: String, motDePasse: String, consentement: JSONValeur, retour: String) async throws -> Inscription {

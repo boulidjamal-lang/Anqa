@@ -309,7 +309,7 @@ final class TablesTests: XCTestCase {
     func testLeFauxServeurRefuseUnFiltreInconnu() async throws {
         let b = try await Banc()
         let jeton = try await b.compte.jeton()
-        for filtre in [("jour", "gte.2026-01-01"), ("maj", "5"), ("or", "maj.gt.5,jour.in.(2026-01-01)"), ("or", "(maj.plusque.5)")] {
+        for filtre in [("jour", "like.2026%"), ("maj", "5"), ("or", "maj.gt.5,jour.in.(2026-01-01)"), ("or", "(maj.plusque.5)")] {
             let url = try Adresse.url(Banc.base, "/rest/v1/journees", [("select", "jour"), filtre])
             let r = try await b.faux.envoyer(Demande(methode: "GET", url: url, entetes: ["Authorization": "Bearer " + jeton]))
             XCTAssertEqual(r.statut, 400, "\(filtre)")

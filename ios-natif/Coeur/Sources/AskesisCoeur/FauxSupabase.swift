@@ -233,33 +233,58 @@ actor FauxSupabase: Transport {
         guard uid != nil, !toujours401 else { return json(401, ["code": "PGRST301", "message": "JWT expired"]) }
         if let e = erreurTables { return json(e.statut, ["code": .texte(e.code), "message": "erreur du faux serveur"]) }
         let table = String(chemin.dropFirst("/rest/v1/".count))
+        // Les jetons Withings restent fermés à l'appli, administrateur compris (comme le vrai serveur).
+        if table == "withings_jetons" { return json(403, ["code": "42501", "message": "permission denied for table withings_jetons"]) }
         // Une fonction du serveur : ce que le banc lui fait répondre, sinon une liste vide.
         if table.hasPrefix("rpc/") { return json(200, fonctions[String(table.dropFirst(4))] ?? []) }
         if d.methode == "GET" {
             var lignes = tables[table] ?? []
             var limite = FauxSupabase.maxLignes
             // Comme le vrai serveur, un filtre qu'il ne comprend pas est refusé, pas ignoré.
-            for (nom, valeur) in parametres where !["select", "order", "limit"].contains(nom) {
+            for (nom, valeur) in parametres where !["select", "order", "limit", "offset"].contains(nom) {
                 let filtres = nom == "or" ? FauxSupabase.termes(String(valeur.dropFirst().dropLast())).map(\.1) : [valeur]
                 if nom == "or" && !(valeur.hasPrefix("(") && valeur.hasSuffix(")")) || filtres.isEmpty
-                    || filtres.contains(where: { f in !["eq.", "gt.", "in.", "ilike."].contains { f.hasPrefix($0) } }) {
+                    || filtres.contains(where: { f in !FauxSupabase.operateurs.contains { f.hasPrefix($0) } }) {
                     return json(400, ["code": "PGRST100", "message": .texte("filtre inconnu du faux serveur : " + nom + "=" + valeur)])
                 }
             }
+            var decalage = 0
             for (nom, valeur) in parametres {
                 switch nom {
                 case "select": continue
                 case "order":
-                    let col = String(valeur.split(separator: ".").first ?? "")
+                    let morceaux = valeur.split(separator: ".")
+                    let col = String(morceaux.first ?? "")
                     lignes.sort { ($0[col]?.chaineJS ?? "").utf16.lexicographicallyPrecedes(($1[col]?.chaineJS ?? "").utf16) }
+                    if morceaux.contains("desc") { lignes.reverse() }
                 case "limit": limite = min(limite, Int(valeur) ?? limite)
+                case "offset": decalage = max(0, Int(valeur) ?? 0)
                 case "or":
                     let termes = FauxSupabase.termes(String(valeur.dropFirst().dropLast()))
                     lignes = lignes.filter { l in termes.contains { FauxSupabase.vrai(l, $0.0, $0.1) } }
                 default: lignes = lignes.filter { FauxSupabase.vrai($0, nom, valeur) }
                 }
             }
-            return json(200, .liste(lignes.prefix(limite).map { .objet($0) }))
+            let total = lignes.count
+            let page = Array(lignes.dropFirst(decalage).prefix(limite))
+            var entetes: [String: String] = [:]
+            if (d.entetes["Prefer"] ?? "").contains("count=exact") {
+                entetes["content-range"] = page.isEmpty ? "*/\(total)" : "\(decalage)-\(decalage + page.count - 1)/\(total)"
+            }
+            return Reponse(statut: 200, corps: Data(JSONValeur.liste(page.map { .objet($0) }).json.utf8), entetes: entetes)
+        }
+        if d.methode == "PATCH" {
+            // Une modification : les lignes qui passent tous les filtres reçoivent les valeurs envoyées.
+            let filtres = parametres.filter { !["select", "order", "limit"].contains($0.0) }
+            guard !filtres.isEmpty, let valeurs = corps?.objet else { return json(400, ["message": "modification sans filtre refusée par le faux serveur"]) }
+            var t = tables[table] ?? [], touchees: [[String: JSONValeur]] = []
+            for i in t.indices where filtres.allSatisfy({ f in f.0 == "or" ? FauxSupabase.termes(String(f.1.dropFirst().dropLast())).contains { FauxSupabase.vrai(t[i], $0.0, $0.1) } : FauxSupabase.vrai(t[i], f.0, f.1) }) {
+                t[i].merge(valeurs) { _, neuf in neuf }
+                touchees.append(t[i])
+            }
+            tables[table] = t
+            if (d.entetes["Prefer"] ?? "").contains("return=representation") { return json(200, .liste(touchees.map { .objet($0) })) }
+            return Reponse(statut: 204)
         }
         if d.methode == "POST", (d.entetes["Prefer"] ?? "").contains("return=representation"), var o = corps?.objet {
             // Une création simple (un aliment partagé) : la ligne reçoit son identifiant et revient.
@@ -291,10 +316,30 @@ actor FauxSupabase: Transport {
             // Les lignes qui passent tous les filtres sont retirées.
             let filtres = parametres.filter { !["select", "order", "limit"].contains($0.0) }
             guard !filtres.isEmpty else { return json(400, ["message": "suppression sans filtre refusée par le faux serveur"]) }
-            tables[table] = (tables[table] ?? []).filter { l in !filtres.allSatisfy { FauxSupabase.vrai(l, $0.0, $0.1) } }
+            let avant = tables[table] ?? []
+            let retirees = avant.filter { l in filtres.allSatisfy { FauxSupabase.vrai(l, $0.0, $0.1) } }
+            tables[table] = avant.filter { l in !filtres.allSatisfy { FauxSupabase.vrai(l, $0.0, $0.1) } }
+            if (d.entetes["Prefer"] ?? "").contains("return=representation") { return json(200, .liste(retirees.map { .objet($0) })) }
             return Reponse(statut: 204)
         }
         return json(405, ["message": "méthode inconnue du faux serveur"])
+    }
+
+    /// Les opérateurs de filtre que le faux serveur comprend.
+    static let operateurs = ["eq.", "gt.", "in.", "ilike.", "neq.", "is.", "gte.", "lt.", "lte."]
+
+    /// « a,"b, c",d » → [a, b, c, d] : une valeur entre guillemets peut contenir des virgules.
+    static func valeursIn(_ s: String) -> [String] {
+        var sortie: [String] = [], courant = "", guillemets = false, echappe = false
+        for c in s {
+            if echappe { courant.append(c); echappe = false; continue }
+            if c == "\\" && guillemets { echappe = true; continue }
+            if c == "\"" { guillemets.toggle(); continue }
+            if c == "," && !guillemets { sortie.append(courant); courant = ""; continue }
+            courant.append(c)
+        }
+        sortie.append(courant)
+        return sortie
     }
 
     /// Un nom d'utilisateur sans points ni tirets bas : deux noms qui n'en diffèrent que par là sont le même.
@@ -327,7 +372,22 @@ actor FauxSupabase: Transport {
         case "gt":
             if let n = Double(brut), let x = v?.nombre, v?.texte == nil { return x > n }
             return brut.utf16.lexicographicallyPrecedes((v?.chaineJS ?? "").utf16)
-        case "in": return brut.dropFirst().dropLast().split(separator: ",").map(String.init).contains(v?.chaineJS ?? "")
+        case "in": return FauxSupabase.valeursIn(String(brut.dropFirst().dropLast())).contains(v?.chaineJS ?? "")
+        case "neq": return (v?.chaineJS ?? "") != brut
+        case "is":
+            switch brut {
+            case "null": return v == nil || v == .nul
+            case "true": return v == .bool(true)
+            case "false": return v == .bool(false)
+            default: return false
+            }
+        case "gte", "lt", "lte":
+            let x = v?.chaineJS ?? ""
+            let compare: Int = {
+                if let n = Double(brut), let a = v?.nombre, v?.texte == nil { return a < n ? -1 : a > n ? 1 : 0 }
+                return x == brut ? 0 : (x.utf16.lexicographicallyPrecedes(brut.utf16) ? -1 : 1)
+            }()
+            return op == "gte" ? compare >= 0 : op == "lt" ? compare < 0 : compare <= 0
         case "ilike":
             // « %mot% » : le mot se retrouve dans la valeur, sans tenir compte des majuscules.
             let valeur = (v?.chaineJS ?? "").lowercased(), motif = brut.lowercased()

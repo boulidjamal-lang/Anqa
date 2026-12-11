@@ -112,6 +112,14 @@ struct EcranRepas: View {
                         withAnimation(.easeInOut(duration: 0.45)) { application.salutAffiche = false }
                     }
             }
+            // Le message de l'administrateur à tous (`annonce`), jusqu'à ce que la personne le ferme.
+            if let annonce = application.annonce {
+                Section {
+                    BandeauAnnonce(annonce: annonce) { withAnimation(.snappy) { application.fermerAnnonce() } }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
             // Les premiers pas, tant qu'ils ne sont pas masqués : des étapes qui se cochent toutes seules.
             if let premiersPas = modele.premiersPas {
                 Section {

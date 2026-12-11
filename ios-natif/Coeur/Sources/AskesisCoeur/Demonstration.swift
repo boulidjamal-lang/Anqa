@@ -205,10 +205,99 @@ public enum Demonstration {
         return faux
     }
 
+
+    /// L'Administration de démonstration : des comptes, le tableau de bord, des signalements, des erreurs, des aliments
+    /// à valider, le journal, un message à tous. Tout est inventé (aucune donnée réelle).
+    static func preparerAdmin(_ faux: FauxSupabase) async {
+        let t = await faux.maintenant
+        func iso(_ s: Double) -> JSONValeur {
+            let f = ISO8601DateFormatter()
+            f.formatOptions = [.withInternetDateTime]
+            return .texte(f.string(from: Date(timeIntervalSince1970: s)))
+        }
+        let h = 3600.0, j = 86_400.0
+        let comptes: [(id: String, email: String, pseudo: String?, cree: Double, connexion: Double, journees: Int, maj: Double?, statut: String?)] = [
+            (utilisateur, email, "alex.fit", t - 400 * j, t - 2 * h, 64, t - 20 * 60, nil),
+            ("lea-0000-4000-8000-000000000001", "lea@exemple.fr", "lea.muscu", t - 280 * j, t - 3 * h, 212, t - 3 * h, nil),
+            ("tom-0000-4000-8000-000000000002", "tom@exemple.fr", "tom_fit", t - 190 * j, t - 26 * h, 140, t - 26 * h, nil),
+            ("sam-0000-4000-8000-000000000003", "sam@exemple.fr", "sam.run", t - 4 * j, t - 5 * h, 4, t - 5 * h, nil),
+            ("noe-0000-4000-8000-000000000004", "noe@exemple.fr", nil, t - 120 * j, t - 50 * j, 31, t - 48 * j, nil),
+            ("ines-000-4000-8000-000000000005", "ines@exemple.fr", "ines.gym", t - 90 * j, t - 9 * j, 58, t - 9 * j, "suspendu"),
+            ("max-0000-4000-8000-000000000006", "max@exemple.fr", "maxlift", t - 300 * j, t - 70 * j, 12, t - 70 * j, "supprime"),
+            ("zoe-0000-4000-8000-000000000007", "zoe@exemple.fr", "zoe.cardio", t - 60 * j, t - 30 * 60, 47, t - 30 * 60, nil),
+        ]
+        await faux.repondre("est_admin", true)
+        await faux.repondre("admin_liste_comptes", .liste(comptes.map { c in
+            ["utilisateur": .texte(c.id), "email": .texte(c.email), "cree_le": iso(c.cree), "derniere_connexion": iso(c.connexion), "nb_journees": .nombre(Double(c.journees)),
+             "maj": c.maj.map { .nombre(($0 * 1000).rounded()) } ?? .nul, "statut": c.statut.map { .texte($0) } ?? .nul]
+        }))
+        var pseudos = await faux.lignes("pseudos")
+        for c in comptes where c.id != utilisateur { if let p = c.pseudo { pseudos.append(["utilisateur": .texte(c.id), "pseudo": .texte(p), "partage_seances": true]) } }
+        await faux.poser("pseudos", pseudos)
+        await faux.repondre("admin_apercu", [["total": 8, "actifs": 6, "suspendus": 1, "inactifs30": 1, "supprimes": 1]])
+        let actifs: [Double] = [3, 4, 3, 5, 4, 6, 5, 4, 5, 6, 7, 5, 6, 6, 5, 7, 6, 5, 6, 7, 6, 5, 7, 6, 6, 5, 6, 7, 6, 5]
+        await faux.repondre("admin_tableau_de_bord", ["comptes": 8, "actifs_jour": 5, "actifs_7j": 6,
+            "par_jour": .liste(actifs.enumerated().map { i, n in ["jour": .texte(Jours.decaler(aujourdHui, i - 29)), "n": .nombre(n)] }),
+            "seances_7j": 14, "seances_7j_avant": 11, "repas_7j": 186, "repas_7j_avant": 192,
+            "nouveaux_7j": ["sam.run"], "usage_7j": ["repas": 5, "musculation": 4, "cardio": 3, "gymbro": 4],
+            "en_seance": [["pseudo": "lea.muscu", "nom": "Haut du corps"]], "duos_7j": 2, "duos_comptes_7j": 3,
+            "pro": ["total": 5, "fondateur": 4, "offert": 0, "payant": 1], "ia_mois": 23])
+        await faux.repondre("admin_signalements", [
+            ["id": 1, "cree_le": iso(t - 5 * h), "motif": "Photo de profil inappropriée", "traite": false, "auteur": .texte(comptes[2].id), "auteur_pseudo": "tom_fit",
+             "cible": .texte(comptes[3].id), "cible_pseudo": "sam.run", "cible_bio": "Je cours le matin, je soulève le soir.", "cible_avatar": .nul, "cible_statut": .nul, "cible_nb": 1],
+        ])
+        await faux.repondre("admin_regles_ouvertes", 0)
+        await faux.repondre("admin_compte_details", ["appareils": [
+            ["appareil": "a1b2c3d4", "plateforme": "iPhone · app native", "version": .texte(Application.versionAppli), "synchro_le": iso(t - 3 * h), "en_attente": 0, "vu_le": iso(t - 3 * h)],
+            ["appareil": "e5f6g7h8", "plateforme": "Mac · Safari", "version": "2026-11-20", "synchro_le": iso(t - 4 * j), "en_attente": 2, "vu_le": iso(t - 4 * j)]],
+            "erreurs_7j": 1, "erreur": "Synchro : pas de réponse du serveur", "ia_mois": 2, "gymbros": 3, "signale": 0, "en_seance": true])
+        await faux.repondre("admin_journal_lire", [
+            ["id": 3, "fait_le": iso(t - 2 * h), "fait_par": .texte(email), "action": "aliment_valide_vers_base", "cible_id": "41", "cible_libelle": "Skyr vanille",
+             "motif": .nul, "detail": ["createur": "lea@exemple.fr", "resultat": "ajoute", "kcal100": 72, "p100": 10, "c100": 6, "f100": 0.2]],
+            ["id": 2, "fait_le": iso(t - 9 * j), "fait_par": .texte(email), "action": "suspendre", "cible_id": .texte(comptes[5].id), "cible_libelle": "ines@exemple.fr",
+             "motif": "Messages insultants signalés trois fois", "detail": .nul],
+            ["id": 1, "fait_le": iso(t - 20 * j), "fait_par": .texte(email), "action": "annonce_publiee", "cible_id": .nul, "cible_libelle": "Nouvelle version : les astuces arrivent dans l'app.",
+             "motif": .nul, "detail": ["ton": "info", "pour": "tous", "jusqua": .nul]],
+        ])
+        await faux.poser("journal_utilisateurs", [
+            ["id": 7, "fait_le": .texte(iso(t - 6 * h).texte!), "utilisateur": .texte(comptes[1].id), "email": "lea@exemple.fr", "action": "u_recette_creee", "cible_libelle": "Bowl poulet patate douce"],
+            ["id": 6, "fait_le": .texte(iso(t - 30 * h).texte!), "utilisateur": .texte(comptes[3].id), "email": "sam@exemple.fr", "action": "u_aliment_cree", "cible_libelle": "Barre protéinée coco"],
+        ])
+        await faux.poser("erreurs_appli", [
+            ["id": 1, "cree_le": iso(t - 3 * h), "utilisateur": .texte(comptes[1].id), "type": "synchro", "message": "pas de réponse du serveur", "ecran": "repas", "appareil": "iPhone · Safari", "version": "2026-12-07", "regle_le": .nul],
+            ["id": 2, "cree_le": iso(t - 20 * h), "utilisateur": .texte(comptes[2].id), "type": "synchro", "message": "pas de réponse du serveur", "ecran": "seance", "appareil": "iPhone · app native", "version": .texte(Application.versionAppli), "regle_le": .nul],
+            ["id": 3, "cree_le": iso(t - 2 * j), "utilisateur": .texte(comptes[4].id), "type": "js", "message": "Cannot read properties of undefined (reading 'meals')", "ecran": "stats", "appareil": "Android · Chrome", "version": "2026-11-20",
+             "detail": "at renderStats (index.html:31234)", "regle_le": .nul],
+        ])
+        await faux.repondre("admin_aliments", [
+            ["id": 51, "nom": "Barre protéinée coco", "code_barre": "3760123450012", "kcal100": 380, "p100": 30, "c100": 35, "f100": 12, "createur": "sam@exemple.fr", "cree_le": iso(t - 30 * h), "valide": false, "supprime": false],
+            ["id": 52, "nom": "Galette de sarrasin maison", "code_barre": "", "kcal100": 196, "p100": 6.5, "c100": 38, "f100": 1.6, "createur": "lea@exemple.fr", "cree_le": iso(t - 3 * j), "valide": false, "supprime": false],
+        ])
+        await faux.poser("aliments_partages", [
+            ["id": 51, "nom": "Barre protéinée coco", "code_barre": "3760123450012", "kcal100": 380, "p100": 30, "c100": 35, "f100": 12, "valide": false, "supprime": false, "cree_le": iso(t - 30 * h)],
+            ["id": 52, "nom": "Galette de sarrasin maison", "code_barre": "", "kcal100": 196, "p100": 6.5, "c100": 38, "f100": 1.6, "valide": false, "supprime": false, "cree_le": iso(t - 3 * j)],
+        ])
+        await faux.poser("annonces", [["id": 9, "texte": "Nouvelle version : les astuces arrivent dans l'app. Touche l'ampoule pour les revoir.", "ton": "info", "bouton": .nul, "lien": .nul,
+                                        "pour": "tous", "jusqua": iso(t + 3 * j), "retiree": false, "cree_le": iso(t - j)]])
+        await faux.poser("abonnements", [["utilisateur": .texte(comptes[1].id), "formule": "fondateur", "statut": "actif", "fin": .nul]])
+        var recettes = await faux.lignes("recettes_perso")
+        recettes.append(["utilisateur": .texte(comptes[1].id), "id": "lea-bowl", "maj": 1, "donnees": ["id": "lea-bowl", "nom": "Bowl poulet patate douce", "portions": 2, "partagee": true, "ingredients": [
+            ["nom": "Patate douce", "grammes": 300, "kcal100": 86, "p100": 1.6, "c100": 20, "f100": 0.1],
+            ["nom": "Blanc de poulet", "grammes": 250, "kcal100": 110, "p100": 23, "c100": 0, "f100": 1.8],
+            ["nom": "Avocat", "grammes": 100, "kcal100": 160, "p100": 2, "c100": 9, "f100": 15]]]])
+        await faux.poser("recettes_perso", recettes)
+        var exos = await faux.lignes("exercices_perso_musculation")
+        exos.append(["utilisateur": .texte(comptes[2].id), "id": "perso-tom-1", "maj": 1, "donnees": ["id": "perso-tom-1", "nom": "Développé couché prise serrée (Smith)", "groupe": "triceps",
+                                                                                                     "secondaires": ["pectoraux"], "materiel": "machine", "perso": true]])
+        await faux.poser("exercices_perso_musculation", exos)
+    }
+
     /// L'app branchée sur le serveur de démonstration. `connectee` : le compte est déjà connecté à l'ouverture.
+    /// `admin` : le compte est administrateur, avec de quoi remplir l'Administration.
     @MainActor
-    public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true) async -> Application {
+    public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true, admin: Bool = false) async -> Application {
         let faux = await serveur(accord: accord)
+        if admin { await preparerAdmin(faux) }
         let heure = await faux.maintenant
         let a = Application(reglages: Reglages(serveur: URL(string: "https://demonstration.invalid")!, clePublique: "demonstration", dossier: dossier),
                             transport: faux, garde: nil, maintenant: { heure })

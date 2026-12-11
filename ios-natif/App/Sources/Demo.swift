@@ -25,6 +25,9 @@ struct Demo {
             a.moteurLocal = MoteurDemo()
             await a.majMoteurIA()
             return a
+        case let e where e.hasPrefix("admin") || e == "annonce":
+            // Le compte est administrateur : l'onglet Administration, ses comptes, ses chiffres, un message à tous.
+            return await Demonstration.application(dossier: dossier, admin: true)
         default: return await Demonstration.application(dossier: dossier)
         }
     }

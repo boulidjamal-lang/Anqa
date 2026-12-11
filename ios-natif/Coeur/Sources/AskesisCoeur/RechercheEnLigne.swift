@@ -120,7 +120,7 @@ public final class RechercheEnLigne {
     }
 
     /// La base publique USDA (`chercherUSDA`), en dernier recours ; quota dépassé ou service muet : rien.
-    private func usda(_ q: String) async -> [Produit] {
+    func usda(_ q: String) async -> [Produit] {
         let propre = Repas.rogner(q)
         if propre.utf16.count < 2 { return [] }
         let cle = Calculs.normaliserRecherche(.texte(q))

@@ -50,9 +50,19 @@ public final class ModeleProgres {
     /// L'exercice dont la progression est suivie dans l'onglet Muscu (gardé tant qu'il a des séances sur la période).
     @ObservationIgnored private var exerciceSuivi: String?
 
-    /// - Parameter periode: la clé de la période gardée d'une ouverture à l'autre (« 30 » par défaut).
-    public init(application: Application, periode: String = "30", fuseau: TimeZone = .current) {
+    /// Les données d'un autre compte, montrées par l'Administration (lues, jamais écrites) ; `nil` : celles du compte.
+    @ObservationIgnored private let coffreFourni: Coffre?
+    /// Les données montrées.
+    private var coffre: Coffre? { coffreFourni ?? application.depot?.coffre }
+    /// Les données d'un autre compte : rien ne s'y modifie.
+    public var lectureSeule: Bool { coffreFourni != nil }
+
+    /// - Parameters:
+    ///   - periode: la clé de la période gardée d'une ouverture à l'autre (« 30 » par défaut) ;
+    ///   - coffre: les données d'un autre compte (Administration) ; `nil` pour celles du compte.
+    public init(application: Application, periode: String = "30", fuseau: TimeZone = .current, coffre: Coffre? = nil) {
         self.application = application
+        self.coffreFourni = coffre
         self.fuseau = fuseau
         self.periode = PeriodeProgres(cle: periode)
         rafraichir()
@@ -60,7 +70,7 @@ public final class ModeleProgres {
 
     /// Relit les données (à appeler quand `application.version` bouge).
     public func rafraichir() {
-        guard let depot = application.depot else {
+        guard let coffre else {
             series = nil
             calculs = nil
             carnet = nil
@@ -73,9 +83,9 @@ public final class ModeleProgres {
             resume = ""
             return
         }
-        let calculs = Calculs(coffre: depot.coffre, aujourdHui: application.aujourdHui(), fuseau: fuseau)
+        let calculs = Calculs(coffre: coffre, aujourdHui: application.aujourdHui(), fuseau: fuseau)
         self.calculs = calculs
-        let carnet = Carnet(coffre: depot.coffre)
+        let carnet = Carnet(coffre: coffre)
         self.carnet = carnet
         zones = carnet.progresZones(aujourdHui: application.aujourdHui())
         series = calculs.seriesProgres()
@@ -92,7 +102,7 @@ public final class ModeleProgres {
         premierJour = series.jour(0)
         if let calculs, let carnet { synthese = calculs.progresResume(series, periode, carnet: carnet) }
         corps = series.corps(s, e)
-        repas = series.repas(periode, journees: application.depot?.coffre.journees ?? [:])
+        repas = series.repas(periode, journees: coffre?.journees ?? [:])
         cardio = calculs?.progresCardio(series, periode, sport: sportAllure)
         sportAllure = cardio?.sport
         if let carnet {
@@ -187,19 +197,21 @@ public final class ModeleProgres {
 
     /// Le poids visé, prêt à être réglé.
     public func saisiePoidsVise() -> SaisieRapide? {
+        guard !lectureSeule else { return nil }
         let auj = application.aujourdHui()
         return application.depot?.saisieRapide(.poidsVise, jour: auj, aujourdHui: auj)
     }
 
     /// La pesée du jour, prête à être saisie.
     public func saisiePoids() -> SaisieRapide? {
+        guard !lectureSeule else { return nil }
         let auj = application.aujourdHui()
         return application.depot?.saisieRapide(.poids, jour: auj, aujourdHui: auj)
     }
 
     /// Enregistre une saisie rapide — sauf valeur impossible (refus) ou étonnante (question : `verifie` la confirme).
     public func valider(_ s: SaisieRapide, verifie: Bool = false) -> Depot.SuiteSaisie {
-        guard let depot = application.depot else { return .invalide }
+        guard !lectureSeule, let depot = application.depot else { return .invalide }
         let auj = application.aujourdHui()
         let suite = depot.valider(s, jour: auj, aujourdHui: auj, verifie: verifie)
         rafraichir()
@@ -214,11 +226,13 @@ public final class ModeleProgres {
 
     /// La fenêtre « Mesures » d'aujourd'hui : le poids, la composition, les mensurations.
     public func mesures() -> SaisieMesures? {
+        guard !lectureSeule else { return nil }
         let auj = application.aujourdHui()
         return application.depot?.ouvrirMesures(jour: auj, aujourdHui: auj)
     }
 
     public func enregistrer(_ s: SaisieMesures) {
+        guard !lectureSeule else { return }
         application.depot?.enregistrer(s)
         rafraichir()
     }
