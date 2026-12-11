@@ -58,10 +58,11 @@ struct LibelleReglage: View {
     var body: some View {
         HStack(spacing: 12) {
             TuileIcone(symbole: symbole, couleurs: couleurs)
+            // Des couleurs fixes, pas les styles « primary / secondary » : dans un bouton, ceux-là prennent la couleur du bouton.
             VStack(alignment: .leading, spacing: 2) {
-                Text(titre).foregroundStyle(.primary)
+                Text(titre).foregroundStyle(Color.primary)
                 if let precision, !precision.isEmpty {
-                    Text(precision).font(.caption).foregroundStyle(.secondary)
+                    Text(precision).font(.caption).foregroundStyle(Color.secondary)
                 }
             }
         }
@@ -88,7 +89,7 @@ struct LigneVers: View {
                     .padding(.vertical, 2)
                     .background(Capsule().fill(Color.red))
             }
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
         }
         .contentShape(Rectangle())
     }
