@@ -137,6 +137,9 @@ struct FeuilleAjout: View {
                 analyse = AnalyseOuverte(modele: ModeleAnalyseIA(application: application, jour: modele.jour, repas: modele.repas))
             case "recherche", "trouve":
                 modele.chercher("riz")
+            case "recherche-code":
+                // Un code-barres tapé dans la recherche : son produit s'ouvre tout de suite.
+                recherche.wrappedValue = "3033490004743"
             case "portion":
                 if let premiere = modele.lignes.first { portion = modele.portion(premiere.id) }
             case "manuel":
