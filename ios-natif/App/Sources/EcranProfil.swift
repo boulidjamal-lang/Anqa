@@ -39,6 +39,9 @@ struct EcranProfil: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
+            // Les astuces de l'écran : l'objectif, puis les réglages plus bas.
+            let astuce = application.astuce(ecran: "reglages", presentes: modele != nil ? ["profil-objectif", "profil-reglages"] : ["profil-reglages"])
+            let defiler = { proxy.montrerAstuce() }
             List {
                 SectionVitrineProfil()
                 Section {
@@ -48,6 +51,7 @@ struct EcranProfil: View {
                     .accessibilityValue(application.gymbroDemandes > 0 ? "\(application.gymbroDemandes) demande\(application.gymbroDemandes > 1 ? "s" : "") à accepter" : "")
                 }
                 if let modele {
+                    SectionAstuce(affichee: astuce, id: "profil-objectif", defiler: defiler)
                     objectif(modele)
                     corps(modele)
                 }
@@ -64,6 +68,7 @@ struct EcranProfil: View {
                 } header: {
                     Text("Musculation")
                 }
+                SectionAstuce(affichee: astuce, id: "profil-reglages", defiler: defiler)
                 Section {
                     LabeledContent {
                         Text(application.email).lineLimit(1).truncationMode(.middle)
@@ -192,10 +197,20 @@ struct EcranProfil: View {
                 .id("section-ia")
                 Section {
                     Button {
+                        application.relancerAstuces()
+                    } label: {
+                        LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Revoir les astuces", precision: "Elles réapparaissent dans chaque écran")
+                    }
+                    Button {
+                        application.relancerAstuces(groupe: "muscu")
+                    } label: {
+                        LigneVers(symbole: "dumbbell.fill", couleurs: Degrade.teal, titre: "Astuces de la musculation", precision: "Séance et séance en cours")
+                    }
+                    Button {
                         application.reafficherPremiersPas()
                         application.rappelTouche = "repas"
                     } label: {
-                        LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Revoir les premiers pas", precision: "La carte d'étapes du haut de Repas")
+                        LigneVers(symbole: "flag.fill", couleurs: Degrade.vert, titre: "Revoir les premiers pas", precision: "Les étapes pour bien démarrer, en haut de Repas")
                     }
                 } header: {
                     Text("Aide")
@@ -267,6 +282,14 @@ struct EcranProfil: View {
                     Task { await application.deconnecter() }
                 }
                 Button("Annuler", role: .cancel) {}
+            }
+            .animation(.snappy, value: astuce?.astuce.id)
+            // Les captures de l'écran : les astuces relancées, la première à l'écran.
+            .task {
+                guard demonstration == "astuces-profil" else { return }
+                application.relancerAstuces(ouvrir: false)
+                try? await Task.sleep(for: .milliseconds(500))
+                proxy.scrollTo("astuce", anchor: .center)
             }
             // Les captures de l'écran : la liste défilée jusqu'à la section de l'IA.
             .task {

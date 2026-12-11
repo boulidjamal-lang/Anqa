@@ -1,12 +1,14 @@
 import SwiftUI
 import AskesisCoeur
 
-/// La carte « Premiers pas » du haut de Repas : un anneau d'avancement, quelques étapes qui se cochent toutes seules, un
-/// bouton « Faire › » vers chacune. Masquable ; réaffichable depuis Profil.
+/// La carte « Premiers pas » du haut de Repas : un anneau d'avancement, quelques étapes qui se cochent toutes seules, chacune
+/// menant à ce qu'elle décrit (« Faire › » tant qu'elle n'est pas faite), et les astuces à revoir. Masquable ; réaffichable
+/// depuis Profil.
 struct CartePremiersPas: View {
     let premiersPas: PremiersPas
     let masquer: () -> Void
     let faire: (String) -> Void
+    var revoirAstuces: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -22,22 +24,30 @@ struct CartePremiersPas: View {
                     .foregroundStyle(.secondary)
                     .buttonStyle(.plain)
             }
+            // Chaque étape mène à ce qu'elle décrit, faite ou non : une étape cochée se refait ou se revoit.
             ForEach(premiersPas.etapes) { e in
-                HStack(spacing: 12) {
-                    ZStack {
-                        Circle().strokeBorder(e.fait ? Theme.accent : Color.secondary.opacity(0.4), lineWidth: 2)
-                            .background(Circle().fill(e.fait ? Theme.accent : Color.clear))
-                        if e.fait { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white) }
-                    }
-                    .frame(width: 22, height: 22)
-                    .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(e.titre).font(.system(size: 15, weight: .semibold)).strikethrough(e.fait, color: .secondary)
-                        Text(e.sous).font(.system(size: 12.5)).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 8)
-                    if !e.fait {
-                        Button { faire(e.cle) } label: {
+                Button { faire(e.cle) } label: {
+                    HStack(spacing: 12) {
+                        ZStack {
+                            Circle().strokeBorder(e.fait ? Theme.accent : Color.secondary.opacity(0.4), lineWidth: 2)
+                                .background(Circle().fill(e.fait ? Theme.accent : Color.clear))
+                            if e.fait { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white) }
+                        }
+                        .frame(width: 22, height: 22)
+                        .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(e.titre).font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(e.fait ? Color.secondary : Color.primary)
+                                .strikethrough(e.fait, color: .secondary)
+                            Text(e.sous).font(.system(size: 12.5)).foregroundStyle(Color.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        if e.fait {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                                .accessibilityHidden(true)
+                        } else {
                             Text("Faire ›")
                                 .font(.system(size: 13, weight: .bold))
                                 .padding(.horizontal, 12)
@@ -45,12 +55,25 @@ struct CartePremiersPas: View {
                                 .background(Theme.accent.opacity(0.14), in: Capsule())
                                 .foregroundStyle(Theme.accent)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
                 .accessibilityValue(e.fait ? "fait" : "à faire")
+                .accessibilityHint(e.fait ? "Y retourner" : "Le faire maintenant")
             }
+            // Les astuces de chaque écran : elles se relancent d'ici (`pp-visite`).
+            Text("Des astuces s'affichent dans chaque écran la première fois. **[Les revoir](askesis:astuces)**")
+                .font(.system(size: 12.5))
+                .foregroundStyle(Color.secondary)
+                .tint(Theme.accent)
+                .fixedSize(horizontal: false, vertical: true)
+                .environment(\.openURL, OpenURLAction { _ in
+                    revoirAstuces()
+                    return .handled
+                })
+                .padding(.top, 2)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)

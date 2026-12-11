@@ -119,8 +119,10 @@ struct EcranSeance: View {
                 exemple.note = "Sortie longue"
                 saisieCardio = exemple
             }
-        case "encours", "encours-duo", "exercices", "bilan":
+        case "encours", "encours-duo", "exercices", "bilan", "astuces-encours":
             ecran.demarrer(programme: "p-haut")
+            // Pour les captures : les astuces de la séance en cours, relancées.
+            if demonstration == "astuces-encours" { application.relancerAstuces(groupe: "muscu", ouvrir: false) }
             // Pour les captures : une séance à deux avec @lea.muscu, déjà acceptée.
             if demonstration == "encours-duo" { application.entrainement?.definirDuo(DuoEnCours(id: "duo-demo-2", pseudo: "lea.muscu", hote: true, statut: .acceptee)) }
             ecran.appliquerSuggestion(0)
@@ -134,6 +136,8 @@ struct EcranSeance: View {
                 ecran.terminer()
             }
             enGrand = true
+        case "astuces-seance":
+            application.relancerAstuces(groupe: "muscu", ouvrir: false)
         default:
             break
         }
@@ -141,7 +145,15 @@ struct EcranSeance: View {
 
     @ViewBuilder
     private func contenu(_ modele: ModeleSeance) -> some View {
+        // L'astuce de l'écran : le choix musculation / cardio, puis, en musculation, la semaine, les programmes, l'IA.
+        let muscu = modeAffiche.wrappedValue != "cardio"
+        let astuce = application.astuce(ecran: "seance", presentes: muscu
+            ? Set(["seance-mode", "seance-programmes"] + (modele.corps != nil ? ["seance-corps"] : []) + (application.iaPrete ? ["seance-ia"] : []))
+            : ["seance-mode"])
+        ScrollViewReader { defilement in
+        let defiler = { defilement.montrerAstuce() }
         List {
+            SectionAstuce(affichee: astuce, id: "seance-mode", defiler: defiler)
             Section {
                 Picker("Type de séance", selection: modeAffiche) {
                     Text("Musculation").tag("muscu")
@@ -175,8 +187,12 @@ struct EcranSeance: View {
                     saisieCardio = modele.saisieCardio(jour: ligne.jour, index: ligne.index)
                 }
             } else {
-                musculation(modele)
+                musculation(modele, astuce: astuce, defiler: defiler)
             }
+        }
+        .animation(.snappy, value: astuce?.astuce.id)
+        // « Astuces de la musculation » (Profil › Aide) : la première vient à l'écran.
+        .onChange(of: application.astucesRelancees) { _, _ in defilement.montrerAstuce() }
         }
         .listStyle(.insetGrouped)
         .haloOnglet(Theme.seance)
@@ -254,9 +270,10 @@ struct EcranSeance: View {
 
     /// Séance › Musculation : la séance à faire, les programmes, la bibliothèque, les séances passées.
     @ViewBuilder
-    private func musculation(_ modele: ModeleSeance) -> some View {
+    private func musculation(_ modele: ModeleSeance, astuce: AstuceAffichee?, defiler: @escaping () -> Void) -> some View {
             // Une semaine commencée : « Ta semaine » d'abord ; sinon la séance à faire passe devant (`renderVitrineMuscu`).
             if let corps = modele.corps, corps.series > 0 {
+                SectionAstuce(affichee: astuce, id: "seance-corps", defiler: defiler)
                 heroSemaine(modele, corps)
             }
             Section {
@@ -275,8 +292,10 @@ struct EcranSeance: View {
                 }
             }
             if let corps = modele.corps, corps.series == 0 {
+                SectionAstuce(affichee: astuce, id: "seance-corps", defiler: defiler)
                 heroSemaine(modele, corps)
             }
+            SectionAstuce(affichee: astuce, id: "seance-programmes", defiler: defiler)
             Section {
                 if modele.programmes.isEmpty {
                     Text("Aucun programme pour l’instant. Lance une séance vide : tu pourras en faire un programme à la fin.")
@@ -312,6 +331,7 @@ struct EcranSeance: View {
             }
             // Les actions dans leur propre bloc : collées sous les vignettes (fond transparent), leur fond gris commençait
             // sans coins arrondis, sous un trait.
+            SectionAstuce(affichee: astuce, id: "seance-ia", defiler: defiler)
             Section {
                 Button {
                     modele.creerProgramme()

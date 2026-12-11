@@ -52,6 +52,8 @@ struct EcranRepas: View {
                 // … ou la pesée du jour.
                 if demonstration == "pesee" { saisie = ecran.saisie(.poids) }
                 if demonstration == "journee" || demonstration == "analyse-journee" { journee = true }
+                // … ou les astuces, relancées : la première, celle de la semaine.
+                if demonstration == "astuces" { application.relancerAstuces() }
                 // … ou la carte « Premiers pas », au début.
                 if demonstration == "premiers-pas" {
                     application.depot?.enregistrerPremiersPas(interets: PremiersPas.interets, masque: false)
@@ -91,6 +93,10 @@ struct EcranRepas: View {
 
     @ViewBuilder
     private func liste(_ modele: ModeleRepas, _ defilement: ScrollViewProxy) -> some View {
+        // L'astuce de l'écran (une à la fois), une fois le salut du démarrage replié.
+        let astuce = application.salutAffiche && demonstration == nil ? nil
+            : application.astuce(ecran: "repas", presentes: ["repas-semaine", "repas-bilan", "repas-stats", "repas-plus"])
+        let defiler = { defilement.montrerAstuce() }
         List {
             // Le salut du démarrage : logo, « Bonjour », photo ; il se replie au bout de quelques secondes.
             if application.salutAffiche && (demonstration == nil || demonstration == "salut") {
@@ -109,17 +115,20 @@ struct EcranRepas: View {
             // Les premiers pas, tant qu'ils ne sont pas masqués : des étapes qui se cochent toutes seules.
             if let premiersPas = modele.premiersPas {
                 Section {
-                    CartePremiersPas(premiersPas: premiersPas, masquer: { withAnimation { modele.masquerPremiersPas() } }, faire: { fairePremierPas($0, modele) })
+                    CartePremiersPas(premiersPas: premiersPas, masquer: { withAnimation { modele.masquerPremiersPas() } }, faire: { fairePremierPas($0, modele) },
+                                     revoirAstuces: { withAnimation(.snappy) { application.relancerAstuces() } })
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 }
             }
             // La semaine du jour affiché (un anneau par jour), puis le résumé du jour : anneaux, ce qu'il reste, les macros.
+            SectionAstuce(affichee: astuce, id: "repas-semaine", defiler: defiler)
             Section {
                 SemaineRepas(modele: modele)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
+            SectionAstuce(affichee: astuce, id: "repas-bilan", defiler: defiler)
             Section {
                 ResumeRepas(modele: modele, detail: { journee = true }, macro: { application.progresDemande = "repas" }, profil: { application.rappelTouche = "profil" })
                     .listRowInsets(EdgeInsets())
@@ -135,6 +144,7 @@ struct EcranRepas: View {
                 }
             }
             // Pas, hydratation (la gourde) et poids, en roulette.
+            SectionAstuce(affichee: astuce, id: "repas-stats", defiler: defiler)
             Section {
                 RouletteCartesRepas(modele: modele) { mode in
                     // La pesée est toujours celle d'aujourd'hui : elle ne se propose pas sur un autre jour.
@@ -157,6 +167,7 @@ struct EcranRepas: View {
                 .listRowBackground(Color.clear)
                 .id("frise")
             }
+            SectionAstuce(affichee: astuce, id: "repas-plus", defiler: defiler)
             ForEach(modele.sections) { section in
                 if section.aliments.isEmpty {
                     // Un repas vide : une invitation sur une ligne, dans un cadre en pointillés.
@@ -226,6 +237,9 @@ struct EcranRepas: View {
             }
         }
         .animation(.default, value: modele.annulation)
+        .animation(.snappy, value: astuce?.astuce.id)
+        // Les astuces relancées (Profil › Aide, carte « Premiers pas ») : la première vient à l'écran.
+        .onChange(of: application.astucesRelancees) { _, _ in defilement.montrerAstuce() }
         .sheet(item: $ajout) { feuille in
             FeuilleAjout(modele: feuille, ecran: modele)
         }
@@ -261,7 +275,7 @@ struct EcranRepas: View {
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
     }
 
-    /// Le bouton « Faire › » d'une étape des premiers pas.
+    /// Une étape des premiers pas, faite ou non : on va à ce qu'elle décrit.
     private func fairePremierPas(_ cle: String, _ modele: ModeleRepas) {
         switch cle {
         case "repas":
@@ -273,6 +287,8 @@ struct EcranRepas: View {
             application.seanceDemandee = "muscu"
         case "cardio":
             application.seanceDemandee = "cardio"
+        case "profil":
+            application.rappelTouche = "profil"
         default:
             break
         }

@@ -1,0 +1,159 @@
+import Foundation
+
+/// Une astuce (`ASTUCES`) : la première fois qu'on ouvre un écran, une petite carte apparaît juste au-dessus de l'élément
+/// qu'elle explique. Rien ne s'assombrit, rien ne s'ouvre : on continue d'utiliser l'écran. « Compris » passe à l'astuce
+/// suivante de l'écran ; la croix les masque toutes pour cet écran.
+///
+/// Celles déjà vues sont gardées dans le profil (`astucesVues`, synchronisé), donc jamais remontrées, sur aucun appareil :
+/// les identifiants sont ceux du site. Les textes, eux, décrivent les écrans de l'app (pas d'engrenage dans Profil, un + par
+/// repas, un menu « … » par exercice).
+public struct Astuce: Equatable, Sendable, Identifiable {
+    public let id: String
+    /// L'écran, sous le nom du site : `repas`, `seance`, `stats` (Progrès), `reglages` (Profil).
+    public let ecran: String
+    /// Sur un même écran, des astuces qui ne se voient pas ensemble (Séance, puis la séance en cours : `session`) : leur
+    /// compte « Astuce 1 sur 3 » et leur croix restent à part.
+    public let partie: String
+    /// `muscu` : celles que relance « Astuces de la musculation ».
+    public let groupe: String?
+    /// Ne se montre que si l'IA est prête.
+    public let ia: Bool
+    public let titre: String
+    public let texte: String
+}
+
+/// L'astuce à montrer, et sa place parmi celles de sa partie d'écran.
+public struct AstuceAffichee: Equatable, Sendable {
+    public let astuce: Astuce
+    public let rang: Int
+    public let total: Int
+    /// « Astuce 2 sur 4 », ou « Astuce » quand elle est seule.
+    public var pied: String { total > 1 ? "Astuce \(rang) sur \(total)" : "Astuce" }
+}
+
+public enum Astuces {
+    /// Toutes les astuces, dans l'ordre où elles se montrent sur chaque écran.
+    public static func toutes(ia: Bool) -> [Astuce] {
+        func a(_ id: String, _ ecran: String, partie: String = "", groupe: String? = nil, ia: Bool = false, _ titre: String, _ texte: String) -> Astuce {
+            Astuce(id: id, ecran: ecran, partie: partie, groupe: groupe, ia: ia, titre: titre, texte: texte)
+        }
+        return [
+            // Repas
+            a("repas-semaine", "repas", "Ta semaine", "Un anneau par jour, rempli par tes calories. Fais défiler les jours pour en revoir un."),
+            a("repas-bilan", "repas", "Bilan de la journée",
+              "Tes calories et tes macros face à ton objectif. Touche-le pour ta dépense du jour" + (ia ? " et une analyse de ta journée par l'IA." : ".")),
+            a("repas-stats", "repas", "Pas, eau et poids", "Glisse d'une carte à l'autre ; touche-la pour noter tes pas, ton eau ou ta pesée."),
+            a("repas-plus", "repas", "Le bouton +",
+              "Le + d'un repas : " + (ia ? "une recette, un aliment, une photo ou un code-barres" : "une recette, un aliment ou un code-barres") + ". Touche le titre d'un repas pour le replier."),
+            // Séance
+            a("seance-mode", "seance", groupe: "muscu", "Musculation ou cardio", "Passe ici à ton cardio : course, vélo, natation, HIIT…"),
+            a("seance-corps", "seance", groupe: "muscu", "Ta semaine de muscu", "Ton corps se colore selon le volume de la semaine : vert en zone idéale. Touche-le pour le détail."),
+            a("seance-programmes", "seance", groupe: "muscu", "Tes programmes",
+              "Touche un programme pour le voir et lancer la séance. Pour en créer un ou parcourir les exercices, c'est juste en dessous."),
+            a("seance-ia", "seance", groupe: "muscu", ia: true, "Programme par l'IA",
+              "Ton objectif, tes jours et ton matériel : l'IA te propose un programme complet, à modifier ensuite."),
+            // La séance en cours
+            a("session-volume", "seance", partie: "session", groupe: "muscu", "Le volume de ta semaine",
+              "Un cadran par muscle : tes séries de la semaine, de « trop peu » à « trop ». Touche un muscle pour ce qu'il te reste."),
+            a("session-series", "seance", partie: "session", groupe: "muscu", "Tes séries",
+              "« Préc. » reprend ta dernière fois. Touche le numéro d'une série pour la marquer (échauffement, dégressif…) ; coche-la quand elle est faite : le repos démarre."),
+            a("session-glisser", "seance", partie: "session", groupe: "muscu", "Retirer ou remplacer",
+              "Le « … » d'un exercice, ou un appui long dessus : le retirer, le remplacer. Ton programme, lui, ne change pas."),
+            a("session-terminer", "seance", partie: "session", groupe: "muscu", "Terminer la séance",
+              "Ta séance rejoint ton historique, avec tes records : 1RM, charge, volume."),
+            // Progrès
+            a("stats-onglets", "stats", "Tes progrès",
+              "Le Résumé dit où tu en es ; Corps, Repas, Cardio et Muscu détaillent. La période se change en haut à droite."),
+            // Profil : l'objectif vient avant les réglages dans l'app.
+            a("profil-objectif", "reglages", "Ton objectif", "Sèche, maintien, prise de masse ou recomposition : il règle tes calories et tes macros."),
+            a("profil-reglages", "reglages", "Tes réglages", "Ici et plus bas : ton compte, Apple Santé, ta balance Withings, l'IA et ces astuces."),
+        ]
+    }
+
+    /// Celles qui peuvent se montrer (`astucesApplicables`) : sans IA, pas d'astuce sur l'IA.
+    public static func applicables(ia: Bool) -> [Astuce] { toutes(ia: ia).filter { !$0.ia || ia } }
+
+    /// Les astuces déjà vues (`astucesVues`).
+    public static func vues(_ profil: [String: JSONValeur]) -> Set<String> {
+        Set((profil["astucesVues"]?.liste ?? []).compactMap(\.texte))
+    }
+
+    /// Les astuces sont à montrer (`astucesActives`) : à la fin du choix des centres d'intérêt d'un nouveau compte, ou relancées.
+    public static func actives(_ profil: [String: JSONValeur]) -> Bool { MathJS.vrai(profil["astucesActives"]) }
+
+    /// La prochaine astuce non vue d'un écran (`afficherAstuce`), parmi celles dont l'élément est affiché (`presentes`).
+    public static func suivante(ecran: String, partie: String = "", presentes: Set<String>, profil: [String: JSONValeur], ia: Bool) -> AstuceAffichee? {
+        guard actives(profil) else { return nil }
+        let vues = vues(profil)
+        let liste = applicables(ia: ia).filter { $0.ecran == ecran && $0.partie == partie }
+        guard let a = liste.first(where: { !vues.contains($0.id) && presentes.contains($0.id) }), let k = liste.firstIndex(of: a) else { return nil }
+        return AstuceAffichee(astuce: a, rang: k + 1, total: liste.count)
+    }
+
+    /// Les astuces de la même partie d'écran (la croix les masque toutes).
+    public static func partie(de a: Astuce, ia: Bool) -> [String] {
+        applicables(ia: ia).filter { $0.ecran == a.ecran && $0.partie == a.partie }.map(\.id)
+    }
+
+    /// Retient des astuces vues (`noterAstuces`). Toutes vues : les astuces se coupent (Profil › Aide les relance).
+    public static func noter(_ ids: [String], profil: inout [String: JSONValeur], ia: Bool) {
+        var liste: [JSONValeur] = []
+        var deja = Set<String>()
+        for v in profil["astucesVues"]?.liste ?? [] {
+            if let t = v.texte { if deja.insert(t).inserted { liste.append(v) } } else { liste.append(v) }
+        }
+        for id in ids where deja.insert(id).inserted { liste.append(.texte(id)) }
+        profil["astucesVues"] = .liste(liste)
+        if applicables(ia: ia).allSatisfy({ deja.contains($0.id) }) {
+            profil["astucesActives"] = .bool(false)
+            profil["tutorielVu"] = .bool(true)
+        }
+    }
+
+    /// « Revoir les astuces » (toutes) ou « Astuces de la musculation » (`relancerAstuces`) : elles redeviennent à voir.
+    public static func relancer(groupe: String?, profil: inout [String: JSONValeur]) {
+        let ids = Set(toutes(ia: true).filter { groupe == nil || $0.groupe == groupe }.map(\.id))
+        profil["astucesVues"] = .liste((profil["astucesVues"]?.liste ?? []).filter { v in !(v.texte.map(ids.contains) ?? false) })
+        profil["astucesActives"] = .bool(true)
+    }
+
+    /// Un nouveau compte (aucune astuce encore notée) : elles s'afficheront au fil des écrans (`validerInterets`).
+    public static func activerSiNouveau(profil: inout [String: JSONValeur]) {
+        guard profil["astucesVues"]?.liste == nil else { return }
+        profil["astucesVues"] = .liste([])
+        profil["astucesActives"] = .bool(true)
+    }
+}
+
+extension Application {
+    /// L'astuce à montrer sur un écran, ou `nil` (aucune, déjà vues, ou leur élément n'est pas affiché).
+    public func astuce(ecran: String, partie: String = "", presentes: Set<String>) -> AstuceAffichee? {
+        _ = version
+        guard let profil = depot?.coffre.profil else { return nil }
+        return Astuces.suivante(ecran: ecran, partie: partie, presentes: presentes, profil: profil, ia: iaPrete)
+    }
+
+    /// « Compris » : l'astuce est vue, la suivante de l'écran prend sa place.
+    public func noterAstuce(_ a: Astuce) { noterAstuces([a.id]) }
+
+    /// La croix : toutes les astuces de cette partie d'écran sont vues.
+    public func masquerAstuces(comme a: Astuce) { noterAstuces(Astuces.partie(de: a, ia: iaPrete)) }
+
+    func noterAstuces(_ ids: [String]) {
+        guard let depot else { return }
+        let ia = iaPrete
+        depot.modifierProfil { Astuces.noter(ids, profil: &$0, ia: ia) }
+        version += 1
+    }
+
+    /// Relance les astuces (Profil › Aide, carte « Premiers pas ») et ouvre l'écran où elles commencent : Repas, ou Séance
+    /// en musculation pour celles de la musculation (`ouvrir` : non pour les captures d'un autre écran).
+    public func relancerAstuces(groupe: String? = nil, ouvrir: Bool = true) {
+        guard let depot else { return }
+        depot.modifierProfil { Astuces.relancer(groupe: groupe, profil: &$0) }
+        version += 1
+        astucesRelancees += 1
+        guard ouvrir else { return }
+        if groupe == "muscu" { seanceDemandee = "muscu" } else { rappelTouche = "repas" }
+    }
+}

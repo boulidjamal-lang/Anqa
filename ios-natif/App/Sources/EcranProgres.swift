@@ -59,6 +59,7 @@ struct EcranProgres: View {
             if demonstration == "activite" || demonstration == "activite2" { ecran.onglet = .cardio }
             if ["muscu", "muscu2", "muscu3", "programme-progres", "reglages-zones"].contains(demonstration ?? "") { ecran.onglet = .muscu }
             if demonstration == "reglages-zones" { reglagesMuscu = true }
+            if demonstration == "astuces-progres" { application.relancerAstuces(ouvrir: false) }
             if demonstration == "maintenance", let m = ecran.synthese?.maintenance { explication = MaintenanceOuverte(explication: m.explication) }
             if demonstration == "programme-progres", let p = ecran.muscu?.programmes.first, let d = ecran.detailDernierePassage(p) { programmeOuvert = ProgrammeOuvert(programme: p, derniere: d) }
         }
@@ -85,6 +86,8 @@ struct EcranProgres: View {
 
     private func liste(_ modele: ModeleProgres) -> some View {
         List {
+            // L'astuce de l'écran : les onglets et la période.
+            SectionAstuce(affichee: application.astuce(ecran: "stats", presentes: ["stats-onglets"]), id: "stats-onglets")
             Section {
                 Text(modele.resume)
                     .font(.footnote)

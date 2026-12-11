@@ -46,6 +46,7 @@ struct EcranSeanceEnCours: View {
     let modele: ModeleSeance
     let fermer: () -> Void
     @Environment(\.ecranDeDemonstration) private var demonstration
+    @Environment(Application.self) private var application
     @State private var valeur: ValeurASaisir?
     @State private var choix: ChoixDExercice?
     @State private var fiche: ExerciceOuvert?
@@ -117,12 +118,17 @@ struct EcranSeanceEnCours: View {
 
     @ViewBuilder
     private func seance(_ vue: Entrainement.Vue) -> some View {
+        // L'astuce de la séance en cours : le volume de la semaine, les séries, retirer ou remplacer, terminer.
+        let astuce = application.astuce(ecran: "seance", partie: "session", presentes: Set(
+            (modele.corpsEnCours != nil ? ["session-volume"] : []) + (vue.exercices.isEmpty ? [] : ["session-series", "session-glisser"]) + ["session-terminer"]))
         ScrollViewReader { defilement in
+            let defiler = { defilement.montrerAstuce() }
             ScrollView {
                 LazyVStack(spacing: 14) {
                     EnTeteSeance(vue: vue)
                     ZoneDuo()
                     if let corps = modele.corpsEnCours {
+                        EmplacementAstuce(affichee: astuce, id: "session-volume", defiler: defiler)
                         CarteCorpsSeance(corps: corps, femme: modele.femme)
                     }
                     if vue.exercices.isEmpty {
@@ -131,6 +137,8 @@ struct EcranSeanceEnCours: View {
                             .foregroundStyle(.secondary)
                             .padding(.vertical, 24)
                     }
+                    EmplacementAstuce(affichee: astuce, id: "session-series", defiler: defiler)
+                    EmplacementAstuce(affichee: astuce, id: "session-glisser", defiler: defiler)
                     ForEach(groupes(vue)) { groupe in
                         if groupe.exercices.count > 1 {
                             VStack(alignment: .leading, spacing: 10) {
@@ -171,6 +179,7 @@ struct EcranSeanceEnCours: View {
                         .background(Theme.carte, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    EmplacementAstuce(affichee: astuce, id: "session-terminer", defiler: defiler)
                     Button {
                         modele.terminer()
                     } label: {
@@ -191,6 +200,7 @@ struct EcranSeanceEnCours: View {
                 withAnimation { defilement.scrollTo("exercice-\(rang)", anchor: .top) }
                 modele.oublierAMontrer()
             }
+            .animation(.snappy, value: astuce?.astuce.id)
         }
         .background(Theme.fond.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
