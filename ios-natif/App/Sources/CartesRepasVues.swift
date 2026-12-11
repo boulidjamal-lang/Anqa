@@ -272,14 +272,14 @@ struct CarteHydratation: View {
     }
 }
 
-/// Pas, Hydratation et Poids en roulette, comme les jours de la semaine : le défilement se cale au centre, et chaque carte s'incline,
-/// rapetisse et s'estompe selon sa distance au centre (`renderCartesStatsRepas`). Toucher la carte du centre ouvre la saisie des pas ou de
-/// la pesée ; les boutons de l'eau agissent même de côté.
+/// Pas et Hydratation en roulette, comme les jours de la semaine : le défilement se cale au centre, et chaque carte s'incline,
+/// rapetisse et s'estompe selon sa distance au centre (`renderCartesStatsRepas`). Toucher la carte des pas ouvre leur saisie ; les
+/// boutons de l'eau agissent même de côté. (Le poids se note et se suit dans Progrès › Corps.)
 struct RouletteCartesRepas: View {
     let modele: ModeleRepas
     let saisir: (SaisieRapide.Mode) -> Void
     @State private var centre: String? = "eau"
-    /// La hauteur des trois cartes (210 avant : la partie hydratation prenait trop de place).
+    /// La hauteur des cartes (210 avant : la partie hydratation prenait trop de place).
     static let hauteurCarte: CGFloat = 160
 
     var body: some View {
@@ -295,10 +295,7 @@ struct RouletteCartesRepas: View {
                         .frame(width: largeur)
                         .id("eau")
                         .effetRoulette()
-                    TuileStats(sorte: .poids, tuile: modele.tuilePoids) { saisir(.poids) }
-                        .frame(width: largeur)
-                        .id("poids")
-                        .effetRoulette()
+                    // (Le poids n'est plus ici : il se note et se suit dans Progrès › Corps.)
                 }
                 .scrollTargetLayout()
             }

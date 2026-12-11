@@ -98,19 +98,19 @@ struct EcranRepas: View {
             : application.astuce(ecran: "repas", presentes: ["repas-semaine", "repas-bilan", "repas-stats", "repas-plus"])
         let defiler = { defilement.montrerAstuce() }
         List {
-            // Le salut du démarrage : logo, « Bonjour », photo ; il se replie au bout de quelques secondes.
-            if application.salutAffiche && (demonstration == nil || demonstration == "salut") {
-                Section {
-                    SalutDemarrage(profil: { application.rappelTouche = "profil" })
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                        .task {
-                            // Une capture garde le salut ; l'app le replie après 5 s.
-                            guard demonstration == nil else { return }
-                            try? await Task.sleep(for: .seconds(5))
-                            withAnimation(.easeInOut(duration: 0.45)) { application.salutAffiche = false }
-                        }
-                }
+            // L'en-tête : le logo, la date et la photo, toujours là ; « Bonjour » ou « Bonsoir » seulement au démarrage, effacé
+            // au bout de quelques secondes.
+            Section {
+                SalutDemarrage(bonjour: application.salutAffiche && (demonstration == nil || demonstration == "salut"),
+                               profil: { application.rappelTouche = "profil" })
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .task {
+                        // Une capture garde le salut ; l'app l'efface après 5 s.
+                        guard demonstration == nil, application.salutAffiche else { return }
+                        try? await Task.sleep(for: .seconds(5))
+                        withAnimation(.easeInOut(duration: 0.45)) { application.salutAffiche = false }
+                    }
             }
             // Les premiers pas, tant qu'ils ne sont pas masqués : des étapes qui se cochent toutes seules.
             if let premiersPas = modele.premiersPas {
