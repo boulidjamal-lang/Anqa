@@ -175,20 +175,19 @@ struct CarteHydratation: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            HStack(spacing: 0) {
+            // Les trois quantités se partagent la largeur (la carte de la roulette ne fait que 82 % de la ligne : « +250 ml »
+            // était coupé en « +25… »).
+            HStack(spacing: 6) {
                 bouton("+250 ml") { ajouter(250) }
-                Spacer(minLength: 6)
                 bouton("+500 ml") { ajouter(500) }
-                Spacer(minLength: 6)
                 bouton("+1 L") { ajouter(1000) }
-                Spacer(minLength: 6)
                 boutonIcone("ellipsis", "Autre quantité d'eau", action: autre)
-                Spacer(minLength: 6)
                 boutonIcone("minus", "Retirer 250 ml") { retirer() }
                     .disabled(modele.eau.bu <= 0)
             }
         }
-        .padding(16)
+        .padding(.vertical, 16)
+        .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: RouletteCartesRepas.hauteurCarte, alignment: .leading)
         .background(Theme.carte, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
@@ -248,11 +247,11 @@ struct CarteHydratation: View {
     private func bouton(_ titre: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(titre)
-                .font(.system(size: 14, weight: .bold))
+                .font(.system(size: 13, weight: .bold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 34)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, minHeight: 34)
                 .background(Color.primary.opacity(0.07), in: Capsule())
                 .foregroundStyle(Theme.eau)
         }
@@ -264,7 +263,7 @@ struct CarteHydratation: View {
         Button(action: action) {
             Image(systemName: symbole)
                 .font(.system(size: 14, weight: .bold))
-                .frame(width: 40, height: 34)
+                .frame(width: 36, height: 34)
                 .background(Color.primary.opacity(0.07), in: Capsule())
                 .foregroundStyle(Theme.eau)
         }

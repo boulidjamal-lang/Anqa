@@ -80,11 +80,12 @@ struct ResumeRepas: View {
     private func fr(_ x: Double) -> String { ModeleRepas.nombre(x).replacingOccurrences(of: "\u{a0}", with: "\u{202f}") }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
+        // Les anneaux un peu moins larges (150 avant) : la colonne de droite garde « 129/157 g » sur une ligne.
+        HStack(alignment: .center, spacing: 14) {
             AnneauxConcentriques(kcal: part(modele.totaux.kcal, modele.cibles.cible), proteines: part(modele.totaux.proteines, modele.cibles.proteines),
                                  glucides: part(modele.totaux.glucides, modele.cibles.glucides), lipides: part(modele.totaux.lipides, modele.cibles.lipides),
                                  depasse: modele.totaux.kcal > modele.cibles.cible * 1.02, centre: ModeleRepas.nombre(modele.totaux.kcal))
-                .frame(width: 150, height: 150)
+                .frame(width: 136, height: 136)
             VStack(alignment: .leading, spacing: 0) {
                 Text(modele.reste >= 0 ? "Il te reste" : "Dépassement")
                     .font(.system(size: 13, weight: .heavy))
@@ -152,13 +153,20 @@ struct ResumeRepas: View {
 
     private func ligneMacro(_ nom: String, _ mange: Double, _ objectif: Double, _ couleur: Color) -> some View {
         Button(action: macro) {
-            HStack(spacing: 8) {
+            // Le nombre ne passe jamais à la ligne (« 29/157 » puis « g ») : c'est le nom qui rapetisse s'il le faut.
+            HStack(spacing: 6) {
                 Circle().fill(couleur).frame(width: 9, height: 9).shadow(color: couleur, radius: 3)
-                Text(nom).font(.system(size: 15, weight: .semibold))
+                Text(nom)
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Spacer(minLength: 4)
                 (Text(ModeleRepas.nombre(mange)).fontWeight(.heavy).foregroundStyle(Color.primary) + Text("/\(ModeleRepas.nombre(objectif))\u{a0}g").foregroundStyle(.secondary))
                     .font(.system(size: 15, weight: .semibold))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .layoutPriority(1)
             }
             .padding(.vertical, 7)
             .contentShape(Rectangle())
