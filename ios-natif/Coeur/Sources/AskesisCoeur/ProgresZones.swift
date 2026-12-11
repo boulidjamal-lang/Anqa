@@ -96,6 +96,8 @@ extension Carnet {
     public struct SeriesCumulees: Equatable, Sendable {
         public var groupes: [String: Double] = [:]
         public var faisceaux: [String: Double] = [:]
+        /// Les groupes dans l'ordre où ils sont apparus (JavaScript énumère les clés d'un objet dans cet ordre).
+        public var ordre: [String] = []
     }
 
     /// Les séries de travail d'une liste d'exercices (séance, entrée d'historique) : 1 par série pour le groupe
@@ -109,6 +111,7 @@ extension Carnet {
             let n = Double(Carnet.series(e).filter { Carnet.estSerieDeTravail($0, repere: ref) }.count)
             if n == 0 { continue }
             func compter(_ groupe: String, _ poids: Double) {
+                if acc.groupes[groupe] == nil { acc.ordre.append(groupe) }
                 acc.groupes[groupe, default: 0] += poids
                 if Faisceaux.table[groupe] != nil, let r = Faisceaux.repartition(exo, groupe) {
                     for (f, part) in r { acc.faisceaux[f, default: 0] += poids * part }

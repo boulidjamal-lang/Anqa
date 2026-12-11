@@ -25,7 +25,27 @@ public enum IconesAliments {
     /// L'icône tirée du nom (`iconeAlimentAuto`) : parmi les mots-clés trouvés, celui qui vient le plus tôt dans le nom
     /// l'emporte ; à égalité, le plus long (« pain au chocolat » plutôt que « pain »), puis l'ordre de la liste. Un mot
     /// « faible » (boulettes, crème…) ne décide que si rien d'autre n'est reconnu.
+    /// Les icônes déjà trouvées, par nom : la recherche passe toutes les règles en revue (le coach la demande pour chaque ingrédient).
+    private final class Memoire: @unchecked Sendable {
+        let verrou = NSLock()
+        var trouvees: [String: String] = [:]
+    }
+    private static let memoire = Memoire()
+
     public static func auto(_ nom: String) -> String {
+        memoire.verrou.lock()
+        let connue = memoire.trouvees[nom]
+        memoire.verrou.unlock()
+        if let connue { return connue }
+        let icone = chercher(nom)
+        memoire.verrou.lock()
+        if memoire.trouvees.count > 20000 { memoire.trouvees.removeAll() }
+        memoire.trouvees[nom] = icone
+        memoire.verrou.unlock()
+        return icone
+    }
+
+    private static func chercher(_ nom: String) -> String {
         let n = Calculs.normaliserRecherche(.texte(nom))
         if n.isEmpty { return parDefaut }
         let plage = NSRange(location: 0, length: (n as NSString).length)

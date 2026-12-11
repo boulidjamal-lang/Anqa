@@ -116,6 +116,8 @@ public final class Application {
     public var rappelTouche: String?
     /// L'onglet de Progrès qu'un autre écran demande d'ouvrir (`muscu`, `repas`, `corps`…) ; Progrès l'ouvre, puis l'oublie.
     public var progresDemande: String?
+    /// Ce qu'un autre écran (le coach de Repas) demande d'ouvrir dans Séance : `cardio`, ou `programme:` suivi de l'identifiant du programme.
+    public var seanceDemandee: String?
     /// Le bilan initial vient d'écrire le profil : les écrans se relisent.
     public func profilModifieParLeBilan() { version += 1 }
 

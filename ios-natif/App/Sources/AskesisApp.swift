@@ -147,6 +147,10 @@ struct Onglets: View {
             onglet = ["pause", "seance", "avant", "defi"].contains(type) ? "seance" : (type == "profil" ? "profil" : "repas")
             application.rappelTouche = nil
         }
+        .onChange(of: application.seanceDemandee) { _, demande in
+            // Le coach de Repas ouvre un programme ou la saisie du cardio dans Séance.
+            if demande != nil { onglet = "seance" }
+        }
         .onChange(of: application.progresDemande) { _, demande in
             // Un autre écran (la carte « Ta semaine », une macro) ouvre le détail dans Progrès.
             if demande != nil { onglet = "progres" }

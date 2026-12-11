@@ -55,14 +55,30 @@ struct EcranSeance: View {
             let ecran = ModeleSeance(application: application)
             modele = ecran
             preparerDemonstration(ecran)
+            ouvrirDemande(ecran)
             if demonstration == "reglages-seance" { reglages = .seance }
             if (demonstration ?? "").hasPrefix("programme-ia") { programmeIA = true }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
+        .onChange(of: application.seanceDemandee) { _, _ in if let modele { ouvrirDemande(modele) } }
         .onChange(of: phase) { _, nouvelle in
             guard nouvelle == .active else { return }
             modele?.rafraichir()
             modele?.auRetour()
+        }
+    }
+
+    /// Ce que le coach de Repas demande d'ouvrir ici : le programme à faire, ou la saisie du cardio.
+    private func ouvrirDemande(_ ecran: ModeleSeance) {
+        guard let demande = application.seanceDemandee else { return }
+        application.seanceDemandee = nil
+        if demande == "cardio" {
+            mode = "cardio"
+            saisieCardio = ecran.saisieCardio()
+        } else if demande.hasPrefix("programme:") {
+            let id = String(demande.dropFirst("programme:".count))
+            mode = "muscu"
+            if let rang = ecran.programmes.first(where: { $0.id == id })?.rang { apercu = ecran.apercu(rang) }
         }
     }
 

@@ -20,6 +20,11 @@ struct EcranRepas: View {
     /// « Ta journée » : d'où vient l'objectif.
     @State private var journee = false
     @State private var touches = 0
+    /// Ce que dit le coach du jour, et le dernier message écrit à l'écran.
+    @State private var constats: [ConstatCoach] = []
+    @State private var coachEcrit = ""
+    /// La fiche d'une recette ouverte depuis le coach.
+    @State private var recetteCoach: RecetteDuCoach?
 
     var body: some View {
         NavigationStack {
@@ -66,9 +71,9 @@ struct EcranRepas: View {
             liste(modele)
                 .task {
                     // Pour les captures : le bas de l'écran (l'eau, les pas, la pesée).
-                    guard demonstration == "suivi" else { return }
-                    try? await Task.sleep(for: .milliseconds(400))
-                    defilement.scrollTo("suivi", anchor: .bottom)
+                    guard demonstration == "suivi" || demonstration == "coach" else { return }
+                    try? await Task.sleep(for: .milliseconds(demonstration == "coach" ? 900 : 400))
+                    if demonstration == "coach" { defilement.scrollTo("coach", anchor: .top) } else { defilement.scrollTo("suivi", anchor: .bottom) }
                 }
         }
     }
@@ -86,6 +91,15 @@ struct EcranRepas: View {
                 ResumeRepas(modele: modele, detail: { journee = true }, macro: { application.progresDemande = "repas" }, profil: { application.rappelTouche = "profil" })
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+            }
+            // Le coach du jour : un conseil d'après la journée, la semaine, les séances et le poids.
+            if !constats.isEmpty {
+                Section {
+                    CarteCoach(constats: constats, dejaEcrit: $coachEcrit) { agirCoach($0, modele) }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .id("coach")
+                }
             }
             // Pas, hydratation (la gourde) et poids, en roulette.
             Section {
@@ -192,6 +206,17 @@ struct EcranRepas: View {
         .sheet(item: $saisie) { rapide in
             FeuilleSaisieRapide(saisie: rapide, modele: modele)
         }
+        .sheet(item: $recetteCoach) { r in
+            FicheRecette(modele: r.modele) { recetteCoach = nil }
+        }
+        // Le conseil se recalcule quand les données bougent, et chaque minute (il dépend de l'heure : petit-déjeuner avant 11 h, eau dès 16 h…).
+        .task(id: modele.donnees) { constats = modele.constatsCoach() }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                if !Task.isCancelled { constats = modele.constatsCoach() }
+            }
+        }
         .sheet(isPresented: $journee) {
             FeuilleJournee(modele: modele)
         }
@@ -201,6 +226,32 @@ struct EcranRepas: View {
             Text(modele.message ?? "")
         }
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
+    }
+
+    /// Ce que fait chaque bouton du coach.
+    private func agirCoach(_ action: ActionCoach, _ modele: ModeleRepas) {
+        switch action.geste {
+        case .ajouterAuRepas(let repas):
+            ajout = ModeleAjout(application: application, jour: modele.jour, repas: repas)
+        case .recette(let id, let repas):
+            let recettes = ModeleRecettes(application: application, jour: modele.jour, repas: repas)
+            recettes.ouvrirFiche(id.chaineJS)
+            if recettes.fiche != nil { recetteCoach = RecetteDuCoach(modele: recettes) }
+        case .boireEau(let ml):
+            modele.ajouterEau(Double(ml))
+            touches += 1
+        case .apercuProgramme(let id):
+            application.seanceDemandee = "programme:" + id.chaineJS
+        case .retirerSeanceDuJour:
+            ModeleSeancesPrevues(application: application).definirSeanceDuJour(false)
+            modele.rafraichir()
+        case .voirMuscles:
+            application.progresDemande = "muscu"
+        case .noterCardio:
+            application.seanceDemandee = "cardio"
+        case .peser:
+            if modele.estAujourdHui { saisie = modele.saisie(.poids) }
+        }
     }
 
     /// Un aliment noté. Le toucher : sa quantité. Glisser : le dupliquer (vers la droite), le retirer (vers la gauche).

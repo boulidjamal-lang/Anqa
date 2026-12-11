@@ -190,6 +190,23 @@ public final class ModeleRepas {
     /// La part de l'objectif déjà mangée, de 0 à 1.
     public var avancement: Double { cibles.cible > 0 ? min(1, max(0, totaux.kcal / cibles.cible)) : 0 }
 
+    @ObservationIgnored private var biblioCoach: (perso: [JSONValeur], communaute: [JSONValeur], corrections: [JSONValeur], biblio: Bibliotheque)?
+
+    /// Ce que dit le coach du jour (`analyseCoach`) pour le jour affiché, du plus important au moins important.
+    public func constatsCoach() -> [ConstatCoach] {
+        let coffre = application.depot?.coffre ?? Coffre()
+        if biblioCoach == nil || biblioCoach!.perso != coffre.exercicesPerso || biblioCoach!.communaute != coffre.communaute || biblioCoach!.corrections != coffre.corrections {
+            biblioCoach = (coffre.exercicesPerso, coffre.communaute, coffre.corrections,
+                           Bibliotheque(perso: coffre.exercicesPerso, communaute: coffre.communaute, corrections: coffre.corrections))
+        }
+        let calculs = Calculs(coffre: coffre, aujourdHui: application.aujourdHui())
+        let contexte = ContexteCoach(jour: jour, carnet: Carnet(coffre: coffre, biblio: biblioCoach!.biblio),
+                                     aliments: Habitudes(coffre: coffre, nomsParCode: application.nomsParCode).aliments,
+                                     recettesPerso: application.recettesPerso, maintenant: Date(timeIntervalSince1970: application.horloge()),
+                                     pseudo: application.pseudo, seanceActive: coffre.seanceEnCours)
+        return calculs.constatsCoach(contexte)
+    }
+
     /// Relit les données (à appeler quand `application.version` bouge, ou que le jour change).
     public func rafraichir() {
         let aujourdHui = application.aujourdHui()
