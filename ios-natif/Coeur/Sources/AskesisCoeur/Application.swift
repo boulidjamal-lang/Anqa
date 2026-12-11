@@ -58,6 +58,8 @@ public final class Application {
     public internal(set) var version = 0
     /// L'IA du compte est prête : ce qui mène à l'IA ne se montre que dans ce cas (`.ia-seulement`).
     public internal(set) var iaPrete = false
+    /// L'en-tête d'accueil de Repas (logo, « Bonjour », photo) se montre au démarrage de l'app, puis se replie : `false` ensuite.
+    public var salutAffiche = true
     /// Apple Intelligence est prête sur cet iPhone et c'est elle le moteur : le texte (coach, idées, bilan, analyse d'un repas
     /// décrit) se fait sur l'iPhone, sans réseau ni compte IA.
     public internal(set) var iaSurIphone = false
