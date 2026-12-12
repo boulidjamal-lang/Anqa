@@ -299,30 +299,16 @@ jobs:
           xcodegen --version
           xcodegen generate
 
-      # Le modèle des serveurs privés d'Apple (Private Cloud Compute) tel que le SDK le décrit, et la clé de l'autorisation
-      # qu'Apple accorde au compte (à ajouter à l'app, avec AskesisModeleServeur, une fois accordée).
+      # Le modèle des serveurs privés d'Apple (Private Cloud Compute) tel que le SDK le décrit (disponibilité, erreurs, quota).
       - name: Modèle serveur d'Apple dans le SDK (Xcode 27)
         if: ${{ inputs.image == 'xcode-27' }}
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 5
         run: |
           xcodebuild -version
           F=$(find "$(xcode-select -p)/Platforms/iPhoneOS.platform" -path '*/Frameworks/FoundationModels.framework/Modules/*' -name 'arm64e-apple-ios.swiftinterface' 2>/dev/null | head -1)
           echo "=== $F"
           grep -n -E 'PrivateCloudCompute|[Qq]uota|reasoningLevel|UnavailableReason|init\(model' "$F" | cut -c1-240 | head -150
-          X="$(cd "$(xcode-select -p)/.." && pwd)"
-          CLE='com\.apple\.developer\.[A-Za-z0-9._-]*(private-cloud|cloud-compute|pcc)[A-Za-z0-9._-]*'
-          echo "=== clé de l'autorisation (Xcode : portail, signature, capacités)"
-          D=$(find "$X/SharedFrameworks" "$X/Frameworks" "$X/PlugIns" -maxdepth 1 \( -iname '*Portal*' -o -iname '*Provision*' -o -iname '*Capabilit*' -o -iname '*Entitle*' -o -iname '*Signing*' \) 2>/dev/null)
-          echo "$D" | sed 's|.*/||' | tr '\n' ' '; echo
-          [ -n "$D" ] && grep -r -a -o -h -E "$CLE" $D 2>/dev/null | sort | uniq -c | head -20
-          echo "=== clé de l'autorisation (fichiers de réglages d'Xcode et du SDK)"
-          grep -r -a -o -h -E "$CLE" --include='*.plist' --include='*.xcspec' --include='*.json' --include='*.strings' --include='*.entitlements' "$X" 2>/dev/null | sort | uniq -c | head -20
-          echo "=== clé de l'autorisation (iOS du simulateur)"
-          for R in /Library/Developer/CoreSimulator/Volumes/*/Library/Developer/CoreSimulator/Profiles/Runtimes/*.simruntime/Contents/Resources/RuntimeRoot; do
-            echo "-- $R"
-            grep -r -a -o -h -E "$CLE" "$R/System/Library/Frameworks/FoundationModels.framework" "$R/System/Library/PrivateFrameworks" 2>/dev/null | sort | uniq -c | head -10
-          done
 
       - name: Compiler pour le simulateur (sans signature)
         run: |
