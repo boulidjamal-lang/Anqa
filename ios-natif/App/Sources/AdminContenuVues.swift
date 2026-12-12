@@ -411,6 +411,8 @@ private struct LigneExerciceAdmin: View {
                         Text("Lien d'image, pas de vidéo : remplace-le par le lien de la vidéo (il finit par .mp4)").font(.caption).foregroundStyle(Theme.alerte)
                     } else if let v = modele.lienVideo(e) {
                         Text("Vidéo : " + v).font(.caption2).foregroundStyle(Theme.accent).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                    } else if modele.videoBibliotheque(e) {
+                        Text("Vidéo de démonstration de la bibliothèque").font(.caption).foregroundStyle(Theme.accent)
                     } else {
                         Text("Pas de vidéo").font(.caption).foregroundStyle(.secondary)
                     }

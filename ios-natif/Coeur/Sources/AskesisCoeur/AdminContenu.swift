@@ -244,11 +244,17 @@ public final class ModeleExercicesAdmin {
         } catch { message = "Erreur : " + Messages.compte(error) }
     }
 
-    /// Le lien de vidéo d'un exercice : celui posé dans Administration, sinon la démonstration de la bibliothèque.
+    /// Le lien de vidéo posé dans Administration (pas un lien d'image).
     public func lienVideo(_ e: ExerciceAdmin) -> String? {
         if let v = e.videoAdmin, !Self.estLienImage(v) { return v }
-        return e.estBase ? VideosSW.video(e.id) : nil
+        return nil
     }
+
+    /// Un exercice de la bibliothèque qui a sa vidéo de démonstration, rangée dans l'app.
+    public func videoBibliotheque(_ e: ExerciceAdmin) -> Bool { e.estBase && VideosSW.video(e.id) != nil }
+
+    /// A-t-il une vidéo (`videoExercice`) : le lien posé dans Administration, ou la démonstration de la bibliothèque.
+    public func aUneVideo(_ e: ExerciceAdmin) -> Bool { lienVideo(e) != nil || videoBibliotheque(e) }
 
     public static func estLienImage(_ u: String) -> Bool {
         let l = u.lowercased()
@@ -271,7 +277,7 @@ public final class ModeleExercicesAdmin {
     public var affiches: (liste: [ExerciceAdmin], total: Int?) {
         let n = Calculs.normaliserRecherche(.texte(nom)), c = Calculs.normaliserRecherche(.texte(createur))
         var r = exercices.filter { e in
-            if !video.isEmpty { let v = !e.estRetire ? lienVideo(e) : nil; if (video == "avec") != (v != nil) { return false } }
+            if !video.isEmpty { let avec = !e.estRetire && aUneVideo(e); if (video == "avec") != avec { return false } }
             switch sorte {
             case .tous: if e.estRetire { return false }
             case .base: if !e.estBase { return false }
