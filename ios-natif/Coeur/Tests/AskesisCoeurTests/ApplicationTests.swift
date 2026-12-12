@@ -1006,6 +1006,12 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.message, "Plus de 6 L d'eau aujourd'hui. Au-delà, boire trop peut devenir dangereux (le sel du sang se dilue) : bois selon ta soif.")
         ecran.oublierMessage()
         XCTAssertNil(ecran.message)
+        // Le bouton − de la gourde, tenu : le total retiré en une fois, jamais sous zéro, sans message.
+        ecran.ajouterEau(-750)
+        XCTAssertEqual(ecran.eau.bu, 6000)
+        ecran.ajouterEau(-10_000)
+        XCTAssertEqual(ecran.eau.bu, 0)
+        XCTAssertNil(ecran.message)
         // La pesée du jour : elle part de celle d'aujourd'hui ; 30 kg de moins que la veille n'est pas gardé sans question.
         XCTAssertEqual(ecran.pesee, 74.1)
         var pesee = try XCTUnwrap(ecran.saisie(.poids))
@@ -1034,6 +1040,16 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertEqual(ecran.valider(pas), .faite)
         XCTAssertEqual(ecran.pas.nombre, 7700)
         XCTAssertEqual([ecran.pas.zone, ecran.pas.phrase], ["Actif", "Repère santé atteint."])
+        // Les boutons + et − de la carte des pas : le total d'un appui rendu en une fois, entre 0 et 100 000 pas.
+        ecran.ajouterPas(-1500)
+        XCTAssertEqual(ecran.pas.nombre, 6200)
+        XCTAssertEqual(a.depot?.coffre.journees[ecran.jour]?["steps"], 6200)
+        ecran.ajouterPas(-10_000)
+        XCTAssertEqual(ecran.pas.nombre, 0)
+        ecran.ajouterPas(250_000)
+        XCTAssertEqual(ecran.pas.nombre, 100_000)
+        ecran.ajouterPas(-92_300)
+        XCTAssertEqual(ecran.pas.nombre, 7700)
 
         // Le profil : l'objectif vaut à partir d'aujourd'hui (les repas du jour le suivent), l'ajustement d'après la
         // balance se coupe et se remet, un âge impossible est refusé, la taille et le sexe s'enregistrent.

@@ -118,6 +118,15 @@ extension Depot {
         return message
     }
 
+    /// Ajoute (ou retire) des pas à une journée : les boutons + et − de la carte des pas, le total rendu en une fois au lâcher.
+    /// Jamais sous zéro, ni au-delà de 100 000 pas (la saisie n'en accepte pas plus).
+    public func ajouterPas(_ n: Double, jour: String) {
+        modifierJournee(jour) { j in
+            let avant = MathJS.max(0, MathJS.nombre(j["steps"], ou: 0))
+            j["steps"] = .nombre(MathJS.min(100_000, MathJS.max(0, MathJS.arrondi(avant + n))))
+        }
+    }
+
     /// Retire 250 ml d'eau (`retirerEau`) : de quoi corriger un toucher de trop.
     public func retirerEau(jour: String) {
         modifierJournee(jour) { j in

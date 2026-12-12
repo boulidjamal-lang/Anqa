@@ -42,7 +42,7 @@ public enum Astuces {
             a("repas-semaine", "repas", "Ta semaine", "Un anneau par jour, rempli par tes calories. Fais défiler les jours pour en revoir un."),
             a("repas-bilan", "repas", "Bilan de la journée",
               "Tes calories et tes macros face à ton objectif. Touche-le pour ta dépense du jour" + (ia ? " et une analyse de ta journée par l'IA." : ".")),
-            a("repas-stats", "repas", "Pas et eau", "Glisse d'une carte à l'autre : touche celle des pas pour les noter, les boutons de la gourde pour ton eau."),
+            a("repas-stats", "repas", "Pas et eau", "+ et − ajoutent 500 pas ou 250 ml ; garde le doigt appuyé pour aller plus vite. Touche la chaussure ou la gourde pour une valeur exacte."),
             a("repas-plus", "repas", "Le bouton +",
               "Le + d'un repas : " + (ia ? "une recette, un aliment, une photo ou un code-barres" : "une recette, un aliment ou un code-barres") + ". Touche le titre d'un repas pour le replier."),
             // Séance

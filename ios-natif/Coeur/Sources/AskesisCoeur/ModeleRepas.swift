@@ -472,7 +472,7 @@ public final class ModeleRepas {
         rafraichir()
     }
 
-    /// Ajoute de l'eau bue au jour affiché ; passé 6 litres, un message le dit.
+    /// Ajoute de l'eau bue au jour affiché (ou en retire, avec une quantité négative) ; passé 6 litres, un message le dit.
     public func ajouterEau(_ ml: Double) {
         if let dit = application.depot?.ajouterEau(ml, jour: jour) { message = dit }
         rafraichir()
@@ -481,6 +481,12 @@ public final class ModeleRepas {
     /// Retire 250 ml d'eau : de quoi corriger un toucher de trop.
     public func retirerEau() {
         application.depot?.retirerEau(jour: jour)
+        rafraichir()
+    }
+
+    /// Ajoute (ou retire) des pas au jour affiché : les boutons + et − de la carte des pas.
+    public func ajouterPas(_ n: Double) {
+        application.depot?.ajouterPas(n, jour: jour)
         rafraichir()
     }
 

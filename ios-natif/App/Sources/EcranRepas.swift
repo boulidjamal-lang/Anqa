@@ -157,10 +157,10 @@ struct EcranRepas: View {
                         .id("coach")
                 }
             }
-            // Pas, hydratation (la gourde) et poids, en roulette.
+            // Les pas (la chaussure) et l'eau (la gourde), côte à côte.
             SectionAstuce(affichee: astuce, id: "repas-stats", defiler: defiler)
             Section {
-                RouletteCartesRepas(modele: modele) { mode in
+                CarteEauPas(modele: modele) { mode in
                     // La pesée est toujours celle d'aujourd'hui : elle ne se propose pas sur un autre jour.
                     if mode != .poids || modele.estAujourdHui { saisie = modele.saisie(mode) }
                 }

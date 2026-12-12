@@ -13,6 +13,12 @@ enum Theme {
     static let lipides = couleur(clair: 0x6D28D9, sombre: 0xA78BFA)
     static let alerte = couleur(clair: 0xB42318, sombre: 0xFF8A80)
     static let eau = couleur(clair: 0x0A6FB8, sombre: 0x5CC8FF)
+    /// Le vert des pas (la chaussure qui verdit) et ce qui s'écrit dessus ; ce qui s'écrit sur le bleu de l'eau.
+    static let pas = couleur(clair: 0x16A34A, sombre: 0x22C55E)
+    static let surPas = couleur(clair: 0xFFFFFF, sombre: 0x04120A)
+    static let surEau = couleur(clair: 0xFFFFFF, sombre: 0x00131F)
+    /// L'intérieur de la chaussure (le col), sombre dans les deux thèmes.
+    static let interieurChaussure = couleur(clair: 0x2B2F36, sombre: 0x48484A)
     static let carte = Color(uiColor: .secondarySystemGroupedBackground)
     static let fond = Color(uiColor: .systemGroupedBackground)
     /// Un champ de saisie posé sur le fond : blanc en clair, gris sombre en sombre (il doit se voir).

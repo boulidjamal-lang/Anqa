@@ -2,196 +2,292 @@ import SwiftUI
 import UIKit
 import AskesisCoeur
 
-/// Une tuile de l'écran Repas (Pas du jour, Poids) : son icône, sa valeur, une ligne, et un petit graphique (`tuileStatsHTML`).
-struct TuileStats: View {
-    enum Sorte { case pas, poids }
-
-    let sorte: Sorte
-    let tuile: Calculs.TuileRepas
-    let ouvrir: () -> Void
-    @Environment(\.colorScheme) private var schema
-
-    private var symbole: String { sorte == .pas ? "figure.walk" : "scalemass" }
-    private var teinte: Color { sorte == .pas ? Color(uiColor: UIColor(hexa: 0x34D399)) : Color(uiColor: UIColor(hexa: 0x38BDF8)) }
-
-    var body: some View {
-        Button(action: ouvrir) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 9) {
-                    Image(systemName: symbole)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(teinte)
-                        .frame(width: 28, height: 28)
-                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    Text(tuile.titre)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(tuile.valeur)
-                        .font(.system(size: 28, weight: .heavy, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    if !tuile.unite.isEmpty {
-                        Text(tuile.unite).font(.system(size: 14, weight: .bold)).foregroundStyle(.secondary)
-                    }
-                }
-                if sorte == .poids && !tuile.vide {
-                    Text(tuile.ligne)
-                        .font(.system(size: 12, weight: .semibold))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 3)
-                        .background(Color.primary.opacity(0.08), in: Capsule())
-                } else {
-                    Text(tuile.ligne).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                graphique
-                    .frame(height: 32)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: RouletteCartesRepas.hauteurCarte, alignment: .topLeading)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(tuile.titre) : \(tuile.valeur) \(tuile.unite). \(tuile.ligne)")
-        .accessibilityHint(sorte == .pas ? "Note tes pas" : "Note ta pesée du jour")
-    }
-
-    @ViewBuilder
-    private var graphique: some View {
-        if sorte == .pas {
-            BarresTuile(valeurs: tuile.serie.map { $0 ?? 0 }, repere: tuile.repere)
-        } else {
-            CourbeTuile(valeurs: tuile.serie, couleur: teinte)
-        }
-    }
-}
-
-/// Barres arrondies en dégradé, l'objectif en pointillés (`barresTuileSVG`).
-struct BarresTuile: View {
-    let valeurs: [Double]
-    let repere: Double?
-
-    var body: some View {
-        Canvas { contexte, taille in
-            guard !valeurs.isEmpty else { return }
-            let maxi = max(1, valeurs.max() ?? 1, repere ?? 0) * 1.08
-            let largeur = Double(taille.width) / Double(valeurs.count), hauteur = Double(taille.height)
-            func y(_ v: Double) -> Double { hauteur - v / maxi * (hauteur - 4) }
-            if let repere {
-                var ligne = Path()
-                ligne.move(to: CGPoint(x: 0, y: y(repere))); ligne.addLine(to: CGPoint(x: Double(taille.width), y: y(repere)))
-                contexte.stroke(ligne, with: .color(Color.primary.opacity(0.35)), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
-            }
-            for (i, v) in valeurs.enumerated() where v > 0 {
-                let h = max(3, hauteur - y(v))
-                let rect = CGRect(x: Double(i) * largeur + largeur * 0.18, y: hauteur - h, width: largeur * 0.64, height: h)
-                contexte.fill(Path(roundedRect: rect, cornerRadius: 3),
-                              with: .linearGradient(Gradient(colors: [Color(uiColor: UIColor(hexa: 0x34D399)), Color(uiColor: UIColor(hexa: 0x22D3EE))]), startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: Double(taille.width), y: rect.maxY)))
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// Courbe lissée (Bézier) avec aire en dégradé et point final (`courbeTuileSVG`).
-struct CourbeTuile: View {
-    let valeurs: [Double?]
-    let couleur: Color
-
-    var body: some View {
-        Canvas { contexte, taille in
-            let connues = valeurs.enumerated().compactMap { i, v in v.map { (i, $0) } }
-            guard connues.count >= 2, valeurs.count > 1 else { return }
-            var mini = connues.map { $0.1 }.min() ?? 0, maxi = connues.map { $0.1 }.max() ?? 1
-            if maxi - mini < 0.4 { let m = (maxi + mini) / 2; mini = m - 0.2; maxi = m + 0.2 }
-            let n = Double(valeurs.count - 1), largeur = Double(taille.width), hauteur = Double(taille.height)
-            let points = connues.map { CGPoint(x: Double($0.0) / n * largeur, y: 6 + (1 - ($0.1 - mini) / (maxi - mini)) * (hauteur - 12)) }
-            var ligne = Path()
-            ligne.move(to: points[0])
-            for k in 1..<points.count {
-                let a = points[k - 1], b = points[k], cx = (a.x + b.x) / 2
-                ligne.addCurve(to: b, control1: CGPoint(x: cx, y: a.y), control2: CGPoint(x: cx, y: b.y))
-            }
-            var aire = ligne
-            aire.addLine(to: CGPoint(x: points[points.count - 1].x, y: hauteur)); aire.addLine(to: CGPoint(x: points[0].x, y: hauteur)); aire.closeSubpath()
-            contexte.fill(aire, with: .linearGradient(Gradient(colors: [couleur.opacity(0.35), couleur.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: hauteur)))
-            contexte.stroke(ligne, with: .color(couleur), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
-            if let dernier = points.last {
-                let c = CGPoint(x: min(largeur - 3, Double(dernier.x)), y: dernier.y)
-                let pastille = Path(ellipseIn: CGRect(x: c.x - 3.4, y: c.y - 3.4, width: 6.8, height: 6.8))
-                contexte.fill(pastille, with: .color(couleur))
-                contexte.stroke(pastille, with: .color(Color(uiColor: .secondarySystemGroupedBackground)), lineWidth: 1.5)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// L'hydratation : une gourde qui se remplit (vague animée), la quantité et les boutons d'ajout (`#bloc-eau`).
-struct CarteHydratation: View {
+/// Les pas et l'eau de l'écran Repas, côte à côte : la chaussure qui verdit vers les 7 500 pas et la gourde qui se remplit,
+/// chacune avec + au-dessus de −. Une touche fait 500 pas ou 250 ml ; tenu, le bouton continue de plus en plus vite, et le
+/// total ne s'écrit qu'au lâcher. Toucher un dessin ouvre la saisie exacte. (Le poids se note et se suit dans Progrès › Corps.)
+struct CarteEauPas: View {
     let modele: ModeleRepas
-    /// Ouvre la saisie d'une autre quantité.
-    let autre: () -> Void
-    @State private var moteur = MoteurGourde()
-    @State private var capteurs = CapteursGourde()
-    @State private var etiquette: String?
-    @State private var touches = 0
-    @Environment(\.scenePhase) private var phase
-
-    private var litres: String { moteur.texteAffiche ?? modele.eau.litresBus }
+    let saisir: (SaisieRapide.Mode) -> Void
 
     var body: some View {
-        // La gourde, le titre et la quantité ; dessous, les cinq boutons sur une seule ligne, sur toute la largeur (`#bloc-eau`).
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 16) {
-                VueGourde(moteur: moteur)
-                    .frame(width: 54)
-                    // La toile garde de la place au-dessus du bouchon pour le filet d'eau : elle mord sur la marge.
-                    .padding(.top, -10)
-                VStack(alignment: .leading, spacing: 2) {
-                    // Le titre, et à sa droite ce qu'on vient de verser (« +250 ml »).
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("Hydratation").font(.system(size: 17, weight: .semibold)).foregroundStyle(.secondary)
-                        Spacer(minLength: 4)
-                        Text(etiquette ?? " ")
-                            .font(.system(size: 13, weight: .heavy))
-                            .foregroundStyle(Theme.eau)
-                            .opacity(etiquette == nil ? 0 : 1)
-                            .animation(.easeOut(duration: 0.3), value: etiquette)
-                            .accessibilityHidden(true)
-                    }
-                    (Text(litres).font(.system(size: 34, weight: .heavy, design: .rounded)).foregroundStyle(Color.primary)
-                        + Text(" / \(modele.eau.litresBesoin)\u{a0}L").font(.system(size: 17, weight: .bold)).foregroundStyle(.secondary))
+        HStack(spacing: 10) {
+            TuilePas(modele: modele) { saisir(.pas) }
+            TuileEau(modele: modele) { saisir(.eau) }
+        }
+    }
+}
+
+/// Le fond commun des deux tuiles, et la quantité en cours (« +1 500 pas ») posée en haut à gauche pendant un appui.
+private struct FondTuile: ViewModifier {
+    let etiquette: String?
+    let teinte: Color
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.vertical, 12)
+            .padding(.leading, 8)
+            .padding(.trailing, 10)
+            .frame(maxWidth: .infinity)
+            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(alignment: .topLeading) {
+                if let etiquette {
+                    Text(etiquette)
+                        .font(.system(size: 12, weight: .heavy, design: .rounded))
                         .monospacedDigit()
+                        .foregroundStyle(teinte)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Theme.carte, in: Capsule())
+                        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.1), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
+                        .padding(8)
+                        .transition(.opacity)
+                        .accessibilityHidden(true)
+                }
+            }
+            .animation(.easeOut(duration: 0.25), value: etiquette == nil)
+    }
+}
+
+/// « +1 500 pas », « −250 ml », « +1,5 L ».
+private func texteAttente(_ x: Double, pas: Bool) -> String {
+    let signe = x < 0 ? "−" : "+", v = abs(x)
+    if pas { return signe + JSONValeur.nombreFr(v, decimales: 0) + "\u{a0}pas" }
+    return signe + (v >= 1000 ? Repas.texteLitres(v) + "\u{a0}L" : JSONValeur.nombreFr(v, decimales: 0) + "\u{a0}ml")
+}
+
+// MARK: Les pas
+
+/// La chaussure : le vert monte du talon vers la pointe et fonce à mesure qu'on approche des 7 500 pas (le repère santé).
+struct TuilePas: View {
+    let modele: ModeleRepas
+    /// Ouvre la saisie exacte des pas.
+    let ouvrir: () -> Void
+    @State private var attente = 0.0
+    @State private var etiquette: String?
+    @State private var tics = 0
+    @State private var bravo = 0
+    @State private var rebond = false
+
+    private static let repere = 7500.0
+    private var pas: Double { max(0, modele.pas.nombre + attente) }
+    private var atteint: Bool { pas >= Self.repere }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button(action: ouvrir) {
+                VStack(spacing: 5) {
+                    VueChaussure(part: min(1, pas / Self.repere))
+                        .frame(height: 82)
+                        .scaleEffect(rebond ? 1.12 : 1)
+                    Text(atteint ? JSONValeur.nombreFr(pas, decimales: 0) + "\u{a0}pas ✓" : JSONValeur.nombreFr(pas, decimales: 0) + " / 7\u{a0}500")
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(atteint ? Theme.pas : Color.secondary)
                         .contentTransition(.numericText())
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .accessibilityLabel("Eau bue : \(modele.eau.texte)\(modele.eau.atteint ? ", besoin du jour couvert" : "")")
+                        .minimumScaleFactor(0.75)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
             }
-            // Les trois quantités se partagent la largeur (la carte de la roulette ne fait que 82 % de la ligne : « +250 ml »
-            // était coupé en « +25… »).
-            HStack(spacing: 6) {
-                bouton("+250 ml") { ajouter(250) }
-                bouton("+500 ml") { ajouter(500) }
-                bouton("+1 L") { ajouter(1000) }
-                boutonIcone("ellipsis", "Autre quantité d'eau", action: autre)
-                boutonIcone("minus", "Retirer 250 ml") { retirer() }
-                    .disabled(modele.eau.bu <= 0)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Pas du jour : \(JSONValeur.nombreFr(pas, decimales: 0)) sur 7\u{a0}500")
+            .accessibilityHint("Touche pour noter tes pas")
+            VStack(spacing: 8) {
+                BoutonRepete(symbole: "plus", libelle: "Ajouter 500 pas", plein: true, teinte: Theme.pas, surTeinte: Theme.surPas,
+                             actif: pas < 100_000, tic: { avancer(500) }, valider: valider, annuler: annuler)
+                BoutonRepete(symbole: "minus", libelle: "Retirer 500 pas", plein: false, teinte: Theme.pas, surTeinte: Theme.surPas,
+                             actif: pas > 0, tic: { avancer(-500) }, valider: valider, annuler: annuler)
             }
         }
-        .padding(.vertical, 16)
-        .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, minHeight: RouletteCartesRepas.hauteurCarte, alignment: .leading)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
-        .sensoryFeedback(.impact(weight: .light), trigger: touches)
+        .modifier(FondTuile(etiquette: etiquette, teinte: Theme.pas))
+        .sensoryFeedback(.selection, trigger: tics)
+        .sensoryFeedback(.success, trigger: bravo)
+        // Un autre jour : ce qui était en cours d'appui ne le suit pas.
+        .onChange(of: modele.jour) { _, _ in attente = 0; etiquette = nil }
+    }
+
+    private func avancer(_ d: Double) {
+        let base = modele.pas.nombre, avant = base + attente
+        let apres = min(100_000, max(0, avant + d))
+        guard apres != avant else { return }
+        withAnimation(.snappy) { attente = apres - base }
+        tics += 1
+        etiquette = texteAttente(attente, pas: true)
+    }
+
+    private func valider() {
+        guard attente != 0 else { return }
+        let avant = modele.pas.nombre
+        modele.ajouterPas(attente)
+        attente = 0
+        if avant < Self.repere && modele.pas.nombre >= Self.repere {
+            bravo += 1
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.5)) { rebond = true }
+            Task {
+                try? await Task.sleep(for: .milliseconds(220))
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { rebond = false }
+            }
+        }
+        effacerEtiquette()
+    }
+
+    private func annuler() {
+        withAnimation(.snappy) { attente = 0 }
+        etiquette = nil
+    }
+
+    private func effacerEtiquette() {
+        let affichee = etiquette
+        Task {
+            try? await Task.sleep(for: .milliseconds(1400))
+            if etiquette == affichee { etiquette = nil }
+        }
+    }
+}
+
+/// La chaussure vue de dessus, au trait (repère 60 × 112) : la semelle, l'empeigne, le bout, les lacets et le col sombre.
+struct VueChaussure: View {
+    /// La part du repère atteinte, de 0 à 1.
+    let part: Double
+
+    var body: some View {
+        GeometryReader { g in
+            let k = g.size.height / 112
+            ZStack {
+                // Le vert, coupé à la forme de la semelle : il part du talon (y 109) et monte vers la pointe (y 3).
+                Rectangle()
+                    .fill(Theme.pas.opacity(0.28 + 0.72 * part))
+                    .frame(height: 106 * k * part)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 3 * k)
+                    .clipShape(TraceChaussure(partie: .semelle))
+                    .animation(.spring(response: 0.5, dampingFraction: 0.85), value: part)
+                TraceChaussure(partie: .col).fill(Theme.interieurChaussure)
+                TraceChaussure(partie: .semelle).stroke(Color.primary.opacity(0.88), style: StrokeStyle(lineWidth: 2.4 * k, lineJoin: .round))
+                TraceChaussure(partie: .details).stroke(Color.primary.opacity(0.88), style: StrokeStyle(lineWidth: 1.8 * k, lineCap: .round, lineJoin: .round))
+                TraceChaussure(partie: .col).stroke(Color.primary.opacity(0.88), style: StrokeStyle(lineWidth: 2.2 * k, lineJoin: .round))
+            }
+        }
+        .aspectRatio(60.0 / 112.0, contentMode: .fit)
+        .shadow(color: Theme.pas.opacity(part >= 1 ? 0.45 : 0), radius: 8)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Un tracé de la chaussure, dessiné dans son repère 60 × 112 puis mis à la taille de la vue.
+private struct TraceChaussure: Shape {
+    enum Partie { case semelle, details, col }
+    let partie: Partie
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        switch partie {
+        case .semelle: Self.semelle(&p)
+        case .details: Self.details(&p)
+        case .col: Self.col(&p)
+        }
+        return p.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width / 60, y: rect.height / 112))
+    }
+
+    private static func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+
+    private static func semelle(_ p: inout Path) {
+        p.move(to: pt(30, 3))
+        p.addCurve(to: pt(56, 38), control1: pt(46, 3), control2: pt(56, 17))
+        p.addCurve(to: pt(52, 73), control1: pt(56, 52), control2: pt(52, 60))
+        p.addCurve(to: pt(30, 109), control1: pt(52, 91), control2: pt(46, 109))
+        p.addCurve(to: pt(8, 73), control1: pt(14, 109), control2: pt(8, 91))
+        p.addCurve(to: pt(4, 38), control1: pt(8, 60), control2: pt(4, 52))
+        p.addCurve(to: pt(30, 3), control1: pt(4, 17), control2: pt(14, 3))
+        p.closeSubpath()
+    }
+
+    private static func details(_ p: inout Path) {
+        // L'empeigne, un peu en retrait du bord.
+        p.move(to: pt(30, 8))
+        p.addCurve(to: pt(51, 38), control1: pt(43, 8), control2: pt(51, 20))
+        p.addCurve(to: pt(47, 73), control1: pt(51, 51), control2: pt(47, 60))
+        p.addCurve(to: pt(30, 104), control1: pt(47, 88), control2: pt(42, 104))
+        p.addCurve(to: pt(13, 73), control1: pt(18, 104), control2: pt(13, 88))
+        p.addCurve(to: pt(9, 38), control1: pt(13, 60), control2: pt(9, 51))
+        p.addCurve(to: pt(30, 8), control1: pt(9, 20), control2: pt(17, 8))
+        p.closeSubpath()
+        // Le bout renforcé.
+        p.move(to: pt(15, 31))
+        p.addCurve(to: pt(45, 31), control1: pt(17, 18), control2: pt(43, 18))
+        // La languette et les lacets croisés.
+        p.addRoundedRect(in: CGRect(x: 19, y: 34, width: 22, height: 40), cornerSize: CGSize(width: 8, height: 8))
+        for y in [41.0, 50, 59] {
+            p.move(to: pt(20, y)); p.addLine(to: pt(40, y + 5))
+            p.move(to: pt(40, y)); p.addLine(to: pt(20, y + 5))
+        }
+    }
+
+    private static func col(_ p: inout Path) {
+        p.move(to: pt(19, 80))
+        p.addCurve(to: pt(30, 70), control1: pt(19, 72), control2: pt(24, 70))
+        p.addCurve(to: pt(41, 80), control1: pt(36, 70), control2: pt(41, 72))
+        p.addCurve(to: pt(30, 99), control1: pt(41, 92), control2: pt(37, 99))
+        p.addCurve(to: pt(19, 80), control1: pt(23, 99), control2: pt(19, 92))
+        p.closeSubpath()
+    }
+}
+
+// MARK: L'eau
+
+/// La gourde (`VueGourde`, son eau qui ondule et penche avec le téléphone) : chaque pas de l'appui la remplit ou la vide aussitôt,
+/// le filet coule tant qu'on tient + ; le total s'écrit au lâcher.
+struct TuileEau: View {
+    let modele: ModeleRepas
+    /// Ouvre la saisie d'une autre quantité.
+    let ouvrir: () -> Void
+    @State private var moteur = MoteurGourde()
+    @State private var capteurs = CapteursGourde()
+    @State private var attente = 0.0
+    @State private var etiquette: String?
+    @State private var tics = 0
+    @State private var bravo = 0
+    @Environment(\.scenePhase) private var phase
+
+    private var bu: Double { max(0, modele.eau.bu + attente) }
+    private var atteint: Bool { modele.eau.besoin > 0 && bu >= modele.eau.besoin }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button(action: ouvrir) {
+                VStack(spacing: 5) {
+                    // La toile garde de la place au-dessus du bouchon pour le filet d'eau, et un peu dessous pour l'ombre :
+                    // elle mord sur les marges.
+                    VueGourde(moteur: moteur)
+                        .frame(height: 112)
+                        .padding(.top, -23)
+                        .padding(.bottom, -7)
+                    Text(Repas.texteLitres(bu) + " / " + modele.eau.litresBesoin + "\u{a0}L" + (atteint ? " ✓" : ""))
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(atteint ? Theme.eau : Color.secondary)
+                        .contentTransition(.numericText())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Eau bue : \(Repas.texteLitres(bu)) litre sur \(modele.eau.litresBesoin)\(atteint ? ", besoin du jour couvert" : "")")
+            .accessibilityHint("Touche pour une autre quantité")
+            VStack(spacing: 8) {
+                BoutonRepete(symbole: "plus", libelle: "Ajouter 250 ml", plein: true, teinte: Theme.eau, surTeinte: Theme.surEau,
+                             actif: bu < 10_000, tic: { avancer(250) }, valider: valider, annuler: annuler)
+                BoutonRepete(symbole: "minus", libelle: "Retirer 250 ml", plein: false, teinte: Theme.eau, surTeinte: Theme.surEau,
+                             actif: bu > 0, tic: { avancer(-250) }, valider: valider, annuler: annuler)
+            }
+        }
+        .modifier(FondTuile(etiquette: etiquette, teinte: Theme.eau))
+        .sensoryFeedback(.selection, trigger: tics)
+        .sensoryFeedback(.success, trigger: bravo)
         .onAppear {
             moteur.atteint = modele.eau.atteint
             moteur.niveau(MoteurGourde.partGourde(modele.eau.bu, modele.eau.besoin), immediat: true)
@@ -201,121 +297,140 @@ struct CarteHydratation: View {
         .onChange(of: phase) { _, nouvelle in
             if nouvelle == .active { capteurs.demarrer(moteur) } else { capteurs.arreter() }
         }
-        // Un autre jour, une saisie ailleurs : le niveau suit (hors versement, qui s'en charge lui-même).
+        // Une saisie ailleurs : le niveau suit (hors appui et versement, qui s'en chargent eux-mêmes).
         .onChange(of: modele.eau) { _, eau in
-            if moteur.anim == nil {
+            if moteur.anim == nil && attente == 0 {
                 moteur.atteint = eau.atteint
                 moteur.niveau(MoteurGourde.partGourde(eau.bu, eau.besoin), immediat: false)
             }
         }
         .onChange(of: modele.jour) { _, _ in
+            attente = 0
+            etiquette = nil
             moteur.arreter()
             moteur.atteint = modele.eau.atteint
             moteur.niveau(MoteurGourde.partGourde(modele.eau.bu, modele.eau.besoin), immediat: true)
         }
     }
 
-    private func texteQuantite(_ ml: Double) -> String {
-        let v = abs(ml)
-        return (ml < 0 ? "−" : "+") + (v >= 1000 && v.truncatingRemainder(dividingBy: 1000) == 0 ? "\(Int(v / 1000)) L" : "\(Int(v)) ml")
-    }
+    private var maintenant: Double { Date.timeIntervalSinceReferenceDate * 1000 }
 
-    private func ajouter(_ ml: Double) {
-        let avant = modele.eau.bu
-        withAnimation { modele.ajouterEau(ml) }
-        versement(avant: avant)
-    }
-
-    private func retirer() {
-        let avant = modele.eau.bu
-        withAnimation { modele.retirerEau() }
-        versement(avant: avant)
-    }
-
-    private func versement(avant: Double) {
-        touches += 1
-        let apres = modele.eau.bu
+    private func avancer(_ d: Double) {
+        let base = modele.eau.bu, avant = base + attente
+        let apres = min(10_000, max(0, avant + d))
         guard apres != avant else { return }
-        etiquette = texteQuantite(apres - avant)
-        moteur.verser(avantMl: avant, apresMl: apres, quota: modele.eau.besoin, now: Date.timeIntervalSinceReferenceDate * 1000)
+        attente = apres - base
+        tics += 1
+        etiquette = texteAttente(attente, pas: false)
+        moteur.verser(avantMl: avant, apresMl: apres, quota: modele.eau.besoin, now: maintenant)
+    }
+
+    private func valider() {
+        guard attente != 0 else { return }
+        let avant = modele.eau.bu
+        modele.ajouterEau(attente)
+        attente = 0
+        if modele.eau.besoin > 0 && avant < modele.eau.besoin && modele.eau.atteint { bravo += 1 }
+        effacerEtiquette()
+    }
+
+    /// Le doigt est parti faire défiler l'écran : rien n'est noté, la gourde revient où elle était.
+    private func annuler() {
+        guard attente != 0 else { return }
+        let avant = modele.eau.bu + attente
+        attente = 0
+        etiquette = nil
+        moteur.verser(avantMl: avant, apresMl: modele.eau.bu, quota: modele.eau.besoin, now: maintenant)
+    }
+
+    private func effacerEtiquette() {
+        let affichee = etiquette
         Task {
-            try? await Task.sleep(for: .milliseconds(1800))
-            etiquette = nil
+            try? await Task.sleep(for: .milliseconds(1400))
+            if etiquette == affichee { etiquette = nil }
         }
-    }
-
-    private func bouton(_ titre: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(titre)
-                .font(.system(size: 13, weight: .bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, 4)
-                .frame(maxWidth: .infinity, minHeight: 34)
-                .background(Color.primary.opacity(0.07), in: Capsule())
-                .foregroundStyle(Theme.eau)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Ajouter \(String(titre.dropFirst()))")
-    }
-
-    private func boutonIcone(_ symbole: String, _ libelle: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbole)
-                .font(.system(size: 14, weight: .bold))
-                .frame(width: 36, height: 34)
-                .background(Color.primary.opacity(0.07), in: Capsule())
-                .foregroundStyle(Theme.eau)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(libelle)
     }
 }
 
-/// Pas et Hydratation en roulette, comme les jours de la semaine : le défilement se cale au centre, et chaque carte s'incline,
-/// rapetisse et s'estompe selon sa distance au centre (`renderCartesStatsRepas`). Toucher la carte des pas ouvre leur saisie ; les
-/// boutons de l'eau agissent même de côté. (Le poids se note et se suit dans Progrès › Corps.)
-struct RouletteCartesRepas: View {
-    let modele: ModeleRepas
-    let saisir: (SaisieRapide.Mode) -> Void
-    @State private var centre: String? = "eau"
-    /// La hauteur des cartes (210 avant : la partie hydratation prenait trop de place).
-    static let hauteurCarte: CGFloat = 160
+// MARK: Le bouton qui se répète
+
+/// Un bouton rond + ou − : une touche fait un pas ; tenu, il en refait, de plus en plus vite (`tic`). Au lâcher, `valider`
+/// enregistre le total une seule fois ; si le doigt part faire défiler l'écran (l'appui est annulé sans être lâché sur le
+/// bouton), `annuler` l'oublie. VoiceOver et le clavier font une touche.
+struct BoutonRepete: View {
+    let symbole: String
+    let libelle: String
+    /// Plein (+) ou teinté (−).
+    let plein: Bool
+    let teinte: Color
+    let surTeinte: Color
+    let actif: Bool
+    let tic: () -> Void
+    let valider: () -> Void
+    let annuler: () -> Void
+    @State private var boucle: Task<Void, Never>?
+    @State private var presse = false
+    @State private var valide = false
 
     var body: some View {
-        GeometryReader { g in
-            let largeur = g.size.width * 0.82
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 12) {
-                    TuileStats(sorte: .pas, tuile: modele.tuilePas) { saisir(.pas) }
-                        .frame(width: largeur)
-                        .id("pas")
-                        .effetRoulette()
-                    CarteHydratation(modele: modele) { saisir(.eau) }
-                        .frame(width: largeur)
-                        .id("eau")
-                        .effetRoulette()
-                    // (Le poids n'est plus ici : il se note et se suit dans Progrès › Corps.)
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, (g.size.width - largeur) / 2, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $centre)
+        Button {
+            boucle?.cancel()
+            boucle = nil
+            if !presse { tic() }
+            presse = false
+            valide = true
+            valider()
+        } label: {
+            Image(systemName: symbole)
+                .font(.system(size: 17, weight: .bold))
+                .frame(width: 44, height: 44)
+                .background(plein ? teinte : teinte.opacity(0.14), in: Circle())
+                .foregroundStyle(plein ? surTeinte : teinte)
+                .contentShape(Circle())
         }
-        .frame(height: Self.hauteurCarte + 12)
+        .buttonStyle(StyleRepete { oui in
+            if oui {
+                presse = true
+                valide = false
+                tic()
+                boucle?.cancel()
+                boucle = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(420))
+                    var n = 0
+                    while !Task.isCancelled {
+                        tic()
+                        n += 1
+                        try? await Task.sleep(for: .milliseconds(n < 4 ? 240 : n < 10 ? 140 : 70))
+                    }
+                }
+            } else {
+                boucle?.cancel()
+                boucle = nil
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if presse && !valide {
+                        presse = false
+                        annuler()
+                    }
+                }
+            }
+        })
+        // Pas de désactivation pendant l'appui : elle l'annulerait (et le total serait perdu).
+        .disabled(!actif && !presse)
+        .opacity(actif || presse ? 1 : 0.35)
+        .accessibilityLabel(libelle)
+        .accessibilityHint("Garde le doigt appuyé pour aller plus vite")
     }
 }
 
-extension View {
-    /// La carte s'incline, rapetisse et s'estompe quand elle s'éloigne du centre.
-    func effetRoulette() -> some View {
-        scrollTransition(.interactive, axis: .horizontal) { contenu, phase in
-            let d = abs(phase.value)
-            return contenu
-                .rotation3DEffect(.degrees(-phase.value * 22), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-                .scaleEffect(1 - d * 0.1)
-                .opacity(1 - d * 0.45)
-        }
+/// Le style du bouton qui se répète : il rétrécit sous le doigt et dit quand l'appui commence et finit.
+private struct StyleRepete: ButtonStyle {
+    let appui: (Bool) -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { _, oui in appui(oui) }
     }
 }

@@ -383,8 +383,10 @@ Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester 
   courbe dans Progrès. L'écran n'a pas de barre de dates en haut : la roulette (mois, « Aujourd'hui », jours, témoin de synchronisation) fait ce travail, et ses jours voisins restent bien lisibles. Au-dessus, un en-tête toujours là (App : `SalutDemarrage.swift`, texte dans `Salut.swift`, vérifié) : le logo et la photo de profil qui ouvre Profil (pas de date : la roulette des jours la donne) ; au démarrage de l'app seulement, « Bonjour » ou « Bonsoir » (de 18 h à 4 h) avec le nom d'utilisateur s'y lit, puis s'efface au bout de 5 s. Les calculs des cartes (`CartesRepas.swift` : anneau d'un jour, carte « Pas du jour », carte « Poids ») sont vérifiés contre l'appli web sur
   240 cas (`CartesRepasTests`, `Tests/generer-cartes-repas.js`).
 - **Gourde** (App : `Gourde.swift`) : la bouteille de verre de l'appli web, dessinée image par image (verre, eau à surface simulée par ressorts, bulles, filet qui tombe,
-  bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Pas et hydratation sont en roulette (le poids se suit dans Progrès › Corps)
-  (`CartesRepasVues.swift`).
+  bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Les pas et l'eau sont côte à côte (`CartesRepasVues.swift`) : une chaussure au trait
+  qui verdit du talon vers la pointe à mesure qu'on approche des 7 500 pas, et la gourde, chacune avec + au-dessus de − (500 pas ou 250 ml par touche ; tenu, le
+  bouton continue de plus en plus vite et le total s'écrit une seule fois au lâcher ; un appui annulé par le défilement n'écrit rien) et la valeur en petit
+  dessous ; toucher le dessin ouvre la saisie exacte. Le poids se suit dans Progrès › Corps.
 
 ## Séances prévues, corps de la séance en cours, première connexion
 
