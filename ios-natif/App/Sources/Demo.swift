@@ -19,10 +19,15 @@ struct Demo {
         switch ecran {
         case "connexion", "creation", "oubli": return await Demonstration.application(dossier: dossier, connectee: false)
         case "accord": return await Demonstration.application(dossier: dossier, accord: false)
-        case "profil-ia", "analyse-apple":
-            // Apple Intelligence est « là » : un faux moteur répond à sa place (un simulateur n'en a pas).
+        case "profil-ia", "analyse-apple", "ia-serveur":
+            // Apple Intelligence est « là » : un faux moteur répond à sa place (un simulateur n'en a pas). « ia-serveur » : avec
+            // le modèle des serveurs privés d'Apple.
             let a = await Demonstration.application(dossier: dossier)
-            a.moteurLocal = MoteurDemo()
+            let serveur = ecran == "ia-serveur"
+            if serveur {
+                ServeurApple.demonstration = ServeurApple.Etat(choisi: true, texte: "Plus précis que le modèle de ton iPhone, qui prend le relais sans réseau. Dernière réponse : aujourd'hui à 12:04.")
+            }
+            a.moteurLocal = MoteurDemo(serveur: serveur)
             await a.majMoteurIA()
             return a
         case let e where e.hasPrefix("admin") || e == "annonce":
@@ -35,7 +40,8 @@ struct Demo {
 
 /// Un faux Apple Intelligence pour les captures : des réponses toutes faites, sans modèle.
 struct MoteurDemo: MoteurLocalIA {
-    func etat() async -> EtatMoteurLocal { EtatMoteurLocal(appareil: true, vision: false) }
+    var serveur = false
+    func etat() async -> EtatMoteurLocal { EtatMoteurLocal(appareil: true, vision: serveur, serveur: serveur) }
     func analyserRepas(texte: String, photo: Data?, connus: String) async throws -> String {
         "{\"type\": \"recette\", \"nom\": \"Bol de riz poulet curry\", \"aliments\": [{\"name\": \"Riz basmati\", \"grams\": 200, \"marge\": 10, \"kcal100\": 130, \"p100\": 2.7, \"c100\": 28, \"f100\": 0.3, \"x\": -1, \"y\": -1}, {\"name\": \"Poulet\", \"grams\": 150, \"marge\": 15, \"kcal100\": 165, \"p100\": 31, \"c100\": 0, \"f100\": 3.6, \"x\": -1, \"y\": -1}, {\"name\": \"Sauce curry\", \"grams\": 50, \"marge\": 25, \"kcal100\": 110, \"p100\": 2, \"c100\": 8, \"f100\": 7, \"x\": -1, \"y\": -1}]}"
     }

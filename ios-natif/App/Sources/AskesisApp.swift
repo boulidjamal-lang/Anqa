@@ -45,6 +45,8 @@ final class Demarrage {
         Application.plateformeAppareil = (UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone") + " · app native"
         let a = Application(reglages: .production, garde: TrousseauSession())
         a.sourceSante = SanteHealthKit()
+        // Une réponse des serveurs d'Apple restée sans retour : l'app s'est fermée pendant l'attente, ils sont coupés.
+        ServeurApple.verifierAuLancement()
         a.moteurLocal = MoteurApple()
         let centre = CentreNotifications()
         centre.reception = { [weak a] extra in a?.rappelTouche = extra["rappel"] }
@@ -260,7 +262,7 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-ia", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { onglet = "profil" }
+            if ["profil", "profil-ia", "ia-serveur", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { onglet = "profil" }
             if ["corps", "compo", "mesures", "photos", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours"].contains(demonstration ?? "") { onglet = "seance" }
         }

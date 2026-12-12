@@ -172,12 +172,21 @@ struct EcranProfil: View {
                         .accessibilityLabel("Moteur de l'intelligence artificielle")
                         if iphone.appareil {
                             Text(application.moteurIAChoisi == .apple
-                                 ? (iphone.vision ? "Sur ton iPhone : le texte et les photos se lisent sans réseau, rien ne part sur internet."
-                                                  : "Sur ton iPhone : le texte se lit sans réseau, rien ne part sur internet. Les photos viendront avec iOS 27.")
+                                 ? EcranProfil.texteApple(iphone)
                                  : "L'IA en ligne (Gemini) lit aussi les photos ; elle te demande ton accord avant le premier envoi.")
                                 .font(.footnote).foregroundStyle(.secondary)
                         } else {
                             Text(iphone.raison + " : l'IA en ligne répond à sa place.").font(.footnote).foregroundStyle(Theme.alerte)
+                        }
+                        // Le modèle des serveurs privés d'Apple (iOS 27, avec l'autorisation d'Apple) : allumé tant qu'on ne
+                        // l'éteint pas, coupé après une fermeture de l'app pendant une de ses réponses.
+                        if application.moteurIAChoisi == .apple, let serveur = ServeurApple.etat() {
+                            Toggle(isOn: Binding(get: { serveur.choisi }, set: { oui in
+                                ServeurApple.choisir(oui)
+                                Task { await application.majMoteurIA() }
+                            })) {
+                                LibelleReglage(symbole: "lock.icloud.fill", couleurs: Degrade.cyan, titre: "Serveurs privés d'Apple", precision: serveur.texte)
+                            }
                         }
                     }
                     if let accord = application.accordIADonne {
@@ -293,9 +302,10 @@ struct EcranProfil: View {
             }
             // Les captures de l'écran : la liste défilée jusqu'à la section de l'IA.
             .task {
-                guard demonstration == "profil-ia" || demonstration == "seances-prevues" else { return }
+                guard ["profil-ia", "ia-serveur", "seances-prevues"].contains(demonstration ?? "") else { return }
                 try? await Task.sleep(for: .milliseconds(400))
-                proxy.scrollTo(demonstration == "profil-ia" ? "section-ia" : "section-seances", anchor: demonstration == "profil-ia" ? .top : .center)
+                let ia = demonstration != "seances-prevues"
+                proxy.scrollTo(ia ? "section-ia" : "section-seances", anchor: ia ? .top : .center)
             }
             }
         }
@@ -473,6 +483,16 @@ private struct LigneRappel: View {
 }
 
 extension EcranProfil {
+    /// Où Apple Intelligence lit : sur les serveurs privés d'Apple quand ils répondent, sinon sur l'iPhone.
+    static func texteApple(_ etat: EtatMoteurLocal) -> String {
+        if etat.serveur {
+            return etat.vision ? "Le texte et les photos se lisent sur les serveurs privés d'Apple : rien n'y est gardé."
+                               : "Le texte se lit sur les serveurs privés d'Apple : rien n'y est gardé."
+        }
+        return etat.vision ? "Sur ton iPhone : le texte et les photos se lisent sans réseau, rien ne part sur internet."
+                           : "Sur ton iPhone : le texte se lit sans réseau, rien ne part sur internet. Les photos viendront avec iOS 27."
+    }
+
     /// « 1 novembre 2026 » : la date d'un accord, écrite comme sur le site.
     static func dateLongue(_ iso: String) -> String {
         let f = ISO8601DateFormatter()

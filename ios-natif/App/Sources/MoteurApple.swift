@@ -9,8 +9,8 @@ import FoundationModels
 /// Apple Intelligence, le modèle du téléphone (SystemLanguageModel) : hors ligne, gratuit, rien ne sort de l'iPhone.
 /// - le texte (repas décrit, coach du jour, idées de repas, bilan de période) : iOS 26 et plus ;
 /// - la photo jointe : iOS 27 (API compilée avec Swift 6.4 / Xcode 27).
-/// Même moteur que l'app Capacitor (`IAApple.swift`), mêmes consignes. Le modèle des serveurs d'Apple (Private Cloud
-/// Compute) n'est pas utilisé : sur iOS 27.2 et 27.2.1, une erreur du serveur ferme l'app et ne peut pas être interceptée.
+/// Même moteur que l'app Capacitor (`IAApple.swift`), mêmes consignes. Avec iOS 27 et l'autorisation d'Apple, les demandes
+/// passent d'abord par le modèle des serveurs privés d'Apple (`ServeurApple`), l'iPhone prenant le relais s'il échoue.
 struct MoteurApple: MoteurLocalIA {
     func etat() async -> EtatMoteurLocal {
         #if canImport(FoundationModels)
@@ -164,6 +164,7 @@ enum MoteurAppleTexte {
 
     static func etat() -> EtatMoteurLocal {
         let modele = SystemLanguageModel.default
+        let serveur = ServeurApple.capacites()
         var raison = ""
         switch modele.availability {
         case .available: break
@@ -172,12 +173,13 @@ enum MoteurAppleTexte {
         case .unavailable(.modelNotReady): raison = "Apple Intelligence se télécharge encore"
         default: raison = "Apple Intelligence indisponible"
         }
-        return EtatMoteurLocal(appareil: modele.isAvailable, vision: modele.isAvailable && MoteurAppleVision.disponible(), raison: raison)
+        return EtatMoteurLocal(appareil: modele.isAvailable || serveur.texte,
+                               vision: (modele.isAvailable && MoteurAppleVision.disponible()) || serveur.vision,
+                               raison: raison, serveur: serveur.texte)
     }
 
     static func repondre(consigne: String) async throws -> String {
-        let session = LanguageModelSession(model: SystemLanguageModel.default)
-        return try await session.respond(to: consigne).content
+        try await ModeleApple.demander { session in try await session.respond(to: consigne).content }
     }
 
     /// Les aliments de l'utilisateur : le modèle reprend leur nom exact quand il en reconnaît un.
@@ -216,16 +218,58 @@ enum MoteurAppleTexte {
     }
 
     static func choisir(consigne: String) async throws -> String {
-        let session = LanguageModelSession(model: SystemLanguageModel.default)
-        let resultat = try await session.respond(to: consigne, generating: ChoixIA.self).content
+        let resultat = try await ModeleApple.demander { session in try await session.respond(to: consigne, generating: ChoixIA.self).content }
         let choix: [[String: Any]] = resultat.choix.map { ["aliment": $0.aliment, "entree": $0.entree] }
         let donnees = try JSONSerialization.data(withJSONObject: ["choix": choix])
         return String(data: donnees, encoding: .utf8) ?? "{}"
     }
 
     private static func repasTexte(demande: String, instructions: String) async throws -> RepasIA {
-        let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: instructions)
-        return try await session.respond(to: demande, generating: RepasIA.self).content
+        try await ModeleApple.demander(instructions: instructions) { session in
+            try await session.respond(to: demande, generating: RepasIA.self).content
+        }
+    }
+}
+
+/// Le modèle d'une demande : celui des serveurs privés d'Apple quand il la prend (`ServeurApple`), sinon celui de l'iPhone.
+@available(iOS 26.0, *)
+enum ModeleApple {
+    /// Pose la question (`faire`) à la séance du modèle des serveurs d'Apple s'il est prêt (et lit les photos quand `vision`) ;
+    /// s'il échoue (pas de réseau, limite du jour, erreur du serveur), la même question va au modèle de l'iPhone. Chaque appel
+    /// au serveur est marqué le temps qu'il revient (`ServeurApple.debutAppel`) : une fermeture de l'app pendant l'attente
+    /// coupe le modèle serveur au lancement suivant.
+    static func demander<T>(instructions: String? = nil, vision: Bool = false,
+                            _ faire: (LanguageModelSession) async throws -> T) async throws -> T {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+            let capacites = ServeurApple.capacites()
+            if capacites.texte && (!vision || capacites.vision) {
+                let modele = PrivateCloudComputeLanguageModel()
+                let session: LanguageModelSession
+                if let instructions {
+                    session = LanguageModelSession(model: modele, instructions: instructions)
+                } else {
+                    session = LanguageModelSession(model: modele)
+                }
+                ServeurApple.debutAppel()
+                do {
+                    let reponse = try await faire(session)
+                    ServeurApple.finAppel()
+                    return reponse
+                } catch {
+                    ServeurApple.finAppel(raison: ServeurApple.raison(error))
+                    if !ServeurApple.repliUtile(error) { throw error }
+                }
+            }
+        }
+        #endif
+        let session: LanguageModelSession
+        if let instructions {
+            session = LanguageModelSession(model: SystemLanguageModel.default, instructions: instructions)
+        } else {
+            session = LanguageModelSession(model: SystemLanguageModel.default)
+        }
+        return try await faire(session)
     }
 }
 
@@ -241,11 +285,12 @@ enum MoteurAppleVision {
     #if compiler(>=6.4)
     @available(iOS 27.0, *)
     static func repas(demande: String, image: CGImage, instructions: String) async throws -> RepasIA {
-        let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: instructions)
-        return try await session.respond(generating: RepasIA.self) {
-            demande
-            Attachment(image)
-        }.content
+        try await ModeleApple.demander(instructions: instructions, vision: true) { session in
+            try await session.respond(generating: RepasIA.self) {
+                demande
+                Attachment(image)
+            }.content
+        }
     }
     #endif
 }

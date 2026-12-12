@@ -1,6 +1,7 @@
 import Foundation
 
-/// Ce que l'iPhone sait faire sans réseau (`etatIAIphone`) : Apple Intelligence lit le texte dès iOS 26, la photo avec iOS 27.
+/// Ce que sait faire Apple Intelligence (`etatIAIphone`) : elle lit le texte dès iOS 26, la photo avec iOS 27 ; avec iOS 27,
+/// le modèle des serveurs privés d'Apple peut répondre à la place de celui de l'iPhone.
 public struct EtatMoteurLocal: Equatable, Sendable {
     /// Apple Intelligence répond (texte).
     public var appareil: Bool
@@ -8,11 +9,15 @@ public struct EtatMoteurLocal: Equatable, Sendable {
     public var vision: Bool
     /// Pourquoi elle n'est pas là (« Apple Intelligence est désactivée dans Réglages »).
     public var raison: String
+    /// Les demandes passent d'abord par les serveurs privés d'Apple (Private Cloud Compute) : un modèle plus grand, qui a
+    /// besoin du réseau ; sans lui, l'iPhone répond seul.
+    public var serveur: Bool
 
-    public init(appareil: Bool, vision: Bool = false, raison: String = "") {
+    public init(appareil: Bool, vision: Bool = false, raison: String = "", serveur: Bool = false) {
         self.appareil = appareil
         self.vision = vision
         self.raison = raison
+        self.serveur = serveur
     }
 
     public static let absent = EtatMoteurLocal(appareil: false, vision: false, raison: "Apple Intelligence indisponible sur cet iPhone")
@@ -24,7 +29,8 @@ public struct ErreurMoteurLocal: Error, Equatable, Sendable {
     public init(_ message: String) { self.message = message }
 }
 
-/// Le moteur d'une analyse : Apple Intelligence, sur l'iPhone (rien ne part sur internet), ou l'IA en ligne (Gemini).
+/// Le moteur d'une analyse : Apple Intelligence (sur l'iPhone, ou les serveurs privés d'Apple quand l'app y a accès), ou
+/// l'IA en ligne (Gemini).
 public enum MoteurIA: String, Sendable, CaseIterable {
     case apple, gemini
 
