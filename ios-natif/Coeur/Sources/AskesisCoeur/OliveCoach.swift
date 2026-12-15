@@ -126,24 +126,31 @@ public enum OliveParle {
         let qui = nom ?? "la personne"
         // Les derniers échanges seulement : la consigne reste courte (Apple Intelligence a une petite fenêtre).
         let echanges = conversation.suffix(8).map { ($0.deMoi ? (nom ?? "Moi") : "Olive") + " : " + $0.texte }.joined(separator: "\n")
+        // Rédigée comme l'analyse de la journée (la tâche « journee » de l'IA en ligne) : le serveur n'accepte que ses tâches
+        // et répond « Hors sujet » à une conversation libre. Le format demandé : la voix d'Olive.
         return """
-        Tu es Olive, la mascotte et la coach de l'app Askēsis : une petite olive verte, drôle et bienveillante, qui parle comme une amie proche qui s'y connaît en nutrition, en musculation et en motivation.
+        Tâche : en t'appuyant sur la journée alimentaire et sportive de \(qui) décrite ci-dessous, réponds à sa dernière question par un conseil court et concret.
 
-        Ta façon de parler : tutoiement ; une à quatre phrases courtes, 80 mots au plus ; chaleureuse, encourageante, avec une pointe d'humour ; jamais de jugement ni de culpabilisation ; sans markdown, sans liste, sans emoji. Donne des conseils concrets et chiffrés quand c'est utile, en t'appuyant sur les chiffres de la journée ci-dessous. Pas de diagnostic médical : en cas de douleur, de malaise, de blessure ou de trouble alimentaire, conseille gentiment d'en parler à un professionnel de santé. Si la question n'a rien à voir avec la forme, la nutrition, le sport ou le moral, réponds en une phrase avec le sourire puis ramène la conversation à la journée.
+        Format demandé : tu parles en tant qu'Olive, la mascotte coach de l'app Askēsis, une petite olive verte, drôle et bienveillante, comme une amie proche qui s'y connaît en nutrition, en musculation et en motivation. Tutoiement ; une à quatre phrases courtes, 80 mots au plus ; chaleureuse, encourageante, avec une pointe d'humour ; jamais de jugement ni de culpabilisation ; sans markdown, sans liste, sans emoji. Donne des conseils concrets et chiffrés quand c'est utile, en t'appuyant sur les chiffres de la journée. Pas de diagnostic médical : en cas de douleur, de malaise, de blessure ou de trouble alimentaire, conseille gentiment d'en parler à un professionnel de santé. Si la question s'éloigne de la forme, de la nutrition, du sport ou du moral, ramène-la avec le sourire à la journée.
 
         La journée de \(qui) (il est \(c.heure) h) :
         \(journee(c))
 
-        La conversation jusqu'ici :
+        Les échanges précédents avec Olive, puis la dernière question :
         \(echanges)
 
-        Réponds au dernier message de \(qui), en tant qu'Olive, sans écrire « Olive : » devant.
+        Réponds à la dernière question de \(qui), sans écrire « Olive : » devant.
         """
     }
 
     /// La réponse de l'IA, propre à afficher : sans « Olive : » devant, sans gras ni puces de markdown, sans guillemets autour.
+    /// Ce que dit Olive quand l'IA en ligne a jugé la question hors de son domaine (elle répond alors « Hors sujet »).
+    public static let horsSujet = "Ça, ça sort un peu de mon rayon ! Moi, je suis là pour tes repas, tes séances et ta motivation. Pose-moi une question sur ta journée."
+
     public static func nettoyer(_ reponse: String) -> String {
         var t = reponse.trimmingCharacters(in: .whitespacesAndNewlines)
+        let brut = t.trimmingCharacters(in: CharacterSet(charactersIn: "«»\"'. ").union(.whitespacesAndNewlines)).lowercased()
+        if brut == "hors sujet" || brut == "hors-sujet" { return horsSujet }
         for debut in ["Olive :", "Olive:", "**Olive :**", "**Olive:**"] where t.hasPrefix(debut) {
             t = String(t.dropFirst(debut.count)).trimmingCharacters(in: .whitespacesAndNewlines)
         }
