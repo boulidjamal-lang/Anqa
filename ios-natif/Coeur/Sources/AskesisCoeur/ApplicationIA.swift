@@ -69,6 +69,23 @@ extension Application {
     /// Ce qui mène à l'IA pour du texte (coach, idées de repas, bilan) se montre quand l'IA en ligne est là, ou Apple Intelligence.
     public var iaPourTexte: Bool { iaPrete || iaSurIphone }
 
+    /// L'analyse d'un repas (« Photo IA ») se propose quand une IA peut répondre : celle en ligne, ou Apple Intelligence sur
+    /// cet iPhone, quel que soit le moteur choisi (l'analyse revérifie l'IA en ligne avant de partir).
+    public var iaPourRepas: Bool { iaPrete || iaSurIphone || etatIAIphone?.appareil == true }
+
+    /// Relit si l'IA en ligne répond quand elle ne répondait pas (`verifierIAServeur`) : un lancement sans réseau, une session
+    /// pas encore rafraîchie laissaient ses boutons cachés jusqu'au prochain lancement. Au plus une fois toutes les 20 s.
+    public func actualiserIA() async {
+        guard etat == .connectee, let c = clientIA, !iaPrete else { return }
+        let maintenant = horloge()
+        if let derniere = iaRelueLe, maintenant - derniere < 20 { return }
+        iaRelueLe = maintenant
+        await c.verifierEtat()
+        guard clientIA === c else { return }
+        iaPrete = c.etat?.pret == true
+        await majMoteurIA()
+    }
+
     func oublierIA() {
         veilleIA?.cancel()
         veilleIA = nil

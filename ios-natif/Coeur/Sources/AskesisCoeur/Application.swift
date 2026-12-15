@@ -58,6 +58,8 @@ public final class Application {
     public internal(set) var version = 0
     /// L'IA du compte est prête : ce qui mène à l'IA ne se montre que dans ce cas (`.ia-seulement`).
     public internal(set) var iaPrete = false
+    /// Quand l'IA en ligne a été relue pour la dernière fois (`actualiserIA`), en secondes.
+    @ObservationIgnored var iaRelueLe: Double?
     /// L'en-tête d'accueil de Repas (logo, « Bonjour », photo) se montre au démarrage de l'app, puis se replie : `false` ensuite.
     public var salutAffiche = true
     /// Apple Intelligence est prête sur cet iPhone et c'est elle le moteur : le texte (coach, idées, bilan, analyse d'un repas
@@ -973,6 +975,7 @@ public final class Application {
         signatureRappels = ""   // le jour a pu changer pendant l'absence
         majRappels()
         await verifierSuiviIA()
+        await actualiserIA()
     }
 
     /// L'app passe en arrière-plan : ce qui est en mémoire descend sur le disque, et ce qui attend part tout de suite.

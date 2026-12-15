@@ -93,6 +93,31 @@ final class MoteurLocalTests: XCTestCase {
     private let texteSeul = EtatMoteurLocal(appareil: true, vision: false)
     private let avecVision = EtatMoteurLocal(appareil: true, vision: true)
 
+    // MARK: Ce qui se propose
+
+    @MainActor
+    func testLIAEnLigneQuiNeRepondaitPasAuLancementEstRelue() async throws {
+        let faux = await serveurPret(iaPrete: false)
+        let a = await connecte(faux, moteur: nil)
+        XCTAssertFalse(a.iaPrete)
+        XCTAssertFalse(a.iaPourRepas)
+        // Elle répond maintenant (le réseau est revenu) : relue à l'ouverture de « Ajouter » ou au retour dans l'app.
+        await faux.fixerEtatIA(["pret": true])
+        await a.actualiserIA()
+        XCTAssertTrue(a.iaPrete)
+        XCTAssertTrue(a.iaPourRepas)
+    }
+
+    @MainActor
+    func testPhotoIASeProposeAvecAppleIntelligenceMemeQuandLIAEnLigneEstChoisie() async throws {
+        let faux = await serveurPret(iaPrete: false)
+        let a = await connecte(faux, moteur: FauxMoteur(texteSeul))
+        a.choisirMoteurIA(.gemini)
+        XCTAssertFalse(a.iaSurIphone)
+        XCTAssertFalse(a.iaPrete)
+        XCTAssertTrue(a.iaPourRepas)
+    }
+
     // MARK: Un repas décrit
 
     @MainActor

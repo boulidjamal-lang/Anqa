@@ -126,6 +126,8 @@ struct FeuilleAjout: View {
                 portion = modele.portion(premier.id)
             }
         }
+        // L'IA en ligne qui ne répondait pas au lancement : relue ici, pour que « Photo IA » apparaisse dès qu'elle répond.
+        .task { await application.actualiserIA() }
         .onAppear {
             // Pour les captures : la portion du premier aliment ouverte, une recherche, ou la saisie à la main remplie.
             switch demonstration {
@@ -182,7 +184,7 @@ struct FeuilleAjout: View {
                             codeBarres = true
                         }
                         .accessibilityLabel("Lire un code-barres")
-                        if application.iaPrete || application.iaSurIphone {
+                        if application.iaPourRepas {
                             TuileAjout(symbole: "sparkles", couleurs: Degrade.violet, titre: "Photo IA") {
                                 quantiteActive = false
                                 analyse = AnalyseOuverte(modele: ModeleAnalyseIA(application: application, jour: modele.jour, repas: modele.repas))
