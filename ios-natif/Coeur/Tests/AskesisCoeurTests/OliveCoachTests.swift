@@ -47,7 +47,48 @@ final class OliveCoachTests: XCTestCase {
         XCTAssertTrue(c.contains("Repas notés : 2 sur 4 (Petit-déjeuner, Déjeuner)"))
         XCTAssertTrue(c.contains("Eau : 1,25 L sur 3 L"), c)
         XCTAssertTrue(c.contains("prévue ce soir"))
-        XCTAssertTrue(c.contains("Olive : Coucou Alex !\nAlex : Je mange quoi ce soir ?"), c)
+        // Le message auquel répondre, en tête et en rappel ; le salut d'ouverture n'est pas envoyé (l'IA le recopiait).
+        XCTAssertTrue(c.contains("Le message de Alex auquel répondre : « Je mange quoi ce soir ? »"), c)
+        XCTAssertTrue(c.contains("Rappel, le message auquel répondre : « Je mange quoi ce soir ? »"), c)
+        XCTAssertTrue(c.contains("(c'est son premier message)"), c)
+        XCTAssertFalse(c.contains("Coucou Alex"), c)
+        XCTAssertTrue(c.contains("ne commence pas par un salut"))
+        XCTAssertTrue(c.contains("tu t'appelles Olive"))
+    }
+
+    func testLaConsigneMetLaConversationAvantLaJournee() {
+        let conversation = [ModeleOlive.Message(id: 0, deMoi: false, texte: "Coucou Alex !"),
+                            ModeleOlive.Message(id: 1, deMoi: true, texte: "Je mange quoi ce soir ?"),
+                            ModeleOlive.Message(id: 2, deMoi: false, texte: "Du riz et du poulet."),
+                            ModeleOlive.Message(id: 3, deMoi: true, texte: "Et si je n'aime pas le poulet ?")]
+        let c = OliveParle.consigne(contexte(), conversation: conversation)
+        XCTAssertTrue(c.contains("Alex : Je mange quoi ce soir ?\nOlive : Du riz et du poulet.\n\nSa journée"), c)
+        XCTAssertTrue(c.contains("auquel répondre : « Et si je n'aime pas le poulet ? »"), c)
+        XCTAssertFalse(c.contains("Alex : Et si je n'aime pas le poulet ?"), c)
+    }
+
+    func testOliveRepondElleMemeASonNomAuxSalutsEtAuxMercis() {
+        for m in ["Tu t’appelles comment", "comment tu t'appelles ?", "C'est quoi ton nom ?", "t'es qui ?", "Tu es qui toi"] {
+            XCTAssertTrue(OliveParle.reponseLocale(m)?.contains("Olive") == true, m)
+        }
+        for m in ["Salut !", "Coucou Olive", "bonsoir", "Merci beaucoup !", "ok merci", "ça va ?", "Salut, ça va ?"] {
+            XCTAssertNotNil(OliveParle.reponseLocale(m), m)
+        }
+        for m in ["Je mange quoi ce soir ?", "Comment s'appelle cet exercice ?", "Salut, je mange quoi ce soir ?", "ok mais je mange quoi ?",
+                  "Super séance aujourd'hui, j'ai battu mon record", "Tu t'appelles comment et tu peux me dire quoi manger avant ma séance ce soir ?", ""] {
+            XCTAssertNil(OliveParle.reponseLocale(m), m)
+        }
+        XCTAssertEqual(OliveParle.normaliser("Tu t’appelles comment ?!"), "tu t appelles comment")
+    }
+
+    func testSonNomNePartPasALIA() async {
+        var appels = 0
+        let modele = ModeleOlive(contexte: contexte()) { _ in appels += 1; return "…" }
+        await modele.envoyer("Tu t'appelles comment")
+        XCTAssertEqual(appels, 0)
+        XCTAssertTrue(modele.messages.last?.texte.hasPrefix("Moi, c'est Olive") == true || modele.messages.last?.texte.hasPrefix("Olive, pour te servir") == true,
+                      modele.messages.last?.texte ?? "")
+        XCTAssertFalse(modele.messages.last?.deMoi ?? true)
     }
 
     func testLaConsigneNeGardeQueLesDerniersEchanges() {
@@ -100,7 +141,7 @@ final class OliveCoachTests: XCTestCase {
             if appels == 1 { throw ErreurIA.lisible("Pas de réseau.") }
             return "Me revoilà !"
         }
-        await modele.envoyer("Salut")
+        await modele.envoyer("Une idée de dîner ?")
         XCTAssertTrue(modele.messages.last?.erreur == true)
         await modele.envoyer("Tu es là ?")
         XCTAssertEqual(modele.messages.last?.texte, "Me revoilà !")

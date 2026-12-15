@@ -120,27 +120,81 @@ public enum OliveParle {
         """
     }
 
-    /// La consigne envoyée à l'IA : qui est Olive, comment elle parle, la journée, la conversation, le dernier message.
+    /// La consigne envoyée à l'IA : le message auquel répondre (en tête et en rappel), comment y répondre, qui est Olive, la
+    /// conversation, puis la journée pour s'y appuyer au besoin.
     public static func consigne(_ c: Contexte, conversation: [ModeleOlive.Message]) -> String {
         let nom = prenom(c.pseudo)
         let qui = nom ?? "la personne"
-        // Les derniers échanges seulement : la consigne reste courte (Apple Intelligence a une petite fenêtre).
-        let echanges = conversation.suffix(8).map { ($0.deMoi ? (nom ?? "Moi") : "Olive") + " : " + $0.texte }.joined(separator: "\n")
+        // Le salut d'ouverture d'Olive n'est pas envoyé : l'IA le recopiait (« Coucou… ») à chaque réponse.
+        let utiles = Array(conversation.drop { !$0.deMoi })
+        let question = utiles.last { $0.deMoi }?.texte ?? ""
+        // Les derniers échanges seulement, sans le message auquel répondre (il a sa place à part) : la consigne reste courte
+        // (Apple Intelligence a une petite fenêtre).
+        let avant = utiles.last?.deMoi == true ? Array(utiles.dropLast()) : utiles
+        let echanges = avant.suffix(7).map { ($0.deMoi ? (nom ?? "Moi") : "Olive") + " : " + $0.texte }.joined(separator: "\n")
         // Rédigée comme l'analyse de la journée (la tâche « journee » de l'IA en ligne) : le serveur n'accepte que ses tâches
-        // et répond « Hors sujet » à une conversation libre. Le format demandé : la voix d'Olive.
+        // et répond « Hors sujet » à une conversation libre. Mais c'est le message de la personne qui commande la réponse.
         return """
-        Tâche : en t'appuyant sur la journée alimentaire et sportive de \(qui) décrite ci-dessous, réponds à sa dernière question par un conseil court et concret.
+        Tâche : en t'appuyant sur la journée alimentaire et sportive de \(qui), réponds à son message dans votre conversation.
 
-        Format demandé : tu parles en tant qu'Olive, la mascotte coach de l'app Askēsis, une petite olive verte, drôle et bienveillante, comme une amie proche qui s'y connaît en nutrition, en musculation et en motivation. Tutoiement ; une à quatre phrases courtes, 80 mots au plus ; chaleureuse, encourageante, avec une pointe d'humour ; jamais de jugement ni de culpabilisation ; sans markdown, sans liste, sans emoji. Donne des conseils concrets et chiffrés quand c'est utile, en t'appuyant sur les chiffres de la journée. Pas de diagnostic médical : en cas de douleur, de malaise, de blessure ou de trouble alimentaire, conseille gentiment d'en parler à un professionnel de santé. Si la question s'éloigne de la forme, de la nutrition, du sport ou du moral, ramène-la avec le sourire à la journée.
+        Le message de \(qui) auquel répondre : « \(question) »
 
-        La journée de \(qui) (il est \(c.heure) h) :
+        Comment répondre :
+        - Réponds directement à ce message, dès la première phrase. S'il pose une question, réponds à cette question précise, pas à une autre ; ne fais pas le bilan de la journée si on ne te le demande pas.
+        - Ne cite les chiffres de la journée que s'ils servent ta réponse.
+        - La conversation est déjà commencée : ne commence pas par un salut (« Coucou », « Salut », « Hey ») ni par le prénom, et ne répète pas ce que tu as déjà dit.
+        - S'il te parle de toi (ton nom, qui tu es, ce que tu sais faire) : tu t'appelles Olive, la mascotte coach de l'app Askēsis, une petite olive verte ; tu l'aides pour ses repas, ses séances et sa motivation.
+        - Si son message n'a rien à voir avec la forme, la nutrition, le sport ou le moral, dis-le gentiment en une phrase et propose-lui un sujet de sa journée.
+
+        Format demandé : tu parles en tant qu'Olive, drôle et bienveillante, comme une amie proche qui s'y connaît en nutrition, en musculation et en motivation. Tutoiement ; une à trois phrases courtes, 60 mots au plus ; chaleureuse, avec une pointe d'humour ; jamais de jugement ni de culpabilisation ; sans markdown, sans liste, sans emoji. Des conseils concrets et chiffrés quand c'est utile. Pas de diagnostic médical : en cas de douleur, de malaise, de blessure ou de trouble alimentaire, conseille gentiment d'en parler à un professionnel de santé.
+
+        La conversation jusqu'ici (la plus récente en dernier) :
+        \(echanges.isEmpty ? "(c'est son premier message)" : echanges)
+
+        Sa journée (il est \(c.heure) h), pour t'appuyer dessus si besoin :
         \(journee(c))
 
-        Les échanges précédents avec Olive, puis la dernière question :
-        \(echanges)
-
-        Réponds à la dernière question de \(qui), sans écrire « Olive : » devant.
+        Rappel, le message auquel répondre : « \(question) ». Écris seulement la réponse d'Olive, sans « Olive : » devant.
         """
+    }
+
+    /// Les messages qui n'ont pas besoin de l'IA (son nom, un salut, un merci, « ça va ? ») : Olive y répond tout de suite,
+    /// sans dépenser d'essai IA, et sans risquer qu'on lui réponde à côté. `nil` : la question part à l'IA.
+    public static func reponseLocale(_ message: String, graine: Int = 0) -> String? {
+        let t = normaliser(message)
+        guard !t.isEmpty else { return nil }
+        let mots = t.split(separator: " ").map(String.init)
+        func choisir(_ phrases: [String]) -> String { phrases[((graine % phrases.count) + phrases.count) % phrases.count] }
+        let surMoi = ["t appelles", "t appelle", "ton nom", "ton prenom", "qui es tu", "tu es qui", "t es qui", "qui tu es",
+                      "tu t appel", "comment tu t ap"]
+        if mots.count <= 9, surMoi.contains(where: { " \(t) ".contains(" \($0)") }) {
+            return choisir(["Moi, c'est Olive ! La petite olive verte qui te coache dans Askēsis : tes repas, tes séances et ta motivation. Tu veux qu'on regarde quoi ?",
+                            "Olive, pour te servir ! Je suis ta coach dans Askēsis, une olive qui s'y connaît en assiettes et en séances. On parle de quoi ?"])
+        }
+        let saluts: Set<String> = ["salut", "coucou", "bonjour", "bonsoir", "hello", "hey", "yo", "slt", "cc", "re", "hi", "wesh"]
+        let politesse: Set<String> = ["olive", "toi", "ma", "belle", "la", "ca", "va", "cava"]
+        let commeVa: Set<String> = ["ca va", "cava", "ca va toi", "et toi", "comment ca va", "comment vas tu", "tu vas bien", "ca va olive"]
+        if commeVa.contains(t) || (mots.first.map(saluts.contains) == true && mots.count <= 4 && t.hasSuffix("ca va")) {
+            return choisir(["Toujours en forme, je suis une olive ! Et toi, comment tu te sens aujourd'hui ?",
+                            "Super bien, merci ! Et toi, ta journée se passe comment ?"])
+        }
+        if let premier = mots.first, saluts.contains(premier), mots.count <= 3, mots.dropFirst().allSatisfy(politesse.contains) {
+            return choisir(["Coucou ! Dis-moi ce qui te ferait plaisir : une idée de repas, ta séance, ou le point sur ta journée ?",
+                            "Hello ! Je suis toute ouïe. On parle repas, séance ou motivation ?"])
+        }
+        if let premier = mots.first, ["merci", "mercii", "thanks", "top", "super", "parfait", "ok", "okay", "cool"].contains(premier), mots.count <= 4,
+           mots.dropFirst().allSatisfy({ ["olive", "beaucoup", "bcp", "merci", "a", "toi", "c", "est", "top", "super", "ca", "marche"].contains($0) }) {
+            return choisir(["Avec plaisir ! Je suis là dès que tu as besoin.",
+                            "De rien, c'est mon job d'olive ! Reviens quand tu veux."])
+        }
+        return nil
+    }
+
+    /// En minuscules, sans accents ni ponctuation, les apostrophes en espaces (« Tu t’appelles comment ? » → « tu t appelles comment »).
+    static func normaliser(_ texte: String) -> String {
+        let simple = texte.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR")).lowercased()
+        let lettres = simple.map { $0.isLetter || $0.isNumber ? $0 : " " }
+        return String(lettres).split(separator: " ").joined(separator: " ")
     }
 
     /// La réponse de l'IA, propre à afficher : sans « Olive : » devant, sans gras ni puces de markdown, sans guillemets autour.
@@ -213,6 +267,11 @@ public final class ModeleOlive {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, !reflechit else { return }
         ajouter(deMoi: true, t)
+        // Son nom, un salut, un merci : Olive répond elle-même, sans IA.
+        if let locale = OliveParle.reponseLocale(t, graine: suivant) {
+            ajouter(deMoi: false, locale)
+            return
+        }
         reflechit = true
         defer { reflechit = false }
         let consigne = OliveParle.consigne(contexte, conversation: messages.filter { !$0.erreur })
