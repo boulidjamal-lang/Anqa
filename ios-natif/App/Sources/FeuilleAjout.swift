@@ -271,6 +271,8 @@ struct FeuilleAjout: View {
                                 withAnimation { modele.gerer(!modele.gestion) }
                             }
                             .font(.footnote)
+                            // Le titre de section est à l'encre : le bouton garde sa couleur.
+                            .foregroundStyle(Theme.accent)
                         }
                     }
                 }

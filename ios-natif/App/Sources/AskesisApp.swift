@@ -26,8 +26,6 @@ struct AskesisApp: App {
             .tint(Theme.accent)
             // La police arrondie d'Olive, partout (feuilles comprises).
             .fontDesign(.rounded)
-            // L'encre d'Olive pour tous les textes (les « secondaires » prennent son gris), boutons exceptés : ils gardent leur teinte.
-            .foregroundStyle(Theme.encre, Theme.gris)
             .task { await demarrage.preparer() }
             .onAppear { ThemeChoisi.appliquer(theme) }
             .onChange(of: theme) { _, choix in ThemeChoisi.appliquer(choix) }

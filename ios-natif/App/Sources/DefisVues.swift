@@ -22,6 +22,7 @@ struct SectionDefis: View {
                     Spacer()
                     Button("Lancer un défi") { modele.ouvrirNouveauDefi() }
                         .font(.subheadline.weight(.semibold)).textCase(nil)
+                        .foregroundStyle(Theme.accent)
                 }
             }
         }
