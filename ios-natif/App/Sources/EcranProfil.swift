@@ -324,9 +324,11 @@ struct EcranProfil: View {
             .task {
                 // Le bas de la liste, pour vérifier que la barre d'onglets ne cache plus rien.
                 if demonstration == "profil-bas" {
-                    try? await Task.sleep(for: .milliseconds(400))
-                    // Vers le haut : la liste s'arrête à sa fin, marge comprise (c'est ce qu'on veut voir).
-                    proxy.scrollTo("fin-profil", anchor: .top)
+                    // En plusieurs fois : au premier saut, la liste estime mal la hauteur des lignes qu'elle n'a pas encore vues.
+                    for _ in 0..<4 {
+                        try? await Task.sleep(for: .milliseconds(350))
+                        proxy.scrollTo("fin-profil", anchor: .top)
+                    }
                     return
                 }
                 guard ["profil-ia", "ia-serveur", "seances-prevues"].contains(demonstration ?? "") else { return }

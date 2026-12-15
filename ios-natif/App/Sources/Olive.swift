@@ -331,11 +331,11 @@ private struct AuDessusDeLaBarreOlive: ViewModifier {
 extension View {
     func auDessusDeLaBarreOlive() -> some View { modifier(AuDessusDeLaBarreOlive()) }
 
-    /// La marge du bas d'une liste qui défile (son contenu et son indicateur), s'il y en a une.
+    /// La marge du bas d'une liste qui défile, s'il y en a une : ajoutée à sa zone sûre, posée sur la liste elle-même (un
+    /// `contentMargins` remplaçait la marge du bas de la liste au lieu de s'y ajouter).
     @ViewBuilder func margeBas(_ marge: CGFloat) -> some View {
         if marge > 0 {
-            self.contentMargins(.bottom, marge, for: .scrollContent)
-                .contentMargins(.bottom, marge, for: .scrollIndicators)
+            self.safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: marge).allowsHitTesting(false) }
         } else {
             self
         }
