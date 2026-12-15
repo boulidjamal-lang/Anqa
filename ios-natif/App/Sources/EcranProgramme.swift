@@ -121,6 +121,7 @@ struct EcranProgramme: View {
                 .background(.regularMaterial, in: Capsule())
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
+                .auDessusDeLaBarreOlive()
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .task(id: annulation) {
                     try? await Task.sleep(for: .seconds(6))

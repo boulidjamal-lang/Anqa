@@ -318,76 +318,11 @@ struct Onglets: View {
 }
 
 extension View {
-    /// Un onglet sous la barre d'Olive : la barre du système cachée, la place de celle d'Olive gardée en bas.
+    /// Un onglet sous la barre d'Olive : la barre du système cachée ; la `NavigationStack` de l'onglet laisse en bas de ses
+    /// listes la place de la barre d'Olive (voir `margeBarreOlive`). Un `safeAreaInset` posé ici n'atteignait pas les listes
+    /// de la `NavigationStack` : la fin de chaque onglet restait cachée sous la barre.
     func avecBarreOlive() -> some View {
-        modifier(PlaceBarreOlive())
-    }
-}
-
-/// La place de la barre d'Olive sous le contenu d'un onglet. Un `safeAreaInset` posé autour de la `NavigationStack` n'atteint
-/// pas les listes qu'elle contient (la fin de chaque onglet restait sous la barre) : la marge est ajoutée à la zone sûre du
-/// contrôleur de l'onglet, comme le fait la vraie barre d'onglets, donc aussi aux écrans poussés. Si ce contrôleur n'est pas
-/// trouvé, le `safeAreaInset` reste en secours.
-private struct PlaceBarreOlive: ViewModifier {
-    @State private var parLaZoneSure = false
-
-    func body(content: Content) -> some View {
-        content
-            .toolbar(.hidden, for: .tabBar)
-            .background(SondeOnglet(hauteur: BarreOnglets.hauteur) { ok in if parLaZoneSure != ok { parLaZoneSure = ok } })
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: parLaZoneSure ? 0 : BarreOnglets.hauteur) }
-    }
-}
-
-/// Un contrôleur invisible posé dans l'onglet : il remonte jusqu'au contrôleur de l'onglet (celui dont le parent est la barre
-/// d'onglets) et agrandit sa zone sûre du bas de la hauteur de la barre d'Olive.
-private struct SondeOnglet: UIViewControllerRepresentable {
-    let hauteur: CGFloat
-    let resultat: (Bool) -> Void
-
-    func makeUIViewController(context: Context) -> Sonde { Sonde(hauteur: hauteur, resultat: resultat) }
-
-    func updateUIViewController(_ sonde: Sonde, context: Context) {
-        sonde.hauteur = hauteur
-        sonde.resultat = resultat
-        sonde.appliquer()
-    }
-
-    final class Sonde: UIViewController {
-        var hauteur: CGFloat
-        var resultat: (Bool) -> Void
-
-        init(hauteur: CGFloat, resultat: @escaping (Bool) -> Void) {
-            self.hauteur = hauteur
-            self.resultat = resultat
-            super.init(nibName: nil, bundle: nil)
-        }
-
-        required init?(coder: NSCoder) { nil }
-
-        override func loadView() {
-            view = UIView()
-            view.isUserInteractionEnabled = false
-            view.backgroundColor = .clear
-        }
-
-        override func didMove(toParent parent: UIViewController?) {
-            super.didMove(toParent: parent)
-            appliquer()
-        }
-
-        override func viewWillAppear(_ animated: Bool) {
-            super.viewWillAppear(animated)
-            appliquer()
-        }
-
-        func appliquer() {
-            var c: UIViewController? = parent
-            while let courant = c, !(courant.parent is UITabBarController) { c = courant.parent }
-            guard let onglet = c else { return }
-            if onglet.additionalSafeAreaInsets.bottom != hauteur { onglet.additionalSafeAreaInsets.bottom = hauteur }
-            let rappel = resultat
-            DispatchQueue.main.async { rappel(true) }
-        }
+        self.toolbar(.hidden, for: .tabBar)
+            .environment(\.ongletSousBarreOlive, true)
     }
 }

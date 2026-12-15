@@ -237,9 +237,11 @@ extension View {
     }
 }
 
-/// Les listes de l'app : celles de SwiftUI, posées sur le fond crème d'Olive (les lignes restent blanches).
+/// Les listes de l'app : celles de SwiftUI, posées sur le fond crème d'Olive (les lignes restent blanches), avec en bas la
+/// place de la barre d'Olive quand elles sont dans un onglet.
 /// Ce nom cache celui de SwiftUI dans ce module : chaque `List { … }` de l'app passe par ici.
 struct List<Contenu: View>: View {
+    @Environment(\.margeBarreOlive) private var marge
     private let contenu: Contenu
 
     init(@ViewBuilder content: () -> Contenu) {
@@ -247,12 +249,13 @@ struct List<Contenu: View>: View {
     }
 
     var body: some View {
-        SwiftUI.List { contenu }.fondOlive()
+        SwiftUI.List { contenu }.fondOlive().margeBas(marge)
     }
 }
 
 /// Les formulaires de l'app, sur le même fond crème (même principe que `List`).
 struct Form<Contenu: View>: View {
+    @Environment(\.margeBarreOlive) private var marge
     private let contenu: Contenu
 
     init(@ViewBuilder content: () -> Contenu) {
@@ -260,7 +263,82 @@ struct Form<Contenu: View>: View {
     }
 
     var body: some View {
-        SwiftUI.Form { contenu }.fondOlive()
+        SwiftUI.Form { contenu }.fondOlive().margeBas(marge)
+    }
+}
+
+/// Les piles de navigation de l'app. Celle d'un onglet (posée sous `avecBarreOlive()`) donne à tout ce qu'elle montre, écrans
+/// poussés compris, la marge de la barre d'Olive ; celle d'une feuille, aucune (la barre n'est pas par-dessus une feuille).
+struct NavigationStack<Contenu: View>: View {
+    @Environment(\.ongletSousBarreOlive) private var onglet
+    private let chemin: Binding<[String]>?
+    private let contenu: Contenu
+
+    init(@ViewBuilder root: () -> Contenu) {
+        chemin = nil
+        contenu = root()
+    }
+
+    init(path: Binding<[String]>, @ViewBuilder root: () -> Contenu) {
+        chemin = path
+        contenu = root()
+    }
+
+    var body: some View {
+        Group {
+            if let chemin {
+                SwiftUI.NavigationStack(path: chemin) { contenu }
+            } else {
+                SwiftUI.NavigationStack { contenu }
+            }
+        }
+        .environment(\.margeBarreOlive, onglet ? BarreOnglets.hauteur : 0)
+        .environment(\.ongletSousBarreOlive, false)
+    }
+}
+
+private struct CleMargeBarreOlive: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+private struct CleOngletSousBarreOlive: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// La place à laisser sous la fin des listes : la hauteur de la barre d'Olive dans un onglet, 0 dans une feuille.
+    var margeBarreOlive: CGFloat {
+        get { self[CleMargeBarreOlive.self] }
+        set { self[CleMargeBarreOlive.self] = newValue }
+    }
+
+    /// Posé par `avecBarreOlive()` : la prochaine `NavigationStack` est celle d'un onglet (elle le remet à faux pour la suite).
+    var ongletSousBarreOlive: Bool {
+        get { self[CleOngletSousBarreOlive.self] }
+        set { self[CleOngletSousBarreOlive.self] = newValue }
+    }
+}
+
+/// Ce qui est posé en bas d'un onglet (l'annulation d'une suppression) remonte au-dessus de la barre d'Olive.
+private struct AuDessusDeLaBarreOlive: ViewModifier {
+    @Environment(\.margeBarreOlive) private var marge
+
+    func body(content: Content) -> some View {
+        content.padding(.bottom, marge)
+    }
+}
+
+extension View {
+    func auDessusDeLaBarreOlive() -> some View { modifier(AuDessusDeLaBarreOlive()) }
+
+    /// La marge du bas d'une liste qui défile (son contenu et son indicateur), s'il y en a une.
+    @ViewBuilder func margeBas(_ marge: CGFloat) -> some View {
+        if marge > 0 {
+            self.contentMargins(.bottom, marge, for: .scrollContent)
+                .contentMargins(.bottom, marge, for: .scrollIndicators)
+        } else {
+            self
+        }
     }
 }
 

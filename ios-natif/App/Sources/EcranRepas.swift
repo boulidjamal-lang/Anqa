@@ -265,6 +265,7 @@ struct EcranRepas: View {
                 .background(.regularMaterial, in: Capsule())
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
+                .auDessusDeLaBarreOlive()
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .task(id: annulation) {
                     // L'annulation reste proposée quelques secondes, puis s'efface.
