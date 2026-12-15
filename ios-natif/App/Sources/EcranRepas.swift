@@ -4,6 +4,8 @@ import AskesisCoeur
 
 /// « Repas du jour » : l'objectif, ce qui a été mangé, les quatre repas.
 struct EcranRepas: View {
+    /// Le + de la barre d'onglets touché (un compteur) : l'ajout du repas du moment s'ouvre.
+    var ajoutDemande = 0
     @Environment(Application.self) private var application
     @Environment(\.scenePhase) private var phase
     @Environment(\.ecranDeDemonstration) private var demonstration
@@ -69,6 +71,11 @@ struct EcranRepas: View {
             }
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
+        .onChange(of: ajoutDemande) { _, _ in
+            guard let modele else { return }
+            let heure = Calendar.current.component(.hour, from: application.maintenant)
+            ajout = ModeleAjout(application: application, jour: modele.jour, repas: Calculs.repasDuMoment(heure: heure))
+        }
         .onChange(of: phase) { _, nouvelle in
             if nouvelle == .active { modele?.rafraichir() }
         }

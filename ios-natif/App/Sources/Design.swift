@@ -31,19 +31,20 @@ extension Theme {
     static let cardio = teinte(clair: 0xEA580C, sombre: 0xFB923C)
 }
 
-/// Une icône sur une tuile arrondie en dégradé, glyphe blanc.
+/// Une icône sur une tuile arrondie pastel (le style d'Olive) : un fond clair de sa couleur, le glyphe dans sa couleur vive.
 struct TuileIcone: View {
     let symbole: String
     let couleurs: [Color]
     var taille: CGFloat = 30
+    @Environment(\.colorScheme) private var schema
 
     var body: some View {
+        let vive = schema == .dark ? (couleurs.first ?? .accentColor) : (couleurs.last ?? .accentColor)
         Image(systemName: symbole)
-            .font(.system(size: taille * 0.5, weight: .semibold))
-            .foregroundStyle(.white)
+            .font(.system(size: taille * 0.5, weight: .bold))
+            .foregroundStyle(vive)
             .frame(width: taille, height: taille)
-            .background(LinearGradient(colors: couleurs, startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: taille * 0.27, style: .continuous))
+            .background(vive.opacity(schema == .dark ? 0.22 : 0.16), in: RoundedRectangle(cornerRadius: taille * 0.34, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -95,24 +96,14 @@ struct LigneVers: View {
     }
 }
 
-/// Le halo de l'onglet en haut de l'écran, derrière une liste : une lueur de sa couleur qui s'efface vers le bas.
+/// Le fond d'un onglet derrière sa liste : le crème d'Olive (la couleur de l'onglet ne sert plus qu'à ses icônes).
 struct HaloOnglet: ViewModifier {
     let couleur: Color
-    @Environment(\.colorScheme) private var schema
 
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
-            .background {
-                ZStack(alignment: .top) {
-                    Theme.fond
-                    RadialGradient(colors: [couleur.opacity(schema == .dark ? 0.26 : 0.18), couleur.opacity(0)],
-                                   center: UnitPoint(x: 0.25, y: 0), startRadius: 0, endRadius: 380)
-                        .frame(height: 420)
-                        .frame(maxWidth: .infinity)
-                }
-                .ignoresSafeArea()
-            }
+            .background { Theme.fond.ignoresSafeArea() }
     }
 }
 
@@ -144,7 +135,7 @@ struct TuileStat: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .carteOlive(22)
         .accessibilityElement(children: .combine)
     }
 }

@@ -8,6 +8,10 @@ struct AskesisApp: App {
     @Environment(\.scenePhase) private var phase
     @AppStorage(ThemeChoisi.cle) private var theme = "auto"
 
+    init() {
+        ApparenceOlive.installer()
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -20,6 +24,8 @@ struct AskesisApp: App {
                 }
             }
             .tint(Theme.accent)
+            // La police arrondie d'Olive, partout (feuilles comprises).
+            .fontDesign(.rounded)
             .task { await demarrage.preparer() }
             .onAppear { ThemeChoisi.appliquer(theme) }
             .onChange(of: theme) { _, choix in ThemeChoisi.appliquer(choix) }
@@ -138,46 +144,43 @@ struct Onglets: View {
     @State private var reprise: AnalyseOuverte?
     /// Une invitation à s'entraîner à deux, ouverte pour la rejoindre.
     @State private var invitationOuverte: DuoGymbro?
+    /// Le + de la barre touché : l'écran du jour ouvre l'ajout du repas du moment.
+    @State private var ajoutDemande = 0
 
-    /// La couleur de l'onglet choisi (`html.design2 body.sur-…`) : vert pour Repas, vert d'eau pour Séance, bleu pour Progrès,
-    /// violet pour Profil.
-    private var couleurOnglet: Color {
-        switch onglet {
-        case "seance": return Theme.seance
-        case "progres": return Theme.progres
-        case "profil": return Theme.profil
-        default: return Theme.accent
-        }
-    }
+    private var afficherAdmin: Bool { application.estAdmin || (demonstration ?? "").hasPrefix("admin") }
 
     var body: some View {
         TabView(selection: $onglet) {
-            // Les écrans gardent le vert d'Askēsis ; seule l'icône de l'onglet choisi prend la couleur de l'onglet.
-            EcranRepas()
-                .tint(Theme.accent)
-                .tabItem { Label("Repas", systemImage: "fork.knife") }
+            // La barre du système est cachée : celle d'Olive (Jour · Séance · + · Progrès · Moi) est posée par-dessus.
+            EcranRepas(ajoutDemande: ajoutDemande)
+                .avecBarreOlive()
                 .tag("repas")
             EcranSeance()
-                .tint(Theme.accent)
-                .tabItem { Label("Séance", systemImage: "dumbbell.fill") }
+                .avecBarreOlive()
                 .tag("seance")
             EcranProgres()
-                .tint(Theme.accent)
-                .tabItem { Label("Progrès", systemImage: "chart.line.uptrend.xyaxis") }
+                .avecBarreOlive()
                 .tag("progres")
             EcranProfil()
-                .tint(Theme.accent)
-                .tabItem { Label("Profil", systemImage: "person.crop.circle") }
+                .avecBarreOlive()
                 .tag("profil")
             // L'Administration : seulement pour le compte que le serveur reconnaît comme administrateur.
-            if application.estAdmin || (demonstration ?? "").hasPrefix("admin") {
+            if afficherAdmin {
                 EcranAdmin()
-                    .tint(Theme.accent)
-                    .tabItem { Label("Admin", systemImage: "crown.fill") }
+                    .avecBarreOlive()
                     .tag("admin")
             }
         }
-        .tint(couleurOnglet)
+        .overlay(alignment: .bottom) {
+            BarreOnglets(onglet: $onglet, admin: afficherAdmin) {
+                // Le + : le repas du moment, sur l'écran du jour.
+                onglet = "repas"
+                ajoutDemande += 1
+            }
+            // Le clavier passe par-dessus la barre (elle ne remonte pas avec lui).
+            .ignoresSafeArea(.keyboard)
+        }
+        .tint(Theme.accent)
         // Mes gymbros (demandes à accepter, amis) et ma saison publiée : au lancement et à chaque retour dans l'app.
         .task { await application.actualiserGymbro() }
         // L'administrateur reconnu par le serveur, le message à tous, l'appareil noté : au lancement et au retour.
@@ -269,5 +272,13 @@ struct Onglets: View {
             if ["corps", "compo", "mesures", "photos", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours"].contains(demonstration ?? "") { onglet = "seance" }
         }
+    }
+}
+
+extension View {
+    /// Un onglet sous la barre d'Olive : la barre du système cachée, la place de celle d'Olive gardée en bas.
+    func avecBarreOlive() -> some View {
+        self.toolbar(.hidden, for: .tabBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: BarreOnglets.hauteur) }
     }
 }
