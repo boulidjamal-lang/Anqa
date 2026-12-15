@@ -165,6 +165,12 @@ struct Onglets: View {
     }
 
     var body: some View {
+        // Découpé en quatre (onglets, suivi, feuilles, alertes) : le compilateur vérifie chaque morceau à part, bien plus vite.
+        avecAlertes(avecFeuilles(avecSuivi(ongletsEtBarre)))
+    }
+
+    /// Les onglets, sous la barre d'Olive.
+    private var ongletsEtBarre: some View {
         TabView(selection: $onglet) {
             // La barre du système est cachée : celle d'Olive (Jour · Séance · + · Progrès · Moi) est posée par-dessus.
             EcranRepas(ajoutDemande: ajoutDemande)
@@ -202,6 +208,11 @@ struct Onglets: View {
             // Le clavier passe par-dessus la barre (elle ne remonte pas avec lui).
             .ignoresSafeArea(.keyboard)
         }
+    }
+
+    /// Ce qui suit l'app pendant qu'elle est ouverte : gymbros, administration, séances en direct, notifications touchées.
+    private func avecSuivi<V: View>(_ base: V) -> some View {
+        base
         .tint(Theme.accent)
         // Mes gymbros (demandes à accepter, amis) et ma saison publiée : au lancement et à chaque retour dans l'app.
         .task { await application.actualiserGymbro() }
@@ -228,6 +239,11 @@ struct Onglets: View {
             // Un autre écran (la carte « Ta semaine », une macro) ouvre le détail dans Progrès.
             if demande != nil { onglet = "progres" }
         }
+    }
+
+    /// Les feuilles, bandeaux et alertes posés par-dessus les onglets.
+    private func avecFeuilles<V: View>(_ base: V) -> some View {
+        base
         // La première connexion : le questionnaire (sexe, âge, taille, poids, activité, objectif), une fois le profil relu au serveur et le nom choisi.
         .fullScreenCover(isPresented: questionnaireOuvert) {
             FeuilleBilanInitial()
@@ -259,6 +275,11 @@ struct Onglets: View {
         .sheet(item: $invitationOuverte) { inv in
             FeuilleInvitationDuo(invitation: inv) { application.seanceDemandee = "encours" }
         }
+    }
+
+    /// Les alertes (gymbros, défis, analyse) et l'onglet ouvert pour une capture d'écran.
+    private func avecAlertes<V: View>(_ base: V) -> some View {
+        base
         .alert(application.annonceDirect?.titre ?? "", isPresented: Binding(get: { application.annonceDirect != nil }, set: { if !$0 { application.annonceDirect = nil } })) {
             Button("OK") { application.annonceDirect = nil }
         } message: { Text(application.annonceDirect?.sous ?? "") }

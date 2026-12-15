@@ -117,39 +117,59 @@ private struct CarteAlimentAValider: View {
     @Binding var edition: EditionAlimentOuverte?
 
     var body: some View {
-        let a = aliment
+        // En trois morceaux (en-tête, valeurs, bouton) : le compilateur les vérifie chacun à part.
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(a.nom.isEmpty ? "Sans nom" : a.nom).font(.subheadline.weight(.semibold))
-                    Text((a.createur ?? "inconnu") + " · " + dateCreation + (a.codeBarre.isEmpty ? "" : " · " + a.codeBarre)).font(.caption).foregroundStyle(.secondary)
-                    Text("En attente : visible par son créateur seulement").font(.caption.weight(.bold)).foregroundStyle(.orange)
-                }
-                Spacer()
-                Button {
-                    edition = EditionAlimentOuverte(edition: ModeleAlimentsAdmin.Edition(nom: a.nom, code: a.codeBarre, kcal: a.kcal100, p: a.p100, c: a.c100, f: a.f100), base: nil, aValider: a)
-                } label: { Image(systemName: "pencil") }
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel("Modifier")
-                Button(role: .destructive) {
-                    confirmation = DemandeConfirmation(question: modele.questionSupprimer(a), destructif: true) { message = await modele.supprimer(a) }
-                } label: { Image(systemName: "trash") }
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel("Supprimer")
-            }
-            HStack(spacing: 6) {
-                CaseValeurAliment(libelle: "Kcal", valeur: a.kcal100, couleur: .primary)
-                CaseValeurAliment(libelle: "Prot.", valeur: a.p100, couleur: Theme.proteines)
-                CaseValeurAliment(libelle: "Gluc.", valeur: a.c100, couleur: Theme.glucides)
-                CaseValeurAliment(libelle: "Lip.", valeur: a.f100, couleur: Theme.lipides)
-            }
-            Button {
-                confirmation = DemandeConfirmation(question: modele.questionValider(a)) { message = await modele.valider(a) }
-            } label: { Text("Valider et ajouter à la base").font(.footnote.weight(.semibold)).frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+            entete
+            valeurs
+            boutonValider
         }
         .padding(.vertical, 4)
+    }
+
+    private var entete: some View {
+        let a = aliment
+        return HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(a.nom.isEmpty ? "Sans nom" : a.nom).font(.subheadline.weight(.semibold))
+                Text(sousTitre).font(.caption).foregroundStyle(.secondary)
+                Text("En attente : visible par son créateur seulement").font(.caption.weight(.bold)).foregroundStyle(.orange)
+            }
+            Spacer()
+            Button {
+                edition = EditionAlimentOuverte(edition: ModeleAlimentsAdmin.Edition(nom: a.nom, code: a.codeBarre, kcal: a.kcal100, p: a.p100, c: a.c100, f: a.f100), base: nil, aValider: a)
+            } label: { Image(systemName: "pencil") }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Modifier")
+            Button(role: .destructive) {
+                confirmation = DemandeConfirmation(question: modele.questionSupprimer(a), destructif: true) { message = await modele.supprimer(a) }
+            } label: { Image(systemName: "trash") }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Supprimer")
+        }
+    }
+
+    private var sousTitre: String {
+        let a = aliment
+        let code = a.codeBarre.isEmpty ? "" : " · " + a.codeBarre
+        return (a.createur ?? "inconnu") + " · " + dateCreation + code
+    }
+
+    private var valeurs: some View {
+        let a = aliment
+        return HStack(spacing: 6) {
+            CaseValeurAliment(libelle: "Kcal", valeur: a.kcal100, couleur: .primary)
+            CaseValeurAliment(libelle: "Prot.", valeur: a.p100, couleur: Theme.proteines)
+            CaseValeurAliment(libelle: "Gluc.", valeur: a.c100, couleur: Theme.glucides)
+            CaseValeurAliment(libelle: "Lip.", valeur: a.f100, couleur: Theme.lipides)
+        }
+    }
+
+    private var boutonValider: some View {
+        Button {
+            confirmation = DemandeConfirmation(question: modele.questionValider(aliment)) { message = await modele.valider(aliment) }
+        } label: { Text("Valider et ajouter à la base").font(.footnote.weight(.semibold)).frame(maxWidth: .infinity) }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
     }
 
     private var dateCreation: String {
