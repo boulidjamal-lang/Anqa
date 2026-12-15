@@ -13,10 +13,8 @@ enum Theme {
     static let lipides = couleur(clair: 0x6D28D9, sombre: 0xA78BFA)
     static let alerte = couleur(clair: 0xB42318, sombre: 0xFF8A80)
     static let eau = couleur(clair: 0x0A6FB8, sombre: 0x5CC8FF)
-    /// Le vert des pas (la chaussure qui verdit) et ce qui s'écrit dessus ; ce qui s'écrit sur le bleu de l'eau.
+    /// Le vert des pas : la chaussure qui verdit.
     static let pas = couleur(clair: 0x16A34A, sombre: 0x22C55E)
-    static let surPas = couleur(clair: 0xFFFFFF, sombre: 0x04120A)
-    static let surEau = couleur(clair: 0xFFFFFF, sombre: 0x00131F)
     /// L'intérieur de la chaussure (le col), sombre dans les deux thèmes.
     static let interieurChaussure = couleur(clair: 0x2B2F36, sombre: 0x48484A)
     static let carte = Color(uiColor: .secondarySystemGroupedBackground)
@@ -25,6 +23,20 @@ enum Theme {
     static let champ = Color(uiColor: .secondarySystemGroupedBackground)
     /// Le texte posé SUR la couleur d'accent : blanc en clair, presque noir sur le vert vif du thème sombre.
     static let surAccent = couleur(clair: 0xFFFFFF, sombre: 0x04120A)
+}
+
+/// Le thème choisi dans Profil › Affichage (`choisirTheme`) : « clair », « sombre » ou « auto » (le réglage de l'iPhone), gardé
+/// sur cet appareil. Il s'applique aux fenêtres de l'app : écrans, feuilles, alertes et claviers suivent.
+enum ThemeChoisi {
+    static let cle = "mc_theme"
+    static let valeurs = ["clair", "sombre", "auto"]
+
+    static func appliquer(_ choix: String) {
+        let style: UIUserInterfaceStyle = choix == "clair" ? .light : choix == "sombre" ? .dark : .unspecified
+        for scene in UIApplication.shared.connectedScenes {
+            (scene as? UIWindowScene)?.windows.forEach { $0.overrideUserInterfaceStyle = style }
+        }
+    }
 }
 
 extension UIColor {

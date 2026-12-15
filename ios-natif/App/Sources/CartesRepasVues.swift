@@ -20,7 +20,6 @@ struct CarteEauPas: View {
 /// Le fond commun des deux tuiles, et la quantité en cours (« +1 500 pas ») posée en haut à gauche pendant un appui.
 private struct FondTuile: ViewModifier {
     let etiquette: String?
-    let teinte: Color
 
     func body(content: Content) -> some View {
         content
@@ -34,7 +33,7 @@ private struct FondTuile: ViewModifier {
                     Text(etiquette)
                         .font(.system(size: 12, weight: .heavy, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(teinte)
+                        .foregroundStyle(Color.primary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(Theme.carte, in: Capsule())
@@ -83,7 +82,7 @@ struct TuilePas: View {
                     Text(atteint ? JSONValeur.nombreFr(pas, decimales: 0) + "\u{a0}pas ✓" : JSONValeur.nombreFr(pas, decimales: 0) + " / 7\u{a0}500")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(atteint ? Theme.pas : Color.secondary)
+                        .foregroundStyle(Color.secondary)
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -95,13 +94,11 @@ struct TuilePas: View {
             .accessibilityLabel("Pas du jour : \(JSONValeur.nombreFr(pas, decimales: 0)) sur 7\u{a0}500")
             .accessibilityHint("Touche pour noter tes pas")
             VStack(spacing: 8) {
-                BoutonRepete(symbole: "plus", libelle: "Ajouter 500 pas", plein: true, teinte: Theme.pas, surTeinte: Theme.surPas,
-                             actif: pas < 100_000, tic: { avancer(500) }, valider: valider, annuler: annuler)
-                BoutonRepete(symbole: "minus", libelle: "Retirer 500 pas", plein: false, teinte: Theme.pas, surTeinte: Theme.surPas,
-                             actif: pas > 0, tic: { avancer(-500) }, valider: valider, annuler: annuler)
+                BoutonRepete(symbole: "plus", libelle: "Ajouter 500 pas", actif: pas < 100_000, tic: { avancer(500) }, valider: valider, annuler: annuler)
+                BoutonRepete(symbole: "minus", libelle: "Retirer 500 pas", actif: pas > 0, tic: { avancer(-500) }, valider: valider, annuler: annuler)
             }
         }
-        .modifier(FondTuile(etiquette: etiquette, teinte: Theme.pas))
+        .modifier(FondTuile(etiquette: etiquette))
         .sensoryFeedback(.selection, trigger: tics)
         .sensoryFeedback(.success, trigger: bravo)
         // Un autre jour : ce qui était en cours d'appui ne le suit pas.
@@ -267,7 +264,7 @@ struct TuileEau: View {
                     Text(Repas.texteLitres(bu) + " / " + modele.eau.litresBesoin + "\u{a0}L" + (atteint ? " ✓" : ""))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(atteint ? Theme.eau : Color.secondary)
+                        .foregroundStyle(Color.secondary)
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -279,13 +276,11 @@ struct TuileEau: View {
             .accessibilityLabel("Eau bue : \(Repas.texteLitres(bu)) litre sur \(modele.eau.litresBesoin)\(atteint ? ", besoin du jour couvert" : "")")
             .accessibilityHint("Touche pour une autre quantité")
             VStack(spacing: 8) {
-                BoutonRepete(symbole: "plus", libelle: "Ajouter 250 ml", plein: true, teinte: Theme.eau, surTeinte: Theme.surEau,
-                             actif: bu < 10_000, tic: { avancer(250) }, valider: valider, annuler: annuler)
-                BoutonRepete(symbole: "minus", libelle: "Retirer 250 ml", plein: false, teinte: Theme.eau, surTeinte: Theme.surEau,
-                             actif: bu > 0, tic: { avancer(-250) }, valider: valider, annuler: annuler)
+                BoutonRepete(symbole: "plus", libelle: "Ajouter 250 ml", actif: bu < 10_000, tic: { avancer(250) }, valider: valider, annuler: annuler)
+                BoutonRepete(symbole: "minus", libelle: "Retirer 250 ml", actif: bu > 0, tic: { avancer(-250) }, valider: valider, annuler: annuler)
             }
         }
-        .modifier(FondTuile(etiquette: etiquette, teinte: Theme.eau))
+        .modifier(FondTuile(etiquette: etiquette))
         .sensoryFeedback(.selection, trigger: tics)
         .sensoryFeedback(.success, trigger: bravo)
         .onAppear {
@@ -354,16 +349,13 @@ struct TuileEau: View {
 
 // MARK: Le bouton qui se répète
 
-/// Un bouton rond + ou − : une touche fait un pas ; tenu, il en refait, de plus en plus vite (`tic`). Au lâcher, `valider`
-/// enregistre le total une seule fois ; si le doigt part faire défiler l'écran (l'appui est annulé sans être lâché sur le
-/// bouton), `annuler` l'oublie. VoiceOver et le clavier font une touche.
+/// Un bouton rond + ou −, cerclé au trait comme la chaussure (sans couleur : la couleur reste au dessin) : une touche fait un
+/// pas ; tenu, il en refait, de plus en plus vite (`tic`). Au lâcher, `valider` enregistre le total une seule fois ; si le
+/// doigt part faire défiler l'écran (l'appui est annulé sans être lâché sur le bouton), `annuler` l'oublie. VoiceOver et le
+/// clavier font une touche.
 struct BoutonRepete: View {
     let symbole: String
     let libelle: String
-    /// Plein (+) ou teinté (−).
-    let plein: Bool
-    let teinte: Color
-    let surTeinte: Color
     let actif: Bool
     let tic: () -> Void
     let valider: () -> Void
@@ -384,8 +376,8 @@ struct BoutonRepete: View {
             Image(systemName: symbole)
                 .font(.system(size: 17, weight: .bold))
                 .frame(width: 44, height: 44)
-                .background(plein ? teinte : teinte.opacity(0.14), in: Circle())
-                .foregroundStyle(plein ? surTeinte : teinte)
+                .overlay(Circle().strokeBorder(Color.primary.opacity(0.85), lineWidth: 1.8))
+                .foregroundStyle(Color.primary)
                 .contentShape(Circle())
         }
         .buttonStyle(StyleRepete { oui in
@@ -417,7 +409,7 @@ struct BoutonRepete: View {
         })
         // Pas de désactivation pendant l'appui : elle l'annulerait (et le total serait perdu).
         .disabled(!actif && !presse)
-        .opacity(actif || presse ? 1 : 0.35)
+        .opacity(actif || presse ? 1 : 0.3)
         .accessibilityLabel(libelle)
         .accessibilityHint("Garde le doigt appuyé pour aller plus vite")
     }

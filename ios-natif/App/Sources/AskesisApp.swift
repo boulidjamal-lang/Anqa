@@ -6,6 +6,7 @@ import AskesisCoeur
 struct AskesisApp: App {
     @State private var demarrage = Demarrage()
     @Environment(\.scenePhase) private var phase
+    @AppStorage(ThemeChoisi.cle) private var theme = "auto"
 
     var body: some Scene {
         WindowGroup {
@@ -20,6 +21,8 @@ struct AskesisApp: App {
             }
             .tint(Theme.accent)
             .task { await demarrage.preparer() }
+            .onAppear { ThemeChoisi.appliquer(theme) }
+            .onChange(of: theme) { _, choix in ThemeChoisi.appliquer(choix) }
         }
         .onChange(of: phase) { _, nouvelle in demarrage.phase(nouvelle) }
     }

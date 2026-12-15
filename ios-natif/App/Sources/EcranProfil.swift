@@ -10,6 +10,7 @@ struct EcranProfil: View {
 
     @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
+    @AppStorage(ThemeChoisi.cle) private var theme = "auto"
     @State private var modele: ModeleProfil?
     @State private var confirmation = false
     @State private var gymbro = false
@@ -204,6 +205,24 @@ struct EcranProfil: View {
                     Text("Seuls la photo ou la description d'un repas partent chez Google, jamais ton nom ni ton email.")
                 }
                 .id("section-ia")
+                Section {
+                    LabeledContent {
+                        Picker("Thème", selection: $theme) {
+                            Text("Clair").tag("clair")
+                            Text("Sombre").tag("sombre")
+                            Text("Auto").tag("auto")
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 210)
+                        .accessibilityHint("Auto suit le réglage clair ou sombre de l'iPhone")
+                    } label: {
+                        LibelleReglage(symbole: "circle.lefthalf.filled", couleurs: Degrade.gris, titre: "Thème")
+                    }
+                } header: {
+                    Text("Affichage")
+                } footer: {
+                    Text("Auto suit le réglage clair ou sombre de l'iPhone.")
+                }
                 Section {
                     Button {
                         application.relancerAstuces()
