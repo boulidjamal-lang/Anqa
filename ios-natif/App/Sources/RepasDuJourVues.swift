@@ -230,6 +230,8 @@ struct FondRepasVide: View {
 /// reliés par un fil qui avance avec les repas notés (`friseJourneeHTML`).
 struct FriseJournee: View {
     let modele: ModeleRepas
+    /// Le repas que propose l'heure (aujourd'hui seulement) : vide, son rond est corail, c'est là qu'on touche.
+    var moment: String? = nil
     let toucher: (ModeleRepas.Section) -> Void
 
     private static let courts = ["breakfast": "Petit-déj", "lunch": "Midi", "snack": "Collation", "dinner": "Dîner"]
@@ -267,7 +269,7 @@ struct FriseJournee: View {
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(sections) { s in
                         Button { toucher(s) } label: {
-                            EtapeFrise(section: s, court: Self.courts[s.id] ?? s.titre,
+                            EtapeFrise(section: s, court: Self.courts[s.id] ?? s.titre, duMoment: s.id == moment,
                                        conseil: modele.cibles.cible > 0 ? "≈\u{a0}" + ModeleRepas.conseil(cible: modele.cibles.cible, repas: s.id) : "")
                         }
                         .buttonStyle(.plain)
@@ -285,6 +287,7 @@ struct FriseJournee: View {
 private struct EtapeFrise: View {
     let section: ModeleRepas.Section
     let court: String
+    var duMoment = false
     let conseil: String
 
     var body: some View {
@@ -299,6 +302,9 @@ private struct EtapeFrise: View {
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(pastel.texte)
                         .transition(.scale.combined(with: .opacity))
+                } else if duMoment {
+                    // Le repas du moment, encore vide : le + corail d'Olive.
+                    PlusOlive(taille: 52)
                 } else {
                     Circle().fill(Theme.carte)
                     Circle().strokeBorder(Color.primary.opacity(0.22), style: StrokeStyle(lineWidth: 1.6, dash: [4, 3.5]))

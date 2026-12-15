@@ -202,7 +202,7 @@ struct EcranRepas: View {
             }
             // Ta journée : un rond par repas, reliés par un fil qui avance avec les repas notés.
             Section {
-                FriseJournee(modele: modele) { section in
+                FriseJournee(modele: modele, moment: modele.estAujourdHui ? Calculs.repasDuMoment(heure: Calendar.current.component(.hour, from: application.maintenant)) : nil) { section in
                     if section.aliments.isEmpty {
                         ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
                     } else {
@@ -214,17 +214,9 @@ struct EcranRepas: View {
                 .id("frise")
             }
             SectionAstuce(affichee: astuce, id: "repas-plus", defiler: defiler)
-            ForEach(modele.sections) { section in
-                if section.aliments.isEmpty {
-                    // Un repas vide : une invitation sur une ligne, dans un cadre en pointillés.
-                    Section {
-                        RepasVide(section: section, conseil: modele.conseil(section.id)) {
-                            ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
-                        }
-                        .listRowBackground(FondRepasVide())
-                        .id("repas-" + section.id)
-                    }
-                } else {
+            // Seuls les repas notés ont leur carte : un repas vide s'ajoute depuis son rond, dans « Tes repas du jour » (qui
+            // donne aussi ce qu'il conseille de manger) ; une ligne « Ajouter ton… » de plus redirait la même chose.
+            ForEach(modele.sections.filter { !$0.aliments.isEmpty }) { section in
                     let replie = replies.contains(section.id)
                     Section {
                         if let donnees = section.photo, let image = UIImage(data: donnees) {
@@ -251,7 +243,6 @@ struct EcranRepas: View {
                             }
                         }
                     }
-                }
             }
         }
         .listStyle(.insetGrouped)
