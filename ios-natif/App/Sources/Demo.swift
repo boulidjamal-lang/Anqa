@@ -19,7 +19,7 @@ struct Demo {
         switch ecran {
         case "connexion", "creation", "oubli": return await Demonstration.application(dossier: dossier, connectee: false)
         case "accord": return await Demonstration.application(dossier: dossier, accord: false)
-        case "profil-ia", "analyse-apple", "ia-serveur":
+        case "profil-ia", "analyse-apple", "ia-serveur", "olive":
             // Apple Intelligence est « là » : un faux moteur répond à sa place (un simulateur n'en a pas). « ia-serveur » : avec
             // le modèle des serveurs privés d'Apple.
             let a = await Demonstration.application(dossier: dossier)
@@ -46,6 +46,12 @@ struct MoteurDemo: MoteurLocalIA {
         "{\"type\": \"recette\", \"nom\": \"Bol de riz poulet curry\", \"aliments\": [{\"name\": \"Riz basmati\", \"grams\": 200, \"marge\": 10, \"kcal100\": 130, \"p100\": 2.7, \"c100\": 28, \"f100\": 0.3, \"x\": -1, \"y\": -1}, {\"name\": \"Poulet\", \"grams\": 150, \"marge\": 15, \"kcal100\": 165, \"p100\": 31, \"c100\": 0, \"f100\": 3.6, \"x\": -1, \"y\": -1}, {\"name\": \"Sauce curry\", \"grams\": 50, \"marge\": 25, \"kcal100\": 110, \"p100\": 2, \"c100\": 8, \"f100\": 7, \"x\": -1, \"y\": -1}]}"
     }
     func choisir(consigne: String) async throws -> String { "{\"choix\": []}" }
-    func repondre(consigne: String) async throws -> String { "Journée bien tenue : tu es dans ta cible." }
+    func repondre(consigne: String) async throws -> String {
+        // La conversation avec Olive : une réponse d'amie coach, appuyée sur la journée.
+        if consigne.hasPrefix("Tu es Olive") {
+            return "Olive : Ce soir, vise environ 40 g de protéines : un pavé de saumon, une belle portion de riz et des légumes, et tu boucles ta journée pile dans ta cible. Après ta séance, un grand verre d'eau et tu es au top !"
+        }
+        return "Journée bien tenue : tu es dans ta cible."
+    }
 }
 #endif

@@ -11,6 +11,8 @@ struct CarteCoach: View {
     let agir: (ActionCoach) -> Void
     /// Après le repli : la carte revient à l'écran si son haut était sorti par le haut.
     var replie: () -> Void = {}
+    /// Ouvre la conversation avec Olive (`nil` : pas de bouton).
+    var discuter: (() -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var mouvementReduit
     @Environment(\.colorScheme) private var schema
@@ -20,11 +22,13 @@ struct CarteCoach: View {
     @State private var mots: Int
     @State private var penseEncore = false
 
-    init(constats: [ConstatCoach], dejaEcrit: Binding<String>, agir: @escaping (ActionCoach) -> Void, replie: @escaping () -> Void = {}) {
+    init(constats: [ConstatCoach], dejaEcrit: Binding<String>, agir: @escaping (ActionCoach) -> Void, replie: @escaping () -> Void = {},
+         discuter: (() -> Void)? = nil) {
         self.constats = constats
         _dejaEcrit = dejaEcrit
         self.agir = agir
         self.replie = replie
+        self.discuter = discuter
         _mots = State(initialValue: dejaEcrit.wrappedValue == constats.first?.texte ? .max : 0)
         _penseEncore = State(initialValue: dejaEcrit.wrappedValue != constats.first?.texte)
     }
@@ -46,6 +50,7 @@ struct CarteCoach: View {
                     messagePrincipal(principal)
                         .padding(.top, 4)
                     if let action = principal.action { bouton(action, petit: false).padding(.top, 9) }
+                    if let discuter { BoutonDiscuterOlive(action: discuter).padding(.top, 10) }
                     if !autres.isEmpty {
                         // Repliée : « Voir l'analyse complète ». Dépliée, elle laisse la place aux conseils ; l'un et l'autre
                         // s'ouvrent et se ferment en hauteur, coupés au bord : rien ne déborde de la carte pendant le mouvement.

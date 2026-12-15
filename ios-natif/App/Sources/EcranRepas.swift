@@ -27,6 +27,9 @@ struct EcranRepas: View {
     @State private var coachEcrit = ""
     /// La fiche d'une recette ouverte depuis le coach.
     @State private var recetteCoach: RecetteDuCoach?
+    /// La conversation avec Olive (gardée tant que l'app est ouverte), et sa feuille.
+    @State private var olive: ModeleOlive?
+    @State private var oliveOuverte = false
     /// Les repas repliés, gardés sur cet appareil d'un jour à l'autre (`mc_repas_replies`).
     @AppStorage("repas-replies") private var repliesTexte = ""
 
@@ -54,6 +57,14 @@ struct EcranRepas: View {
                 // … ou la pesée du jour.
                 if demonstration == "pesee" { saisie = ecran.saisie(.poids) }
                 if demonstration == "journee" || demonstration == "analyse-journee" { journee = true }
+                // … ou la conversation avec Olive, une question déjà posée.
+                if demonstration == "olive" {
+                    ouvrirOlive(ecran)
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(300))
+                        await olive?.envoyer("Qu'est-ce que je mange ce soir ?")
+                    }
+                }
                 // … ou les astuces, relancées : la première, celle de la semaine.
                 if demonstration == "astuces" { application.relancerAstuces() }
                 // … ou la carte « Premiers pas », au début.
@@ -158,10 +169,24 @@ struct EcranRepas: View {
                             try? await Task.sleep(for: .milliseconds(400))
                             withAnimation(.snappy) { defilement.scrollTo("coach") }
                         }
-                    })
+                    }, discuter: application.iaPourTexte ? { ouvrirOlive(modele) } : nil)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                         .id("coach")
+                }
+            }
+            // Sans conseil du jour, Olive est quand même là pour discuter.
+            if constats.isEmpty && application.iaPourTexte {
+                Section {
+                    BulleOlive(pastel: .beurre, humeur: .contente, taille: 66) {
+                        Text(OliveParle.accueil(contexteOlive(modele), graine: graineDuJour))
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .foregroundStyle(Theme.encre)
+                            .fixedSize(horizontal: false, vertical: true)
+                        BoutonDiscuterOlive { ouvrirOlive(modele) }.padding(.top, 6)
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
             }
             // Les pas (la chaussure) et l'eau (la gourde), côte à côte.
@@ -265,6 +290,9 @@ struct EcranRepas: View {
             FeuilleAjout(modele: feuille, ecran: modele)
         }
         .sheet(item: $icone) { o in FeuilleIconeAliment(ouverte: o) }
+        .sheet(isPresented: $oliveOuverte) {
+            if let olive { FeuilleOlive(modele: olive) }
+        }
         .sheet(item: $quantite) { fiche in
             FicheQuantite(fiche: fiche, modele: modele)
         }
@@ -294,6 +322,33 @@ struct EcranRepas: View {
             Text(modele.message ?? "")
         }
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
+    }
+
+    /// Ce qu'Olive sait de la journée affichée : calories, protéines, repas notés, pas, eau, séance prévue, série de jours.
+    private func contexteOlive(_ modele: ModeleRepas) -> OliveParle.Contexte {
+        let heure = Calendar.current.component(.hour, from: application.maintenant)
+        let serie = application.depot.map { Calculs(coffre: $0.coffre, aujourdHui: application.aujourdHui()).chiffresVitrine().dAffilee } ?? 0
+        return OliveParle.Contexte(pseudo: application.pseudo, heure: heure,
+                                   kcalMange: modele.totaux.kcal, kcalCible: modele.cibles.cible,
+                                   proteinesMange: modele.totaux.proteines, proteinesCible: modele.cibles.proteines,
+                                   repasNotes: modele.sections.filter { !$0.aliments.isEmpty }.map(\.titre), repasTotal: modele.sections.count,
+                                   pas: modele.pas.nombre, eauBue: modele.eau.bu, eauBesoin: modele.eau.besoin,
+                                   seancePrevue: modele.seancePrevueHeros?.moment, serie: serie)
+    }
+
+    /// La tournure du salut d'Olive : le jour de l'année (elle change d'un jour à l'autre, pas à chaque ouverture).
+    private var graineDuJour: Int { Calendar.current.ordinality(of: .day, in: .year, for: application.maintenant) ?? 0 }
+
+    /// Ouvre la conversation avec Olive ; elle connaît la journée telle qu'elle est maintenant.
+    private func ouvrirOlive(_ modele: ModeleRepas) {
+        let contexte = contexteOlive(modele)
+        if let olive {
+            olive.mettreAJour(contexte)
+        } else {
+            let app = application
+            olive = ModeleOlive(contexte: contexte, graine: graineDuJour) { consigne in try await app.reponseOlive(consigne) }
+        }
+        oliveOuverte = true
     }
 
     /// Une étape des premiers pas, faite ou non : on va à ce qu'elle décrit.

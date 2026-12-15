@@ -79,6 +79,11 @@ couronne ; elle cligne des yeux et respire, sauf mouvement réduit).
   du repas du moment sur l'écran du jour.
 - `.buttonStyle(BoutonOlive())` (et `BoutonOlive.blanc`) : le gros bouton corail en relief ; `.carteOlive()` et `.tuilePastel()` : les cartes ;
   `Pastilles` : un choix en pastilles (les segments du système en prennent l'allure).
+- On discute avec Olive (`OliveCoach.swift` dans le cœur, `ConversationOlive.swift` dans l'app) : « Discuter avec
+  Olive » dans sa carte ouvre une conversation. Elle salue selon l'heure et la journée (sans IA), propose quelques
+  questions, puis répond par l'IA choisie dans Profil (Apple Intelligence sur l'iPhone, sinon l'IA en ligne, avec
+  l'accord) : tutoiement, réponses courtes, appuyées sur les chiffres du jour (calories, protéines, repas, pas, eau,
+  séance prévue, série de jours) et les derniers échanges. Les conseils du coach du jour restent ceux du site, mot pour mot.
 - Olive parle dans la carte du coach du jour, pose les questions de la première connexion, accueille à la connexion,
   fête la fin d'une séance et regarde l'assiette pendant l'analyse photo.
 
