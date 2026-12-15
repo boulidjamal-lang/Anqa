@@ -222,7 +222,6 @@ struct SemaineRepas: View {
                     }
                     .buttonStyle(.plain)
                 }
-                TemoinSynchro(synchro: application.synchro).font(.system(size: 15))
             }
             // Un peu de marge : la première ligne d'une section de liste est coupée par l'arrondi de ses coins.
             .padding(.horizontal, 16)

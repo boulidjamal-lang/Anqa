@@ -78,9 +78,12 @@ struct SalutDemarrage: View {
             }
             Button(action: profil) {
                 BulleGymbro(pseudo: application.pseudo ?? "?", taille: 42, avatar: application.profilSocial?.avatar, cadre: application.cadreChoisi())
+                    // Le halo autour de la photo : le voyant de synchronisation.
+                    .overlay { HaloSynchro(synchro: application.synchro).padding(-6) }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Mon profil")
+            .accessibilityValue(HaloSynchro.texte(application.synchro))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
@@ -93,5 +96,53 @@ struct SalutDemarrage: View {
         let calculs = Calculs(coffre: coffre, aujourdHui: application.aujourdHui())
         let passe = calculs.passeSaison()
         return Niveau(palier: passe.palier, part: Double(passe.pourcentage) / 100, saison: passe.saison.nom, serie: calculs.chiffresVitrine().dAffilee)
+    }
+}
+
+/// Le voyant de synchronisation, en halo autour de la photo : menthe quand tout est enregistré, un anneau corail qui tourne
+/// pendant l'envoi, gris hors ligne (en attente d'envoi), rouge quand la synchronisation a échoué.
+struct HaloSynchro: View {
+    let synchro: Application.Synchro
+    @State private var tourne = false
+    @Environment(\.accessibilityReduceMotion) private var reduire
+
+    static func texte(_ s: Application.Synchro) -> String {
+        switch s {
+        case .aJour: return "Tout est enregistré"
+        case .enCours: return "Synchronisation en cours"
+        case .enAttente: return "Hors ligne : en attente d'envoi"
+        case .erreur: return "La synchronisation a échoué"
+        }
+    }
+
+    private var couleur: Color {
+        switch synchro {
+        case .aJour: return Pastel.menthe.fort
+        case .enCours: return Theme.corail
+        case .enAttente: return Theme.gris
+        case .erreur: return Theme.alerte
+        }
+    }
+
+    var body: some View {
+        Group {
+            if synchro == .enCours {
+                Circle()
+                    .trim(from: 0, to: 0.7)
+                    .stroke(couleur, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(tourne ? 360 : 0))
+                    .onAppear {
+                        guard !reduire else { return }
+                        withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { tourne = true }
+                    }
+                    .onDisappear { tourne = false }
+            } else {
+                Circle().stroke(couleur, lineWidth: 3)
+            }
+        }
+        .shadow(color: couleur.opacity(0.55), radius: 4)
+        .animation(.easeInOut(duration: 0.3), value: synchro)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
