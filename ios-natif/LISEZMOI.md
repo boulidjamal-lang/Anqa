@@ -73,7 +73,12 @@ partout (`.fontDesign(.rounded)` à la racine), et Olive, la mascotte dessinée 
 couronne ; elle cligne des yeux et respire, sauf mouvement réduit).
 
 - `List` et `Form` de l'app sont ceux de SwiftUI posés sur le fond crème : les deux noms sont redéfinis dans
-  `Olive.swift` (ils cachent ceux de SwiftUI dans le module), aucun écran n'a à y penser.
+  `Olive.swift` (ils cachent ceux de SwiftUI dans le module), aucun écran n'a à y penser. `Section` aussi : ses titres
+  sont à l'encre, en gras arrondi (un bouton posé dans un titre se recolore en `Theme.accent`, sinon il prend l'encre).
+- Pas d'encre posée sur toute l'app : un `.foregroundStyle` à la racine éteint la teinte corail des boutons. Les textes
+  gardent la couleur du système ; `Color.primary` et `Color.secondary` ne s'emploient plus (`Theme.encre`, `Theme.gris`).
+- Les creux (pastilles, cases, pistes d'anneaux et de barres) sont `Theme.creux`, jamais un gris ; les couleurs vives
+  viennent des pastels (`Pastel.x.fort`) ou de `Degrade`, accordé aux mêmes teintes.
 - La barre d'onglets du système est cachée : `BarreOnglets` (Jour · Séance · + · Progrès · Moi, et Admin pour
   l'administrateur) est posée par-dessus ; chaque onglet garde sa place en bas (`avecBarreOlive()`). Le + ouvre l'ajout
   du repas du moment sur l'écran du jour.
