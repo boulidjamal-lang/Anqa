@@ -69,6 +69,8 @@ struct TuilePas: View {
     @State private var tics = 0
     @State private var bravo = 0
     @State private var rebond = false
+    /// Les 7 500 pas franchis : Olive passe sa couronne de laurier au-dessus de la chaussure, quelques secondes.
+    @State private var couronne = false
 
     private static let repere = 7500.0
     private var pas: Double { max(0, modele.pas.nombre + attente) }
@@ -81,10 +83,17 @@ struct TuilePas: View {
                     VueChaussure(part: min(1, pas / Self.repere))
                         .frame(height: 82)
                         .scaleEffect(rebond ? 1.12 : 1)
+                        .overlay {
+                            if couronne {
+                                Olive(humeur: .joyeuse, accessoire: .couronne, salue: true, taille: 70)
+                                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                                    .accessibilityHidden(true)
+                            }
+                        }
                     Text(atteint ? JSONValeur.nombreFr(pas, decimales: 0) + "\u{a0}pas ✓" : JSONValeur.nombreFr(pas, decimales: 0) + " / 7\u{a0}500")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(Pastel.menthe.texte)
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -126,7 +135,9 @@ struct TuilePas: View {
             withAnimation(.spring(response: 0.22, dampingFraction: 0.5)) { rebond = true }
             Task {
                 try? await Task.sleep(for: .milliseconds(220))
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { rebond = false }
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { rebond = false; couronne = true }
+                try? await Task.sleep(for: .seconds(2.6))
+                withAnimation(.easeOut(duration: 0.3)) { couronne = false }
             }
         }
         effacerEtiquette()
@@ -266,7 +277,7 @@ struct TuileEau: View {
                     Text(Repas.texteLitres(bu) + " / " + modele.eau.litresBesoin + "\u{a0}L" + (atteint ? " ✓" : ""))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(Pastel.ciel.texte)
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
