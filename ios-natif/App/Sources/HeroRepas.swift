@@ -13,9 +13,10 @@ enum DegradesRepas {
     /// Les jours dans la cible : le vert menthe d'Olive.
     static let kcal = de(0x5FD99A, 0x2FA36B)
     static let kcalTrop = de(0xFB923C, 0xEF4444)
-    static let proteines = de(0xFDA4AF, 0xF43F5E)
-    static let glucides = de(0xFDE68A, 0xF59E0B)
-    static let lipides = de(0xC4B5FD, 0x7C3AED)
+    /// Les pastels d'Olive : corail, beurre, lavande.
+    static let proteines = de(0xFFB4A0, 0xFF7A59)
+    static let glucides = de(0xFFE08A, 0xF4B63F)
+    static let lipides = de(0xC9BAFF, 0x8D6CF5)
     static let eau = LinearGradient(colors: [couleur(0x7DD3FC), couleur(0x0284C7)], startPoint: .top, endPoint: .bottom)
 }
 
@@ -40,7 +41,8 @@ struct AnneauxConcentriques: View {
                 anneau(rayon: 36, epaisseur: 8, part: lipides, degrade: DegradesRepas.lipides, echelle: s)
                 VStack(spacing: 1) {
                     Text(centre)
-                        .font(.system(size: 21, weight: .heavy, design: .rounded))
+                        .font(.system(size: 22, weight: .black, design: .rounded))
+                        .foregroundStyle(Theme.encre)
                         .monospacedDigit()
                         .contentTransition(.numericText())
                     Text("kcal").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary)
@@ -58,7 +60,6 @@ struct AnneauxConcentriques: View {
                 .trim(from: 0, to: max(0.0001, min(1, part)))
                 .stroke(degrade, style: StrokeStyle(lineWidth: epaisseur * echelle, lineCap: .round))
                 .opacity(part > 0 ? 1 : 0)
-                .shadow(color: Color(red: 34 / 255, green: 211 / 255, blue: 238 / 255).opacity(0.35), radius: 4)
                 .rotationEffect(.degrees(-90))
                 .animation(.easeOut(duration: 1.1), value: part)
         }
@@ -81,122 +82,90 @@ struct ResumeRepas: View {
     private func fr(_ x: Double) -> String { ModeleRepas.nombre(x).replacingOccurrences(of: "\u{a0}", with: "\u{202f}") }
 
     var body: some View {
-        // Le style Olive : deux tuiles pastel (les calories qui restent, les protéines à prendre), puis une carte blanche avec
-        // les glucides, les lipides et les précisions du jour (séance prévue, semaine, objectif estimé, nutriments).
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                let resteP = modele.cibles.proteines - modele.totaux.proteines
-                tuile(.peche, titre: "Calories", valeur: fr(abs(modele.reste)), suite: modele.reste >= 0 ? "à manger" : "de trop",
-                      detailTexte: "\(fr(modele.totaux.kcal)) / \(fr(modele.cibles.cible)) kcal", part: part(modele.totaux.kcal, modele.cibles.cible),
-                      alerte: modele.reste < 0, action: detail)
-                    .accessibilityHint("Montre d'où vient l'objectif du jour")
-                tuile(.lavande, titre: "Protéines", valeur: resteP > 0 ? "\(ModeleRepas.nombre(resteP))\u{a0}g" : "Fait", suite: resteP > 0 ? "à prendre" : "",
-                      detailTexte: "\(ModeleRepas.nombre(modele.totaux.proteines)) / \(ModeleRepas.nombre(modele.cibles.proteines)) g",
-                      part: part(modele.totaux.proteines, modele.cibles.proteines), alerte: false, action: macro)
-                    .accessibilityHint("Voir la courbe et l'objectif")
-            }
+        // Les anneaux et « Il te reste », dans une carte d'Olive : les anneaux aux couleurs des pastels (menthe, corail, beurre,
+        // lavande), les chiffres en police arrondie.
+        HStack(alignment: .center, spacing: 14) {
+            AnneauxConcentriques(kcal: part(modele.totaux.kcal, modele.cibles.cible), proteines: part(modele.totaux.proteines, modele.cibles.proteines),
+                                 glucides: part(modele.totaux.glucides, modele.cibles.glucides), lipides: part(modele.totaux.lipides, modele.cibles.lipides),
+                                 depasse: modele.totaux.kcal > modele.cibles.cible * 1.02, centre: ModeleRepas.nombre(modele.totaux.kcal))
+                .frame(width: 136, height: 136)
             VStack(alignment: .leading, spacing: 0) {
-                ligneMacro("Glucides", modele.totaux.glucides, modele.cibles.glucides, Theme.glucides)
-                ligneMacro("Lipides", modele.totaux.lipides, modele.cibles.lipides, Theme.lipides)
+                Text(modele.reste >= 0 ? "Il te reste" : "Dépassement")
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .tracking(0.9)
+                    .foregroundStyle(Theme.gris)
+                    .textCase(.uppercase)
+                (Text(fr(abs(modele.reste)))
+                    .font(.system(size: 30, weight: .black, design: .rounded))
+                    .foregroundStyle(modele.reste >= 0 ? Theme.encre : Theme.alerte)
+                    + Text("/\(fr(modele.cibles.cible))\u{a0}kcal")
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.gris))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .padding(.top, 2)
                 if let prevue = modele.seancePrevueHeros {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Image(systemName: "dumbbell.fill").font(.system(size: 11)).foregroundStyle(Theme.accent)
-                        (Text("dont ") + Text(prevue.kcal).fontWeight(.heavy).foregroundStyle(Color.primary) + Text(" · séance \(prevue.moment)"))
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(.secondary)
+                        (Text("dont ") + Text(prevue.kcal).fontWeight(.heavy).foregroundStyle(Theme.encre) + Text(" · séance \(prevue.moment)"))
+                            .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.gris)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.top, 6)
+                    .padding(.top, 5)
                 }
                 if let semaine = modele.semaineHeros {
                     Text(semaine)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Theme.gris)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 6)
+                        .padding(.top, 5)
                 }
                 if modele.cibles.estime {
                     Button(action: profil) {
                         Text("Objectif estimé : renseigne ton âge et ta taille")
-                            .font(.system(size: 12.5, weight: .bold))
+                            .font(.system(size: 11.5, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.accent)
                             .multilineTextAlignment(.leading)
                             .underline(true, pattern: .dot)
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 6)
+                    .padding(.top, 5)
                 }
+                VStack(spacing: 0) {
+                    ligneMacro("Protéines", modele.totaux.proteines, modele.cibles.proteines, Pastel.peche.fort)
+                    ligneMacro("Glucides", modele.totaux.glucides, modele.cibles.glucides, Pastel.beurre.fort)
+                    ligneMacro("Lipides", modele.totaux.lipides, modele.cibles.lipides, Pastel.lavande.fort)
+                }
+                .padding(.top, 8)
                 if let detailNutri = modele.detailNutri {
                     nutri(detailNutri).padding(.top, 8)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .carteOlive(22)
         }
-        .padding(.bottom, 4)
+        .padding(18)
+        .carteOlive(26)
+        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .onTapGesture(perform: detail)
         .accessibilityElement(children: .contain)
-    }
-
-    /// Une tuile pastel : son titre, le chiffre en grand et ce qu'il veut dire, une barre de progression, le détail en petit.
-    private func tuile(_ pastel: Pastel, titre: String, valeur: String, suite: String, detailTexte: String, part: Double, alerte: Bool,
-                       action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(titre)
-                    .font(.system(size: 14, weight: .heavy, design: .rounded))
-                    .foregroundStyle(pastel.texte)
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(valeur)
-                        .font(.system(size: 28, weight: .black, design: .rounded))
-                        .foregroundStyle(alerte ? Theme.alerte : Theme.encre)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    Text(suite)
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(Theme.encre.opacity(0.8))
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Theme.carte.opacity(0.85))
-                        Capsule().fill(alerte ? Theme.alerte : pastel.fort)
-                            .frame(width: max(part > 0 ? 10 : 0, g.size.width * part))
-                            .animation(.spring(response: 0.7, dampingFraction: 0.85), value: part)
-                    }
-                }
-                .frame(height: 10)
-                Text(detailTexte)
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(pastel.texte)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .tuilePastel(pastel, rayon: 24)
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(titre) : \(valeur) \(suite), \(detailTexte)")
+        .accessibilityHint("Montre d'où vient l'objectif du jour")
     }
 
     private func ligneMacro(_ nom: String, _ mange: Double, _ objectif: Double, _ couleur: Color) -> some View {
         Button(action: macro) {
             // Le nombre ne passe jamais à la ligne (« 29/157 » puis « g ») : c'est le nom qui rapetisse s'il le faut.
             HStack(spacing: 6) {
-                Circle().fill(couleur).frame(width: 9, height: 9).shadow(color: couleur, radius: 3)
+                Circle().fill(couleur).frame(width: 10, height: 10)
                 Text(nom)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Spacer(minLength: 4)
-                (Text(ModeleRepas.nombre(mange)).fontWeight(.heavy).foregroundStyle(Color.primary) + Text("/\(ModeleRepas.nombre(objectif))\u{a0}g").foregroundStyle(.secondary))
-                    .font(.system(size: 15, weight: .semibold))
+                (Text(ModeleRepas.nombre(mange)).fontWeight(.black).foregroundStyle(Theme.encre) + Text("/\(ModeleRepas.nombre(objectif))\u{a0}g").foregroundStyle(Theme.gris))
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
