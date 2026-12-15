@@ -504,10 +504,10 @@ struct CourbeExercice: View {
     /// Les couleurs des mesures : celles de l'appli web.
     static func couleur(_ cle: String) -> Color {
         switch cle {
-        case "1rm": return Color(uiColor: UIColor(hexa: 0xE5484D))
-        case "vol": return Color(uiColor: UIColor(hexa: 0xF5B83D))
-        case "reps": return Color(uiColor: UIColor(hexa: 0x3E8BFF))
-        default: return Color(uiColor: UIColor(hexa: 0x9AA0A6))
+        case "1rm": return Pastel.peche.fort
+        case "vol": return Pastel.beurre.fort
+        case "reps": return Pastel.ciel.fort
+        default: return Theme.gris
         }
     }
 

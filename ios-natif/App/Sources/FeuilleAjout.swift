@@ -503,7 +503,7 @@ struct LigneAjout: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         if ligne.favori && !gestion {
-                            Image(systemName: "star.fill").font(.caption2).foregroundStyle(.yellow).accessibilityLabel("Favori")
+                            Image(systemName: "star.fill").font(.caption2).foregroundStyle(Pastel.beurre.fort).accessibilityLabel("Favori")
                         }
                         Text(ligne.nom).foregroundStyle(Theme.encre)
                     }
@@ -518,7 +518,7 @@ struct LigneAjout: View {
 
             if gestion {
                 Button(action: favori) {
-                    Image(systemName: ligne.favori ? "star.fill" : "star").font(.title3).foregroundStyle(ligne.favori ? Color.yellow : Theme.gris)
+                    Image(systemName: ligne.favori ? "star.fill" : "star").font(.title3).foregroundStyle(ligne.favori ? Pastel.beurre.fort : Theme.gris)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(ligne.favori ? "Retirer « \(ligne.nom) » des favoris" : "Favori, en tête de liste : « \(ligne.nom) »")

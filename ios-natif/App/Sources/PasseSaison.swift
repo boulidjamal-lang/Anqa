@@ -185,7 +185,7 @@ struct FeuillePasseSaison: View {
                         if let r {
                             Image(systemName: r.sorte == .badge ? "trophy.fill" : "circle.hexagongrid.fill")
                                 .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(n <= p.palier ? Color.white : Color.orange)
+                                .foregroundStyle(n <= p.palier ? Color.white : Pastel.peche.fort)
                         } else {
                             Text("\(n)").font(.system(size: 10, weight: .semibold)).monospacedDigit()
                                 .foregroundStyle(n <= p.palier ? Color.white : Theme.gris)

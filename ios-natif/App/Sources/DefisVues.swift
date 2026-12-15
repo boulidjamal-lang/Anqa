@@ -74,7 +74,7 @@ struct CarteDefi: View {
             let (v, u) = Defis.valeur(defi, x.score)
             HStack(spacing: 10) {
                 Group {
-                    if i == 0 && modele.gagnant(defi, cl) { Text("🏆") } else { Text("\(i + 1)").foregroundStyle(i == 0 ? Color.orange : .secondary) }
+                    if i == 0 && modele.gagnant(defi, cl) { Text("🏆") } else { Text("\(i + 1)").foregroundStyle(i == 0 ? Pastel.peche.fort : .secondary) }
                 }
                 .font(.system(size: 15, weight: .heavy, design: .rounded)).frame(width: 24)
                 BulleGymbro(pseudo: x.pseudo, taille: 30, avatar: x.moi ? nil : modele.profils[x.pseudo.lowercased()]?.avatar)

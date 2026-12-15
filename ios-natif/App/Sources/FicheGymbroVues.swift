@@ -128,7 +128,7 @@ struct FicheGymbroVue: View {
                 HStack {
                     Text(l.moi).fontWeight(l.moiGagne ? .heavy : .regular).foregroundStyle(l.moiGagne ? Theme.accent : .primary).frame(maxWidth: .infinity, alignment: .leading)
                     Text(l.libelle).font(.caption).foregroundStyle(.secondary)
-                    Text(l.lui).fontWeight(l.luiGagne ? .heavy : .regular).foregroundStyle(l.luiGagne ? Color.orange : .primary).frame(maxWidth: .infinity, alignment: .trailing)
+                    Text(l.lui).fontWeight(l.luiGagne ? .heavy : .regular).foregroundStyle(l.luiGagne ? Pastel.peche.fort : .primary).frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .font(.system(size: 16)).monospacedDigit()
             }
@@ -147,7 +147,7 @@ struct FicheGymbroVue: View {
                     VStack(spacing: 4) {
                         HStack(alignment: .bottom, spacing: 2) {
                             RoundedRectangle(cornerRadius: 2).fill(Theme.accent).frame(width: 9, height: max(2, 56 * CGFloat(c.moi) / 100))
-                            RoundedRectangle(cornerRadius: 2).fill(Color.orange).frame(width: 9, height: max(2, 56 * CGFloat(c.lui) / 100))
+                            RoundedRectangle(cornerRadius: 2).fill(Pastel.peche.fort).frame(width: 9, height: max(2, 56 * CGFloat(c.lui) / 100))
                         }
                         .frame(height: 56, alignment: .bottom)
                         Text("\(c.jour)").font(.system(size: 10.5, weight: c.courante ? .bold : .regular)).foregroundStyle(c.courante ? .primary : .secondary)
@@ -157,7 +157,7 @@ struct FicheGymbroVue: View {
             }
             HStack(spacing: 14) {
                 Label("Toi", systemImage: "circle.fill").foregroundStyle(Theme.accent)
-                Label("@" + pseudo, systemImage: "circle.fill").foregroundStyle(Color.orange)
+                Label("@" + pseudo, systemImage: "circle.fill").foregroundStyle(Pastel.peche.fort)
             }
             .labelStyle(LegendeFiche()).font(.caption)
         } header: { Text("Régularité · 8 semaines") }
@@ -202,7 +202,7 @@ struct FicheGymbroVue: View {
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Theme.gris.opacity(0.15))
-                            Capsule().fill(Color.orange).frame(width: g.size.width * CGFloat(m.largeur) / 100)
+                            Capsule().fill(Pastel.peche.fort).frame(width: g.size.width * CGFloat(m.largeur) / 100)
                         }
                     }
                     .frame(height: 8)
@@ -222,13 +222,13 @@ struct FicheGymbroVue: View {
                         Text(d.nom).font(.system(size: 15, weight: .semibold))
                         Spacer()
                         if !d.ecart.isEmpty {
-                            Text(d.ecart).font(.system(size: 12, weight: .heavy)).foregroundStyle(d.ecart.hasPrefix("+") ? Color.green : Color.red)
+                            Text(d.ecart).font(.system(size: 12, weight: .heavy)).foregroundStyle(d.ecart.hasPrefix("+") ? Pastel.menthe.fort : Theme.alerte)
                         }
                     }
                     GeometryReader { g in
                         HStack(spacing: 2) {
                             Capsule().fill(Theme.accent).frame(width: max(0, g.size.width * CGFloat(d.part) / 100 - 1))
-                            Capsule().fill(Color.orange)
+                            Capsule().fill(Pastel.peche.fort)
                         }
                     }
                     .frame(height: 8)
@@ -253,7 +253,7 @@ struct FicheGymbroVue: View {
                     HStack {
                         Text(s.titre).font(.system(size: 16, weight: .bold))
                         Spacer()
-                        if s.record { Text("🏆 Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Color.orange) }
+                        if s.record { Text("🏆 Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Pastel.peche.fort) }
                     }
                     Text(s.infos).font(.caption).foregroundStyle(.secondary)
                     ForEach(Array(s.exos.enumerated()), id: \.offset) { _, e in

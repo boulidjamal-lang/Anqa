@@ -117,7 +117,7 @@ struct CarteCardio: View {
             DemiArc(part: 1)
                 .stroke(Theme.creux, style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
             DemiArc(part: ecran.part)
-                .stroke(LinearGradient(colors: [Color(uiColor: UIColor(hexa: 0xA78BFA)), Color(uiColor: UIColor(hexa: 0x22D3EE)), Color(uiColor: UIColor(hexa: 0x34D399))], startPoint: .leading, endPoint: .trailing),
+                .stroke(LinearGradient(colors: [Pastel.lavande.fort, Pastel.ciel.fort, Pastel.menthe.fort], startPoint: .leading, endPoint: .trailing),
                         style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
                 .opacity(ecran.part > 0 ? 1 : 0)
             // Le repère de l'objectif (150 minutes), posé sur l'arc.
@@ -296,8 +296,8 @@ struct SectionsCardio: View {
             Section {
                 VStack(spacing: 12) {
                     HStack(spacing: 12) {
-                        TuileCardio(tuile: ecran.tuiles[0], symbole: "trophy.fill", teinte: Color(uiColor: UIColor(hexa: 0xF97316)))
-                        TuileCardio(tuile: ecran.tuiles[1], symbole: "stopwatch.fill", teinte: Color(uiColor: UIColor(hexa: 0x22D3EE)))
+                        TuileCardio(tuile: ecran.tuiles[0], symbole: "trophy.fill", teinte: Pastel.peche.fort)
+                        TuileCardio(tuile: ecran.tuiles[1], symbole: "stopwatch.fill", teinte: Pastel.ciel.fort)
                     }
                     BarresCardio(barres: ecran.barres)
                 }

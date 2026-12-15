@@ -10,15 +10,15 @@ struct PastilleSerie: View {
         Text(Direct.texteSerie(serie, exo: exo))
             .font(.system(size: 12.5, weight: .semibold)).monospacedDigit()
             .padding(.horizontal, 9).padding(.vertical, 4)
-            .background(Capsule().fill(serie.record ? Color.orange.opacity(0.2) : Theme.creux))
+            .background(Capsule().fill(serie.record ? Pastel.peche.fort.opacity(0.2) : Theme.creux))
     }
 }
 
 /// Le point vert « en direct ».
 struct PointDirect: View {
     var body: some View {
-        Circle().fill(Color.green).frame(width: 8, height: 8)
-            .overlay(Circle().stroke(Color.green.opacity(0.35), lineWidth: 4))
+        Circle().fill(Pastel.menthe.fort).frame(width: 8, height: 8)
+            .overlay(Circle().stroke(Pastel.menthe.fort.opacity(0.35), lineWidth: 4))
             .accessibilityHidden(true)
     }
 }
@@ -27,8 +27,8 @@ struct PastilleEnDirect: View {
     var body: some View {
         HStack(spacing: 6) { PointDirect(); Text("En direct").font(.system(size: 12, weight: .heavy)) }
             .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(Capsule().fill(Color.green.opacity(0.15)))
-            .foregroundStyle(Color.green)
+            .background(Capsule().fill(Pastel.menthe.fort.opacity(0.15)))
+            .foregroundStyle(Pastel.menthe.fort)
     }
 }
 
@@ -82,7 +82,7 @@ struct CarteDirect: View {
                         ForEach(Array(ami.ex.enumerated()), id: \.offset) { i, e in
                             let part: Double = i < r.courant || r.courant < 0 ? 1 : i == r.courant ? Double(e.faites) / Double(max(1, e.n)) : 0
                             Capsule().fill(Theme.encre.opacity(0.1)).frame(height: 5)
-                                .overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(i == r.courant ? Theme.accent : Color.green).frame(width: g.size.width * part) } }
+                                .overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(i == r.courant ? Theme.accent : Pastel.menthe.fort).frame(width: g.size.width * part) } }
                         }
                     }
                 }
@@ -176,8 +176,8 @@ struct DirectVue: View {
                 let exo = application.entrainement?.carnet.trouver(.texte(e.id))
                 HStack(alignment: .top, spacing: 12) {
                     ZStack {
-                        Circle().fill(etat == 0 ? Color.green.opacity(0.18) : etat == 1 ? Theme.accent.opacity(0.18) : Theme.gris.opacity(0.12)).frame(width: 26, height: 26)
-                        if etat == 0 { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Color.green) }
+                        Circle().fill(etat == 0 ? Pastel.menthe.fort.opacity(0.18) : etat == 1 ? Theme.accent.opacity(0.18) : Theme.gris.opacity(0.12)).frame(width: 26, height: 26)
+                        if etat == 0 { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Pastel.menthe.fort) }
                         else if etat == 1 { PointDirect() }
                         else { Text("\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary) }
                     }
@@ -294,7 +294,7 @@ struct ZoneDuo: View {
                         Text("Il la verra en ouvrant l'appli").font(.caption).foregroundStyle(.secondary)
                     case .acceptee:
                         Text("Avec @\(d.pseudo)").font(.system(size: 15, weight: .semibold))
-                        Text(p == nil ? "Il ouvre sa séance…" : p!.fini ? "A terminé sa séance ✓" : "En direct · séries partagées").font(.caption).foregroundStyle(p?.fini == false ? Color.green : .secondary)
+                        Text(p == nil ? "Il ouvre sa séance…" : p!.fini ? "A terminé sa séance ✓" : "En direct · séries partagées").font(.caption).foregroundStyle(p?.fini == false ? Pastel.menthe.fort : .secondary)
                     case .refusee, .terminee:
                         Text(d.statut == .refusee ? "@\(d.pseudo) ne peut pas maintenant" : "@\(d.pseudo) a quitté la séance à deux").font(.system(size: 15, weight: .semibold))
                         Text(d.statut == .refusee ? "Invite quelqu'un d'autre ou continue seul" : "Tu continues seul").font(.caption).foregroundStyle(.secondary)
@@ -322,7 +322,7 @@ struct ZoneDuo: View {
         }
         .padding(14)
         .carteOlive(18)
-        .overlay { if d.statut == .acceptee { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.green.opacity(0.5), lineWidth: 1.5) } }
+        .overlay { if d.statut == .acceptee { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Pastel.menthe.fort.opacity(0.5), lineWidth: 1.5) } }
     }
 }
 

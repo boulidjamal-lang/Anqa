@@ -227,7 +227,7 @@ struct EcranGymbro: View {
                     }
                     .buttonStyle(.plain)
                     Spacer()
-                    if record != nil { Text("🏆 Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Color.orange) }
+                    if record != nil { Text("🏆 Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Pastel.peche.fort) }
                     Menu {
                         Button("Signaler", systemImage: "flag") { signalement = s.pseudo }
                         Button("Bloquer", systemImage: "hand.raised", role: .destructive) { blocage = s.pseudo }
@@ -297,7 +297,7 @@ struct EcranGymbro: View {
                     ForEach(Array(liste.enumerated()), id: \.element.id) { i, p in
                         let (v, u) = Gymbro.valeurClassement(p.v, mesure: modele.mesure.rawValue)
                         HStack(spacing: 12) {
-                            Text("\(i + 1)").font(.system(size: 16, weight: .heavy, design: .rounded)).frame(width: 26).foregroundStyle(i == 0 ? Color.orange : .secondary)
+                            Text("\(i + 1)").font(.system(size: 16, weight: .heavy, design: .rounded)).frame(width: 26).foregroundStyle(i == 0 ? Pastel.peche.fort : .secondary)
                             BulleGymbro(pseudo: p.pseudo, taille: 38, avatar: p.moi ? nil : modele.profils[p.pseudo.lowercased()]?.avatar, cadre: p.cadre)
                             Text(p.moi ? "Toi" : "@" + p.pseudo).font(.system(size: 16, weight: p.moi ? .heavy : .semibold))
                             Spacer()

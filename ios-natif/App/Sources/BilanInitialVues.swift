@@ -104,8 +104,8 @@ struct FeuilleBilanInitial: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Sexe").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
             HStack(spacing: 12) {
-                option("Homme", nil, "figure.stand", Color(uiColor: UIColor(hexa: 0x6366F1)), choisi: modele.genre == "m") { modele.genre = "m" }
-                option("Femme", nil, "figure.stand.dress", Color(uiColor: UIColor(hexa: 0xA855F7)), choisi: modele.genre == "f") { modele.genre = "f" }
+                option("Homme", nil, "figure.stand", Pastel.ciel.fort, choisi: modele.genre == "m") { modele.genre = "m" }
+                option("Femme", nil, "figure.stand.dress", Pastel.lavande.fort, choisi: modele.genre == "f") { modele.genre = "f" }
             }
             Text("Le métabolisme de base se calcule différemment.").font(.caption).foregroundStyle(.secondary)
         }

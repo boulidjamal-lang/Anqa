@@ -89,7 +89,7 @@ struct LigneVers: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
-                    .background(Capsule().fill(Color.red))
+                    .background(Capsule().fill(Theme.corail))
             }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
         }
