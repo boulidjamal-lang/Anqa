@@ -112,7 +112,7 @@ struct FeuilleProfilPerso: View {
                                     Button { application.choisirCadre(c.cle) } label: {
                                         VStack(spacing: 6) {
                                             ZStack {
-                                                Circle().fill(Color.secondary.opacity(0.15)).frame(width: 44, height: 44)
+                                                Circle().fill(Theme.gris.opacity(0.15)).frame(width: 44, height: 44)
                                                 if c.cle != "aucun" { Circle().strokeBorder(CadreAvatar.couleur(c.cle), lineWidth: 3).frame(width: 50, height: 50) }
                                                 if !ouvert { Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(.secondary) }
                                             }

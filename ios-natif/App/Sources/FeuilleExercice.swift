@@ -297,7 +297,7 @@ struct TableauSeries: View {
                         Text(cellule)
                             .font(.subheadline)
                             .fontWeight(ligne.top && rang == 1 ? .bold : .regular)
-                            .foregroundStyle(ligne.top && rang == 1 ? Theme.accent : Color.primary)
+                            .foregroundStyle(ligne.top && rang == 1 ? Theme.accent : Theme.encre)
                             .monospacedDigit()
                             .opacity(ligne.fait ? 1 : 0.4)
                     }
@@ -340,8 +340,8 @@ struct PuceMuscle: View {
             .font(.footnote.weight(principal ? .semibold : .regular))
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .foregroundStyle(principal ? Theme.surAccent : Color.primary)
-            .background(principal ? Theme.accent : Color.primary.opacity(0.08), in: Capsule())
+            .foregroundStyle(principal ? Theme.surAccent : Theme.encre)
+            .background(principal ? Theme.accent : Theme.creux, in: Capsule())
             .accessibilityLabel(principal ? "\(nom), principal" : nom)
     }
 }
@@ -562,8 +562,8 @@ struct CourbeExercice: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .foregroundStyle(active ? Color.primary : Color.secondary)
-            .background(Color.primary.opacity(active ? 0.1 : 0.04), in: Capsule())
+            .foregroundStyle(active ? Theme.encre : Theme.gris)
+            .background(Theme.encre.opacity(active ? 0.1 : 0.04), in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(active ? .isSelected : [])
@@ -586,7 +586,7 @@ struct CourbeExercice: View {
             }
             if let choisie {
                 RuleMark(x: .value("Séance", Double(choisie)))
-                    .foregroundStyle(Color.secondary.opacity(0.5))
+                    .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                         bulle(choisie)
@@ -658,7 +658,7 @@ struct JaugeForce: View {
                     .frame(height: 10)
                     if let position = jauge.position {
                         Circle()
-                            .fill(Color.primary)
+                            .fill(Theme.encre)
                             .overlay(Circle().stroke(Theme.carte, lineWidth: 3))
                             .frame(width: 18, height: 18)
                             .offset(x: min(max(place.size.width * CGFloat(position) / 100 - 9, 0), max(place.size.width - 18, 0)))
@@ -673,7 +673,7 @@ struct JaugeForce: View {
                     VStack(spacing: 1) {
                         Text(palier.nom)
                             .font(.caption2.weight(rang == jauge.rang ? .bold : .medium))
-                            .foregroundStyle(rang == jauge.rang ? Color.primary : Color.secondary)
+                            .foregroundStyle(rang == jauge.rang ? Theme.encre : Theme.gris)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                         Text(palier.charge).font(.caption2).foregroundStyle(.secondary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)

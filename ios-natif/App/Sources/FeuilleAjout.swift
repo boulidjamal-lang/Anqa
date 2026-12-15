@@ -469,7 +469,7 @@ struct LigneTrouvee: View {
             HStack(spacing: 12) {
                 PuceAliment(nom: ligne.nom)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ligne.nom).foregroundStyle(Color.primary)
+                    Text(ligne.nom).foregroundStyle(Theme.encre)
                     Text(ligne.meta).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -505,7 +505,7 @@ struct LigneAjout: View {
                         if ligne.favori && !gestion {
                             Image(systemName: "star.fill").font(.caption2).foregroundStyle(.yellow).accessibilityLabel("Favori")
                         }
-                        Text(ligne.nom).foregroundStyle(Color.primary)
+                        Text(ligne.nom).foregroundStyle(Theme.encre)
                     }
                     Text(ligne.meta).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
@@ -518,7 +518,7 @@ struct LigneAjout: View {
 
             if gestion {
                 Button(action: favori) {
-                    Image(systemName: ligne.favori ? "star.fill" : "star").font(.title3).foregroundStyle(ligne.favori ? Color.yellow : Color.secondary)
+                    Image(systemName: ligne.favori ? "star.fill" : "star").font(.title3).foregroundStyle(ligne.favori ? Color.yellow : Theme.gris)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(ligne.favori ? "Retirer « \(ligne.nom) » des favoris" : "Favori, en tête de liste : « \(ligne.nom) »")
@@ -604,7 +604,7 @@ struct PanneauPortion: View {
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)
                             .controlSize(.small)
-                            .tint(quantite == portion.quantite ? Theme.accent : Color.secondary)
+                            .tint(quantite == portion.quantite ? Theme.accent : Theme.gris)
                     }
                 }
             }
@@ -618,7 +618,7 @@ struct PanneauPortion: View {
                         .buttonStyle(.bordered)
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
-                        .tint(portion.peseCuit ? Theme.accent : Color.secondary)
+                        .tint(portion.peseCuit ? Theme.accent : Theme.gris)
                 }
             }
             HStack {

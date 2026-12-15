@@ -80,7 +80,7 @@ struct LignePas: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(pas.nombre > 0 ? "\(ModeleRepas.nombre(pas.nombre)) pas" : "Pas du jour")
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(Theme.encre)
                     .monospacedDigit()
                 Text(pas.phrase).font(.caption).foregroundStyle(.secondary)
             }
@@ -107,7 +107,7 @@ struct LignePesee: View {
                 .frame(width: 26)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Pesée du jour").foregroundStyle(Color.primary)
+                Text("Pesée du jour").foregroundStyle(Theme.encre)
                 Text(pesee == nil ? "Idéalement le matin, à jeun." : "Notée aujourd'hui.").font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)

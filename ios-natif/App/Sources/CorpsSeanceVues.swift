@@ -42,7 +42,7 @@ struct CarteCorpsSeance: View {
                                     .font(.caption)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
-                                    .background(Color.primary.opacity(0.08), in: Capsule())
+                                    .background(Theme.creux, in: Capsule())
                             }
                         }
                     }

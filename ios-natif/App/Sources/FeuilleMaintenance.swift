@@ -68,7 +68,7 @@ struct FeuilleMaintenance: View {
             Text(l.valeur)
                 .font(.subheadline.weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(etape ? (l.fait ? Theme.accent : Color.secondary) : (l.total ? Theme.accent : Color.primary))
+                .foregroundStyle(etape ? (l.fait ? Theme.accent : Theme.gris) : (l.total ? Theme.accent : Theme.encre))
         }
         .accessibilityElement(children: .combine)
     }
@@ -87,7 +87,7 @@ struct FeuilleMaintenance: View {
                         .font(.caption2.weight(.bold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.primary, in: Capsule())
+                        .background(Theme.encre, in: Capsule())
                         .foregroundStyle(Color(uiColor: .systemBackground))
                         .position(x: g.size.width * e.position / 100, y: 8)
                 }

@@ -35,7 +35,7 @@ struct SectionSeancesPrevues: View {
     private func ligne(_ l: EcranSeancesPrevues.Ligne, duJour: Bool = false) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(l.jour.uppercased()).font(.system(size: 12, weight: .heavy)).foregroundStyle(duJour ? Color.primary : Color.secondary)
+                Text(l.jour.uppercased()).font(.system(size: 12, weight: .heavy)).foregroundStyle(duJour ? Theme.encre : Theme.gris)
                 if !l.heure.isEmpty { Text(l.heure).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary) }
             }
             .frame(width: 52, alignment: .leading)
@@ -88,8 +88,8 @@ struct SectionSeancesPrevues: View {
                             Text(Self.lettres[i])
                                 .font(.system(size: 14, weight: .heavy))
                                 .frame(maxWidth: .infinity, minHeight: 38)
-                                .background(actif ? Theme.accent : Color.primary.opacity(0.08), in: Circle())
-                                .foregroundStyle(actif ? Theme.surAccent : Color.primary)
+                                .background(actif ? Theme.accent : Theme.creux, in: Circle())
+                                .foregroundStyle(actif ? Theme.surAccent : Theme.encre)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Self.noms[w])

@@ -29,6 +29,8 @@ enum Theme {
     /// L'ombre pleine sous les cartes et les tuiles (le relief d'Olive).
     static let ombreCarte = couleur(clair: 0xF0E4D8, sombre: 0x060508)
     static let fond = couleur(clair: 0xFFF6EE, sombre: 0x0F0D13)
+    /// Le creux crème posé dans une carte ou sur le fond : pastilles, cases, pistes des anneaux et des barres.
+    static let creux = couleur(clair: 0xF4E8DC, sombre: 0x2A2433)
     /// Un champ de saisie posé sur le fond : blanc en clair, gris sombre en sombre (il doit se voir).
     static let champ = Color(uiColor: .secondarySystemGroupedBackground)
     /// Le texte posé SUR la couleur d'accent : blanc en clair, presque noir sur le corail clair du thème sombre.

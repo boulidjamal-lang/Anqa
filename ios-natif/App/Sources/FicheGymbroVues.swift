@@ -201,7 +201,7 @@ struct FicheGymbroVue: View {
                     Text(m.nom).font(.system(size: 14)).frame(width: 96, alignment: .leading).lineLimit(1).minimumScaleFactor(0.8)
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color.secondary.opacity(0.15))
+                            Capsule().fill(Theme.gris.opacity(0.15))
                             Capsule().fill(Color.orange).frame(width: g.size.width * CGFloat(m.largeur) / 100)
                         }
                     }

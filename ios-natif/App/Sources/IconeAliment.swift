@@ -13,7 +13,7 @@ struct PuceAliment: View {
         Text(IconesAliments.de(nom, profil: application.depot?.coffre.profil ?? [:]))
             .font(.system(size: taille * 0.52))
             .frame(width: taille, height: taille)
-            .background(teinte.map { $0.opacity(0.16) } ?? Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: taille * 0.32, style: .continuous))
+            .background(teinte.map { $0.opacity(0.16) } ?? Theme.creux, in: RoundedRectangle(cornerRadius: taille * 0.32, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -48,7 +48,7 @@ struct FeuilleIconeAliment: View {
                                 Text(icone)
                                     .font(.system(size: 28))
                                     .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(icone == actuelle ? Theme.accent.opacity(0.2) : Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background(icone == actuelle ? Theme.accent.opacity(0.2) : Theme.creux, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(icone == actuelle ? Theme.accent : Color.clear, lineWidth: 2))
                             }
                             .buttonStyle(.plain)

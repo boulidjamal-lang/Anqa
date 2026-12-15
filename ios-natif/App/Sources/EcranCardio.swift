@@ -97,7 +97,7 @@ struct CarteCardio: View {
                     .lineLimit(1)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color.primary.opacity(0.07), in: Capsule())
+                    .background(Theme.creux, in: Capsule())
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(puce.nom) : \(puce.minutes) minutes")
                 }
@@ -115,7 +115,7 @@ struct CarteCardio: View {
     private var arc: some View {
         ZStack(alignment: .bottom) {
             DemiArc(part: 1)
-                .stroke(Color.primary.opacity(0.12), style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
+                .stroke(Theme.creux, style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
             DemiArc(part: ecran.part)
                 .stroke(LinearGradient(colors: [Color(uiColor: UIColor(hexa: 0xA78BFA)), Color(uiColor: UIColor(hexa: 0x22D3EE)), Color(uiColor: UIColor(hexa: 0x34D399))], startPoint: .leading, endPoint: .trailing),
                         style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
@@ -125,7 +125,7 @@ struct CarteCardio: View {
                 let rayon = min(g.size.width / 2, g.size.height), angle = Double.pi * (1 - ecran.repere)
                 Circle()
                     .fill(Theme.carte)
-                    .overlay { Circle().strokeBorder(Color.primary, lineWidth: 2.5) }
+                    .overlay { Circle().strokeBorder(Theme.encre, lineWidth: 2.5) }
                     .frame(width: 12, height: 12)
                     .position(x: g.size.width / 2 + rayon * cos(angle), y: g.size.height - rayon * sin(angle))
             }
@@ -201,7 +201,7 @@ struct BarresCardio: View {
                 ForEach(barres) { barre in
                     VStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(barre.minutes == 0 ? Color.primary.opacity(0.12) : Theme.accent)
+                            .fill(barre.minutes == 0 ? Theme.creux : Theme.accent)
                             .frame(maxWidth: 22)
                             .frame(height: barre.hauteur)
                         Text(barre.lettre)
@@ -238,7 +238,7 @@ struct LigneCardio: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ligne.titre)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(Theme.encre)
                     .lineLimit(1)
                 Text(ligne.resume)
                     .font(.footnote)
@@ -252,7 +252,7 @@ struct LigneCardio: View {
             VStack(alignment: .trailing, spacing: 5) {
                 Text(ligne.valeur)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(Theme.encre)
                     .monospacedDigit()
                 Text(ligne.intensite)
                     .font(.caption2.weight(.semibold))
@@ -323,7 +323,7 @@ struct SectionsCardio: View {
                             .monospacedDigit()
                     }
                     .font(.footnote)
-                    .listRowBackground(Color.primary.opacity(0.05))
+                    .listRowBackground(Theme.creux)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 }
@@ -493,8 +493,8 @@ struct FeuilleCardio: View {
             .fixedSize()
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .foregroundStyle(choisie ? Theme.surAccent : Color.primary)
-            .background(choisie ? Theme.accent : Color.primary.opacity(0.08), in: Capsule())
+            .foregroundStyle(choisie ? Theme.surAccent : Theme.encre)
+            .background(choisie ? Theme.accent : Theme.creux, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(choisie ? .isSelected : [])
@@ -509,7 +509,7 @@ struct FeuilleCardio: View {
                 HStack(spacing: 4) {
                     ForEach(1...3, id: \.self) { k in
                         Circle()
-                            .fill(k <= n ? Color.primary : Color.primary.opacity(0.18))
+                            .fill(k <= n ? Theme.encre : Theme.encre.opacity(0.18))
                             .frame(width: 7, height: 7)
                     }
                 }
@@ -524,7 +524,7 @@ struct FeuilleCardio: View {
             .frame(maxWidth: .infinity, minHeight: 86, alignment: .top)
             .padding(.horizontal, 6)
             .padding(.vertical, 10)
-            .background(choisie ? Theme.accent.opacity(0.16) : Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(choisie ? Theme.accent.opacity(0.16) : Theme.creux, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(choisie ? Theme.accent : Color.clear, lineWidth: 2)

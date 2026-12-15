@@ -21,7 +21,7 @@ struct FeuilleJournee: View {
                             TuileIcone(symbole: i.symbole, couleurs: i.couleurs, taille: 28)
                             Text(ligne.libelle)
                             Spacer(minLength: 12)
-                            Text(ligne.valeur).monospacedDigit().foregroundStyle(ligne.total ? Color.primary : Color.secondary)
+                            Text(ligne.valeur).monospacedDigit().foregroundStyle(ligne.total ? Theme.encre : Theme.gris)
                         }
                         .fontWeight(ligne.total ? .semibold : .regular)
                         .accessibilityElement(children: .combine)

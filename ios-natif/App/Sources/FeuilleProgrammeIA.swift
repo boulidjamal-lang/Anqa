@@ -118,7 +118,7 @@ struct FeuilleProgrammeIA: View {
             ForEach(valeurs, id: \.cle) { v in
                 Button { action(v.cle) } label: {
                     Text(v.libelle).font(.subheadline).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 40)
-                        .foregroundStyle(choix == v.cle ? Theme.surAccent : Color.primary)
+                        .foregroundStyle(choix == v.cle ? Theme.surAccent : Theme.encre)
                         .background(choix == v.cle ? Theme.accent : Theme.champ, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -171,7 +171,7 @@ struct FeuilleProgrammeIA: View {
                             Text(n.sous).font(.caption).opacity(0.85)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                        .foregroundStyle(m.reponses.niveau == n.cle ? Theme.surAccent : Color.primary)
+                        .foregroundStyle(m.reponses.niveau == n.cle ? Theme.surAccent : Theme.encre)
                         .background(m.reponses.niveau == n.cle ? Theme.accent : Theme.champ, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -205,7 +205,7 @@ struct FeuilleProgrammeIA: View {
                         let on = m.reponses.jours.contains(j.cle)
                         Button { m.basculerJour(j.cle) } label: {
                             Text(j.court).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 40)
-                                .foregroundStyle(on ? Theme.surAccent : Color.primary)
+                                .foregroundStyle(on ? Theme.surAccent : Theme.encre)
                                 .background(on ? Theme.accent : Theme.champ, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         }
                         .buttonStyle(.plain)
@@ -227,7 +227,7 @@ struct FeuilleProgrammeIA: View {
                             Text(s.sous).font(.caption).opacity(0.85)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                        .foregroundStyle(m.reponses.split == s.cle ? Theme.surAccent : Color.primary)
+                        .foregroundStyle(m.reponses.split == s.cle ? Theme.surAccent : Theme.encre)
                         .background(m.reponses.split == s.cle ? Theme.accent : Theme.champ, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -244,7 +244,7 @@ struct FeuilleProgrammeIA: View {
             carte {
                 Button { m.basculerSalleComplete() } label: {
                     Text("Salle complète (tout le matériel)").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(m.salleComplete ? Theme.surAccent : Color.primary)
+                        .foregroundStyle(m.salleComplete ? Theme.surAccent : Theme.encre)
                         .background(m.salleComplete ? Theme.accent : Theme.champ, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -253,7 +253,7 @@ struct FeuilleProgrammeIA: View {
                         let on = m.reponses.materiels.contains(x.cle)
                         Button { m.basculerMateriel(x.cle) } label: {
                             Text(x.nom).font(.subheadline).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 40)
-                                .foregroundStyle(on ? Theme.surAccent : Color.primary)
+                                .foregroundStyle(on ? Theme.surAccent : Theme.encre)
                                 .background(on ? Theme.accent : Theme.champ, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                         .buttonStyle(.plain)
@@ -318,7 +318,7 @@ struct FeuilleProgrammeIA: View {
                         let on = l == "aucune" ? m.aucuneGene : m.reponses.limites.contains(l)
                         Button { m.basculerLimite(l) } label: {
                             Text(l == "aucune" ? "Aucune" : l.prefix(1).uppercased() + l.dropFirst()).font(.subheadline).frame(maxWidth: .infinity, minHeight: 40)
-                                .foregroundStyle(on ? Theme.surAccent : Color.primary)
+                                .foregroundStyle(on ? Theme.surAccent : Theme.encre)
                                 .background(on ? Theme.accent : Theme.champ, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                         .buttonStyle(.plain)
@@ -393,7 +393,7 @@ struct FeuilleProgrammeIA: View {
                     Button { m.basculer(p.id) } label: {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 10) {
-                                Image(systemName: m.retenus.contains(p.id) ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(m.retenus.contains(p.id) ? Theme.accent : Color.secondary)
+                                Image(systemName: m.retenus.contains(p.id) ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(m.retenus.contains(p.id) ? Theme.accent : Theme.gris)
                                 Text(p.nom).font(.headline)
                                 Spacer()
                             }

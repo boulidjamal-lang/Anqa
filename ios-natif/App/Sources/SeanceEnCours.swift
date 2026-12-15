@@ -174,7 +174,7 @@ struct EcranSeanceEnCours: View {
                             Spacer(minLength: 0)
                         }
                         .font(.subheadline)
-                        .foregroundStyle(vue.notes.isEmpty ? Color.secondary : Color.primary)
+                        .foregroundStyle(vue.notes.isEmpty ? Theme.gris : Theme.encre)
                         .padding(14)
                         .carteOlive(16)
                     }
@@ -482,8 +482,8 @@ struct ChoixExercice: View {
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .foregroundStyle(active ? Theme.surAccent : Color.primary)
-                .background(active ? Theme.accent : Color.primary.opacity(0.08), in: Capsule())
+                .foregroundStyle(active ? Theme.surAccent : Theme.encre)
+                .background(active ? Theme.accent : Theme.creux, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(active ? .isSelected : [])
@@ -554,7 +554,7 @@ struct ChoixExercice: View {
     /// Le muscle principal, puis ceux qui travaillent aussi.
     private func muscles(_ exercice: Carnet.ChoixExercices.Ligne) -> some View {
         let suite = exercice.secondaires.isEmpty ? "" : " · " + exercice.secondaires
-        return (Text(exercice.principal).fontWeight(.semibold).foregroundStyle(Color.primary.opacity(0.8)) + Text(suite).foregroundStyle(Color.secondary))
+        return (Text(exercice.principal).fontWeight(.semibold).foregroundStyle(Theme.encre.opacity(0.8)) + Text(suite).foregroundStyle(Theme.gris))
             .font(.footnote)
     }
 }

@@ -69,7 +69,7 @@ struct BarreEquilibre: View {
                     if glucides > 0 { Capsule().fill(Theme.glucides).frame(width: max(3, largeur * glucides)) }
                     if lipides > 0 { Capsule().fill(Theme.lipides).frame(width: max(3, largeur * lipides)) }
                 } else {
-                    Capsule().fill(Color.primary.opacity(0.08))
+                    Capsule().fill(Theme.creux)
                 }
             }
             .frame(width: g.size.width, alignment: .leading)
@@ -257,7 +257,7 @@ struct FriseJournee: View {
                     let pas = g.size.width / CGFloat(max(1, sections.count))
                     let longueur = max(0, g.size.width - pas)
                     let avance = sections.count > 1 ? longueur * CGFloat(dernier) / CGFloat(sections.count - 1) : 0
-                    Capsule().fill(Color.primary.opacity(0.08))
+                    Capsule().fill(Theme.creux)
                         .frame(width: longueur, height: 4)
                         .offset(x: pas / 2, y: 21)
                     Capsule().fill(LinearGradient(colors: [Theme.accent.opacity(0.55), Theme.accent], startPoint: .leading, endPoint: .trailing))
@@ -307,7 +307,7 @@ private struct EtapeFrise: View {
                     PlusOlive(taille: 52)
                 } else {
                     Circle().fill(Theme.carte)
-                    Circle().strokeBorder(Color.primary.opacity(0.22), style: StrokeStyle(lineWidth: 1.6, dash: [4, 3.5]))
+                    Circle().strokeBorder(Theme.encre.opacity(0.22), style: StrokeStyle(lineWidth: 1.6, dash: [4, 3.5]))
                     Image(systemName: "plus")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.secondary)
@@ -317,7 +317,7 @@ private struct EtapeFrise: View {
             .animation(.spring(response: 0.45, dampingFraction: 0.6), value: fait)
             Text(court)
                 .font(.caption.weight(.bold))
-                .foregroundStyle(fait ? Color.primary : Color.secondary)
+                .foregroundStyle(fait ? Theme.encre : Theme.gris)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(fait ? "\(ModeleRepas.nombre(section.kcal)) kcal" : conseil)

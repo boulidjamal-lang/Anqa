@@ -55,7 +55,7 @@ struct AnneauxConcentriques: View {
 
     private func anneau(rayon: Double, epaisseur: Double, part: Double, degrade: LinearGradient, echelle: Double) -> some View {
         ZStack {
-            Circle().stroke(Color.primary.opacity(0.09), lineWidth: epaisseur * echelle)
+            Circle().stroke(Theme.creux, lineWidth: epaisseur * echelle)
             Circle()
                 .trim(from: 0, to: max(0.0001, min(1, part)))
                 .stroke(degrade, style: StrokeStyle(lineWidth: epaisseur * echelle, lineCap: .round))
@@ -184,7 +184,7 @@ struct ResumeRepas: View {
         Flux(espace: 10) {
             ForEach(detail.lignes) { ligne in
                 (Text(ligne.libelle + " ").foregroundStyle(.secondary)
-                    + Text(ligne.valeur).fontWeight(.semibold).foregroundStyle(ligne.etat == "depasse" ? Theme.alerte : ligne.etat == "manque" ? Theme.glucides : Color.primary))
+                    + Text(ligne.valeur).fontWeight(.semibold).foregroundStyle(ligne.etat == "depasse" ? Theme.alerte : ligne.etat == "manque" ? Theme.glucides : Theme.encre))
                     .font(.system(size: 12))
                     .accessibilityLabel("\(ligne.libelle) : \(ligne.valeur), \(ligne.repere)")
             }
@@ -218,7 +218,7 @@ struct SemaineRepas: View {
                             .foregroundStyle(Theme.accent)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(Color.primary.opacity(0.08), in: Capsule())
+                            .background(Theme.creux, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -276,7 +276,7 @@ struct SemaineRepas: View {
         let jour = j.jour, futur = j.futur, numero = j.numero
         let actif = jour == (centre ?? modele.jour)
         let part = futur ? 0 : modele.partDuJour(jour)
-        let encre: Color = actif ? Color(uiColor: .systemBackground) : (futur ? Color.primary.opacity(0.78) : Color.primary)
+        let encre: Color = actif ? Color(uiColor: .systemBackground) : (futur ? Theme.encre.opacity(0.78) : Theme.encre)
         return Button {
             guard !futur else { return }
             withAnimation(.easeOut(duration: 0.25)) { centre = jour }
@@ -284,9 +284,9 @@ struct SemaineRepas: View {
             VStack(spacing: 4) {
                 Text(j.lettre)
                     .font(.system(size: 11.5, weight: .bold))
-                    .foregroundStyle(actif ? Color(uiColor: .systemBackground) : Color.primary.opacity(0.7))
+                    .foregroundStyle(actif ? Color(uiColor: .systemBackground) : Theme.encre.opacity(0.7))
                 ZStack {
-                    Circle().stroke(actif ? Color.gray.opacity(0.35) : Color.primary.opacity(0.22), lineWidth: 3.5)
+                    Circle().stroke(actif ? Color.gray.opacity(0.35) : Theme.encre.opacity(0.22), lineWidth: 3.5)
                     Circle()
                         .trim(from: 0, to: max(0.001, part))
                         .stroke(DegradesRepas.kcal, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))

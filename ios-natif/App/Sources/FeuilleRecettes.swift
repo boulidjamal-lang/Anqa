@@ -174,7 +174,7 @@ private struct PuceFiltre: View {
             .fixedSize()
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .foregroundStyle(active ? Theme.surAccent : (grise ? Color.secondary : Color.primary))
+            .foregroundStyle(active ? Theme.surAccent : (grise ? Theme.gris : Theme.encre))
             .background(active ? Theme.accent : Theme.carte, in: Capsule())
             .opacity(grise ? 0.55 : 1)
         }

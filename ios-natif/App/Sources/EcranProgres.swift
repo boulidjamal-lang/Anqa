@@ -274,7 +274,7 @@ struct SectionsCorps: View {
                         Text(mesure.ecart)
                             .font(.footnote.weight(.semibold))
                             .monospacedDigit()
-                            .foregroundStyle(mesure.sens == "bon" ? Theme.accent : mesure.sens == "mauvais" ? Theme.alerte : Color.secondary)
+                            .foregroundStyle(mesure.sens == "bon" ? Theme.accent : mesure.sens == "mauvais" ? Theme.alerte : Theme.gris)
                             .frame(minWidth: 62, alignment: .trailing)
                     }
                 }
@@ -321,7 +321,7 @@ struct TuileCle: View {
         case .bon: return Theme.accent
         case .attention: return Theme.glucides
         case .mauvais: return Theme.alerte
-        case .neutre: return Color.primary
+        case .neutre: return Theme.encre
         }
     }
 
@@ -339,7 +339,7 @@ struct TuileCle: View {
             if let evolution {
                 Text(evolution.texte)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(evolution.sens == "hausse" ? Theme.accent : evolution.sens == "baisse" ? Theme.alerte : Color.secondary)
+                    .foregroundStyle(evolution.sens == "hausse" ? Theme.accent : evolution.sens == "baisse" ? Theme.alerte : Theme.gris)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !sous.isEmpty {
@@ -447,7 +447,7 @@ struct CourbeJours: View {
             }
             if let choisi {
                 RuleMark(x: .value("Jour", Double(choisi)))
-                    .foregroundStyle(Color.secondary.opacity(0.5))
+                    .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                         bulle(choisi)
@@ -759,7 +759,7 @@ struct CourbeObjectif: View {
             ForEach(Array(weekEnds.enumerated()), id: \.offset) { rang, weekEnd in
                 if weekEnd {
                     RectangleMark(xStart: .value("Jour", Double(rang) - 0.5), xEnd: .value("Jour", Double(rang) + 0.5))
-                        .foregroundStyle(Color.primary.opacity(0.06))
+                        .foregroundStyle(Theme.creux)
                 }
             }
             ForEach(Self.troncons(valeurs)) { troncon in
@@ -789,7 +789,7 @@ struct CourbeObjectif: View {
             }
             if let choisi {
                 RuleMark(x: .value("Jour", Double(choisi)))
-                    .foregroundStyle(Color.secondary.opacity(0.5))
+                    .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                         bulle(choisi)

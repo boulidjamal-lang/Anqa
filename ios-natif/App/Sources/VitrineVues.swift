@@ -103,7 +103,7 @@ struct SectionVitrineProfil: View {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
                 .fill(teinte(c.niveau))
                 .aspectRatio(1, contentMode: .fit)
-                .overlay { if c.aujourdHui { RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Color.primary.opacity(0.7), lineWidth: 1.2) } }
+                .overlay { if c.aujourdHui { RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Theme.encre.opacity(0.7), lineWidth: 1.2) } }
         }
     }
 
@@ -112,7 +112,7 @@ struct SectionVitrineProfil: View {
         case 1: return Pastel.menthe.fort.opacity(0.3)
         case 2: return Pastel.menthe.fort.opacity(0.6)
         case 3: return Pastel.menthe.fort
-        default: return Color.secondary.opacity(schema == .dark ? 0.18 : 0.14)
+        default: return Theme.creux
         }
     }
 }
@@ -257,7 +257,7 @@ struct FeuilleBadge: View {
                         VStack(spacing: 8) {
                             ForEach(Array(badge.seuils.enumerated()), id: \.offset) { i, seuil in
                                 HStack(spacing: 12) {
-                                    Circle().fill(i < badge.niveau ? Medaillon.metaux[i] : Color.secondary.opacity(0.2)).frame(width: 22, height: 22)
+                                    Circle().fill(i < badge.niveau ? Medaillon.metaux[i] : Theme.gris.opacity(0.2)).frame(width: 22, height: 22)
                                         .overlay { if i < badge.niveau { Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white) } }
                                     Text(Vitrine.metaux[i]).font(.system(size: 15, weight: .semibold))
                                     Spacer()

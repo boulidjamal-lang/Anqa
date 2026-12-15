@@ -500,7 +500,7 @@ struct Resume: View {
                         Text(ModeleRepas.nombre(abs(modele.reste)))
                             .font(.system(size: 46, weight: .bold, design: .rounded))
                             .contentTransition(.numericText())
-                            .foregroundStyle(modele.reste >= 0 ? Color.primary : Theme.alerte)
+                            .foregroundStyle(modele.reste >= 0 ? Theme.encre : Theme.alerte)
                         Text("kcal")
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(.secondary)
@@ -551,7 +551,7 @@ struct Anneau: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.primary.opacity(0.08), lineWidth: 9)
+            Circle().stroke(Theme.creux, lineWidth: 9)
             Circle()
                 .trim(from: 0, to: max(0.001, avancement))
                 .stroke(depasse ? Theme.alerte : Theme.accent, style: StrokeStyle(lineWidth: 9, lineCap: .round))
@@ -578,7 +578,7 @@ struct BarreMacro: View {
             Text(nom).font(.caption).foregroundStyle(.secondary)
             GeometryReader { geometrie in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(0.08))
+                    Capsule().fill(Theme.creux)
                     Capsule().fill(couleur).frame(width: max(4, geometrie.size.width * part))
                 }
             }

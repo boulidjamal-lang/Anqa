@@ -46,18 +46,18 @@ private struct EntreeJournalVue: View {
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
-                    Image(systemName: estOuverte ? "chevron.down" : "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
-                    Text(Admin.libelleAction(e.action)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).multilineTextAlignment(.leading)
+                    Image(systemName: estOuverte ? "chevron.down" : "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Theme.gris)
+                    Text(Admin.libelleAction(e.action)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre).multilineTextAlignment(.leading)
                     Spacer(minLength: 6)
-                    Text(modele.date(e)).font(.caption2).foregroundStyle(Color.secondary).monospacedDigit()
+                    Text(modele.date(e)).font(.caption2).foregroundStyle(Theme.gris).monospacedDigit()
                 }
-                Text(Admin.resumeEntree(e)).font(.caption).foregroundStyle(Color.secondary).multilineTextAlignment(.leading)
+                Text(Admin.resumeEntree(e)).font(.caption).foregroundStyle(Theme.gris).multilineTextAlignment(.leading)
                 if estOuverte {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(Array(modele.lignes(e).enumerated()), id: \.offset) { _, l in
                             HStack(alignment: .top, spacing: 8) {
-                                Text(l.0).font(.caption2.weight(.semibold)).foregroundStyle(Color.secondary).frame(width: 110, alignment: .leading)
-                                Text(l.1).font(.caption2).foregroundStyle(Color.primary).textSelection(.enabled).multilineTextAlignment(.leading)
+                                Text(l.0).font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris).frame(width: 110, alignment: .leading)
+                                Text(l.1).font(.caption2).foregroundStyle(Theme.encre).textSelection(.enabled).multilineTextAlignment(.leading)
                             }
                         }
                     }

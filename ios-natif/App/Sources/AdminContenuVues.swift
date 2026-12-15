@@ -193,7 +193,7 @@ private struct CaseValeurAliment: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(Theme.creux, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
@@ -571,8 +571,8 @@ private struct FlowFaisceaux: View {
                         .minimumScaleFactor(0.8)
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .frame(maxWidth: .infinity)
-                        .foregroundStyle(n == 2 ? Color.white : n == 1 ? Theme.accent : Color.secondary)
-                        .background(Capsule().fill(n == 2 ? Theme.accent : n == 1 ? Theme.accent.opacity(0.15) : Color.primary.opacity(0.06)))
+                        .foregroundStyle(n == 2 ? Color.white : n == 1 ? Theme.accent : Theme.gris)
+                        .background(Capsule().fill(n == 2 ? Theme.accent : n == 1 ? Theme.accent.opacity(0.15) : Theme.creux))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(f.court + " : " + ["non sollicité", "un peu", "principal"][n])
@@ -610,8 +610,8 @@ private struct FusionExerciceAdmin: View {
                         HStack(spacing: 10) {
                             VignetteExercice(exerciceId: e.id, groupe: e.groupe, taille: 40)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(e.nom).font(.subheadline).foregroundStyle(Color.primary)
-                                Text(Bibliotheque.nomGroupe(e.groupe) + " · " + Bibliotheque.nomMateriel(e.materiel)).font(.caption).foregroundStyle(Color.secondary)
+                                Text(e.nom).font(.subheadline).foregroundStyle(Theme.encre)
+                                Text(Bibliotheque.nomGroupe(e.groupe) + " · " + Bibliotheque.nomMateriel(e.materiel)).font(.caption).foregroundStyle(Theme.gris)
                             }
                         }
                     }

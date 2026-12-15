@@ -142,7 +142,7 @@ struct CarteCoach: View {
 
     private var trait: some View {
         Rectangle()
-            .fill(Color.primary.opacity(schema == .dark ? 0.12 : 0.08))
+            .fill(Theme.encre.opacity(schema == .dark ? 0.12 : 0.08))
             .frame(height: 1)
             .accessibilityHidden(true)
     }

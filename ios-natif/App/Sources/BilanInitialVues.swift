@@ -66,7 +66,7 @@ struct FeuilleBilanInitial: View {
                     .frame(width: 42, height: 42)
                     .background(teinte.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(titre).font(.headline).foregroundStyle(Color.primary)
+                    Text(titre).font(.headline).foregroundStyle(Theme.encre)
                     if let sous { Text(sous).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading) }
                 }
                 Spacer(minLength: 4)

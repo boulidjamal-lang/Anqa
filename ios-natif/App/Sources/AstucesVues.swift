@@ -16,22 +16,22 @@ struct CarteAstuce: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Theme.carte)
                 .frame(width: 36, height: 36)
-                .background(Color.primary, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .background(Theme.encre, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(affichee.astuce.titre)
                     .font(.system(size: 16, weight: .heavy))
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(Theme.encre)
                     .padding(.top, 1)
                 Text(affichee.astuce.texte)
                     .font(.system(size: 14.5))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Theme.gris)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 3)
                 HStack(spacing: 10) {
                     Text(affichee.pied)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(Theme.gris)
                     Spacer(minLength: 0)
                     Button {
                         withAnimation(.snappy) { application.noterAstuce(affichee.astuce) }
@@ -39,7 +39,7 @@ struct CarteAstuce: View {
                     } label: {
                         Text("Compris")
                             .font(.system(size: 15, weight: .heavy))
-                            .foregroundStyle(Color.primary)
+                            .foregroundStyle(Theme.encre)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -53,7 +53,7 @@ struct CarteAstuce: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Theme.gris)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -66,12 +66,12 @@ struct CarteAstuce: View {
         .padding(.trailing, 4)
         .padding(.bottom, 2)
         .carteOlive(22)
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.encre.opacity(0.08)))
         // La pointe, vers l'élément expliqué juste en dessous ; elle recouvre le trait du bas de la carte.
         .overlay(alignment: .bottom) {
             ZStack {
                 PointeAstuce(ferme: true).fill(Theme.carte)
-                PointeAstuce(ferme: false).stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                PointeAstuce(ferme: false).stroke(Theme.encre.opacity(0.08), lineWidth: 1)
             }
             .frame(width: 18, height: 9)
             .offset(y: 8)

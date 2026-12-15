@@ -29,7 +29,7 @@ struct CartePremiersPas: View {
                 Button { faire(e.cle) } label: {
                     HStack(spacing: 12) {
                         ZStack {
-                            Circle().strokeBorder(e.fait ? Theme.accent : Color.secondary.opacity(0.4), lineWidth: 2)
+                            Circle().strokeBorder(e.fait ? Theme.accent : Theme.gris.opacity(0.4), lineWidth: 2)
                                 .background(Circle().fill(e.fait ? Theme.accent : Color.clear))
                             if e.fait { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white) }
                         }
@@ -37,9 +37,9 @@ struct CartePremiersPas: View {
                         .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(e.titre).font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(e.fait ? Color.secondary : Color.primary)
+                                .foregroundStyle(e.fait ? Theme.gris : Theme.encre)
                                 .strikethrough(e.fait, color: .secondary)
-                            Text(e.sous).font(.system(size: 12.5)).foregroundStyle(Color.secondary)
+                            Text(e.sous).font(.system(size: 12.5)).foregroundStyle(Theme.gris)
                         }
                         Spacer(minLength: 8)
                         if e.fait {
@@ -66,7 +66,7 @@ struct CartePremiersPas: View {
             // Les astuces de chaque écran : elles se relancent d'ici (`pp-visite`).
             Text("Des astuces s'affichent dans chaque écran la première fois. **[Les revoir](askesis:astuces)**")
                 .font(.system(size: 12.5))
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(Theme.gris)
                 .tint(Theme.accent)
                 .fixedSize(horizontal: false, vertical: true)
                 .environment(\.openURL, OpenURLAction { _ in
@@ -83,7 +83,7 @@ struct CartePremiersPas: View {
     private var anneau: some View {
         let part = premiersPas.etapes.isEmpty ? 0 : Double(premiersPas.faites) / Double(premiersPas.etapes.count)
         return ZStack {
-            Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 5)
+            Circle().stroke(Theme.gris.opacity(0.2), lineWidth: 5)
             Circle().trim(from: 0, to: part).stroke(Theme.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
             Text("\(premiersPas.faites)/\(premiersPas.etapes.count)").font(.system(size: 12, weight: .heavy)).monospacedDigit()
         }
@@ -126,7 +126,7 @@ struct FeuilleInterets: View {
                         Spacer()
                         Image(systemName: actif ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 22))
-                            .foregroundStyle(actif ? Theme.accent : Color.secondary.opacity(0.5))
+                            .foregroundStyle(actif ? Theme.accent : Theme.gris.opacity(0.5))
                     }
                     .padding(12)
                     .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(uiColor: .secondarySystemGroupedBackground)))

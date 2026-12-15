@@ -29,7 +29,7 @@ struct HeroSemaineMuscu: View {
     @Environment(\.accessibilityReduceMotion) private var sansMouvement
 
     private var sombre: Bool { schema == .dark }
-    private var texte: Color { sombre ? Color(uiColor: UIColor(hexa: 0xF4F6FF)) : Color(uiColor: UIColor(hexa: 0x0D1020)) }
+    private var texte: Color { Theme.encre }
     private var deFace: Bool { cos(angle * .pi / 180) >= 0 }
 
     private var couleurs: [String: UIColor] {
@@ -56,7 +56,7 @@ struct HeroSemaineMuscu: View {
                     .font(.system(size: 12, weight: .bold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
-                    .background(Capsule().fill(sombre ? Color.white.opacity(0.14) : Color.black.opacity(0.07)))
+                    .background(Capsule().fill(Theme.carte.opacity(sombre ? 0.25 : 0.7)))
                     .foregroundStyle(texte)
             }
             .buttonStyle(.plain)
@@ -66,6 +66,8 @@ struct HeroSemaineMuscu: View {
         }
         .frame(maxWidth: .infinity, minHeight: 330, alignment: .topLeading)
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        // Le relief d'Olive : l'ombre pleine de la tuile, de sa teinte.
+        .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Pastel.ciel.ombre).offset(y: 4))
         .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .onTapGesture(perform: ouvrir)
         .accessibilityAddTraits(.isButton)
@@ -89,10 +91,9 @@ struct HeroSemaineMuscu: View {
 
     private var fond: some View {
         ZStack {
-            LinearGradient(colors: sombre ? [Color(uiColor: UIColor(hexa: 0x0B1020)), Color(uiColor: UIColor(hexa: 0x070A14))]
-                                          : [Color(uiColor: UIColor(hexa: 0xE9F6FF)), Color(uiColor: UIColor(hexa: 0xF4F1FF))], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [Color(red: 34 / 255, green: 211 / 255, blue: 238 / 255).opacity(sombre ? 0.35 : 0.30), .clear], center: UnitPoint(x: 0.78, y: 0.40), startRadius: 0, endRadius: 230)
-            RadialGradient(colors: [Color(red: 167 / 255, green: 139 / 255, blue: 250 / 255).opacity(sombre ? 0.30 : 0.28), .clear], center: UnitPoint(x: 0.10, y: 0.90), startRadius: 0, endRadius: 200)
+            Pastel.ciel.fond
+            RadialGradient(colors: [Theme.carte.opacity(sombre ? 0.10 : 0.55), .clear], center: UnitPoint(x: 0.78, y: 0.40), startRadius: 0, endRadius: 230)
+            RadialGradient(colors: [Pastel.lavande.fond.opacity(sombre ? 0.6 : 0.9), .clear], center: UnitPoint(x: 0.10, y: 0.90), startRadius: 0, endRadius: 200)
         }
     }
 
@@ -101,7 +102,7 @@ struct HeroSemaineMuscu: View {
             Text("\(corps.libelle) · Musculation".uppercased())
                 .font(.system(size: 11, weight: .heavy))
                 .tracking(1.6)
-                .opacity(0.7)
+                .foregroundStyle(Pastel.ciel.texte)
             Text("Ta semaine")
                 .font(.system(size: 34, weight: .heavy, design: .rounded))
                 .tracking(-1.2)
@@ -151,8 +152,7 @@ struct HeroSemaineMuscu: View {
             .font(.system(size: 12.5, weight: .bold))
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(sombre ? Color.white.opacity(0.08) : Color.white.opacity(0.6)))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(sombre ? Color.white.opacity(0.12) : Color.black.opacity(0.08), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.carte.opacity(sombre ? 0.35 : 0.75)))
     }
 
     private func pastille(_ zone: String) -> some View {
@@ -194,7 +194,7 @@ struct HeroSemaineMuscu: View {
                     Text(ZonesVolume.infos[zone]?.court ?? "")
                 }
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(sombre ? Color.white.opacity(0.62) : Color.black.opacity(0.55))
+                .foregroundStyle(Pastel.ciel.texte)
             }
         }
         .frame(maxWidth: 230, alignment: .leading)

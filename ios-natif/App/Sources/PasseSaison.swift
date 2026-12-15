@@ -1,14 +1,8 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Une couleur « #rrggbb » (celles des saisons).
-private func couleurSaison(_ hexa: String) -> Color {
-    Color(uiColor: UIColor(hexa: UInt32(hexa.dropFirst(), radix: 16) ?? 0x6366F1))
-}
-
-private func degradeSaison(_ s: Saison) -> LinearGradient {
-    LinearGradient(colors: [couleurSaison(s.c1), couleurSaison(s.c2)], startPoint: .topLeading, endPoint: .bottomTrailing)
-}
+/// Le palier et sa progression, dans le lavande d'Olive (chaque saison garde son nom, plus ses couleurs vives).
+private var degradeSaison: LinearGradient { LinearGradient(colors: [Color(uiColor: UIColor(hexa: 0xB7A3FF)), Pastel.lavande.fort], startPoint: .topLeading, endPoint: .bottomTrailing) }
 
 /// Le symbole d'un défi de la semaine (le web en tire l'icône de son jeu).
 private func symboleDefi(_ cle: String) -> String {
@@ -58,13 +52,13 @@ struct BandeauSaison: View {
                     .font(.system(size: 20, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.22), in: Circle())
+                    .background(Pastel.peche.fort, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Défis de la semaine").font(.headline)
-                    Text("Saison \(p.saison.nom) · \(suite)").font(.caption).opacity(0.9)
+                    Text("Défis de la semaine").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre)
+                    Text("Saison \(p.saison.nom) · \(suite)").font(.caption.weight(.semibold)).foregroundStyle(Pastel.peche.texte)
                 }
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.8)
+                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Pastel.peche.texte)
             }
             if !defis.isEmpty {
                 HStack(spacing: 8) {
@@ -72,9 +66,8 @@ struct BandeauSaison: View {
                 }
             }
         }
-        .foregroundStyle(.white)
-        .padding(14)
-        .background(degradeSaison(p.saison), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(16)
+        .tuilePastel(.peche, rayon: 26)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Défis de la semaine : \(defis.filter(\.ok).count) sur \(defis.count). Saison \(p.saison.nom), palier \(p.palier), \(suite).")
@@ -88,17 +81,20 @@ private struct AnneauDefi: View {
     var body: some View {
         VStack(spacing: 4) {
             ZStack {
-                Circle().stroke(Color.white.opacity(0.28), lineWidth: 4)
+                Circle().fill(Theme.carte.opacity(0.7))
+                Circle().stroke(Pastel.peche.ombre, lineWidth: 4)
                 Circle()
                     .trim(from: 0, to: defi.but > 0 ? min(1, Double(defi.fait) / Double(defi.but)) : 0)
-                    .stroke(Color.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .stroke(defi.ok ? Pastel.menthe.fort : Pastel.peche.fort, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Image(systemName: defi.ok ? "checkmark" : symboleDefi(defi.cle)).font(.caption.weight(.bold))
+                Image(systemName: defi.ok ? "checkmark" : symboleDefi(defi.cle))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(defi.ok ? Pastel.menthe.texte : Pastel.peche.texte)
             }
-            .frame(width: 38, height: 38)
-            Text(defi.court).font(.caption2.weight(.semibold)).lineLimit(1)
+            .frame(width: 40, height: 40)
+            Text(defi.court).font(.caption2.weight(.heavy)).foregroundStyle(Theme.encre).lineLimit(1)
             Text(defi.ok ? "+\(PasseSaisonRegles.gainDefiSemaine) XP" : "\(defi.fait) / \(defi.but)")
-                .font(.caption2).opacity(0.9).monospacedDigit().lineLimit(1)
+                .font(.caption2.weight(.semibold)).foregroundStyle(Pastel.peche.texte).monospacedDigit().lineLimit(1)
         }
         .frame(maxWidth: .infinity)
     }
@@ -158,8 +154,8 @@ struct FeuillePasseSaison: View {
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.28))
-                    Capsule().fill(Color.white).frame(width: max(8, g.size.width * Double(p.pourcentage) / 100))
+                    Capsule().fill(Pastel.lavande.ombre)
+                    Capsule().fill(Pastel.lavande.fort).frame(width: max(8, g.size.width * Double(p.pourcentage) / 100))
                 }
             }
             .frame(height: 10)
@@ -169,9 +165,9 @@ struct FeuillePasseSaison: View {
                 .font(.footnote)
                 .opacity(0.95)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.encre)
         .padding(18)
-        .background(degradeSaison(p.saison), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .tuilePastel(.lavande, rayon: 26)
         .accessibilityElement(children: .combine)
     }
 
@@ -184,15 +180,15 @@ struct FeuillePasseSaison: View {
                 ForEach(1...PasseSaisonRegles.paliers, id: \.self) { n in
                     let r = PasseSaisonRegles.recompenses.first { $0.palier == n }
                     ZStack {
-                        Circle().fill(n <= p.palier ? couleurSaison(p.saison.c2) : Color.secondary.opacity(0.14))
-                        if n == p.palier + 1 { Circle().stroke(couleurSaison(p.saison.c1), lineWidth: 2) }
+                        Circle().fill(n <= p.palier ? Pastel.lavande.fort : Theme.creux)
+                        if n == p.palier + 1 { Circle().stroke(Pastel.lavande.fort, lineWidth: 2) }
                         if let r {
                             Image(systemName: r.sorte == .badge ? "trophy.fill" : "circle.hexagongrid.fill")
                                 .font(.system(size: 13, weight: .bold))
                                 .foregroundStyle(n <= p.palier ? Color.white : Color.orange)
                         } else {
                             Text("\(n)").font(.system(size: 10, weight: .semibold)).monospacedDigit()
-                                .foregroundStyle(n <= p.palier ? Color.white : Color.secondary)
+                                .foregroundStyle(n <= p.palier ? Color.white : Theme.gris)
                         }
                     }
                     .aspectRatio(1, contentMode: .fit)
@@ -286,10 +282,10 @@ struct FeuilleBilanSaison: View {
                             Text("palier sur \(PasseSaisonRegles.paliers) · \(nombreFr(bilan.xp)) XP").font(.subheadline)
                         }
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.encre)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
-                    .background(degradeSaison(bilan.saison), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .tuilePastel(.lavande, rayon: 26)
 
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         ForEach(bilan.chiffres) { c in
@@ -354,14 +350,14 @@ struct SectionPasseProfil: View {
                             .font(.system(size: 20, weight: .heavy, design: .rounded))
                             .foregroundStyle(.white)
                             .frame(width: 46, height: 46)
-                            .background(degradeSaison(p.saison), in: Circle())
+                            .background(degradeSaison, in: Circle())
                         VStack(alignment: .leading, spacing: 5) {
                             HStack {
                                 Text("Saison \(p.saison.nom)").font(.headline)
                                 Spacer()
                                 Text("\(nombreFr(p.xp)) XP").font(.subheadline.weight(.semibold)).monospacedDigit()
                             }
-                            ProgressView(value: Double(p.pourcentage), total: 100).tint(couleurSaison(p.saison.c2))
+                            ProgressView(value: Double(p.pourcentage), total: 100).tint(Pastel.lavande.fort)
                             Text(p.palier >= PasseSaisonRegles.paliers ? "Dernier palier atteint" : "\(nombreFr(p.xpAvantSuivant)) XP avant le palier \(p.palier + 1) · \(p.reste > 1 ? "fin dans \(p.reste) j" : "dernier jour")")
                                 .font(.caption).foregroundStyle(.secondary)
                         }

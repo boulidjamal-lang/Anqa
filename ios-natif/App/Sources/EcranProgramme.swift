@@ -149,7 +149,7 @@ struct ExerciceDeProgramme: View {
             Text("\(i + 1)")
                 .font(.footnote.weight(.bold))
                 .frame(width: 26, height: 26)
-                .background(Color.primary.opacity(0.08), in: Circle())
+                .background(Theme.creux, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercice.nom).font(.headline)
                 Text([exercice.groupe ?? "", exercice.materiel].filter { !$0.isEmpty }.joined(separator: " · "))
@@ -228,10 +228,10 @@ struct ExerciceDeProgramme: View {
                     Text(serie.numero)
                         .font(.subheadline.weight(.bold))
                         .frame(width: 28, height: 28)
-                        .background(serie.technique == nil ? Color.primary.opacity(0.08) : Theme.lipides.opacity(0.22), in: Circle())
+                        .background(serie.technique == nil ? Theme.creux : Theme.lipides.opacity(0.22), in: Circle())
                         .frame(width: 46, alignment: .leading)
                 }
-                .foregroundStyle(Color.primary)
+                .foregroundStyle(Theme.encre)
                 .accessibilityLabel("Série \(serie.rang + 1) : changer le type")
                 Spacer(minLength: 0)
                 if let poids = serie.poids {

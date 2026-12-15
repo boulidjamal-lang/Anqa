@@ -49,7 +49,7 @@ struct VignetteExercice: View {
             } else {
                 PictoGroupe(groupe: groupe, femme: application.sexeFeminin)
                     .padding(4)
-                    .background(Color.primary.opacity(0.06))
+                    .background(Theme.creux)
             }
         }
         .frame(width: taille, height: taille)
@@ -87,7 +87,7 @@ struct SilhouetteSimple: View {
             let s = min(taille.width / 100, taille.height / 160)
             let dx = (taille.width - 100 * s) / 2, dy = (taille.height - 160 * s) / 2
             func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: dx + x * s, y: dy + y * s) }
-            let couleur: Color = allumee ? Theme.accent : Color.secondary
+            let couleur: Color = allumee ? Theme.accent : Theme.gris
             contexte.fill(Path(ellipseIn: CGRect(x: p(37, 4).x, y: p(37, 4).y, width: 26 * s, height: 26 * s)), with: .color(couleur))
             contexte.fill(Path(roundedRect: CGRect(x: p(33, 32).x, y: p(33, 32).y, width: 34 * s, height: 50 * s), cornerRadius: 15 * s), with: .color(couleur))
             func trait(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, _ largeur: Double) {

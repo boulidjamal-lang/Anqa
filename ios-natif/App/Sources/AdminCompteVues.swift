@@ -201,7 +201,7 @@ private struct DiagnosticCompteAdmin: View {
                 HStack {
                     LibelleReglage(symbole: "ladybug.fill", couleurs: Degrade.rouge, titre: "Erreurs sur 7 jours", precision: d.erreurs7j > 0 ? d.derniereErreur : "Aucune")
                     Spacer()
-                    Text("\(d.erreurs7j)").font(.subheadline.weight(.bold)).foregroundStyle(d.erreurs7j > 0 ? Theme.alerte : Color.secondary)
+                    Text("\(d.erreurs7j)").font(.subheadline.weight(.bold)).foregroundStyle(d.erreurs7j > 0 ? Theme.alerte : Theme.gris)
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
                 }
             }
@@ -317,8 +317,8 @@ private struct FeuilleRattachementAdmin: View {
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(c.nomCourt).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-                            Text(Admin.accord(c.journees, "journée") + (c.statut == "suspendu" ? " · suspendu" : "")).font(.caption).foregroundStyle(Color.secondary)
+                            Text(c.nomCourt).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre)
+                            Text(Admin.accord(c.journees, "journée") + (c.statut == "suspendu" ? " · suspendu" : "")).font(.caption).foregroundStyle(Theme.gris)
                         }
                     }
                 }

@@ -91,8 +91,8 @@ struct FeuilleExercicePerso: View {
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .foregroundStyle(coche ? Theme.surAccent : Color.primary)
-                .background(coche ? Theme.accent : Color.primary.opacity(0.08), in: Capsule())
+                .foregroundStyle(coche ? Theme.surAccent : Theme.encre)
+                .background(coche ? Theme.accent : Theme.creux, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(coche ? .isSelected : [])

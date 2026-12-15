@@ -192,14 +192,14 @@ private struct TuileVeilleVue: View {
     let tuile: TuileVeille
     let action: () -> Void
 
-    private var couleur: Color { tuile.sorte == "alerte" ? Theme.alerte : tuile.sorte == "attention" ? .orange : Color.primary }
+    private var couleur: Color { tuile.sorte == "alerte" ? Theme.alerte : tuile.sorte == "attention" ? .orange : Theme.encre }
 
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
-                Label(titre, systemImage: symbole).font(.caption.weight(.semibold)).foregroundStyle(Color.secondary).lineLimit(1)
+                Label(titre, systemImage: symbole).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris).lineLimit(1)
                 Text(tuile.valeur).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(couleur)
-                Text(tuile.sous).font(.caption2).foregroundStyle(Color.secondary).lineLimit(2).multilineTextAlignment(.leading)
+                Text(tuile.sous).font(.caption2).foregroundStyle(Theme.gris).lineLimit(2).multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
             .padding(12)
@@ -232,8 +232,8 @@ private struct TuileContenuAdmin: View {
                             .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(Color.red))
                     }
                 }
-                Text(titre).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-                Text(sous).font(.caption2).foregroundStyle(Color.secondary).lineLimit(2).multilineTextAlignment(.leading)
+                Text(titre).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre)
+                Text(sous).font(.caption2).foregroundStyle(Theme.gris).lineLimit(2).multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
             .padding(12)
@@ -250,7 +250,7 @@ private struct SectionComptesAdmin: View {
     var body: some View {
         Section {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Color.secondary)
+                Image(systemName: "magnifyingglass").foregroundStyle(Theme.gris)
                 TextField("Rechercher un compte (email ou @pseudo)", text: $modele.recherche)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -264,12 +264,12 @@ private struct SectionComptesAdmin: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text(f.nom)
-                                Text(modele.apercu.nombre(f).map { "\($0)" } ?? "—").foregroundStyle(modele.filtre == f ? Color.white.opacity(0.85) : Color.secondary)
+                                Text(modele.apercu.nombre(f).map { "\($0)" } ?? "—").foregroundStyle(modele.filtre == f ? Color.white.opacity(0.85) : Theme.gris)
                             }
                             .font(.footnote.weight(.semibold))
                             .padding(.horizontal, 12).padding(.vertical, 7)
-                            .foregroundStyle(modele.filtre == f ? Color.white : Color.primary)
-                            .background(Capsule().fill(modele.filtre == f ? Theme.accent : Color.primary.opacity(0.07)))
+                            .foregroundStyle(modele.filtre == f ? Color.white : Theme.encre)
+                            .background(Capsule().fill(modele.filtre == f ? Theme.accent : Theme.creux))
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(modele.filtre == f ? .isSelected : [])

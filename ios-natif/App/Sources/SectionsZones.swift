@@ -16,7 +16,7 @@ enum TeintesZones {
         case "mev": return couleur(0xA0B81A, 0xC5E34A)
         case "mav": return couleur(0x0E9F6E, 0x10B981)
         case "mrv": return couleur(0xFF453A, 0xFF453A)
-        default: return Color.primary.opacity(0.07)
+        default: return Theme.creux
         }
     }
 
@@ -28,7 +28,7 @@ enum TeintesZones {
         case "mev": return couleur(0x4D6200, 0xC5E34A)
         case "mav": return couleur(0x06724E, 0x10B981)
         case "mrv": return couleur(0xC62A20, 0xFF453A)
-        default: return Color.secondary
+        default: return Theme.gris
         }
     }
 
@@ -137,7 +137,7 @@ struct GrilleZones: View {
                 ForEach(Array(colonnes.enumerated()), id: \.offset) { rang, jour in
                     Text(jour)
                         .font(.caption2.weight(rang == colonnes.count - 1 ? .bold : .regular))
-                        .foregroundStyle(rang == colonnes.count - 1 ? Color.primary : Color.secondary)
+                        .foregroundStyle(rang == colonnes.count - 1 ? Theme.encre : Theme.gris)
                         .underline(rang == colonnes.count - 1)
                         .frame(maxWidth: .infinity)
                 }
@@ -219,7 +219,7 @@ struct LigneZone: View {
                                 }
                                 GeometryReader { g in
                                     ZStack(alignment: .leading) {
-                                        Capsule().fill(Color.primary.opacity(0.08))
+                                        Capsule().fill(Theme.creux)
                                         Capsule().fill(Theme.accent).frame(width: g.size.width * CGFloat(max(0, min(100, f.part)) / 100))
                                     }
                                 }
@@ -245,7 +245,7 @@ struct LigneZone: View {
                 } label: {
                     Text(detail.titre)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(detail.alertes.isEmpty ? Color.secondary : Theme.glucides)
+                        .foregroundStyle(detail.alertes.isEmpty ? Theme.gris : Theme.glucides)
                 }
             }
         }

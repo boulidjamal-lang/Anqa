@@ -5,7 +5,7 @@ import AskesisCoeur
 /// La couleur d'une évolution : « bon » en vert, « mauvais » en rouge, le reste discret.
 enum TeinteSens {
     static func couleur(_ sens: String) -> Color {
-        sens == "bon" ? Theme.accent : sens == "mauvais" ? Theme.alerte : Color.secondary
+        sens == "bon" ? Theme.accent : sens == "mauvais" ? Theme.alerte : Theme.gris
     }
 }
 
@@ -129,7 +129,7 @@ struct AnneauPart: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.primary.opacity(0.1), lineWidth: 8)
+                .stroke(Theme.encre.opacity(0.1), lineWidth: 8)
             Circle()
                 .trim(from: 0, to: max(0, min(1, part)))
                 .stroke(LinearGradient(colors: Degrade.orange, startPoint: .top, endPoint: .bottom), style: StrokeStyle(lineWidth: 8, lineCap: .round))
@@ -227,7 +227,7 @@ struct LegendeIntensites: View {
             }
             HStack(spacing: 5) {
                 Rectangle()
-                    .fill(Color.primary.opacity(0.7))
+                    .fill(Theme.encre.opacity(0.7))
                     .frame(width: 14, height: 1.5)
                 Text(ProgresCardio.legende[3])
             }
@@ -295,11 +295,11 @@ struct BarresSemaines: View {
                     .foregroundStyle(TeintesIntensite.fond(3))
             }
             RuleMark(y: .value("Objectif", objectif))
-                .foregroundStyle(Color.primary.opacity(0.7))
+                .foregroundStyle(Theme.encre.opacity(0.7))
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             if let touchee, let barre = barres.first(where: { $0.lundi == touchee }) {
                 RuleMark(x: .value("Semaine", touchee))
-                    .foregroundStyle(Color.secondary.opacity(0.35))
+                    .foregroundStyle(Theme.gris.opacity(0.35))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                         BulleGraphique(titre: "Semaine du \(barre.etiquette)", lignes: lignes(barre))
@@ -381,7 +381,7 @@ struct CourbeAllure: View {
             }
             if let choisi {
                 RuleMark(x: .value("Sortie", Double(choisi.id)))
-                    .foregroundStyle(Color.secondary.opacity(0.5))
+                    .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                         BulleGraphique(titre: choisi.etiquette, lignes: [choisi.texte])

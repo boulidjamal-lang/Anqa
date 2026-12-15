@@ -10,7 +10,7 @@ struct PastilleSerie: View {
         Text(Direct.texteSerie(serie, exo: exo))
             .font(.system(size: 12.5, weight: .semibold)).monospacedDigit()
             .padding(.horizontal, 9).padding(.vertical, 4)
-            .background(Capsule().fill(serie.record ? Color.orange.opacity(0.2) : Color.primary.opacity(0.08)))
+            .background(Capsule().fill(serie.record ? Color.orange.opacity(0.2) : Theme.creux))
     }
 }
 
@@ -47,8 +47,8 @@ struct BoutonEncourager: View {
                 .font(.system(size: 14, weight: .semibold))
                 .frame(maxWidth: grand ? .infinity : nil)
                 .padding(.horizontal, 14).padding(.vertical, grand ? 11 : 7)
-                .background(Capsule().fill(envoye ? Color.secondary.opacity(0.15) : Theme.accent.opacity(0.13)))
-                .foregroundStyle(envoye ? Color.secondary : Theme.accent)
+                .background(Capsule().fill(envoye ? Theme.gris.opacity(0.15) : Theme.accent.opacity(0.13)))
+                .foregroundStyle(envoye ? Theme.gris : Theme.accent)
         }
         .buttonStyle(.plain)
         .disabled(envoye)
@@ -81,7 +81,7 @@ struct CarteDirect: View {
                     HStack(spacing: 3) {
                         ForEach(Array(ami.ex.enumerated()), id: \.offset) { i, e in
                             let part: Double = i < r.courant || r.courant < 0 ? 1 : i == r.courant ? Double(e.faites) / Double(max(1, e.n)) : 0
-                            Capsule().fill(Color.primary.opacity(0.1)).frame(height: 5)
+                            Capsule().fill(Theme.encre.opacity(0.1)).frame(height: 5)
                                 .overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(i == r.courant ? Theme.accent : Color.green).frame(width: g.size.width * part) } }
                         }
                     }
@@ -176,7 +176,7 @@ struct DirectVue: View {
                 let exo = application.entrainement?.carnet.trouver(.texte(e.id))
                 HStack(alignment: .top, spacing: 12) {
                     ZStack {
-                        Circle().fill(etat == 0 ? Color.green.opacity(0.18) : etat == 1 ? Theme.accent.opacity(0.18) : Color.secondary.opacity(0.12)).frame(width: 26, height: 26)
+                        Circle().fill(etat == 0 ? Color.green.opacity(0.18) : etat == 1 ? Theme.accent.opacity(0.18) : Theme.gris.opacity(0.12)).frame(width: 26, height: 26)
                         if etat == 0 { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Color.green) }
                         else if etat == 1 { PointDirect() }
                         else { Text("\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary) }
@@ -188,7 +188,7 @@ struct DirectVue: View {
                         } else {
                             FlowPastilles {
                                 ForEach(Array(faites.enumerated()), id: \.offset) { _, x in PastilleSerie(serie: x, exo: exo) }
-                                if etat == 1 { Text("série \(min(faites.count + 1, e.n))…").font(.system(size: 12.5)).foregroundStyle(.secondary).padding(.horizontal, 9).padding(.vertical, 4).overlay(Capsule().strokeBorder(Color.secondary.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3]))) }
+                                if etat == 1 { Text("série \(min(faites.count + 1, e.n))…").font(.system(size: 12.5)).foregroundStyle(.secondary).padding(.horizontal, 9).padding(.vertical, 4).overlay(Capsule().strokeBorder(Theme.gris.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3]))) }
                             }
                             if etat == 1, let repos { Text("Au repos depuis \(Direct.dureeMinSec(repos))").font(.caption).foregroundStyle(.secondary) }
                         }
@@ -353,7 +353,7 @@ struct LigneDuo: View {
                     if !etat.isEmpty { Text(etat).font(.caption.weight(.semibold)).foregroundStyle(.secondary).monospacedDigit() }
                 }
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.05)))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.creux))
             }
         }
     }

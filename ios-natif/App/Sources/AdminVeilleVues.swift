@@ -85,7 +85,7 @@ private struct TuileTableauAdmin: View {
                 if tuile.direct { Circle().fill(Theme.accent).frame(width: 8, height: 8) }
                 Text(tuile.valeur).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
             }
-            Text(tuile.sous).font(.caption2).foregroundStyle(tuile.sens > 0 ? Theme.accent : tuile.sens < 0 ? Theme.alerte : Color.secondary).lineLimit(2)
+            Text(tuile.sous).font(.caption2).foregroundStyle(tuile.sens > 0 ? Theme.accent : tuile.sens < 0 ? Theme.alerte : Theme.gris).lineLimit(2)
         }
         .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
         .padding(12)
@@ -258,11 +258,11 @@ private struct CarteErreursAdmin: View {
             HStack(alignment: .top, spacing: 10) {
                 Text("×\(g.ouvertes.count)").font(.subheadline.weight(.bold)).foregroundStyle(Theme.alerte).monospacedDigit()
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(modele.titre(g)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).multilineTextAlignment(.leading)
-                    Text(modele.sousTitre(g)).font(.caption).foregroundStyle(Color.secondary)
+                    Text(modele.titre(g)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre).multilineTextAlignment(.leading)
+                    Text(modele.sousTitre(g)).font(.caption).foregroundStyle(Theme.gris)
                 }
                 Spacer()
-                Image(systemName: estOuvert ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Color.secondary)
+                Image(systemName: estOuvert ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.gris)
             }
         }
         ScrollView(.horizontal, showsIndicators: false) {
@@ -307,7 +307,7 @@ struct FeuilleServeurAdmin: View {
                             let b = e.bilan
                             Image(systemName: b.injoignable ? "wifi.slash" : b.points > 0 ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                                 .font(.title2)
-                                .foregroundStyle(b.injoignable ? Color.secondary : b.points > 0 ? Color.orange : Theme.accent)
+                                .foregroundStyle(b.injoignable ? Theme.gris : b.points > 0 ? Color.orange : Theme.accent)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(e.titre).font(.headline)
                                 Text(e.sous(maintenant: application.maintenant.timeIntervalSince1970 * 1000)).font(.caption).foregroundStyle(.secondary)
@@ -320,7 +320,7 @@ struct FeuilleServeurAdmin: View {
                                 Text(s.texte).font(.footnote).foregroundStyle(.secondary)
                             } label: {
                                 HStack(spacing: 10) {
-                                    Text("\(s.numero)").font(.caption.weight(.bold)).frame(width: 22, height: 22).background(Circle().fill(Color.primary.opacity(0.08)))
+                                    Text("\(s.numero)").font(.caption.weight(.bold)).frame(width: 22, height: 22).background(Circle().fill(Theme.creux))
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(s.titre).font(.subheadline.weight(.semibold))
                                         Text(s.sous).font(.caption2).foregroundStyle(.secondary).lineLimit(2)

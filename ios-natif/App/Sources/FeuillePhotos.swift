@@ -119,8 +119,8 @@ struct FeuillePhotos: View {
             AsyncImage(url: p.url) { phase in
                 switch phase {
                 case .success(let image): image.resizable().scaledToFill()
-                case .failure: Color.secondary.opacity(0.2).overlay(Image(systemName: "photo").foregroundStyle(.secondary))
-                default: Color.secondary.opacity(0.12).overlay(ProgressView())
+                case .failure: Theme.gris.opacity(0.2).overlay(Image(systemName: "photo").foregroundStyle(.secondary))
+                default: Theme.gris.opacity(0.12).overlay(ProgressView())
                 }
             }
             .aspectRatio(3 / 4, contentMode: .fit)

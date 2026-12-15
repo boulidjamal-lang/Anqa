@@ -35,11 +35,11 @@ private struct FondTuile: ViewModifier {
                     Text(etiquette)
                         .font(.system(size: 12, weight: .heavy, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(Theme.encre)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(Theme.carte, in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.1), lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(Theme.encre.opacity(0.1), lineWidth: 1))
                         .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
                         .padding(8)
                         .transition(.opacity)
@@ -175,9 +175,9 @@ struct VueChaussure: View {
                     .clipShape(TraceChaussure(partie: .semelle))
                     .animation(.spring(response: 0.5, dampingFraction: 0.85), value: part)
                 TraceChaussure(partie: .col).fill(Theme.interieurChaussure)
-                TraceChaussure(partie: .semelle).stroke(Color.primary.opacity(0.88), style: StrokeStyle(lineWidth: 2.4 * k, lineJoin: .round))
-                TraceChaussure(partie: .details).stroke(Color.primary.opacity(0.88), style: StrokeStyle(lineWidth: 1.8 * k, lineCap: .round, lineJoin: .round))
-                TraceChaussure(partie: .col).stroke(Color.primary.opacity(0.88), style: StrokeStyle(lineWidth: 2.2 * k, lineJoin: .round))
+                TraceChaussure(partie: .semelle).stroke(Theme.encre.opacity(0.88), style: StrokeStyle(lineWidth: 2.4 * k, lineJoin: .round))
+                TraceChaussure(partie: .details).stroke(Theme.encre.opacity(0.88), style: StrokeStyle(lineWidth: 1.8 * k, lineCap: .round, lineJoin: .round))
+                TraceChaussure(partie: .col).stroke(Theme.encre.opacity(0.88), style: StrokeStyle(lineWidth: 2.2 * k, lineJoin: .round))
             }
         }
         .aspectRatio(60.0 / 112.0, contentMode: .fit)
@@ -389,8 +389,8 @@ struct BoutonRepete: View {
             Image(systemName: symbole)
                 .font(.system(size: 17, weight: .bold))
                 .frame(width: 44, height: 44)
-                .overlay(Circle().strokeBorder(Color.primary.opacity(0.85), lineWidth: 1.8))
-                .foregroundStyle(Color.primary)
+                .overlay(Circle().strokeBorder(Theme.encre.opacity(0.85), lineWidth: 1.8))
+                .foregroundStyle(Theme.encre)
                 .contentShape(Circle())
         }
         .buttonStyle(StyleRepete { oui in

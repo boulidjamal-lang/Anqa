@@ -264,6 +264,61 @@ struct Form<Contenu: View>: View {
     }
 }
 
+/// Les sections des listes et formulaires : leur titre à l'encre d'Olive, en gras arrondi, au lieu du petit titre gris du
+/// système (même principe que `List` : ce nom masque celui de SwiftUI dans toute l'app).
+struct Section<Entete: View, Contenu: View, Pied: View>: View {
+    private let entete: Entete
+    private let contenu: Contenu
+    private let pied: Pied
+
+    init(@ViewBuilder content: () -> Contenu, @ViewBuilder header: () -> Entete, @ViewBuilder footer: () -> Pied) {
+        contenu = content()
+        entete = header()
+        pied = footer()
+    }
+
+    var body: some View {
+        if Entete.self == EmptyView.self {
+            SwiftUI.Section { contenu } header: { entete } footer: { pied }
+        } else {
+            SwiftUI.Section {
+                contenu
+            } header: {
+                entete
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.encre, Theme.gris)
+                    .textCase(nil)
+            } footer: {
+                pied
+            }
+        }
+    }
+}
+
+extension Section where Entete == EmptyView, Pied == EmptyView {
+    init(@ViewBuilder content: () -> Contenu) {
+        self.init(content: content, header: { EmptyView() }, footer: { EmptyView() })
+    }
+}
+
+extension Section where Pied == EmptyView {
+    init(@ViewBuilder content: () -> Contenu, @ViewBuilder header: () -> Entete) {
+        self.init(content: content, header: header, footer: { EmptyView() })
+    }
+}
+
+extension Section where Entete == EmptyView {
+    init(@ViewBuilder content: () -> Contenu, @ViewBuilder footer: () -> Pied) {
+        self.init(content: content, header: { EmptyView() }, footer: footer)
+    }
+}
+
+extension Section where Entete == Text, Pied == EmptyView {
+    init<Titre: StringProtocol>(_ titre: Titre, @ViewBuilder content: () -> Contenu) {
+        self.init(content: content, header: { Text(titre) }, footer: { EmptyView() })
+    }
+}
+
 /// La barre d'onglets d'Olive : Jour · Séance · + · Progrès · Moi (et Admin pour l'administrateur), posée en bas de l'écran.
 struct BarreOnglets: View {
     /// La place à garder sous le contenu de chaque onglet pour que la barre ne cache rien.

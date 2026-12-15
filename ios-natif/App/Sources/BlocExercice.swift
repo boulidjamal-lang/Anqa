@@ -92,7 +92,7 @@ struct BlocExercice: View {
             }
             .accessibilityLabel("Replier cet exercice")
         }
-        .foregroundStyle(Color.primary)
+        .foregroundStyle(Theme.encre)
 
         HStack(spacing: 8) {
             Button {
@@ -196,10 +196,10 @@ struct Pastille: View {
     var body: some View {
         Label(texte, systemImage: icone)
             .font(.footnote.weight(.medium))
-            .foregroundStyle(vide ? Color.secondary : Color.primary)
+            .foregroundStyle(vide ? Theme.gris : Theme.encre)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Color.primary.opacity(0.06), in: Capsule())
+            .background(Theme.creux, in: Capsule())
     }
 }
 
@@ -244,14 +244,14 @@ struct LigneSerie: View {
                     Text(serie.numero)
                         .font(.subheadline.weight(.bold))
                         .frame(width: 28, height: 28)
-                        .background(serie.technique == nil ? Color.primary.opacity(0.08) : Theme.lipides.opacity(0.22), in: Circle())
+                        .background(serie.technique == nil ? Theme.creux : Theme.lipides.opacity(0.22), in: Circle())
                     if let rir = serie.rir {
                         Text(rir).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                     }
                 }
                 .frame(width: 46, alignment: .leading)
             }
-            .foregroundStyle(Color.primary)
+            .foregroundStyle(Theme.encre)
             .accessibilityLabel("Série \(serie.rang + 1) : changer le type")
 
             Button {
@@ -319,7 +319,7 @@ struct Case: View {
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .foregroundStyle(vide ? Color.secondary : Color.primary)
+            .foregroundStyle(vide ? Theme.gris : Theme.encre)
             .frame(width: 64, height: 36)
             .background(Theme.fond, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
@@ -348,7 +348,7 @@ struct PaveSerie: View {
                         Image(systemName: "chevron.down").font(.caption2.weight(.bold))
                     }
                 }
-                .foregroundStyle(Color.primary)
+                .foregroundStyle(Theme.encre)
                 Spacer()
                 if let prec = pave.prec {
                     Button(prec) { modele.reprendrePrecedente(ei, si) }
@@ -403,7 +403,7 @@ struct PaveSerie: View {
                             .monospacedDigit()
                             .padding(.horizontal, 7)
                             .padding(.vertical, 4)
-                            .background(Color.primary.opacity(0.10), in: Capsule())
+                            .background(Theme.creux, in: Capsule())
                     }
                     if !disques.reste.isEmpty {
                         Text(disques.reste).font(.caption).foregroundStyle(.secondary)
@@ -504,8 +504,8 @@ struct SuiteSerie: View {
                         Text(c.libelle)
                             .font(.footnote.weight(.semibold))
                             .frame(width: 40, height: 40)
-                            .background(c.choisi ? Theme.accent : Color.primary.opacity(0.08), in: Circle())
-                            .foregroundStyle(c.choisi ? Theme.surAccent : Color.primary)
+                            .background(c.choisi ? Theme.accent : Theme.creux, in: Circle())
+                            .foregroundStyle(c.choisi ? Theme.surAccent : Theme.encre)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(c.libelle) en réserve")

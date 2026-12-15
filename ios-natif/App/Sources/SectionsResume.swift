@@ -15,11 +15,16 @@ struct SectionsResume: View {
     var body: some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
-                Text(resume.titre)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                // Olive résume la période (la phrase reste celle de l'appli web, mot pour mot).
+                HStack(alignment: .center, spacing: 10) {
+                    Olive(humeur: .joyeuse, taille: 40, immobile: true)
+                    Text(resume.titre)
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Pastel.lavande.texte)
+                }
                 Text(resume.phrase)
-                    .font(.title3.weight(.bold))
+                    .font(.system(size: 21, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.encre)
                     .fixedSize(horizontal: false, vertical: true)
                 sous
                 if let courbe = resume.courbe {
@@ -28,8 +33,8 @@ struct SectionsResume: View {
                         .accessibilityLabel(courbe.description)
                 }
                 HStack(spacing: 10) {
-                    puce(resume.force, "force (1RM est.)")
-                    puce(resume.joursDansLaCible, "jours dans la cible")
+                    puce(resume.force, "force (1RM est.)", .menthe)
+                    puce(resume.joursDansLaCible, "jours dans la cible", .beurre)
                 }
             }
             .padding(.vertical, 6)
@@ -108,7 +113,7 @@ struct SectionsResume: View {
             HStack(spacing: 14) {
                 legende(Theme.accent, resume.legendeRepas)
                 legende(Theme.lipides, resume.legendeSeance)
-                legende(Color.primary.opacity(0.12), ProgresResume.legendeRien)
+                legende(Theme.creux, ProgresResume.legendeRien)
             }
             .font(.caption2)
             .foregroundStyle(.secondary)
@@ -139,14 +144,14 @@ struct SectionsResume: View {
         }
     }
 
-    private func puce(_ valeur: String, _ nom: String) -> some View {
+    private func puce(_ valeur: String, _ nom: String, _ pastel: Pastel) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(valeur).font(.headline).monospacedDigit()
-            Text(nom).font(.caption2).foregroundStyle(.secondary)
+            Text(valeur).font(.system(size: 20, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(Theme.encre)
+            Text(nom).font(.caption.weight(.bold)).foregroundStyle(pastel.texte)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(12)
+        .tuilePastel(pastel, rayon: 16)
         .accessibilityElement(children: .combine)
     }
 
@@ -167,7 +172,7 @@ enum TeinteFait {
         case "rouge": return Theme.alerte
         case "vert": return Theme.accent
         case "orange": return Theme.glucides
-        default: return Color.secondary
+        default: return Theme.gris
         }
     }
 }
@@ -199,7 +204,7 @@ struct CourbeHeros: View {
             contexte.fill(Path(ellipseIn: CGRect(x: p(courbe.derniere).x - 5 * k, y: p(courbe.derniere).y - 5 * k, width: 10 * k, height: 10 * k)), with: .color(encre))
             let hauteurTexte = (ProgresResume.Courbe.hauteur - 3) * k
             func texte(_ t: String, _ x: CGFloat, _ y: CGFloat, _ ancre: UnitPoint) {
-                contexte.draw(Text(t).font(.system(size: 10)).foregroundColor(.secondary), at: CGPoint(x: x, y: y), anchor: ancre)
+                contexte.draw(Text(t).font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundColor(Theme.gris), at: CGPoint(x: x, y: y), anchor: ancre)
             }
             texte(courbe.debut, 4 * k, hauteurTexte, .bottomLeading)
             texte(courbe.fin, courbe.abscisseFin * k, hauteurTexte, courbe.avecProjection ? .bottom : .bottomTrailing)
@@ -279,7 +284,7 @@ struct TuileResume: View {
         case .jauge(let part):
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(0.1))
+                    Capsule().fill(Theme.encre.opacity(0.1))
                     Capsule().fill(LinearGradient(colors: Degrade.bleu, startPoint: .leading, endPoint: .trailing)).frame(width: g.size.width * CGFloat(part))
                 }
             }
@@ -305,7 +310,7 @@ struct MiniBarres: View {
             }
             if let objectif {
                 RuleMark(y: .value("Objectif", objectif))
-                    .foregroundStyle(Color.primary.opacity(0.45))
+                    .foregroundStyle(Theme.encre.opacity(0.45))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
         }
@@ -325,7 +330,7 @@ struct CalendrierRegularite: View {
         LazyVGrid(columns: colonnes, spacing: 5) {
             ForEach(jours) { jour in
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(jour.repas ? Theme.accent : jour.seance ? Theme.lipides : Color.primary.opacity(0.1))
+                    .fill(jour.repas ? Theme.accent : jour.seance ? Theme.lipides : Theme.encre.opacity(0.1))
                     .aspectRatio(1, contentMode: .fit)
                     .overlay {
                         if jour.repas && jour.seance {

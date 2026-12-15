@@ -6,17 +6,18 @@ import UIKit
 enum Degrade {
     static func de(_ clair: UInt32, _ fonce: UInt32) -> [Color] { [Color(uiColor: UIColor(hexa: clair)), Color(uiColor: UIColor(hexa: fonce))] }
 
-    static let vert = de(0x34D399, 0x10B981)
-    static let teal = de(0x2DD4BF, 0x0E9B70)
-    static let bleu = de(0x38BDF8, 0x2F6BFF)
-    static let violet = de(0xA78BFA, 0x6D4CFF)
-    static let indigo = de(0x818CF8, 0x4F46E5)
-    static let orange = de(0xFBBF24, 0xF97316)
-    static let rose = de(0xFB7185, 0xE11D48)
-    static let rouge = de(0xF87171, 0xDC2626)
-    static let cyan = de(0x67E8F9, 0x0891B2)
-    static let or = de(0xFCD34D, 0xF59E0B)
-    static let gris = de(0xA1A1AA, 0x71717A)
+    // Les couleurs d'Olive (les mêmes que ses pastels et ses anneaux), du clair au soutenu.
+    static let vert = de(0x5FD99A, 0x2FA36B)
+    static let teal = de(0x7FE0C4, 0x26977C)
+    static let bleu = de(0x8CCBFF, 0x3A8FE0)
+    static let violet = de(0xC9BAFF, 0x8D6CF5)
+    static let indigo = de(0xB7A3FF, 0x6F55E0)
+    static let orange = de(0xFFC27A, 0xF0843A)
+    static let rose = de(0xFFB4A0, 0xF2603C)
+    static let rouge = de(0xFF9A80, 0xD9472A)
+    static let cyan = de(0x9BE3F0, 0x2B9DB8)
+    static let or = de(0xFFE08A, 0xE8A52A)
+    static let gris = de(0xC4BED0, 0x8A82A0)
 }
 
 extension Theme {
@@ -25,10 +26,10 @@ extension Theme {
     }
 
     /// La couleur de chaque onglet (`html.design2 body.sur-…`).
-    static let seance = teinte(clair: 0x0E9B70, sombre: 0x34D399)
-    static let progres = teinte(clair: 0x1683DD, sombre: 0x4CC3FF)
-    static let profil = teinte(clair: 0x7148E0, sombre: 0xA78BFA)
-    static let cardio = teinte(clair: 0xEA580C, sombre: 0xFB923C)
+    static let seance = teinte(clair: 0x2FA36B, sombre: 0x5FD99A)
+    static let progres = teinte(clair: 0x8D6CF5, sombre: 0xB7A3FF)
+    static let profil = teinte(clair: 0x5B3FC4, sombre: 0xD3C7FF)
+    static let cardio = teinte(clair: 0xF2603C, sombre: 0xFF8A6B)
 }
 
 /// Une icône sur une tuile arrondie pastel (le style d'Olive) : un fond clair de sa couleur, le glyphe dans sa couleur vive.
@@ -61,9 +62,9 @@ struct LibelleReglage: View {
             TuileIcone(symbole: symbole, couleurs: couleurs)
             // Des couleurs fixes, pas les styles « primary / secondary » : dans un bouton, ceux-là prennent la couleur du bouton.
             VStack(alignment: .leading, spacing: 2) {
-                Text(titre).foregroundStyle(Color.primary)
+                Text(titre).foregroundStyle(Theme.encre)
                 if let precision, !precision.isEmpty {
-                    Text(precision).font(.caption).foregroundStyle(Color.secondary)
+                    Text(precision).font(.caption).foregroundStyle(Theme.gris)
                 }
             }
         }
