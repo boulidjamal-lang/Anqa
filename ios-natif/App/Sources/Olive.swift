@@ -400,7 +400,8 @@ extension Section where Entete == Text, Pied == EmptyView {
 /// La barre d'onglets d'Olive : Jour · Séance · + · Progrès · Moi (et Admin pour l'administrateur), posée en bas de l'écran.
 struct BarreOnglets: View {
     /// La place à garder sous le contenu de chaque onglet pour que la barre ne cache rien.
-    static let hauteur: CGFloat = 76
+    // La barre (62) et son pied (6), plus le + qui dépasse au-dessus (16) et un peu d'air : la fin d'une liste reste lisible.
+    static let hauteur: CGFloat = 96
 
     @Binding var onglet: String
     var admin: Bool
