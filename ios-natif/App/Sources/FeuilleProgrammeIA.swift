@@ -106,7 +106,7 @@ struct FeuilleProgrammeIA: View {
         VStack(alignment: .leading, spacing: 12, content: contenu)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .carteOlive(20)
     }
 
     private func titre(_ t: String) -> some View { Text(t).font(.headline) }
@@ -134,7 +134,7 @@ struct FeuilleProgrammeIA: View {
     private func navigation(_ m: ModeleProgrammeIA, retour: Int?, suite: Int, libelle: String = "Continuer") -> some View {
         HStack(spacing: 12) {
             if let retour { Button("Retour") { m.aller(retour) }.buttonStyle(.bordered) }
-            Button { m.suivant(suite) } label: { Text(libelle).fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+            Button { m.suivant(suite) } label: { Text(libelle).fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(.olive)
         }
     }
 
@@ -355,7 +355,7 @@ struct FeuilleProgrammeIA: View {
             if let e = m.erreur { Text(e).font(.footnote).foregroundStyle(Theme.alerte).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.alerte.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }
             HStack(spacing: 12) {
                 Button("Retour") { m.aller(7) }.buttonStyle(.bordered)
-                Button { Task { await m.lancer() } } label: { Text("Créer mon programme").fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+                Button { Task { await m.lancer() } } label: { Text("Créer mon programme").fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(.olive)
             }
         }
     }
@@ -402,7 +402,7 @@ struct FeuilleProgrammeIA: View {
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .carteOlive(18)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(m.retenus.contains(p.id) ? .isSelected : [])
@@ -411,7 +411,7 @@ struct FeuilleProgrammeIA: View {
                     Button("Modifier mes réponses") { m.retourAuRecap() }.buttonStyle(.bordered)
                     Button {
                         if let e = m.ajouter() { message = e } else { fermer() }
-                    } label: { Text("Ajouter").fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+                    } label: { Text("Ajouter").fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(.olive)
                 }
             }
             .padding(16)

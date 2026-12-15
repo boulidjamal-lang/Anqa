@@ -266,7 +266,7 @@ struct ZoneDuo: View {
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }
                     .padding(14)
-                    .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .carteOlive(18)
                 }
                 .buttonStyle(.plain)
             }
@@ -321,7 +321,7 @@ struct ZoneDuo: View {
             }
         }
         .padding(14)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .carteOlive(18)
         .overlay { if d.statut == .acceptee { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.green.opacity(0.5), lineWidth: 1.5) } }
     }
 }

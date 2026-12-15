@@ -20,6 +20,8 @@ struct CarteEauPas: View {
 /// Le fond commun des deux tuiles, et la quantité en cours (« +1 500 pas ») posée en haut à gauche pendant un appui.
 private struct FondTuile: ViewModifier {
     let etiquette: String?
+    /// Le pastel d'Olive de la tuile : menthe pour les pas, ciel pour l'eau.
+    let pastel: Pastel
 
     func body(content: Content) -> some View {
         content
@@ -27,7 +29,7 @@ private struct FondTuile: ViewModifier {
             .padding(.leading, 8)
             .padding(.trailing, 10)
             .frame(maxWidth: .infinity)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .tuilePastel(pastel, rayon: 24)
             .overlay(alignment: .topLeading) {
                 if let etiquette {
                     Text(etiquette)
@@ -98,7 +100,7 @@ struct TuilePas: View {
                 BoutonRepete(symbole: "minus", libelle: "Retirer 500 pas", actif: pas > 0, tic: { avancer(-500) }, valider: valider, annuler: annuler)
             }
         }
-        .modifier(FondTuile(etiquette: etiquette))
+        .modifier(FondTuile(etiquette: etiquette, pastel: .menthe))
         .sensoryFeedback(.selection, trigger: tics)
         .sensoryFeedback(.success, trigger: bravo)
         // Un autre jour : ce qui était en cours d'appui ne le suit pas.
@@ -280,7 +282,7 @@ struct TuileEau: View {
                 BoutonRepete(symbole: "minus", libelle: "Retirer 250 ml", actif: bu > 0, tic: { avancer(-250) }, valider: valider, annuler: annuler)
             }
         }
-        .modifier(FondTuile(etiquette: etiquette))
+        .modifier(FondTuile(etiquette: etiquette, pastel: .ciel))
         .sensoryFeedback(.selection, trigger: tics)
         .sensoryFeedback(.success, trigger: bravo)
         .onAppear {

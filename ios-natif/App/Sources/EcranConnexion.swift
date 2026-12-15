@@ -30,25 +30,24 @@ struct EcranConnexion: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
-                VStack(spacing: 8) {
-                    // Le T d'Askēsis, en dégradé vert.
-                    Image("LogoT")
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 46, height: 60)
-                        .foregroundStyle(LinearGradient(colors: Degrade.vert, startPoint: .top, endPoint: .bottom))
-                        .shadow(color: Theme.accent.opacity(0.35), radius: 10, x: 0, y: 6)
+                VStack(spacing: 10) {
+                    // Olive accueille : la mascotte sur son rond menthe.
+                    Olive(humeur: .joyeuse, salue: true, taille: 130)
+                        .padding(22)
+                        .background(Pastel.menthe.fond, in: Circle())
                         .padding(.bottom, 6)
-                        .accessibilityHidden(true)
-                    Text("Askēsis")
-                        .font(.system(size: 46, weight: .heavy, design: .rounded))
-                    Text(creation ? "Crée ton compte : un compte par personne." : "Tes repas, tes séances, tes progrès.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text(creation ? "Salut, moi c'est Olive." : "Askēsis")
+                        .font(.system(size: creation ? 30 : 42, weight: .black, design: .rounded))
+                        .foregroundStyle(Theme.encre)
                         .multilineTextAlignment(.center)
+                    Text(creation ? "Crée ton compte : un compte par personne. Je t'aide à manger juste et à progresser à la salle."
+                                  : "Tes repas, tes séances, tes progrès. Un petit pas par jour.")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.gris)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.top, 40)
+                .padding(.top, 24)
                 .padding(.bottom, 4)
 
                 if let avis = application.avis {
@@ -119,7 +118,7 @@ struct EcranConnexion: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 30)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.olive)
                 .controlSize(.large)
                 .disabled(enCours)
 
@@ -305,7 +304,7 @@ struct EcranAccord: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 30)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.olive)
             .controlSize(.large)
             .disabled(enCours)
             Button("Se déconnecter") {

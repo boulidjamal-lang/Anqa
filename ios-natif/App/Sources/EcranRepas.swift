@@ -495,7 +495,7 @@ struct Resume: View {
             .accessibilityHint("Montre d'où vient l'objectif du jour")
         }
         .padding(18)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .carteOlive(22)
     }
 }
 

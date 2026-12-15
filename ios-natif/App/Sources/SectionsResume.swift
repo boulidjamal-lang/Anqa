@@ -262,7 +262,7 @@ struct TuileResume: View {
             }
             .frame(maxWidth: .infinity, minHeight: 126, alignment: .topLeading)
             .padding(14)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .carteOlive(18)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -356,7 +356,7 @@ struct SectionAnalysePeriode: View {
                     Label("Analyser ma période", systemImage: "sparkles")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.olive)
                 .disabled(modele.analyse == .enCours)
                 switch modele.analyse {
                 case .repos:

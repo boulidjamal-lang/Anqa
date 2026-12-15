@@ -205,7 +205,7 @@ struct FeuillePasseSaison: View {
                 .foregroundStyle(.secondary)
         }
         .padding(16)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .carteOlive(22)
     }
 
     private func defisDeLaSemaine(_ defis: [DefiSemaine]) -> some View {
@@ -235,7 +235,7 @@ struct FeuillePasseSaison: View {
             }
         }
         .padding(16)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .carteOlive(22)
     }
 
     private var bilans: some View {
@@ -263,7 +263,7 @@ struct FeuillePasseSaison: View {
             }
         }
         .padding(16)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .carteOlive(22)
     }
 }
 
@@ -300,7 +300,7 @@ struct FeuilleBilanSaison: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(14)
-                            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .carteOlive(18)
                             .accessibilityElement(children: .combine)
                         }
                     }
@@ -319,13 +319,13 @@ struct FeuilleBilanSaison: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .carteOlive(22)
 
                     if nouvelle {
                         Text("La saison \(Saison.de(Jours.jour()).nom) commence : les paliers repartent de zéro, tes récompenses restent.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Button { fermer() } label: { Text("C'est parti").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.olive)
                     }
                 }
                 .padding(16)

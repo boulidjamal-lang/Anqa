@@ -109,7 +109,7 @@ struct CarteCardio: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .carteOlive(22)
     }
 
     private var arc: some View {
@@ -182,7 +182,7 @@ struct TuileCardio: View {
                 .padding(12)
                 .accessibilityHidden(true)
         }
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .carteOlive(18)
         .accessibilityElement(children: .combine)
     }
 }
@@ -217,7 +217,7 @@ struct BarresCardio: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .carteOlive(18)
     }
 }
 

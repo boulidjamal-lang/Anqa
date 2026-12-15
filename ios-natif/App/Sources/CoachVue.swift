@@ -34,20 +34,17 @@ struct CarteCoach: View {
 
     var body: some View {
         if let principal {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 34, height: 34)
-                    .background(Theme.accent.opacity(0.14), in: Circle())
-                    .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: 10) {
+                // Olive parle : c'est elle, le coach du jour.
+                Olive(humeur: .contente, salue: true, taille: 66)
+                    .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("COACH DU JOUR")
-                        .font(.system(size: 11, weight: .heavy))
-                        .tracking(0.8)
-                        .foregroundStyle(.secondary)
+                    Text("Olive")
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Pastel.beurre.texte)
+                        .accessibilityLabel("Olive, ta coach du jour")
                     messagePrincipal(principal)
-                        .padding(.top, 9)
+                        .padding(.top, 4)
                     if let action = principal.action { bouton(action, petit: false).padding(.top, 9) }
                     if !autres.isEmpty {
                         // Repliée : « Voir l'analyse complète ». Dépliée, elle laisse la place aux conseils ; l'un et l'autre
@@ -71,12 +68,7 @@ struct CarteCoach: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(LinearGradient(colors: [Theme.accent.opacity(schema == .dark ? 0.20 : 0.10), Color(uiColor: .secondarySystemGroupedBackground)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-            )
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.accent.opacity(0.16), lineWidth: 1))
+            .tuilePastel(.beurre, rayon: 26)
             .task(id: principal.texte) { await ecrire(principal) }
             .onAppear { if demonstration == "coach" { ouverte = true } }
         }
@@ -159,7 +151,8 @@ struct CarteCoach: View {
                 .accessibilityLabel(c.texteBrut)
         } else {
             Text(CarteCoach.attribue(c, jusqu: mots))
-                .font(.system(size: 15.5))
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.encre)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel(c.texteBrut)
         }

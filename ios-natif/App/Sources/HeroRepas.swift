@@ -80,75 +80,108 @@ struct ResumeRepas: View {
     private func fr(_ x: Double) -> String { ModeleRepas.nombre(x).replacingOccurrences(of: "\u{a0}", with: "\u{202f}") }
 
     var body: some View {
-        // Les anneaux un peu moins larges (150 avant) : la colonne de droite garde « 129/157 g » sur une ligne.
-        HStack(alignment: .center, spacing: 14) {
-            AnneauxConcentriques(kcal: part(modele.totaux.kcal, modele.cibles.cible), proteines: part(modele.totaux.proteines, modele.cibles.proteines),
-                                 glucides: part(modele.totaux.glucides, modele.cibles.glucides), lipides: part(modele.totaux.lipides, modele.cibles.lipides),
-                                 depasse: modele.totaux.kcal > modele.cibles.cible * 1.02, centre: ModeleRepas.nombre(modele.totaux.kcal))
-                .frame(width: 136, height: 136)
+        // Le style Olive : deux tuiles pastel (les calories qui restent, les protéines à prendre), puis une carte blanche avec
+        // les glucides, les lipides et les précisions du jour (séance prévue, semaine, objectif estimé, nutriments).
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                let resteP = modele.cibles.proteines - modele.totaux.proteines
+                tuile(.peche, titre: "Calories", valeur: fr(abs(modele.reste)), suite: modele.reste >= 0 ? "à manger" : "de trop",
+                      detailTexte: "\(fr(modele.totaux.kcal)) / \(fr(modele.cibles.cible)) kcal", part: part(modele.totaux.kcal, modele.cibles.cible),
+                      alerte: modele.reste < 0, action: detail)
+                    .accessibilityHint("Montre d'où vient l'objectif du jour")
+                tuile(.lavande, titre: "Protéines", valeur: resteP > 0 ? "\(ModeleRepas.nombre(resteP))\u{a0}g" : "Fait", suite: resteP > 0 ? "à prendre" : "",
+                      detailTexte: "\(ModeleRepas.nombre(modele.totaux.proteines)) / \(ModeleRepas.nombre(modele.cibles.proteines)) g",
+                      part: part(modele.totaux.proteines, modele.cibles.proteines), alerte: false, action: macro)
+                    .accessibilityHint("Voir la courbe et l'objectif")
+            }
             VStack(alignment: .leading, spacing: 0) {
-                Text(modele.reste >= 0 ? "Il te reste" : "Dépassement")
-                    .font(.system(size: 13, weight: .heavy))
-                    .tracking(0.9)
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
-                (Text(fr(abs(modele.reste)))
-                    .font(.system(size: 28, weight: .heavy, design: .rounded))
-                    .foregroundStyle(modele.reste >= 0 ? Color.primary : Theme.alerte)
-                    + Text("/\(fr(modele.cibles.cible))\u{a0}kcal")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.secondary))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .padding(.top, 2)
+                ligneMacro("Glucides", modele.totaux.glucides, modele.cibles.glucides, Theme.glucides)
+                ligneMacro("Lipides", modele.totaux.lipides, modele.cibles.lipides, Theme.lipides)
                 if let prevue = modele.seancePrevueHeros {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Image(systemName: "dumbbell.fill").font(.system(size: 11)).foregroundStyle(Theme.accent)
                         (Text("dont ") + Text(prevue.kcal).fontWeight(.heavy).foregroundStyle(Color.primary) + Text(" · séance \(prevue.moment)"))
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.top, 5)
+                    .padding(.top, 6)
                 }
                 if let semaine = modele.semaineHeros {
                     Text(semaine)
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 5)
+                        .padding(.top, 6)
                 }
                 if modele.cibles.estime {
                     Button(action: profil) {
                         Text("Objectif estimé : renseigne ton âge et ta taille")
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.system(size: 12.5, weight: .bold))
                             .foregroundStyle(Theme.accent)
                             .multilineTextAlignment(.leading)
                             .underline(true, pattern: .dot)
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 5)
+                    .padding(.top, 6)
                 }
-                VStack(spacing: 0) {
-                    ligneMacro("Protéines", modele.totaux.proteines, modele.cibles.proteines, Theme.proteines)
-                    ligneMacro("Glucides", modele.totaux.glucides, modele.cibles.glucides, Theme.glucides)
-                    ligneMacro("Lipides", modele.totaux.lipides, modele.cibles.lipides, Theme.lipides)
-                }
-                .padding(.top, 8)
                 if let detailNutri = modele.detailNutri {
                     nutri(detailNutri).padding(.top, 8)
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .carteOlive(22)
         }
-        .padding(18)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .onTapGesture(perform: detail)
+        .padding(.bottom, 4)
         .accessibilityElement(children: .contain)
-        .accessibilityHint("Montre d'où vient l'objectif du jour")
+    }
+
+    /// Une tuile pastel : son titre, le chiffre en grand et ce qu'il veut dire, une barre de progression, le détail en petit.
+    private func tuile(_ pastel: Pastel, titre: String, valeur: String, suite: String, detailTexte: String, part: Double, alerte: Bool,
+                       action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(titre)
+                    .font(.system(size: 14, weight: .heavy, design: .rounded))
+                    .foregroundStyle(pastel.texte)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(valeur)
+                        .font(.system(size: 28, weight: .black, design: .rounded))
+                        .foregroundStyle(alerte ? Theme.alerte : Theme.encre)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text(suite)
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.encre.opacity(0.8))
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Theme.carte.opacity(0.85))
+                        Capsule().fill(alerte ? Theme.alerte : pastel.fort)
+                            .frame(width: max(part > 0 ? 10 : 0, g.size.width * part))
+                            .animation(.spring(response: 0.7, dampingFraction: 0.85), value: part)
+                    }
+                }
+                .frame(height: 10)
+                Text(detailTexte)
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(pastel.texte)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tuilePastel(pastel, rayon: 24)
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(titre) : \(valeur) \(suite), \(detailTexte)")
     }
 
     private func ligneMacro(_ nom: String, _ mange: Double, _ objectif: Double, _ couleur: Color) -> some View {

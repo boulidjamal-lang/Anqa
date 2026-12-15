@@ -89,7 +89,7 @@ private struct TuileTableauAdmin: View {
         }
         .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
         .padding(12)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .carteOlive(14)
         .accessibilityElement(children: .combine)
     }
 }

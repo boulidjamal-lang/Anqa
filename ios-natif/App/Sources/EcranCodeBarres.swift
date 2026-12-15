@@ -97,7 +97,7 @@ struct EcranCodeBarres: View {
                     } label: {
                         Text("Ajouter au repas").fontWeight(.semibold).frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.olive)
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 } header: {
                     Text("Produit trouvé")

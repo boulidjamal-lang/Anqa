@@ -146,7 +146,7 @@ private struct CarteAlimentAValider: View {
             Button {
                 confirmation = DemandeConfirmation(question: modele.questionValider(a)) { message = await modele.valider(a) }
             } label: { Text("Valider et ajouter à la base").font(.footnote.weight(.semibold)).frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.olive)
                 .controlSize(.small)
         }
         .padding(.vertical, 4)

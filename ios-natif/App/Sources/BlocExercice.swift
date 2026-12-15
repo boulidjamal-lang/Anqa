@@ -41,7 +41,7 @@ struct BlocExercice: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .carteOlive(22)
     }
 
     private var replie: some View {
@@ -409,8 +409,7 @@ struct PaveSerie: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(Theme.surAccent)
+            .buttonStyle(.olive)
         }
         .padding(14)
         .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))

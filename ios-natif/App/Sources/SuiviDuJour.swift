@@ -184,7 +184,7 @@ struct FeuilleSaisieRapide: View {
                 } label: {
                     Text("Enregistrer").fontWeight(.semibold).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.olive)
                 .controlSize(.large)
                 .disabled(!saisie.valide)
                 Spacer(minLength: 0)

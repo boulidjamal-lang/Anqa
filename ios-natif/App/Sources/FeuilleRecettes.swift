@@ -310,7 +310,7 @@ struct FicheRecette: View {
             } label: {
                 Text(f.bouton).fontWeight(.semibold).foregroundStyle(Theme.surAccent).frame(maxWidth: .infinity, minHeight: 30)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.olive)
             .controlSize(.large)
         }
         .padding(.horizontal, 20)

@@ -325,7 +325,7 @@ struct TuileFiche: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
         .padding(.horizontal, 6)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .carteOlive(18)
         .accessibilityElement(children: .combine)
     }
 }
@@ -633,7 +633,7 @@ struct CourbeExercice: View {
             }
         }
         .padding(8)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .carteOlive(10)
         .shadow(color: Color.black.opacity(0.12), radius: 6, y: 2)
     }
 }

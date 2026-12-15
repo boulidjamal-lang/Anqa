@@ -202,7 +202,7 @@ struct FeuilleAnalyseIA: View {
                 .font(.subheadline.weight(.medium))
             }
             .padding(14)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .carteOlive(18)
 
             Text(ModeleAnalyseIA.astucePhoto).font(.footnote).foregroundStyle(.secondary)
 
@@ -257,7 +257,7 @@ struct FeuilleAnalyseIA: View {
                     Button("Arrêter") { modele.arreter() }.font(.footnote.weight(.semibold))
                 }
                 .padding(12)
-                .background(Theme.carte, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .carteOlive(12)
             }
             if !modele.lignes.isEmpty { liste }
         }
@@ -326,7 +326,7 @@ struct FeuilleAnalyseIA: View {
             .frame(height: 6)
         }
         .padding(16)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .carteOlive(18)
     }
 
     private func macro(_ nom: String, _ v: Double, _ couleur: Color) -> some View {
@@ -344,7 +344,7 @@ struct FeuilleAnalyseIA: View {
                 LigneAlimentAnalyse(ligne: ligne, rang: i, modele: modele)
             }
         }
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .carteOlive(18)
     }
 
     private var pied: some View {

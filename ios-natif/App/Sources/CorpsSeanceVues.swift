@@ -79,7 +79,7 @@ struct CarteCorpsSeance: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .carteOlive(22)
         .onChange(of: corps.cadrans.map(\.groupe)) { _, groupes in
             if let g = ouvert, !groupes.contains(g) { ouvert = nil }
         }

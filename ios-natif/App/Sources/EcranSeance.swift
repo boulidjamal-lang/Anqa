@@ -155,11 +155,7 @@ struct EcranSeance: View {
         List {
             SectionAstuce(affichee: astuce, id: "seance-mode", defiler: defiler)
             Section {
-                Picker("Type de séance", selection: modeAffiche) {
-                    Text("Musculation").tag("muscu")
-                    Text("Cardio").tag("cardio")
-                }
-                .pickerStyle(.segmented)
+                Pastilles(choix: [("muscu", "Musculation"), ("cardio", "Cardio")], selection: modeAffiche, libelle: "Type de séance")
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
@@ -437,7 +433,8 @@ extension View {
 
 /// Les dégradés des cartes de programmes, ceux de l'appli web.
 enum TeintesProgrammes {
-    static let couleurs: [(UInt32, UInt32)] = [(0xBE185D, 0x7C3AED), (0x1D4ED8, 0x0891B2), (0xEA580C, 0xCA8A04), (0x047857, 0x0E7490), (0x6D28D9, 0xDB2777), (0x334155, 0x0F766E)]
+    /// Les teintes vives d'Olive : corail, violet, menthe, ciel, beurre, rose.
+    static let couleurs: [(UInt32, UInt32)] = [(0xFF8A6B, 0xE04F2B), (0xA48BFF, 0x6E4BE0), (0x47C987, 0x1F9460), (0x5BB4F5, 0x2A7CCF), (0xF5B947, 0xD9821A), (0xFF8FB1, 0xD94C76)]
 
     static func degrade(_ rang: Int) -> LinearGradient {
         let (a, b) = couleurs[((rang % couleurs.count) + couleurs.count) % couleurs.count]
@@ -469,7 +466,7 @@ struct CarteSeanceEnCours: View {
                 .foregroundStyle(Theme.accent)
         }
         .padding(16)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .carteOlive(22)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("Rouvre la séance en cours")
@@ -483,46 +480,43 @@ struct CarteSeanceDuJour: View {
     let demarrer: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(seance.titre.uppercased())
-                .font(.caption.weight(.semibold))
-                .opacity(0.85)
-            Text(seance.programme.nom)
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-                .padding(.trailing, 70)
-            if !seance.programme.groupes.isEmpty {
-                Text(seance.programme.groupes.prefix(3).joined(separator: ", "))
-                    .font(.subheadline)
-                    .opacity(0.9)
-                    .padding(.trailing, 70)
-            }
-            HStack(spacing: 8) {
-                Puce(texte: seance.programme.exercices)
-                Puce(texte: "\(seance.programme.series) séries")
-                Puce(texte: seance.derniere)
-                Spacer(minLength: 4)
-                Button(action: demarrer) {
-                    Image(systemName: "play.fill")
-                        .font(.title3)
-                        .foregroundStyle(Color.black)
-                        .frame(width: 52, height: 52)
-                        .background(Color.white, in: Circle())
+        // Le style Olive : une grande tuile lavande, Olive en bandeau à droite, le gros bouton corail en bas.
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(seance.titre)
+                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Pastel.lavande.texte)
+                    Text(seance.programme.nom)
+                        .font(.system(size: 30, weight: .black, design: .rounded))
+                        .foregroundStyle(Theme.encre)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                    if !seance.programme.groupes.isEmpty {
+                        Text(seance.programme.groupes.prefix(3).joined(separator: ", "))
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .foregroundStyle(Theme.encre.opacity(0.75))
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Commencer \(seance.programme.nom) maintenant")
+                Spacer(minLength: 0)
+                Olive(humeur: .contente, accessoire: .bandeau, taille: 96)
             }
+            Flux(espace: 8) {
+                Puce(texte: seance.programme.exercices, pastel: .lavande)
+                Puce(texte: "\(seance.programme.series) séries", pastel: .lavande)
+                Puce(texte: seance.derniere, pastel: .lavande)
+            }
+            Button(action: demarrer) {
+                Label("C'est parti !", systemImage: "play.fill")
+            }
+            .buttonStyle(.olive)
+            .padding(.top, 4)
+            .accessibilityLabel("Commencer \(seance.programme.nom) maintenant")
         }
-        .foregroundStyle(Color.white)
         .padding(18)
+        .padding(.bottom, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(alignment: .topTrailing) {
-            // Les muscles du programme allumés sur le corps, derrière le texte.
-            CorpsDesGroupes(poids: seance.programme.poids, femme: femme)
-                .frame(width: 175, height: 230)
-                .offset(x: 10, y: -4)
-        }
-        .background(TeintesProgrammes.degrade(seance.programme.rang), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .tuilePastel(.lavande, rayon: 28)
         .contentShape(Rectangle())
         .onTapGesture(perform: ouvrir)
         .accessibilityAddTraits(.isButton)
@@ -533,40 +527,58 @@ struct CartePremiereSeance: View {
     let demarrer: () -> Void
 
     var body: some View {
-        Button(action: demarrer) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("PREMIÈRE SÉANCE").font(.caption.weight(.semibold)).opacity(0.85)
-                Text("C'est parti").font(.system(size: 28, weight: .bold, design: .rounded))
-                Text("Lance une séance vide et ajoute tes exercices au fil de l'eau.").font(.subheadline).opacity(0.9)
-                HStack {
-                    Puce(texte: "Séance vide")
-                    Spacer()
-                    Image(systemName: "play.fill")
-                        .font(.title3)
-                        .foregroundStyle(Color.black)
-                        .frame(width: 52, height: 52)
-                        .background(Color.white, in: Circle())
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Première séance")
+                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Pastel.lavande.texte)
+                    Text("On s'y met ?")
+                        .font(.system(size: 30, weight: .black, design: .rounded))
+                        .foregroundStyle(Theme.encre)
+                    Text("Lance une séance vide et ajoute tes exercices au fil de l'eau.")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.encre.opacity(0.75))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                Spacer(minLength: 0)
+                Olive(humeur: .joyeuse, accessoire: .bandeau, salue: true, taille: 92)
             }
-            .foregroundStyle(Color.white)
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(TeintesProgrammes.degrade(3), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            Button(action: demarrer) {
+                Label("C'est parti !", systemImage: "play.fill")
+            }
+            .buttonStyle(.olive)
+            .padding(.top, 4)
         }
-        .buttonStyle(.plain)
+        .padding(18)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tuilePastel(.lavande, rayon: 28)
     }
 }
 
 struct Puce: View {
     let texte: String
+    /// Sur une tuile pastel : une pastille blanche au texte de la teinte (sinon, un voile blanc sur un fond vif).
+    var pastel: Pastel? = nil
 
     var body: some View {
-        Text(texte)
-            .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Color.white.opacity(0.2), in: Capsule())
+        if let pastel {
+            Text(texte)
+                .font(.system(size: 13, weight: .heavy, design: .rounded))
+                .foregroundStyle(pastel.texte)
+                .lineLimit(1)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .background(Theme.carte.opacity(0.85), in: Capsule())
+        } else {
+            Text(texte)
+                .font(.caption.weight(.bold))
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.white.opacity(0.22), in: Capsule())
+        }
     }
 }
 

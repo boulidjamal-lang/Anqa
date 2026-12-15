@@ -80,8 +80,7 @@ struct FeuilleProgramme: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 52)
                 }
-                .buttonStyle(.borderedProminent)
-                .foregroundStyle(Theme.surAccent)
+                .buttonStyle(.olive)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
             }
@@ -218,16 +217,30 @@ struct VueBilan: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
-                VStack(spacing: 6) {
-                    Text("SÉANCE TERMINÉE").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    Text(bilan.titre).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+                // Olive fête la séance, l'haltère au-dessus de la tête.
+                HStack(spacing: 12) {
+                    Olive(humeur: .joyeuse, accessoire: .haltere, taille: 104)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Séance bouclée !")
+                            .font(.system(size: 28, weight: .black, design: .rounded))
+                            .foregroundStyle(Theme.encre)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
+                        Text(bilan.titre)
+                            .font(.system(size: 16, weight: .heavy, design: .rounded))
+                            .foregroundStyle(Pastel.lavande.texte)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.top, 28)
+                .padding(16)
+                .tuilePastel(.lavande, rayon: 28)
+                .padding(.top, 20)
+                .accessibilityElement(children: .combine)
                 VStack(spacing: 2) {
                     Text(bilan.tonnage)
-                        .font(.system(size: 64, weight: .heavy, design: .rounded))
+                        .font(.system(size: 60, weight: .black, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Theme.encre)
                     Text(bilan.unite).font(.headline).foregroundStyle(.secondary)
                     if let ecart = bilan.ecart {
                         Text(ecart)
@@ -246,7 +259,11 @@ struct VueBilan: View {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(Array(bilan.records.enumerated()), id: \.offset) { _, record in
                             HStack(spacing: 12) {
-                                Image(systemName: "trophy.fill").foregroundStyle(Theme.glucides)
+                                Image(systemName: "trophy.fill")
+                                    .font(.system(size: 18, weight: .bold))
+                                    .foregroundStyle(Pastel.beurre.texte)
+                                    .frame(width: 40, height: 40)
+                                    .background(Theme.carte, in: Circle())
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(record.nom).font(.subheadline.weight(.semibold))
                                     Text(record.texte).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
@@ -257,7 +274,7 @@ struct VueBilan: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Theme.carte, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .tuilePastel(.beurre, rayon: 24)
                 }
                 if !bilan.groupes.isEmpty {
                     Text(bilan.groupes.map(Bibliotheque.nomGroupe).joined(separator: " · "))
@@ -273,8 +290,7 @@ struct VueBilan: View {
             Button(action: fermer) {
                 Text("Terminé").font(.headline).frame(maxWidth: .infinity, minHeight: 52)
             }
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(Theme.surAccent)
+            .buttonStyle(.olive)
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
         }
@@ -288,13 +304,15 @@ struct Tuile: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(valeur).font(.system(size: 28, weight: .bold, design: .rounded)).monospacedDigit()
-            Text(unite).font(.caption).foregroundStyle(.secondary)
-            Text(titre).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            Text(valeur).font(.system(size: 26, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(Theme.encre)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Text(unite).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(Theme.gris)
+            Text(titre).font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(Theme.gris)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 4)
+        .carteOlive(20)
         .accessibilityElement(children: .combine)
     }
 }

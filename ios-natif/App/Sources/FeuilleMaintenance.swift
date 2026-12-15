@@ -45,7 +45,7 @@ struct FeuilleMaintenance: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
-                        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .carteOlive(20)
                     }
                 }
                 .padding(16)

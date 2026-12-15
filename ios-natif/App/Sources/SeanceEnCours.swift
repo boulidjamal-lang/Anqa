@@ -176,7 +176,7 @@ struct EcranSeanceEnCours: View {
                         .font(.subheadline)
                         .foregroundStyle(vue.notes.isEmpty ? Color.secondary : Color.primary)
                         .padding(14)
-                        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .carteOlive(16)
                     }
                     .buttonStyle(.plain)
                     EmplacementAstuce(affichee: astuce, id: "session-terminer", defiler: defiler)
@@ -187,8 +187,7 @@ struct EcranSeanceEnCours: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 52)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .foregroundStyle(Theme.surAccent)
+                    .buttonStyle(.olive)
                     .padding(.top, 6)
                 }
                 .padding(.horizontal, 16)
@@ -242,7 +241,7 @@ struct EcranSeanceEnCours: View {
                     Spacer(minLength: 0)
                 }
                 .padding(14)
-                .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .carteOlive(18)
                 .shadow(color: Color.black.opacity(0.18), radius: 14, y: 6)
                 .padding(.horizontal, 16)
                 .padding(.top, 6)

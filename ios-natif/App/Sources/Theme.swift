@@ -90,7 +90,7 @@ extension View {
     /// Un champ de saisie de l'écran de connexion.
     func champDeSaisie() -> some View {
         self.padding(.horizontal, 16)
-            .frame(minHeight: 52)
-            .background(Theme.champ, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .frame(minHeight: 54)
+            .carteOlive(18, fond: Theme.champ)
     }
 }

@@ -65,7 +65,7 @@ struct CarteAstuce: View {
         .padding(.leading, 14)
         .padding(.trailing, 4)
         .padding(.bottom, 2)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .carteOlive(22)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
         // La pointe, vers l'élément expliqué juste en dessous ; elle recouvre le trait du bas de la carte.
         .overlay(alignment: .bottom) {

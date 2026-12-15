@@ -203,7 +203,7 @@ private struct TuileVeilleVue: View {
             }
             .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
             .padding(12)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .carteOlive(16)
             .overlay {
                 if !tuile.sorte.isEmpty { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(couleur.opacity(0.45), lineWidth: 1) }
             }
@@ -237,7 +237,7 @@ private struct TuileContenuAdmin: View {
             }
             .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
             .padding(12)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .carteOlive(16)
         }
         .buttonStyle(.plain)
     }

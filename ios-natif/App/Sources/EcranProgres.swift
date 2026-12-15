@@ -97,12 +97,8 @@ struct EcranProgres: View {
                 if case .perso = modele.periode {
                     PlageChoisie(modele: modele, aujourdHui: application.aujourdHui())
                 }
-                Picker("Catégorie de Progrès", selection: Binding(get: { modele.onglet }, set: { modele.onglet = $0 })) {
-                    ForEach(ModeleProgres.Onglet.allCases) { onglet in
-                        Text(onglet.nom).tag(onglet)
-                    }
-                }
-                .pickerStyle(.segmented)
+                Pastilles(choix: ModeleProgres.Onglet.allCases.map { ($0, $0.nom) },
+                          selection: Binding(get: { modele.onglet }, set: { modele.onglet = $0 }), libelle: "Catégorie de Progrès")
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
@@ -355,7 +351,7 @@ struct TuileCle: View {
         }
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
         .padding(14)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .carteOlive(18)
         .accessibilityElement(children: .combine)
     }
 }
@@ -497,7 +493,7 @@ struct CourbeJours: View {
             }
         }
         .padding(8)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .carteOlive(10)
         .shadow(color: Color.black.opacity(0.12), radius: 6, y: 2)
     }
 }
@@ -839,7 +835,7 @@ struct CourbeObjectif: View {
             }
         }
         .padding(8)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .carteOlive(10)
         .shadow(color: Color.black.opacity(0.12), radius: 6, y: 2)
     }
 }

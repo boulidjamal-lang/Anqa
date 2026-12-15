@@ -180,7 +180,7 @@ struct TuileChiffre: View {
         }
         .frame(maxWidth: .infinity, minHeight: 78, alignment: .topLeading)
         .padding(14)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .carteOlive(18)
         .accessibilityElement(children: .combine)
     }
 }
@@ -208,7 +208,7 @@ struct TuileRecord: View {
         }
         .frame(maxWidth: .infinity, minHeight: 80, alignment: .topLeading)
         .padding(12)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .carteOlive(16)
         .accessibilityElement(children: .combine)
     }
 }
@@ -257,7 +257,7 @@ struct BulleGraphique: View {
             }
         }
         .padding(8)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .carteOlive(10)
         .shadow(color: Color.black.opacity(0.12), radius: 6, y: 2)
     }
 }

@@ -44,10 +44,16 @@ struct FeuilleBilanInitial: View {
         .background(Theme.fond)
     }
 
+    /// L'en-tête d'une étape : Olive à gauche, qui pose la question.
     private func entete(_ titre: String, _ symbole: String, _ aide: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(titre, systemImage: symbole).font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(Color.primary)
-            Text(aide).font(.subheadline).foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: 12) {
+            Olive(humeur: symbole == "sparkles" ? .joyeuse : .contente, salue: symbole == "sparkles", taille: 84)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(titre).font(.system(size: 26, weight: .black, design: .rounded)).foregroundStyle(Theme.encre)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(aide).font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(Theme.gris)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -55,10 +61,10 @@ struct FeuilleBilanInitial: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: symbole)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Color.white)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(teinte)
                     .frame(width: 42, height: 42)
-                    .background(teinte, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(teinte.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(titre).font(.headline).foregroundStyle(Color.primary)
                     if let sous { Text(sous).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading) }
@@ -68,7 +74,7 @@ struct FeuilleBilanInitial: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .carteOlive(18)
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(choisi ? Theme.accent : Color.clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
@@ -83,9 +89,9 @@ struct FeuilleBilanInitial: View {
     private func bouton(_ titre: String, principal: Bool = true, _ action: @escaping () -> Void) -> some View {
         let libelle = Text(titre).font(.headline).frame(maxWidth: .infinity, minHeight: 50)
         if principal {
-            Button(action: action) { libelle }.buttonStyle(.borderedProminent).foregroundStyle(Theme.surAccent)
+            Button(action: action) { libelle }.buttonStyle(.olive)
         } else {
-            Button(action: action) { libelle }.buttonStyle(.bordered)
+            Button(action: action) { libelle }.buttonStyle(.oliveBlanc)
         }
     }
 
@@ -188,7 +194,7 @@ struct FeuilleBilanInitial: View {
                 }
             }
             .padding(.horizontal, 16)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .carteOlive(18)
             if let plancher = a.plancher {
                 Text(plancher).font(.footnote).foregroundStyle(.secondary)
             }

@@ -177,6 +177,13 @@ struct Onglets: View {
                 onglet = "repas"
                 ajoutDemande += 1
             }
+            // Sous la barre, un fondu crème jusqu'au bas de l'écran : le contenu qui défile s'y efface.
+            .background(alignment: .bottom) {
+                LinearGradient(colors: [Theme.fond.opacity(0), Theme.fond, Theme.fond], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 64)
+                    .ignoresSafeArea(edges: .bottom)
+                    .allowsHitTesting(false)
+            }
             // Le clavier passe par-dessus la barre (elle ne remonte pas avec lui).
             .ignoresSafeArea(.keyboard)
         }

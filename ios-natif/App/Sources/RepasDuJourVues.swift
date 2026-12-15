@@ -32,14 +32,24 @@ struct IconeRepas: View {
         }
     }
 
+    /// Le pastel d'Olive de chaque repas : beurre le matin, pêche à midi, menthe à la collation, lavande le soir.
+    static func pastel(_ repas: String) -> Pastel {
+        switch repas {
+        case "breakfast": return .beurre
+        case "lunch": return .peche
+        case "snack": return .menthe
+        default: return .lavande
+        }
+    }
+
     var body: some View {
-        let c = Self.couleurs(repas)
+        let p = Self.pastel(repas)
         Image(systemName: Self.symbole(repas))
-            .font(.system(size: taille * 0.44, weight: .semibold))
-            .foregroundStyle(.white)
+            .font(.system(size: taille * 0.44, weight: .bold))
+            .foregroundStyle(p.texte)
             .frame(width: taille, height: taille)
-            .background(LinearGradient(colors: c, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: taille * 0.32, style: .continuous))
-            .shadow(color: c[1].opacity(0.32), radius: 6, x: 0, y: 4)
+            .background(p.fond, in: RoundedRectangle(cornerRadius: taille * 0.34, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: taille * 0.34, style: .continuous).fill(p.ombre).offset(y: 3))
             .accessibilityHidden(true)
     }
 }
@@ -154,15 +164,26 @@ struct BoutonPlusRepas: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "plus")
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 34, height: 34)
-                .background(Theme.accent.opacity(0.13), in: Circle())
+            PlusOlive()
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Le « + » d'Olive : un rond corail en relief, la croix blanche.
+struct PlusOlive: View {
+    var taille: CGFloat = 38
+
+    var body: some View {
+        Image(systemName: "plus")
+            .font(.system(size: taille * 0.45, weight: .heavy))
+            .foregroundStyle(.white)
+            .frame(width: taille, height: taille)
+            .background(Theme.corail, in: Circle())
+            .background(Circle().fill(Theme.corailOmbre).offset(y: 3))
+            .accessibilityHidden(true)
     }
 }
 
@@ -186,11 +207,7 @@ struct RepasVide: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "plus")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 34, height: 34)
-                    .background(Theme.accent.opacity(0.13), in: Circle())
+                PlusOlive()
             }
             .padding(.vertical, 4)
             .contentShape(Rectangle())
@@ -204,7 +221,7 @@ struct RepasVide: View {
 struct FondRepasVide: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .strokeBorder(Color.primary.opacity(0.16), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
+            .strokeBorder(Theme.gris.opacity(0.35), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
             .background(Theme.fond)
     }
 }
@@ -223,11 +240,14 @@ struct FriseJournee: View {
         let dernier = sections.lastIndex { !$0.aliments.isEmpty } ?? 0
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Ta journée").font(.system(size: 17, weight: .bold, design: .rounded))
+                Text("Tes repas du jour").font(.system(size: 18, weight: .heavy, design: .rounded))
                 Spacer()
-                Text("\(faits) repas sur \(sections.count)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                Text("\(faits)/\(sections.count) notés")
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Pastel.lavande.texte)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Pastel.lavande.fond, in: Capsule())
                     .contentTransition(.numericText())
             }
             ZStack(alignment: .topLeading) {
@@ -243,7 +263,7 @@ struct FriseJournee: View {
                         .offset(x: pas / 2, y: 21)
                         .animation(.spring(response: 0.7, dampingFraction: 0.85), value: dernier)
                 }
-                .frame(height: 46)
+                .frame(height: 52)
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(sections) { s in
                         Button { toucher(s) } label: {
@@ -258,7 +278,7 @@ struct FriseJournee: View {
             }
         }
         .padding(16)
-        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .carteOlive(24)
     }
 }
 
@@ -272,12 +292,12 @@ private struct EtapeFrise: View {
         VStack(spacing: 4) {
             ZStack {
                 if fait {
-                    Circle()
-                        .fill(LinearGradient(colors: IconeRepas.couleurs(section.id), startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .shadow(color: IconeRepas.couleurs(section.id)[1].opacity(0.35), radius: 6, x: 0, y: 3)
+                    let pastel = IconeRepas.pastel(section.id)
+                    Circle().fill(pastel.ombre).offset(y: 3)
+                    Circle().fill(pastel.fond)
                     Image(systemName: IconeRepas.symbole(section.id))
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(pastel.texte)
                         .transition(.scale.combined(with: .opacity))
                 } else {
                     Circle().fill(Theme.carte)
@@ -287,7 +307,7 @@ private struct EtapeFrise: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 46, height: 46)
+            .frame(width: 52, height: 52)
             .animation(.spring(response: 0.45, dampingFraction: 0.6), value: fait)
             Text(court)
                 .font(.caption.weight(.bold))

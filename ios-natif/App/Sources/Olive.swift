@@ -338,11 +338,56 @@ enum ApparenceOlive {
             guard let descripteur = base.fontDescriptor.withDesign(.rounded) else { return base }
             return UIFont(descriptor: descripteur, size: taille)
         }
+        func dynamique(_ clair: UInt32, _ sombre: UInt32) -> UIColor {
+            UIColor { traits in UIColor(hexa: traits.userInterfaceStyle == .dark ? sombre : clair) }
+        }
+        let encre = dynamique(0x2B2340, 0xF4EFFA)
+        let creme = dynamique(0xFFF6EE, 0x0F0D13)
         let barre = UINavigationBar.appearance()
-        barre.largeTitleTextAttributes = [.font: arrondie(32, .heavy), .foregroundColor: UIColor(Theme.encre)]
-        barre.titleTextAttributes = [.font: arrondie(17, .bold), .foregroundColor: UIColor(Theme.encre)]
+        barre.largeTitleTextAttributes = [.font: arrondie(32, .heavy), .foregroundColor: encre]
+        barre.titleTextAttributes = [.font: arrondie(17, .bold), .foregroundColor: encre]
+        // Les segments du système prennent l'allure des pastilles d'Olive : le choix à l'encre, le texte crème dessus.
         let segments = UISegmentedControl.appearance()
-        segments.setTitleTextAttributes([.font: arrondie(13, .semibold)], for: .normal)
-        segments.setTitleTextAttributes([.font: arrondie(13, .bold)], for: .selected)
+        segments.selectedSegmentTintColor = encre
+        segments.setTitleTextAttributes([.font: arrondie(13, .semibold), .foregroundColor: encre], for: .normal)
+        segments.setTitleTextAttributes([.font: arrondie(13, .heavy), .foregroundColor: creme], for: .selected)
+    }
+}
+
+/// Un choix en pastilles (à la place des segments du système) : la pastille choisie à l'encre, les autres blanches en relief.
+struct Pastilles<Valeur: Hashable>: View {
+    let choix: [(valeur: Valeur, titre: String)]
+    @Binding var selection: Valeur
+    var libelle: String = ""
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Array(choix.enumerated()), id: \.offset) { _, c in
+                    let choisi = c.valeur == selection
+                    Button {
+                        withAnimation(.snappy(duration: 0.25)) { selection = c.valeur }
+                    } label: {
+                        Text(c.titre)
+                            .font(.system(size: 15, weight: .heavy, design: .rounded))
+                            .foregroundStyle(choisi ? Theme.fond : Theme.encre)
+                            .padding(.horizontal, 16)
+                            .frame(height: 40)
+                            .background(choisi ? Theme.encre : Theme.carte, in: Capsule())
+                            .background(Capsule().fill(choisi ? Color.clear : Theme.ombreCarte).offset(y: 3))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(choisi ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 2)
+            .padding(.top, 2)
+            .padding(.bottom, 5)
+        }
+        .scrollClipDisabled()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(libelle)
+        .sensoryFeedback(.selection, trigger: selection)
     }
 }

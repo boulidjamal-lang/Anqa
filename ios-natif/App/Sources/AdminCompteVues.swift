@@ -173,7 +173,7 @@ private struct FaitsCompteAdmin: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 50, alignment: .topLeading)
                 .padding(10)
-                .background(Theme.carte, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .carteOlive(12)
             }
         }
     }

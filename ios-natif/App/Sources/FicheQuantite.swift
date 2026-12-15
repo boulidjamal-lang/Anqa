@@ -23,7 +23,7 @@ struct FicheQuantite: View {
                     HStack {
                         TextField("Quantité", text: $fiche.champ)
                             .keyboardType(.decimalPad)
-                            .font(.title2.weight(.semibold))
+                            .font(.system(size: 34, weight: .black, design: .rounded))
                             .monospacedDigit()
                             .focused($actif)
                         Picker("Unité", selection: Binding(get: { fiche.unite }, set: { fiche.choisirUnite($0) })) {
@@ -36,10 +36,15 @@ struct FicheQuantite: View {
                     }
                 }
                 Section {
-                    valeur("Calories", fiche.apercu?.kcal, "kcal", Theme.accent)
-                    valeur("Protéines", fiche.apercu?.p, "g", Theme.proteines)
-                    valeur("Glucides", fiche.apercu?.c, "g", Theme.glucides)
-                    valeur("Lipides", fiche.apercu?.f, "g", Theme.lipides)
+                    // Les quatre tuiles pastel d'Olive : elles suivent ce qui est tapé.
+                    HStack(spacing: 8) {
+                        valeur("kcal", fiche.apercu?.kcal, "", .beurre)
+                        valeur("protéines", fiche.apercu?.p, "g", .peche)
+                        valeur("glucides", fiche.apercu?.c, "g", .ciel)
+                        valeur("lipides", fiche.apercu?.f, "g", .lavande)
+                    }
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                    .listRowBackground(Color.clear)
                 }
             }
             .navigationTitle(fiche.nom)
@@ -74,16 +79,25 @@ struct FicheQuantite: View {
         .presentationDetents([.medium, .large])
     }
 
-    private func valeur(_ nom: String, _ x: Double?, _ unite: String, _ couleur: Color) -> some View {
-        HStack(spacing: 10) {
-            Circle().fill(couleur).frame(width: 8, height: 8).accessibilityHidden(true)
-            Text(nom)
-            Spacer()
-            Text(x.map { ModeleRepas.nombre($0) + "\u{a0}" + unite } ?? "—")
-                .fontWeight(.semibold)
+    private func valeur(_ nom: String, _ x: Double?, _ unite: String, _ pastel: Pastel) -> some View {
+        VStack(spacing: 2) {
+            Text(x.map { ModeleRepas.nombre($0) + (unite.isEmpty ? "" : "\u{a0}" + unite) } ?? "—")
+                .font(.system(size: 19, weight: .black, design: .rounded))
+                .foregroundStyle(Theme.encre)
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
+            Text(nom)
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .foregroundStyle(pastel.texte)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
+        .tuilePastel(pastel, rayon: 18)
         .accessibilityElement(children: .combine)
     }
 }

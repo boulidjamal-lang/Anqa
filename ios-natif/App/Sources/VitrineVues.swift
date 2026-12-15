@@ -16,12 +16,13 @@ struct SectionVitrineProfil: View {
                 CarteIdentite(modele: modele) { modifier = true }
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     .sheet(isPresented: $modifier) { FeuilleProfilPerso(modele: modele) }
-                HStack(spacing: 0) {
-                    chiffre(modele.chiffres.seances, "séances")
-                    chiffre(modele.chiffres.joursSuivis, "jours suivis")
-                    chiffre(modele.chiffres.dAffilee, "d'affilée")
+                HStack(spacing: 8) {
+                    chiffre(modele.chiffres.dAffilee, "d'affilée", .beurre)
+                    chiffre(modele.chiffres.seances, "séances", .menthe)
+                    chiffre(modele.chiffres.joursSuivis, "jours suivis", .ciel)
                 }
-                .padding(.vertical, 6)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
                 .accessibilityElement(children: .combine)
                 regularite(modele.regularite)
             } else {
@@ -37,12 +38,25 @@ struct SectionVitrineProfil: View {
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
     }
 
-    private func chiffre(_ n: Int, _ legende: String) -> some View {
+    private func chiffre(_ n: Int, _ legende: String, _ pastel: Pastel) -> some View {
         VStack(spacing: 2) {
-            Text("\(n)").font(.system(size: 32, weight: .heavy, design: .rounded)).monospacedDigit().contentTransition(.numericText())
-            Text(legende).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.secondary)
+            Text("\(n)")
+                .font(.system(size: 28, weight: .black, design: .rounded))
+                .foregroundStyle(Theme.encre)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(legende)
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .foregroundStyle(pastel.texte)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 6)
         .frame(maxWidth: .infinity)
+        .tuilePastel(pastel, rayon: 20)
     }
 
     private func regularite(_ r: Vitrine.Regularite) -> some View {
@@ -95,9 +109,9 @@ struct SectionVitrineProfil: View {
 
     private func teinte(_ niveau: Int) -> Color {
         switch niveau {
-        case 1: return Theme.accent.opacity(0.28)
-        case 2: return Theme.accent.opacity(0.55)
-        case 3: return Theme.accent
+        case 1: return Pastel.menthe.fort.opacity(0.3)
+        case 2: return Pastel.menthe.fort.opacity(0.6)
+        case 3: return Pastel.menthe.fort
         default: return Color.secondary.opacity(schema == .dark ? 0.18 : 0.14)
         }
     }
@@ -139,7 +153,7 @@ struct SectionBadgesProfil: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .padding(.horizontal, 6)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(uiColor: .tertiarySystemGroupedBackground)))
+        .carteOlive(20, fond: Theme.fond)
         .accessibilityElement(children: .combine)
         .accessibilityValue(b.ok ? "gagné" : "pas encore")
     }
@@ -180,21 +194,42 @@ struct Medaillon: View {
 
     static let metaux: [Color] = [Color(hex: 0xC2793A), Color(hex: 0x9AA6B5), Color(hex: 0xE0A32B), Color(hex: 0x5FBDE9), Color(hex: 0xD9468F)]
 
+    /// Le pastel d'Olive de chaque badge (les badges de saison gardent leur dégradé).
+    private var pastel: Pastel {
+        switch badge.cle {
+        case "serie", "marathon": return .peche
+        case "seances", "gymbro": return .lavande
+        case "cible": return .menthe
+        case "eau": return .ciel
+        default: return .beurre
+        }
+    }
+
     var body: some View {
+        let saison = badge.couleurs.count >= 2
         ZStack {
-            Circle()
-                .fill(badge.ok ? AnyShapeStyle(LinearGradient(colors: degrade, startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(Color.secondary.opacity(0.18)))
-            if badge.ok && !badge.valeur.isEmpty {
-                Text(badge.valeur).font(.system(size: taille * 0.36, weight: .heavy, design: .rounded)).foregroundStyle(.white).minimumScaleFactor(0.5).lineLimit(1)
+            if !badge.ok {
+                // Pas encore gagné : un rond en pointillés, le glyphe en gris.
+                Circle().fill(Theme.carte)
+                Circle().strokeBorder(Theme.gris.opacity(0.45), style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+            } else if saison {
+                Circle().fill(LinearGradient(colors: degrade, startPoint: .topLeading, endPoint: .bottomTrailing))
             } else {
-                Image(systemName: symbole).font(.system(size: taille * 0.4, weight: .bold)).foregroundStyle(badge.ok ? Color.white : Color.secondary.opacity(0.7))
+                Circle().fill(pastel.ombre).offset(y: 3)
+                Circle().fill(pastel.fond)
+            }
+            if badge.ok && !badge.valeur.isEmpty {
+                Text(badge.valeur).font(.system(size: taille * 0.36, weight: .black, design: .rounded))
+                    .foregroundStyle(saison ? Color.white : pastel.texte).minimumScaleFactor(0.5).lineLimit(1)
+            } else {
+                Image(systemName: symbole).font(.system(size: taille * 0.4, weight: .bold))
+                    .foregroundStyle(!badge.ok ? Theme.gris.opacity(0.7) : saison ? Color.white : pastel.fort)
             }
         }
         .frame(width: taille, height: taille)
         .overlay {
             if badge.ok, badge.niveau > 0 { Circle().strokeBorder(Medaillon.metaux[min(badge.niveau, 5) - 1], lineWidth: 3) }
         }
-        .shadow(color: badge.ok ? degrade[degrade.count - 1].opacity(0.35) : .clear, radius: 6, y: 3)
     }
 }
 

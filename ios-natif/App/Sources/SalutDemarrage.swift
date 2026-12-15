@@ -1,36 +1,83 @@
 import SwiftUI
 import AskesisCoeur
 
-/// L'en-tête de Repas : le logo et la photo de profil à droite (elle ouvre le profil), toujours là (pas de date : la roulette des
-/// jours, juste dessous, la donne déjà). « Bonjour » ou « Bonsoir » et le nom d'utilisateur ne s'y lisent qu'au démarrage de
-/// l'app (`majSalut`), puis s'effacent.
+/// L'en-tête de l'écran du jour (style Olive) : le palier de la saison dans son rond violet et sa barre d'XP, la série de jours
+/// suivis (la flamme) et la photo de profil (elle ouvre le profil). « Bonjour » ou « Bonsoir » et le nom d'utilisateur
+/// remplacent le palier au démarrage de l'app (`majSalut`), puis s'effacent.
 struct SalutDemarrage: View {
     @Environment(Application.self) private var application
-    @Environment(\.colorScheme) private var apparence
     /// Le salut est encore affiché (quelques secondes après le démarrage).
     let bonjour: Bool
     let profil: () -> Void
 
+    /// Le palier de la saison en cours, sa part déjà faite (0…1), le nom de la saison, et les jours suivis d'affilée.
+    @State private var niveau = Niveau()
+
+    struct Niveau: Equatable {
+        var palier = 0
+        var part = 0.0
+        var saison = ""
+        var serie = 0
+    }
+
     var body: some View {
-        let maintenant = application.maintenant
         HStack(spacing: 12) {
-            Image("LogoT")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 24, height: 32)
-                .foregroundStyle(.primary)
-                .accessibilityHidden(true)
-            if bonjour {
-                Text(Salut.bonjour(maintenant, pseudo: application.pseudo))
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .transition(.opacity.combined(with: .move(edge: .leading)))
-            }
-            Spacer(minLength: 8)
             Button(action: profil) {
-                BulleGymbro(pseudo: application.pseudo ?? "?", taille: 44, avatar: application.profilSocial?.avatar, cadre: application.cadreChoisi())
+                HStack(spacing: 10) {
+                    Text("\(niveau.palier)")
+                        .font(.system(size: 19, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                        .monospacedDigit()
+                        .frame(width: 42, height: 42)
+                        .background(Pastel.lavande.fort, in: Circle())
+                        .background(Circle().fill(Pastel.lavande.texte).offset(y: 3))
+                    VStack(alignment: .leading, spacing: 6) {
+                        Group {
+                            if bonjour {
+                                Text(Salut.bonjour(application.maintenant, pseudo: application.pseudo))
+                                    .transition(.opacity.combined(with: .move(edge: .leading)))
+                            } else {
+                                Text(niveau.saison.isEmpty ? "Palier \(niveau.palier)" : "Palier \(niveau.palier) · \(niveau.saison)")
+                            }
+                        }
+                        .font(.system(size: 16, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.encre)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Pastel.lavande.fond)
+                                Capsule().fill(Pastel.lavande.fort)
+                                    .frame(width: max(8, g.size.width * niveau.part))
+                                    .animation(.spring(response: 0.6, dampingFraction: 0.8), value: niveau.part)
+                            }
+                        }
+                        .frame(height: 9)
+                        .frame(maxWidth: 160)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Palier \(niveau.palier)\(niveau.saison.isEmpty ? "" : " de la saison \(niveau.saison)"), \(Int((niveau.part * 100).rounded())) % vers le suivant")
+            .accessibilityHint("Ouvre ton profil")
+            Spacer(minLength: 6)
+            if niveau.serie > 0 {
+                HStack(spacing: 4) {
+                    Image(systemName: "flame.fill").foregroundStyle(Theme.corail)
+                    Text("\(niveau.serie)").monospacedDigit()
+                }
+                .font(.system(size: 16, weight: .heavy, design: .rounded))
+                .foregroundStyle(Theme.encre)
+                .padding(.horizontal, 12)
+                .frame(height: 38)
+                .carteOlive(19)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(niveau.serie) jours suivis d'affilée")
+            }
+            Button(action: profil) {
+                BulleGymbro(pseudo: application.pseudo ?? "?", taille: 42, avatar: application.profilSocial?.avatar, cadre: application.cadreChoisi())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Mon profil")
@@ -38,5 +85,13 @@ struct SalutDemarrage: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .accessibilityElement(children: .contain)
+        .task(id: application.version) { niveau = calculer() }
+    }
+
+    private func calculer() -> Niveau {
+        guard let coffre = application.depot?.coffre else { return Niveau() }
+        let calculs = Calculs(coffre: coffre, aujourdHui: application.aujourdHui())
+        let passe = calculs.passeSaison()
+        return Niveau(palier: passe.palier, part: Double(passe.pourcentage) / 100, saison: passe.saison.nom, serie: calculs.chiffresVitrine().dAffilee)
     }
 }

@@ -162,12 +162,7 @@ struct FeuilleAjout: View {
     private var liste: some View {
         List {
             Section {
-                Picker("Repas", selection: repasChoisi) {
-                    ForEach(Repas.ordre, id: \.self) { id in
-                        Text(FeuilleAjout.courts[id] ?? id).tag(id)
-                    }
-                }
-                .pickerStyle(.segmented)
+                Pastilles(choix: Repas.ordre.map { ($0, FeuilleAjout.courts[$0] ?? $0) }, selection: repasChoisi, libelle: "Repas")
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
@@ -178,20 +173,20 @@ struct FeuilleAjout: View {
             if !modele.enRecherche {
                 Section {
                     HStack(spacing: 10) {
-                        TuileAjout(symbole: "barcode.viewfinder", couleurs: Degrade.indigo, titre: "Scanner") {
+                        TuileAjout(symbole: "barcode.viewfinder", pastel: .lavande, titre: "Scanner") {
                             quantiteActive = false
                             codeDepart = nil
                             codeBarres = true
                         }
                         .accessibilityLabel("Lire un code-barres")
                         if application.iaPourRepas {
-                            TuileAjout(symbole: "sparkles", couleurs: Degrade.violet, titre: "Photo IA") {
+                            TuileAjout(symbole: "camera.fill", pastel: .peche, titre: "Photo IA") {
                                 quantiteActive = false
                                 analyse = AnalyseOuverte(modele: ModeleAnalyseIA(application: application, jour: modele.jour, repas: modele.repas))
                             }
                             .accessibilityLabel("Photo ou description : l'IA reconnaît les aliments")
                         }
-                        TuileAjout(symbole: "book.closed.fill", couleurs: Degrade.orange, titre: "Recette") {
+                        TuileAjout(symbole: "book.closed.fill", pastel: .beurre, titre: "Recette") {
                             quantiteActive = false
                             recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
                         }
@@ -404,30 +399,35 @@ struct FeuilleAjout: View {
 /// Une façon d'ajouter (scanner, photo IA, recette) : une tuile, son icône et son nom.
 struct TuileAjout: View {
     let symbole: String
-    let couleurs: [Color]
+    let pastel: Pastel
     let titre: String
     let action: () -> Void
 
-    init(symbole: String, couleurs: [Color], titre: String, action: @escaping () -> Void) {
+    init(symbole: String, pastel: Pastel, titre: String, action: @escaping () -> Void) {
         self.symbole = symbole
-        self.couleurs = couleurs
+        self.pastel = pastel
         self.titre = titre
         self.action = action
     }
 
     var body: some View {
+        // Une tuile pastel d'Olive : l'icône en haut à gauche, le nom en gras dessous.
         Button(action: action) {
-            VStack(spacing: 7) {
-                TuileIcone(symbole: symbole, couleurs: couleurs, taille: 34)
+            VStack(alignment: .leading, spacing: 0) {
+                Image(systemName: symbole)
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(pastel.texte)
+                Spacer(minLength: 8)
                 Text(titre)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color.primary)
+                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.encre)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.75)
             }
-            .frame(maxWidth: .infinity, minHeight: 78)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
+            .tuilePastel(pastel, rayon: 22)
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -451,7 +451,7 @@ struct CarteReprise: View {
             .multilineTextAlignment(.leading)
             .frame(width: 210, alignment: .leading)
             .padding(14)
-            .background(Theme.carte, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .carteOlive(20)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Reprendre le repas : \(reprise.titre), \(reprise.meta)")
@@ -529,10 +529,22 @@ struct LigneAjout: View {
                 .accessibilityLabel("Retirer « \(ligne.nom) » de la liste (il revient s'il est remangé)")
             } else {
                 Button(action: basculer) {
-                    Image(systemName: ligne.ajoute ? "checkmark.circle.fill" : "plus.circle")
-                        .font(.title2)
-                        .foregroundStyle(Theme.accent)
-                        .contentTransition(.symbolEffect(.replace))
+                    Group {
+                        if ligne.ajoute {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 15, weight: .heavy))
+                                .foregroundStyle(.white)
+                                .frame(width: 36, height: 36)
+                                .background(Pastel.menthe.fort, in: Circle())
+                                .transition(.scale.combined(with: .opacity))
+                        } else {
+                            PlusOlive(taille: 36)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                    .animation(.spring(response: 0.3, dampingFraction: 0.6), value: ligne.ajoute)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(ligne.ajoute ? "Ajouté : \(ligne.nom). Toucher pour le retirer" : "Ajouter : \(ligne.nom)")
