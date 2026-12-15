@@ -118,7 +118,7 @@ struct EcranConnexion: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 30)
                 }
-                .buttonStyle(.olive)
+                .buttonStyle(BoutonOlive())
                 .controlSize(.large)
                 .disabled(enCours)
 
@@ -304,7 +304,7 @@ struct EcranAccord: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 30)
             }
-            .buttonStyle(.olive)
+            .buttonStyle(BoutonOlive())
             .controlSize(.large)
             .disabled(enCours)
             Button("Se déconnecter") {

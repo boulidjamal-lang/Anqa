@@ -211,11 +211,9 @@ struct BoutonOlive: ButtonStyle {
     }
 }
 
-extension ButtonStyle where Self == BoutonOlive {
-    /// Le gros bouton corail (l'action principale d'un écran).
-    static var olive: BoutonOlive { BoutonOlive() }
+extension BoutonOlive {
     /// Le gros bouton blanc (l'action secondaire, sous le corail).
-    static var oliveBlanc: BoutonOlive { BoutonOlive(couleur: Theme.carte, ombre: Theme.ombreCarte, texte: Theme.encre, hauteur: 52) }
+    static var blanc: BoutonOlive { BoutonOlive(couleur: Theme.carte, ombre: Theme.ombreCarte, texte: Theme.encre, hauteur: 52) }
 }
 
 extension View {

@@ -149,6 +149,21 @@ struct Onglets: View {
 
     private var afficherAdmin: Bool { application.estAdmin || (demonstration ?? "").hasPrefix("admin") }
 
+    /// Le questionnaire de la première connexion, une fois le nom choisi.
+    private var questionnaireOuvert: Binding<Bool> {
+        Binding(get: { (application.bilanInitialAFaire && !demandeDuNom) || demonstration == "bienvenue" }, set: { _ in })
+    }
+
+    /// « Par où veux-tu commencer ? », juste après le questionnaire (une liaison à part : le compilateur la vérifie plus vite).
+    private var interetsOuverts: Binding<Bool> {
+        Binding(get: {
+            let apresQuestionnaire = application.interetsAChoisir && !application.bilanInitialAFaire && !demandeDuNom
+            return apresQuestionnaire || demonstration == "interets"
+        }, set: { ouvert in
+            if !ouvert && application.interetsAChoisir { application.choisirInterets([]) }
+        })
+    }
+
     var body: some View {
         TabView(selection: $onglet) {
             // La barre du système est cachée : celle d'Olive (Jour · Séance · + · Progrès · Moi) est posée par-dessus.
@@ -214,12 +229,11 @@ struct Onglets: View {
             if demande != nil { onglet = "progres" }
         }
         // La première connexion : le questionnaire (sexe, âge, taille, poids, activité, objectif), une fois le profil relu au serveur et le nom choisi.
-        .fullScreenCover(isPresented: Binding(get: { (application.bilanInitialAFaire && !demandeDuNom) || demonstration == "bienvenue" }, set: { _ in })) {
+        .fullScreenCover(isPresented: questionnaireOuvert) {
             FeuilleBilanInitial()
         }
         // Juste après le questionnaire : « Par où veux-tu commencer ? ».
-        .sheet(isPresented: Binding(get: { (application.interetsAChoisir && !application.bilanInitialAFaire && !demandeDuNom) || demonstration == "interets" },
-                                    set: { if !$0 && application.interetsAChoisir { application.choisirInterets([]) } })) { FeuilleInterets() }
+        .sheet(isPresented: interetsOuverts) { FeuilleInterets() }
         .sheet(isPresented: $demandeDuNom, onDismiss: { application.remettreLeChoixDuPseudo() }) { FeuillePseudo() }
         .bilanDeSaisonEnAttente()
         .overlay(alignment: .top) {

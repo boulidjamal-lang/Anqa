@@ -55,7 +55,7 @@ struct FeuilleJournee: View {
                                 Label("Analyser ma journée", systemImage: "sparkles")
                                     .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.olive)
+                            .buttonStyle(BoutonOlive())
                             .disabled(modele.analyseJour == .enCours)
                             switch modele.analyseJour {
                             case .repos:

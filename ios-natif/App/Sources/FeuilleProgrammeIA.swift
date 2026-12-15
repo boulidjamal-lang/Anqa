@@ -134,7 +134,7 @@ struct FeuilleProgrammeIA: View {
     private func navigation(_ m: ModeleProgrammeIA, retour: Int?, suite: Int, libelle: String = "Continuer") -> some View {
         HStack(spacing: 12) {
             if let retour { Button("Retour") { m.aller(retour) }.buttonStyle(.bordered) }
-            Button { m.suivant(suite) } label: { Text(libelle).fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(.olive)
+            Button { m.suivant(suite) } label: { Text(libelle).fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(BoutonOlive())
         }
     }
 
@@ -355,7 +355,7 @@ struct FeuilleProgrammeIA: View {
             if let e = m.erreur { Text(e).font(.footnote).foregroundStyle(Theme.alerte).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.alerte.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }
             HStack(spacing: 12) {
                 Button("Retour") { m.aller(7) }.buttonStyle(.bordered)
-                Button { Task { await m.lancer() } } label: { Text("Créer mon programme").fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(.olive)
+                Button { Task { await m.lancer() } } label: { Text("Créer mon programme").fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(BoutonOlive())
             }
         }
     }
@@ -411,7 +411,7 @@ struct FeuilleProgrammeIA: View {
                     Button("Modifier mes réponses") { m.retourAuRecap() }.buttonStyle(.bordered)
                     Button {
                         if let e = m.ajouter() { message = e } else { fermer() }
-                    } label: { Text("Ajouter").fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(.olive)
+                    } label: { Text("Ajouter").fontWeight(.semibold).frame(maxWidth: .infinity) }.buttonStyle(BoutonOlive())
                 }
             }
             .padding(16)

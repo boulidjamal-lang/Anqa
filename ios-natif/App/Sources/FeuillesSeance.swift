@@ -80,7 +80,7 @@ struct FeuilleProgramme: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 52)
                 }
-                .buttonStyle(.olive)
+                .buttonStyle(BoutonOlive())
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
             }
@@ -290,7 +290,7 @@ struct VueBilan: View {
             Button(action: fermer) {
                 Text("Terminé").font(.headline).frame(maxWidth: .infinity, minHeight: 52)
             }
-            .buttonStyle(.olive)
+            .buttonStyle(BoutonOlive())
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
         }

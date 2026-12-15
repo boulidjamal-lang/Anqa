@@ -187,7 +187,7 @@ struct EcranSeanceEnCours: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 52)
                     }
-                    .buttonStyle(.olive)
+                    .buttonStyle(BoutonOlive())
                     .padding(.top, 6)
                 }
                 .padding(.horizontal, 16)

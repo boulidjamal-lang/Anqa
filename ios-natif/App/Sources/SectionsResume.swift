@@ -356,7 +356,7 @@ struct SectionAnalysePeriode: View {
                     Label("Analyser ma période", systemImage: "sparkles")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.olive)
+                .buttonStyle(BoutonOlive())
                 .disabled(modele.analyse == .enCours)
                 switch modele.analyse {
                 case .repos:

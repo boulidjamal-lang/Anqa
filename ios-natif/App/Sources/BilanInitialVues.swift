@@ -89,9 +89,9 @@ struct FeuilleBilanInitial: View {
     private func bouton(_ titre: String, principal: Bool = true, _ action: @escaping () -> Void) -> some View {
         let libelle = Text(titre).font(.headline).frame(maxWidth: .infinity, minHeight: 50)
         if principal {
-            Button(action: action) { libelle }.buttonStyle(.olive)
+            Button(action: action) { libelle }.buttonStyle(BoutonOlive())
         } else {
-            Button(action: action) { libelle }.buttonStyle(.oliveBlanc)
+            Button(action: action) { libelle }.buttonStyle(BoutonOlive.blanc)
         }
     }
 

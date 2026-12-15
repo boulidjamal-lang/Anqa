@@ -70,7 +70,7 @@ struct SectionIdeesIA: View {
                     Label("Idées de l'IA selon mes macros", systemImage: "sparkles")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.olive)
+                .buttonStyle(BoutonOlive())
                 .disabled(modele.etat == .enCours)
                 switch modele.etat {
                 case .repos:

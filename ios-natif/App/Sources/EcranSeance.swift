@@ -509,7 +509,7 @@ struct CarteSeanceDuJour: View {
             Button(action: demarrer) {
                 Label("C'est parti !", systemImage: "play.fill")
             }
-            .buttonStyle(.olive)
+            .buttonStyle(BoutonOlive())
             .padding(.top, 4)
             .accessibilityLabel("Commencer \(seance.programme.nom) maintenant")
         }
@@ -547,7 +547,7 @@ struct CartePremiereSeance: View {
             Button(action: demarrer) {
                 Label("C'est parti !", systemImage: "play.fill")
             }
-            .buttonStyle(.olive)
+            .buttonStyle(BoutonOlive())
             .padding(.top, 4)
         }
         .padding(18)

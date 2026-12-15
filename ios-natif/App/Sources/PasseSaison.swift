@@ -325,7 +325,7 @@ struct FeuilleBilanSaison: View {
                         Text("La saison \(Saison.de(Jours.jour()).nom) commence : les paliers repartent de zéro, tes récompenses restent.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Button { fermer() } label: { Text("C'est parti").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }
-                            .buttonStyle(.olive)
+                            .buttonStyle(BoutonOlive())
                     }
                 }
                 .padding(16)

@@ -420,7 +420,7 @@ struct PaveSerie: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
-            .buttonStyle(.olive)
+            .buttonStyle(BoutonOlive())
         }
         .padding(14)
         .tuilePastel(.peche, rayon: 22)

@@ -77,7 +77,7 @@ couronne ; elle cligne des yeux et respire, sauf mouvement réduit).
 - La barre d'onglets du système est cachée : `BarreOnglets` (Jour · Séance · + · Progrès · Moi, et Admin pour
   l'administrateur) est posée par-dessus ; chaque onglet garde sa place en bas (`avecBarreOlive()`). Le + ouvre l'ajout
   du repas du moment sur l'écran du jour.
-- `.buttonStyle(.olive)` : le gros bouton corail en relief ; `.carteOlive()` et `.tuilePastel()` : les cartes ;
+- `.buttonStyle(BoutonOlive())` (et `BoutonOlive.blanc`) : le gros bouton corail en relief ; `.carteOlive()` et `.tuilePastel()` : les cartes ;
   `Pastilles` : un choix en pastilles (les segments du système en prennent l'allure).
 - Olive parle dans la carte du coach du jour, pose les questions de la première connexion, accueille à la connexion,
   fête la fin d'une séance et regarde l'assiette pendant l'analyse photo.

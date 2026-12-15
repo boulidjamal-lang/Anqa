@@ -248,10 +248,10 @@ struct EcranGymbro: View {
                         Task { await modele.basculerRespect(s) }
                     } label: {
                         Label("Respect" + (s.respects > 0 ? " · \(s.respects)" : ""), systemImage: s.monRespect ? "hands.clap.fill" : "hands.clap")
-                            .font(.system(size: 14, weight: .semibold))
-                            .padding(.horizontal, 14).padding(.vertical, 7)
-                            .background(Capsule().fill(s.monRespect ? Theme.accent : Theme.accent.opacity(0.13)))
-                            .foregroundStyle(s.monRespect ? Color.white : Theme.accent)
+                            .font(.system(size: 14, weight: .heavy, design: .rounded))
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(Capsule().fill(s.monRespect ? Theme.corail : Pastel.peche.fond))
+                            .foregroundStyle(s.monRespect ? Color.white : Pastel.peche.texte)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(s.monRespect ? .isSelected : [])
@@ -303,7 +303,7 @@ struct EcranGymbro: View {
                             Spacer()
                             Text("\(v) \(u)").font(.system(size: 15, weight: .bold)).monospacedDigit()
                         }
-                        .listRowBackground(p.moi ? Theme.accent.opacity(0.10) : nil)
+                        .listRowBackground(p.moi ? Pastel.peche.fond : nil)
                         .accessibilityElement(children: .combine)
                     }
                 } footer: {
