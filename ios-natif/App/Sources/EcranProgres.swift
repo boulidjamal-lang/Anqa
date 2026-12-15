@@ -44,7 +44,7 @@ struct EcranProgres: View {
                     ProgressView()
                 }
             }
-            .navigationTitle("Progrès")
+            .navigationTitle("Ta progression")
         }
         .task {
             guard modele == nil else { return }

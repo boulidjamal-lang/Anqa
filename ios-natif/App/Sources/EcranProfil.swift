@@ -297,7 +297,7 @@ struct EcranProfil: View {
             }
             .haloOnglet(Theme.profil)
             .sheet(item: $reglagesMuscu) { page in FeuilleReglagesMuscu(page: page) }
-            .navigationTitle("Profil")
+            .navigationTitle("Moi")
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
