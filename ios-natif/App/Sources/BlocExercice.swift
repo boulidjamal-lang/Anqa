@@ -287,10 +287,21 @@ struct LigneSerie: View {
             Button {
                 modele.basculer(ei, serie.rang)
             } label: {
-                Image(systemName: serie.faite ? "checkmark.circle.fill" : "circle")
-                    .font(.title2)
-                    .foregroundStyle(serie.faite ? Theme.accent : Color.secondary)
-                    .frame(width: 40, height: 40)
+                Group {
+                    if serie.faite {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 14, weight: .heavy))
+                            .foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(Pastel.menthe.fort, in: Circle())
+                            .transition(.scale.combined(with: .opacity))
+                    } else {
+                        Circle().strokeBorder(Theme.gris.opacity(0.45), lineWidth: 2.5).frame(width: 30, height: 30)
+                    }
+                }
+                .animation(.spring(response: 0.3, dampingFraction: 0.6), value: serie.faite)
+                .frame(width: 40, height: 40)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(serie.faite ? "Série faite : décocher" : "Marquer la série comme faite")
@@ -310,7 +321,7 @@ struct Case: View {
             .minimumScaleFactor(0.7)
             .foregroundStyle(vide ? Color.secondary : Color.primary)
             .frame(width: 64, height: 36)
-            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(Theme.fond, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
@@ -412,8 +423,7 @@ struct PaveSerie: View {
             .buttonStyle(.olive)
         }
         .padding(14)
-        .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
+        .tuilePastel(.peche, rayon: 22)
     }
 }
 
@@ -514,12 +524,14 @@ struct SuiteSerie: View {
         }
         if let repos = serie.repos {
             HStack(spacing: 10) {
+                // Olive se repose avec toi ; elle se réveille quand le repos est fini.
+                Olive(humeur: repos.fini ? .joyeuse : .contente, salue: repos.fini, taille: 34)
                 Button("−15") { modele.ajusterRepos(ei, -15) }
                     .accessibilityLabel("Repos 15 secondes de moins")
                 ZStack {
-                    Circle().stroke(Color.primary.opacity(0.12), lineWidth: 4)
+                    Circle().stroke(Theme.carte.opacity(0.8), lineWidth: 4)
                     Circle().trim(from: 0, to: max(0.001, repos.part))
-                        .stroke(repos.fini ? Theme.accent : Theme.eau, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .stroke(repos.fini ? Pastel.menthe.fort : Pastel.lavande.fort, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
                 .frame(width: 24, height: 24)
@@ -533,8 +545,8 @@ struct SuiteSerie: View {
             }
             .font(.subheadline)
             .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background((repos.fini ? Theme.accent : Theme.eau).opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.vertical, 8)
+            .tuilePastel(repos.fini ? .menthe : .lavande, rayon: 18)
         }
         if let paliers = serie.paliers {
             Button {

@@ -10,7 +10,8 @@ enum DegradesRepas {
         LinearGradient(colors: [couleur(a), couleur(b)], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
-    static let kcal = de(0x34D399, 0x22D3EE)
+    /// Les jours dans la cible : le vert menthe d'Olive.
+    static let kcal = de(0x5FD99A, 0x2FA36B)
     static let kcalTrop = de(0xFB923C, 0xEF4444)
     static let proteines = de(0xFDA4AF, 0xF43F5E)
     static let glucides = de(0xFDE68A, 0xF59E0B)
@@ -262,9 +263,9 @@ struct SemaineRepas: View {
                 ZStack {
                     // La fenêtre fixe au centre : le jour dessous est le jour affiché.
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color.primary)
+                        .fill(Theme.encre)
                         .frame(width: largeurJour)
-                        .shadow(color: Color.black.opacity(0.3), radius: 9, y: 5)
+                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Pastel.lavande.fort).offset(y: 4).frame(width: largeurJour))
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: 0) {
                             ForEach(modele.joursDeLaRoulette()) { j in

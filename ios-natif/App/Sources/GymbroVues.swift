@@ -114,12 +114,9 @@ struct EcranGymbro: View {
     private func contenu(_ modele: ModeleGymbro) -> some View {
         @Bindable var m = modele
         VStack(spacing: 0) {
-            Picker("Gymbro", selection: $m.onglet) {
-                ForEach(ModeleGymbro.Onglet.allCases) { o in
-                    Text(o == .amis && !modele.demandesRecues.isEmpty ? "\(o.libelle) · \(modele.demandesRecues.count)" : o.libelle).tag(o)
-                }
-            }
-            .pickerStyle(.segmented)
+            Pastilles(choix: ModeleGymbro.Onglet.allCases.map { o in
+                (o, o == .amis && !modele.demandesRecues.isEmpty ? "\(o.libelle) · \(modele.demandesRecues.count)" : o.libelle)
+            }, selection: $m.onglet, libelle: "Gymbro")
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             switch modele.onglet {
@@ -128,7 +125,7 @@ struct EcranGymbro: View {
             case .amis: amis(modele)
             }
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(Theme.fond.ignoresSafeArea())
         .alert("Gymbro", isPresented: Binding(get: { modele.message != nil }, set: { if !$0 { modele.message = nil } })) {
             Button("OK", role: .cancel) { modele.message = nil }
         } message: { Text(modele.message ?? "") }
@@ -167,7 +164,7 @@ struct EcranGymbro: View {
                                 Text(inv.programme?.nom ?? "Séance libre").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text("Rejoindre").font(.system(size: 13, weight: .bold)).padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Theme.accent)).foregroundStyle(.white)
+                            Text("Rejoindre").font(.system(size: 13, weight: .bold)).padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Pastel.lavande.fort)).foregroundStyle(.white)
                         }
                     }
                 }

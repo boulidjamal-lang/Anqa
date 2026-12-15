@@ -65,6 +65,23 @@ l'app pour le simulateur (sans signature), la lance sur son compte de démonstra
 jour fixé au mardi 8 décembre 2026 — et photographie chaque écran en clair et en sombre (`App/scripts/captures.sh`).
 Rien n'est envoyé nulle part.
 
+### Le style « Olive »
+
+L'identité de l'app (`App/Sources/Olive.swift`, `Theme.swift`) : fond crème, encre violette, corail pour l'action, cinq
+pastels (`Pastel.peche`, `.lavande`, `.menthe`, `.ciel`, `.beurre`) avec leur ombre pleine en bas, police arrondie
+partout (`.fontDesign(.rounded)` à la racine), et Olive, la mascotte dessinée en `Canvas` (humeurs, bandeau, haltère,
+couronne ; elle cligne des yeux et respire, sauf mouvement réduit).
+
+- `List` et `Form` de l'app sont ceux de SwiftUI posés sur le fond crème : les deux noms sont redéfinis dans
+  `Olive.swift` (ils cachent ceux de SwiftUI dans le module), aucun écran n'a à y penser.
+- La barre d'onglets du système est cachée : `BarreOnglets` (Jour · Séance · + · Progrès · Moi, et Admin pour
+  l'administrateur) est posée par-dessus ; chaque onglet garde sa place en bas (`avecBarreOlive()`). Le + ouvre l'ajout
+  du repas du moment sur l'écran du jour.
+- `.buttonStyle(.olive)` : le gros bouton corail en relief ; `.carteOlive()` et `.tuilePastel()` : les cartes ;
+  `Pastilles` : un choix en pastilles (les segments du système en prennent l'allure).
+- Olive parle dans la carte du coach du jour, pose les questions de la première connexion, accueille à la connexion,
+  fête la fin d'une séance et regarde l'assiette pendant l'analyse photo.
+
 ## Le cœur (`Coeur/`)
 
 Un paquet Swift sans autre dépendance que Foundation : il se compile et se teste aussi hors d'un Mac.

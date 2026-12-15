@@ -303,11 +303,11 @@ struct EnTeteSeance: View {
                 Text(vue.progression).font(.subheadline.weight(.semibold)).monospacedDigit()
                 GeometryReader { geometrie in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Color.primary.opacity(0.08))
-                        Capsule().fill(Theme.accent).frame(width: max(6, geometrie.size.width * vue.avancement))
+                        Capsule().fill(Theme.ombreCarte)
+                        Capsule().fill(Theme.corail).frame(width: max(8, geometrie.size.width * vue.avancement))
                     }
                 }
-                .frame(height: 8)
+                .frame(height: 10)
                 .animation(.easeOut(duration: 0.3), value: vue.avancement)
             }
             .accessibilityElement(children: .combine)

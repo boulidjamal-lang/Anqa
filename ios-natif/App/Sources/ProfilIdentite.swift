@@ -19,9 +19,20 @@ struct CarteIdentite: View {
         HStack(alignment: .top, spacing: 14) {
             BulleGymbro(pseudo: application.pseudo ?? nom, taille: 64, avatar: application.profilSocial?.avatar, cadre: modele.cadre)
                 .padding(4)
+                // Le palier dans sa pastille violette, au bas de la photo.
+                .overlay(alignment: .bottomTrailing) {
+                    Text("\(modele.palier)")
+                        .font(.system(size: 13, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                        .monospacedDigit()
+                        .frame(minWidth: 28, minHeight: 28)
+                        .background(Pastel.lavande.fort, in: Circle())
+                        .overlay(Circle().strokeBorder(Theme.carte, lineWidth: 3))
+                        .accessibilityHidden(true)
+                }
             VStack(alignment: .leading, spacing: 3) {
-                Text(nom).font(.system(size: 20, weight: .heavy)).lineLimit(1)
-                Text("Palier \(modele.palier) · Saison \(modele.saisonNom)").font(.subheadline).foregroundStyle(.secondary)
+                Text(nom).font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(Theme.encre).lineLimit(1)
+                Text("Palier \(modele.palier) · Saison \(modele.saisonNom)").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(Theme.gris)
                 if let bio = application.profilSocial?.bio, !bio.isEmpty {
                     Text(bio).font(.callout).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
                 }

@@ -246,10 +246,22 @@ struct FeuilleAnalyseIA: View {
             if !modele.citation.isEmpty {
                 Text(modele.citation).font(.callout.italic()).foregroundStyle(.secondary)
             }
-            HStack(spacing: 10) {
-                ProgressView()
-                Text(modele.texteEtat).font(.subheadline.weight(.medium))
+            // Olive regarde l'assiette pendant l'analyse.
+            HStack(spacing: 12) {
+                Olive(humeur: .concentree, taille: 56)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Olive regarde ton assiette…")
+                        .font(.system(size: 15, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Pastel.menthe.texte)
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text(modele.texteEtat).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(Theme.encre)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(12)
+            .tuilePastel(.menthe, rayon: 22)
             if let note = modele.noteRelance {
                 HStack {
                     Text(note).font(.footnote).foregroundStyle(.secondary)
