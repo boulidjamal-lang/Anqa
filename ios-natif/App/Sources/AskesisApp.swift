@@ -310,7 +310,7 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-ia", "ia-serveur", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { onglet = "profil" }
+            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { onglet = "profil" }
             if ["corps", "compo", "mesures", "photos", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours"].contains(demonstration ?? "") { onglet = "seance" }
         }
@@ -320,7 +320,74 @@ struct Onglets: View {
 extension View {
     /// Un onglet sous la barre d'Olive : la barre du système cachée, la place de celle d'Olive gardée en bas.
     func avecBarreOlive() -> some View {
-        self.toolbar(.hidden, for: .tabBar)
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: BarreOnglets.hauteur) }
+        modifier(PlaceBarreOlive())
+    }
+}
+
+/// La place de la barre d'Olive sous le contenu d'un onglet. Un `safeAreaInset` posé autour de la `NavigationStack` n'atteint
+/// pas les listes qu'elle contient (la fin de chaque onglet restait sous la barre) : la marge est ajoutée à la zone sûre du
+/// contrôleur de l'onglet, comme le fait la vraie barre d'onglets, donc aussi aux écrans poussés. Si ce contrôleur n'est pas
+/// trouvé, le `safeAreaInset` reste en secours.
+private struct PlaceBarreOlive: ViewModifier {
+    @State private var parLaZoneSure = false
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar(.hidden, for: .tabBar)
+            .background(SondeOnglet(hauteur: BarreOnglets.hauteur) { ok in if parLaZoneSure != ok { parLaZoneSure = ok } })
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: parLaZoneSure ? 0 : BarreOnglets.hauteur) }
+    }
+}
+
+/// Un contrôleur invisible posé dans l'onglet : il remonte jusqu'au contrôleur de l'onglet (celui dont le parent est la barre
+/// d'onglets) et agrandit sa zone sûre du bas de la hauteur de la barre d'Olive.
+private struct SondeOnglet: UIViewControllerRepresentable {
+    let hauteur: CGFloat
+    let resultat: (Bool) -> Void
+
+    func makeUIViewController(context: Context) -> Sonde { Sonde(hauteur: hauteur, resultat: resultat) }
+
+    func updateUIViewController(_ sonde: Sonde, context: Context) {
+        sonde.hauteur = hauteur
+        sonde.resultat = resultat
+        sonde.appliquer()
+    }
+
+    final class Sonde: UIViewController {
+        var hauteur: CGFloat
+        var resultat: (Bool) -> Void
+
+        init(hauteur: CGFloat, resultat: @escaping (Bool) -> Void) {
+            self.hauteur = hauteur
+            self.resultat = resultat
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func loadView() {
+            view = UIView()
+            view.isUserInteractionEnabled = false
+            view.backgroundColor = .clear
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            appliquer()
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            appliquer()
+        }
+
+        func appliquer() {
+            var c: UIViewController? = parent
+            while let courant = c, !(courant.parent is UITabBarController) { c = courant.parent }
+            guard let onglet = c else { return }
+            if onglet.additionalSafeAreaInsets.bottom != hauteur { onglet.additionalSafeAreaInsets.bottom = hauteur }
+            let rappel = resultat
+            DispatchQueue.main.async { rappel(true) }
+        }
     }
 }

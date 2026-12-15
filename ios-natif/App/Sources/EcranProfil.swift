@@ -291,6 +291,7 @@ struct EcranProfil: View {
                     } label: {
                         LibelleReglage(symbole: "info", couleurs: Degrade.gris, titre: "Version")
                     }
+                    .id("fin-profil")
                 } footer: {
                     Text("Version d'essai de l'app iPhone : l'appli complète reste disponible à côté, sur le même compte.")
                 }
@@ -321,6 +322,12 @@ struct EcranProfil: View {
             }
             // Les captures de l'écran : la liste défilée jusqu'à la section de l'IA.
             .task {
+                // Le bas de la liste, pour vérifier que la barre d'onglets ne cache plus rien.
+                if demonstration == "profil-bas" {
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo("fin-profil", anchor: .bottom)
+                    return
+                }
                 guard ["profil-ia", "ia-serveur", "seances-prevues"].contains(demonstration ?? "") else { return }
                 try? await Task.sleep(for: .milliseconds(400))
                 let ia = demonstration != "seances-prevues"
