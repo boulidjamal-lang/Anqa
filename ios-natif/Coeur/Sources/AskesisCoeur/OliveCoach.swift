@@ -171,6 +171,8 @@ public enum OliveParle {
             return choisir(["Moi, c'est Olive ! La petite olive verte qui te coache dans Askēsis : tes repas, tes séances et ta motivation. Tu veux qu'on regarde quoi ?",
                             "Olive, pour te servir ! Je suis ta coach dans Askēsis, une olive qui s'y connaît en assiettes et en séances. On parle de quoi ?"])
         }
+        // Son histoire (d'où elle vient, sa famille, sa devise…) : toujours la même, celle d'`OliveHistoire`.
+        if let chapitre = OliveHistoire.reponse(message) { return chapitre }
         let saluts: Set<String> = ["salut", "coucou", "bonjour", "bonsoir", "hello", "hey", "yo", "slt", "cc", "re", "hi", "wesh"]
         let politesse: Set<String> = ["olive", "toi", "ma", "belle", "la", "ca", "va", "cava"]
         let commeVa: Set<String> = ["ca va", "cava", "ca va toi", "et toi", "comment ca va", "comment vas tu", "tu vas bien", "ca va olive"]

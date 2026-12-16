@@ -96,6 +96,9 @@ couronne ; elle cligne des yeux et respire, sauf mouvement réduit).
     analyse de la journée centrée sur la question (`OliveParle.consigne`) ; son nom, un salut ou un merci ont une réponse
     toute faite, sans essai IA.
   Les conseils du coach du jour restent ceux du site, mot pour mot.
+- L'histoire d'Olive (`OliveHistoire.swift`) : écrite une fois, en chapitres à la première personne (d'où elle vient, sa
+  famille, son âge, ses accessoires, ses goûts, sa devise). L'IA de l'iPhone en a le résumé dans ses instructions et le
+  récit par l'outil « monHistoire » ; sans elle, Olive répond avec le bon chapitre. Pour la changer, on ne touche qu'ici.
 - Olive parle dans la carte du coach du jour, pose les questions de la première connexion, accueille à la connexion,
   fête la fin d'une séance et regarde l'assiette pendant l'analyse photo.
 

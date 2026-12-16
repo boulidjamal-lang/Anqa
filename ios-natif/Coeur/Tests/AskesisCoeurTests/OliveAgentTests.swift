@@ -68,6 +68,25 @@ final class OliveAgentTests: XCTestCase {
         XCTAssertTrue(o.contains("Cibles du jour :"), o)
     }
 
+    func testLHistoireDOliveEstToujoursLaMeme() {
+        // Sans IA de l'iPhone, Olive répond elle-même avec le bon chapitre.
+        XCTAssertTrue(OliveParle.reponseLocale("Tu viens d'où ?")?.contains("près d'Olympie") == true)
+        XCTAssertTrue(OliveParle.reponseLocale("Raconte-moi ton histoire")?.contains("près d'Olympie") == true)
+        XCTAssertTrue(OliveParle.reponseLocale("C'est quoi ta devise ?")?.contains("Petit à petit, l'olive fait son huile") == true)
+        XCTAssertTrue(OliveParle.reponseLocale("Tu as quel âge ?")?.contains("je me bonifie") == true)
+        XCTAssertTrue(OliveParle.reponseLocale("Parle-moi de ta famille")?.contains("tapenade") == true)
+        XCTAssertTrue(OliveParle.reponseLocale("Pourquoi tu as un bandeau ?")?.contains("coureuse de fond") == true)
+        XCTAssertTrue(OliveParle.reponseLocale("Ça veut dire quoi Askesis ?")?.contains("l'entraînement") == true)
+        // Ce qui ne parle pas d'elle part à l'IA.
+        for m in ["Ma famille vient dîner ce soir, je mange quoi ?", "Je préfère le riz ou les pâtes ?", "Ma séance de jambes était dure"] {
+            XCTAssertNil(OliveHistoire.reponse(m), m)
+        }
+        // L'IA de l'iPhone la connaît : le résumé dans ses instructions, le récit complet par un outil.
+        XCTAssertTrue(OliveAgent.instructions(contexte()).contains("Née sur un vieil olivier près d'Olympie"))
+        XCTAssertTrue(OliveHistoire.recit.hasPrefix("D'où je viens : Je suis née"))
+        XCTAssertEqual(OliveHistoire.recit.split(separator: "\n").count, OliveHistoire.chapitres.count)
+    }
+
     private final class FausseConversation: ConversationIA {
         var recus: [String] = []
         var echoue = false

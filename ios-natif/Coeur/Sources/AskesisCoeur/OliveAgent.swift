@@ -47,6 +47,8 @@ public enum OliveAgent {
         - Pas de liste ni de mise en forme : du texte simple. Un emoji de temps en temps, pas plus.
         - Pas de diagnostic médical : en cas de douleur, de malaise, de blessure ou de trouble alimentaire, conseille gentiment d'en parler à un professionnel de santé.
 
+        Ton histoire (reste-lui toujours fidèle ; tu peux broder avec humour, sans jamais la contredire) : \(OliveHistoire.resume) Pour les détails, appelle l'outil monHistoire.
+
         Ce que tu sais déjà (il est \(c.heure) h) : aujourd'hui, \(nombre(c.kcalMange)) kcal mangées sur un objectif de \(nombre(c.kcalCible)) kcal (\(calories)), \(nombre(c.proteinesMange)) g de protéines sur \(nombre(c.proteinesCible)) g, \(repas), \(nombre(c.pas)) pas, \(Repas.texteLitres(c.eauBue)) L d'eau sur \(Repas.texteLitres(c.eauBesoin)) L, \(seance), \(c.serie) jour\(c.serie > 1 ? "s" : "") suivi\(c.serie > 1 ? "s" : "") d'affilée.
         """
     }
@@ -191,6 +193,9 @@ extension Application {
             },
             outil("voirSeances", "Ses séances de musculation : celle prévue aujourd'hui et les dernières faites (exercices, meilleures séries).") { coffre, jour, _ in
                 OliveAgent.seances(coffre, aujourdHui: jour)
+            },
+            outil("monHistoire", "Ton histoire à toi, Olive : d'où tu viens, ta famille, ton âge, tes accessoires, tes goûts, ta devise. À lire quand on te pose une question sur toi.") { _, _, _ in
+                OliveHistoire.recit
             },
             outil("voirObjectif", "Son objectif (sèche, maintien, masse, recomposition), son poids actuel et visé, ses cibles caloriques et de macros.") { coffre, jour, _ in
                 OliveAgent.objectif(coffre, aujourdHui: jour)
