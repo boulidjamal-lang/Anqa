@@ -1,8 +1,8 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Le profil : l'objectif et ce qui sert aux calculs (sexe, âge, taille), puis le compte, l'état de la
-/// synchronisation et la déconnexion.
+/// L'onglet Moi : toi d'abord (vitrine, saison, badges, Gymbro, objectif, corps, séances prévues), puis une seule
+/// section de réglages qui ouvre une page par sujet (rappels, santé, IA, affichage, compte).
 struct EcranProfil: View {
     private enum Champ: Hashable {
         case age, taille
@@ -10,41 +10,23 @@ struct EcranProfil: View {
 
     @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
-    @AppStorage(ThemeChoisi.cle) private var theme = "auto"
     @State private var modele: ModeleProfil?
-    @State private var confirmation = false
     @State private var gymbro = false
-    @State private var feuillePseudo = false
-    @State private var feuilleMotDePasse = false
-    @State private var messageSante: String?
-    @State private var messageBalance: String?
-    @State private var balanceEnCours = false
-    @State private var deconnexionBalance = false
-    @State private var messageRappel: String?
+    /// La page de réglages ouverte (« rappels », « sante », « ia », « affichage », « compte »).
+    @State private var chemin: [String] = []
     @State private var reglagesMuscu: FeuilleReglagesMuscu.Page?
-    @State private var santeEnCours = false
-    @State private var suppression = false
-    @State private var suppressionEnCours = false
-    @State private var echecSuppression: String?
     @FocusState private var champ: Champ?
 
-    private var etat: (symbole: String, texte: String) {
-        switch application.synchro {
-        case .aJour: return ("checkmark.icloud", "Tout est enregistré sur ton compte.")
-        case .enCours: return ("arrow.triangle.2.circlepath.icloud", "Synchronisation en cours…")
-        case .enAttente: return ("icloud.slash", "Hors ligne : ce que tu notes reste sur cet iPhone et partira au retour du réseau.")
-        case .erreur(let message): return ("exclamationmark.icloud", message)
-        }
-    }
-
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $chemin) {
             ScrollViewReader { proxy in
             // Les astuces de l'écran : l'objectif, puis les réglages plus bas.
             let astuce = application.astuce(ecran: "reglages", presentes: modele != nil ? ["profil-objectif", "profil-reglages"] : ["profil-reglages"])
             let defiler = { proxy.montrerAstuce() }
             List {
                 SectionVitrineProfil()
+                SectionPasseProfil()
+                SectionBadgesProfil()
                 Section {
                     Button { gymbro = true } label: {
                         LigneVers(symbole: "person.2.fill", couleurs: Degrade.rose, titre: "Gymbro", precision: "Tes amis, leur activité, le classement", badge: application.gymbroDemandes)
@@ -56,248 +38,13 @@ struct EcranProfil: View {
                     objectif(modele)
                     corps(modele)
                 }
-                SectionPasseProfil()
-                SectionBadgesProfil()
                 SectionSeancesPrevues()
-                Section {
-                    Button { reglagesMuscu = .zones } label: {
-                        LigneVers(symbole: "chart.bar.fill", couleurs: Degrade.indigo, titre: "Zones de volume", precision: "Séries par semaine, muscle par muscle")
-                    }
-                    Button { reglagesMuscu = .seance } label: {
-                        LigneVers(symbole: "slider.horizontal.3", couleurs: Degrade.teal, titre: "Séance", precision: "Repos, RIR, incréments de charge")
-                    }
-                } header: {
-                    Text("Musculation")
-                }
                 SectionAstuce(affichee: astuce, id: "profil-reglages", defiler: defiler)
-                Section {
-                    LabeledContent {
-                        Text(application.email).lineLimit(1).truncationMode(.middle)
-                    } label: {
-                        LibelleReglage(symbole: "envelope.fill", couleurs: Degrade.gris, titre: "Adresse")
-                    }
-                    if application.pseudoIndisponible {
-                        LabeledContent {
-                            Text("—")
-                        } label: {
-                            LibelleReglage(symbole: "at", couleurs: Degrade.gris, titre: "Nom d'utilisateur")
-                        }
-                    } else {
-                        Button { feuillePseudo = true } label: {
-                            LabeledContent {
-                                Text(application.pseudo.map { "@" + $0 } ?? "Pas encore choisi")
-                            } label: {
-                                LibelleReglage(symbole: "at", couleurs: Degrade.gris, titre: "Nom d'utilisateur")
-                            }
-                        }
-                        .foregroundStyle(.primary)
-                    }
-                    Button { feuilleMotDePasse = true } label: {
-                        LigneVers(symbole: "key.fill", couleurs: Degrade.gris, titre: "Changer mon mot de passe")
-                    }
-                } header: {
-                    Text("Compte")
-                } footer: {
-                    if application.pseudoIndisponible { Text(Messages.sqlAbsent) }
-                }
-                Section {
-                    HStack {
-                        LibelleReglage(symbole: "heart.fill", couleurs: Degrade.rose, titre: "Apple Santé",
-                                       precision: application.santeConnectee ? "Connecté — pas, poids et masse grasse" : "Pas et poids")
-                        Spacer()
-                        if santeEnCours {
-                            ProgressView()
-                        } else if application.santeConnectee {
-                            Button("Déconnecter") { application.desactiverSante() }.buttonStyle(.bordered)
-                        } else {
-                            Button("Connecter") {
-                                santeEnCours = true
-                                Task {
-                                    messageSante = await application.activerSante()
-                                    santeEnCours = false
-                                }
-                            }
-                            .buttonStyle(.borderedProminent)
-                        }
-                    }
-                } header: {
-                    Text("Santé")
-                } footer: {
-                    Text("Les pas des 7 derniers jours, tes pesées et ta masse grasse arrivent tout seuls. Une saisie plus haute n'est jamais écrasée, un jour déjà pesé garde sa pesée.")
-                }
-                if application.withingsVisible {
-                    Section {
-                        HStack {
-                            LibelleReglage(symbole: "scalemass.fill", couleurs: Degrade.bleu, titre: "Balance Withings",
-                                           precision: application.withingsConnecte ? "Reliée — poids et composition" : "Pas encore reliée")
-                            Spacer()
-                            if balanceEnCours { ProgressView() }
-                            else if application.withingsConnecte {
-                                Button("Importer") {
-                                    balanceEnCours = true
-                                    Task { messageBalance = await application.importerMaintenantWithings(); balanceEnCours = false }
-                                }.buttonStyle(.bordered)
-                            }
-                        }
-                        if application.withingsConnecte {
-                            Button("Déconnecter la balance", role: .destructive) { deconnexionBalance = true }
-                        }
-                    } header: {
-                        Text("Balance")
-                    } footer: {
-                        Text(application.withingsConnecte
-                             ? "Tes pesées des 90 derniers jours arrivent toutes seules (poids, masse grasse, muscle, os, eau). Un jour déjà pesé garde sa pesée."
-                             : "Relie ta balance une fois depuis le site (Réglages › Balance Withings) : elle se synchronise ensuite ici.")
-                    }
-                }
-                Section {
-                    ForEach(ReglagesRappels.Sorte.allCases, id: \.self) { sorte in
-                        LigneRappel(sorte: sorte) { message in messageRappel = message }
-                    }
-                } header: {
-                    Text("Rappels")
-                } footer: {
-                    if application.notificationsCoupees {
-                        Text("Les notifications sont coupées pour Askēsis sur cet iPhone : aucun rappel ne sonnera. Active-les dans Réglages › Askēsis › Notifications.").foregroundStyle(Theme.alerte)
-                    } else {
-                        Text("Des notifications pour les 7 prochains jours, refaites à chaque repas noté : un rappel devenu inutile disparaît.")
-                    }
-                }
-                Section {
-                    if let iphone = application.etatIAIphone {
-                        Picker("Moteur", selection: Binding(get: { application.moteurIAChoisi }, set: { application.choisirMoteurIA($0) })) {
-                            Text("Apple Intelligence").tag(MoteurIA.apple)
-                            Text("IA en ligne").tag(MoteurIA.gemini)
-                        }
-                        .pickerStyle(.segmented)
-                        .accessibilityLabel("Moteur de l'intelligence artificielle")
-                        if iphone.appareil {
-                            Text(application.moteurIAChoisi == .apple
-                                 ? EcranProfil.texteApple(iphone)
-                                 : "L'IA en ligne (Gemini) lit aussi les photos ; elle te demande ton accord avant le premier envoi.")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        } else {
-                            Text(iphone.raison + " : l'IA en ligne répond à sa place.").font(.footnote).foregroundStyle(Theme.alerte)
-                        }
-                        // Le modèle des serveurs privés d'Apple (iOS 27, avec l'autorisation d'Apple) : allumé tant qu'on ne
-                        // l'éteint pas, coupé après une fermeture de l'app pendant une de ses réponses.
-                        if application.moteurIAChoisi == .apple, let serveur = ServeurApple.etat() {
-                            Toggle(isOn: Binding(get: { serveur.choisi }, set: { oui in
-                                ServeurApple.choisir(oui)
-                                Task { await application.majMoteurIA() }
-                            })) {
-                                LibelleReglage(symbole: "lock.icloud.fill", couleurs: Degrade.cyan, titre: "Serveurs privés d'Apple", precision: serveur.texte)
-                            }
-                        }
-                    }
-                    if let accord = application.accordIADonne {
-                        LabeledContent {
-                            Button("Retirer") { application.retirerAccordIA() }
-                        } label: {
-                            LibelleReglage(symbole: "hand.raised.fill", couleurs: Degrade.violet, titre: "Partage avec l'IA (Gemini)", precision: "Accepté le \(EcranProfil.dateLongue(accord))")
-                        }
-                    } else {
-                        LibelleReglage(symbole: "hand.raised.fill", couleurs: Degrade.violet, titre: "Partage avec l'IA (Gemini)", precision: "Askēsis te demandera ton accord avant le premier envoi.")
-                    }
-                } header: {
-                    Text("Intelligence artificielle")
-                } footer: {
-                    Text("Seuls la photo ou la description d'un repas partent chez Google, jamais ton nom ni ton email.")
-                }
-                .id("section-ia")
-                Section {
-                    LabeledContent {
-                        Picker("Thème", selection: $theme) {
-                            Text("Clair").tag("clair")
-                            Text("Sombre").tag("sombre")
-                            Text("Auto").tag("auto")
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(maxWidth: 210)
-                        .accessibilityHint("Auto suit le réglage clair ou sombre de l'iPhone")
-                    } label: {
-                        LibelleReglage(symbole: "circle.lefthalf.filled", couleurs: Degrade.gris, titre: "Thème")
-                    }
-                } header: {
-                    Text("Affichage")
-                } footer: {
-                    Text("Auto suit le réglage clair ou sombre de l'iPhone.")
-                }
-                Section {
-                    Button {
-                        application.relancerAstuces()
-                    } label: {
-                        LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Revoir les astuces", precision: "Elles réapparaissent dans chaque écran")
-                    }
-                    Button {
-                        application.relancerAstuces(groupe: "muscu")
-                    } label: {
-                        LigneVers(symbole: "dumbbell.fill", couleurs: Degrade.teal, titre: "Astuces de la musculation", precision: "Séance et séance en cours")
-                    }
-                    Button {
-                        application.reafficherPremiersPas()
-                        application.rappelTouche = "repas"
-                    } label: {
-                        LigneVers(symbole: "flag.fill", couleurs: Degrade.vert, titre: "Revoir les premiers pas", precision: "Les étapes pour bien démarrer, en haut de Repas")
-                    }
-                } header: {
-                    Text("Aide")
-                }
-                Section("Synchronisation") {
-                    HStack(spacing: 12) {
-                        TuileIcone(symbole: etat.symbole, couleurs: { if case .erreur = application.synchro { return Degrade.rouge } else { return Degrade.cyan } }())
-                        Text(etat.texte)
-                    }
-                    if let erreur = application.erreurStockage {
-                        HStack(spacing: 12) {
-                            TuileIcone(symbole: "externaldrive.badge.exclamationmark", couleurs: Degrade.rouge)
-                            Text("L'enregistrement sur cet iPhone a échoué : \(erreur)").foregroundStyle(Theme.alerte)
-                        }
-                    }
-                    Button {
-                        Task { await application.synchroniser(.manuel) }
-                    } label: {
-                        HStack(spacing: 12) {
-                            TuileIcone(symbole: "arrow.triangle.2.circlepath", couleurs: Degrade.cyan)
-                            Text("Synchroniser maintenant")
-                        }
-                    }
-                    .disabled(application.synchro == .enCours)
-                }
-                Section {
-                    Button(role: .destructive) { confirmation = true } label: {
-                        HStack(spacing: 12) {
-                            TuileIcone(symbole: "rectangle.portrait.and.arrow.right", couleurs: Degrade.rouge)
-                            Text("Se déconnecter")
-                        }
-                    }
-                } footer: {
-                    Text("Ce que tu as noté reste gardé sur cet iPhone pour ce compte.")
-                }
-                Section {
-                    Button(role: .destructive) { suppression = true } label: {
-                        HStack(spacing: 12) {
-                            TuileIcone(symbole: "trash.fill", couleurs: Degrade.rouge)
-                            Text("Supprimer mon compte")
-                        }
-                    }
-                    .disabled(suppressionEnCours)
-                } footer: {
-                    Text("Efface pour de bon ton compte et toutes tes données, sur tous tes appareils.")
-                }
-                Section {
-                    LabeledContent {
-                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
-                    } label: {
-                        LibelleReglage(symbole: "info", couleurs: Degrade.gris, titre: "Version")
-                    }
-                    .id("fin-profil")
-                } footer: {
-                    Text("Version d'essai de l'app iPhone : l'appli complète reste disponible à côté, sur le même compte.")
-                }
+                reglages
             }
             .haloOnglet(Theme.profil)
             .sheet(item: $reglagesMuscu) { page in FeuilleReglagesMuscu(page: page) }
+            .navigationDestination(for: String.self) { page in PageReglages(page: page) }
             .navigationTitle("Moi")
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
@@ -305,12 +52,6 @@ struct EcranProfil: View {
                     Spacer()
                     Button("OK") { champ = nil }.fontWeight(.semibold)
                 }
-            }
-            .confirmationDialog("Se déconnecter de ce compte ?", isPresented: $confirmation, titleVisibility: .visible) {
-                Button("Se déconnecter", role: .destructive) {
-                    Task { await application.deconnecter() }
-                }
-                Button("Annuler", role: .cancel) {}
             }
             .animation(.snappy, value: astuce?.astuce.id)
             // Les captures de l'écran : les astuces relancées, la première à l'écran.
@@ -331,46 +72,16 @@ struct EcranProfil: View {
                     }
                     return
                 }
-                guard ["profil-ia", "ia-serveur", "seances-prevues"].contains(demonstration ?? "") else { return }
-                try? await Task.sleep(for: .milliseconds(400))
-                let ia = demonstration != "seances-prevues"
-                proxy.scrollTo(ia ? "section-ia" : "section-seances", anchor: ia ? .top : .center)
-            }
-            }
-        }
-        .confirmationDialog("Supprimer ton compte ?", isPresented: $suppression, titleVisibility: .visible) {
-            Button("Supprimer définitivement", role: .destructive) {
-                suppressionEnCours = true
-                Task {
-                    echecSuppression = await application.supprimerMonCompte()
-                    suppressionEnCours = false
+                if ["profil-ia", "ia-serveur"].contains(demonstration ?? "") {
+                    try? await Task.sleep(for: .milliseconds(400))
+                    chemin = ["ia"]
+                    return
                 }
+                guard demonstration == "seances-prevues" else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                proxy.scrollTo("section-seances", anchor: .center)
             }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text(Application.avertissementSuppression)
-        }
-        .alert("Suppression impossible", isPresented: Binding(get: { echecSuppression != nil }, set: { if !$0 { echecSuppression = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(echecSuppression ?? "")
-        }
-        .alert("Rappels", isPresented: Binding(get: { messageRappel != nil }, set: { if !$0 { messageRappel = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(messageRappel ?? "")
-        }
-        .alert("Balance Withings", isPresented: Binding(get: { messageBalance != nil }, set: { if !$0 { messageBalance = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(messageBalance ?? "") }
-        .confirmationDialog("Déconnecter ta balance ?", isPresented: $deconnexionBalance, titleVisibility: .visible) {
-            Button("Déconnecter", role: .destructive) { Task { await application.deconnecterWithings() } }
-            Button("Annuler", role: .cancel) {}
-        } message: { Text("Tes pesées déjà importées restent. Tu pourras la relier à nouveau depuis le site.") }
-        .alert("Apple Santé", isPresented: Binding(get: { messageSante != nil }, set: { if !$0 { messageSante = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(messageSante ?? "")
+            }
         }
         .sheet(isPresented: $gymbro) { EcranGymbro() }
         // Une alerte de défi (dépassé…) demande d'ouvrir Gymbro.
@@ -378,8 +89,6 @@ struct EcranProfil: View {
         .onAppear { if application.ouvrirGymbro != nil { gymbro = true } }
         // Pour les captures : l'écran Gymbro ouvert.
         .task { if (demonstration ?? "").hasPrefix("gymbro") { try? await Task.sleep(for: .milliseconds(500)); gymbro = true } }
-        .sheet(isPresented: $feuillePseudo) { FeuillePseudo() }
-        .sheet(isPresented: $feuilleMotDePasse) { FeuilleMotDePasse() }
         .task {
             if modele == nil { modele = ModeleProfil(application: application) }
         }
@@ -392,6 +101,40 @@ struct EcranProfil: View {
             if ancien != nil { modele?.enregistrerCorps() }
         }
         .onDisappear { modele?.enregistrerCorps() }
+    }
+
+    /// Une seule section pour tous les réglages : la musculation (feuilles), puis une page par sujet.
+    private var reglages: some View {
+        Section {
+            Button { reglagesMuscu = .zones } label: {
+                LigneVers(symbole: "chart.bar.fill", couleurs: Degrade.indigo, titre: "Zones de volume", precision: "Séries par semaine, muscle par muscle")
+            }
+            Button { reglagesMuscu = .seance } label: {
+                LigneVers(symbole: "slider.horizontal.3", couleurs: Degrade.teal, titre: "Réglages de séance", precision: "Repos, RIR, incréments de charge")
+            }
+            NavigationLink(value: "rappels") {
+                LibelleReglage(symbole: "bell.fill", couleurs: Degrade.orange, titre: "Rappels",
+                               precision: application.notificationsCoupees ? "Notifications coupées sur cet iPhone" : "Repas, eau, pesée, séance")
+            }
+            NavigationLink(value: "sante") {
+                LibelleReglage(symbole: "heart.fill", couleurs: Degrade.rose, titre: "Santé et appareils",
+                               precision: (application.santeConnectee ? "Apple Santé connecté" : "Apple Santé") + (application.withingsVisible ? (application.withingsConnecte ? " · balance reliée" : " · balance") : ""))
+            }
+            NavigationLink(value: "ia") {
+                LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Intelligence artificielle",
+                               precision: application.etatIAIphone == nil ? MoteurIA.gemini.nom : application.moteurIAChoisi.nom)
+            }
+            NavigationLink(value: "affichage") {
+                LibelleReglage(symbole: "circle.lefthalf.filled", couleurs: Degrade.gris, titre: "Affichage et aide", precision: "Thème, astuces, premiers pas")
+            }
+            NavigationLink(value: "compte") {
+                LibelleReglage(symbole: "person.crop.circle.fill", couleurs: Degrade.bleu, titre: "Compte",
+                               precision: (application.pseudo.map { "@" + $0 + " · " } ?? "") + "synchronisation, déconnexion")
+            }
+            .id("fin-profil")
+        } header: {
+            Text("Réglages")
+        }
     }
 
     /// L'objectif (il vaut à partir d'aujourd'hui) et son ajustement d'après la balance.
@@ -532,5 +275,366 @@ extension EcranProfil {
         ecrit.locale = Locale(identifier: "fr_FR")
         ecrit.dateFormat = "d MMMM yyyy"
         return ecrit.string(from: d)
+    }
+}
+
+/// Une page de réglages de l'onglet Moi.
+private struct PageReglages: View {
+    let page: String
+
+    var body: some View {
+        switch page {
+        case "rappels": PageRappels()
+        case "sante": PageSante()
+        case "ia": PageIA()
+        case "affichage": PageAffichage()
+        default: PageCompte()
+        }
+    }
+}
+
+/// Les rappels : repas, eau, pesée, séance.
+private struct PageRappels: View {
+    @Environment(Application.self) private var application
+    @State private var messageRappel: String?
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(ReglagesRappels.Sorte.allCases, id: \.self) { sorte in
+                    LigneRappel(sorte: sorte) { message in messageRappel = message }
+                }
+            } footer: {
+                if application.notificationsCoupees {
+                    Text("Les notifications sont coupées pour Askēsis sur cet iPhone : aucun rappel ne sonnera. Active-les dans Réglages › Askēsis › Notifications.").foregroundStyle(Theme.alerte)
+                } else {
+                    Text("Des notifications pour les 7 prochains jours, refaites à chaque repas noté : un rappel devenu inutile disparaît.")
+                }
+            }
+        }
+        .navigationTitle("Rappels")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert("Rappels", isPresented: Binding(get: { messageRappel != nil }, set: { if !$0 { messageRappel = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(messageRappel ?? "")
+        }
+    }
+}
+
+/// Apple Santé et la balance Withings.
+private struct PageSante: View {
+    @Environment(Application.self) private var application
+    @State private var messageSante: String?
+    @State private var messageBalance: String?
+    @State private var balanceEnCours = false
+    @State private var deconnexionBalance = false
+    @State private var santeEnCours = false
+
+    var body: some View {
+        List {
+            Section {
+                HStack {
+                    LibelleReglage(symbole: "heart.fill", couleurs: Degrade.rose, titre: "Apple Santé",
+                                   precision: application.santeConnectee ? "Connecté — pas, poids et masse grasse" : "Pas et poids")
+                    Spacer()
+                    if santeEnCours {
+                        ProgressView()
+                    } else if application.santeConnectee {
+                        Button("Déconnecter") { application.desactiverSante() }.buttonStyle(.bordered)
+                    } else {
+                        Button("Connecter") {
+                            santeEnCours = true
+                            Task {
+                                messageSante = await application.activerSante()
+                                santeEnCours = false
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+            } header: {
+                Text("Santé")
+            } footer: {
+                Text("Les pas des 7 derniers jours, tes pesées et ta masse grasse arrivent tout seuls. Une saisie plus haute n'est jamais écrasée, un jour déjà pesé garde sa pesée.")
+            }
+            if application.withingsVisible {
+                Section {
+                    HStack {
+                        LibelleReglage(symbole: "scalemass.fill", couleurs: Degrade.bleu, titre: "Balance Withings",
+                                       precision: application.withingsConnecte ? "Reliée — poids et composition" : "Pas encore reliée")
+                        Spacer()
+                        if balanceEnCours { ProgressView() }
+                        else if application.withingsConnecte {
+                            Button("Importer") {
+                                balanceEnCours = true
+                                Task { messageBalance = await application.importerMaintenantWithings(); balanceEnCours = false }
+                            }.buttonStyle(.bordered)
+                        }
+                    }
+                    if application.withingsConnecte {
+                        Button("Déconnecter la balance", role: .destructive) { deconnexionBalance = true }
+                    }
+                } header: {
+                    Text("Balance")
+                } footer: {
+                    Text(application.withingsConnecte
+                         ? "Tes pesées des 90 derniers jours arrivent toutes seules (poids, masse grasse, muscle, os, eau). Un jour déjà pesé garde sa pesée."
+                         : "Relie ta balance une fois depuis le site (Réglages › Balance Withings) : elle se synchronise ensuite ici.")
+                }
+            }
+        }
+        .navigationTitle("Santé et appareils")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert("Balance Withings", isPresented: Binding(get: { messageBalance != nil }, set: { if !$0 { messageBalance = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(messageBalance ?? "") }
+        .confirmationDialog("Déconnecter ta balance ?", isPresented: $deconnexionBalance, titleVisibility: .visible) {
+            Button("Déconnecter", role: .destructive) { Task { await application.deconnecterWithings() } }
+            Button("Annuler", role: .cancel) {}
+        } message: { Text("Tes pesées déjà importées restent. Tu pourras la relier à nouveau depuis le site.") }
+        .alert("Apple Santé", isPresented: Binding(get: { messageSante != nil }, set: { if !$0 { messageSante = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(messageSante ?? "")
+        }
+    }
+}
+
+/// Le moteur de l'IA, les serveurs privés d'Apple, l'accord pour l'IA en ligne.
+private struct PageIA: View {
+    @Environment(Application.self) private var application
+
+    var body: some View {
+        List {
+            Section {
+                if let iphone = application.etatIAIphone {
+                    Picker("Moteur", selection: Binding(get: { application.moteurIAChoisi }, set: { application.choisirMoteurIA($0) })) {
+                        Text("Apple Intelligence").tag(MoteurIA.apple)
+                        Text("IA en ligne").tag(MoteurIA.gemini)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityLabel("Moteur de l'intelligence artificielle")
+                    if iphone.appareil {
+                        Text(application.moteurIAChoisi == .apple
+                             ? EcranProfil.texteApple(iphone)
+                             : "L'IA en ligne (Gemini) lit aussi les photos ; elle te demande ton accord avant le premier envoi.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        Text(iphone.raison + " : l'IA en ligne répond à sa place.").font(.footnote).foregroundStyle(Theme.alerte)
+                    }
+                    // Le modèle des serveurs privés d'Apple (iOS 27, avec l'autorisation d'Apple) : allumé tant qu'on ne
+                    // l'éteint pas, coupé après une fermeture de l'app pendant une de ses réponses.
+                    if application.moteurIAChoisi == .apple, let serveur = ServeurApple.etat() {
+                        Toggle(isOn: Binding(get: { serveur.choisi }, set: { oui in
+                            ServeurApple.choisir(oui)
+                            Task { await application.majMoteurIA() }
+                        })) {
+                            LibelleReglage(symbole: "lock.icloud.fill", couleurs: Degrade.cyan, titre: "Serveurs privés d'Apple", precision: serveur.texte)
+                        }
+                    }
+                }
+                if let accord = application.accordIADonne {
+                    LabeledContent {
+                        Button("Retirer") { application.retirerAccordIA() }
+                    } label: {
+                        LibelleReglage(symbole: "hand.raised.fill", couleurs: Degrade.violet, titre: "Partage avec l'IA (Gemini)", precision: "Accepté le \(EcranProfil.dateLongue(accord))")
+                    }
+                } else {
+                    LibelleReglage(symbole: "hand.raised.fill", couleurs: Degrade.violet, titre: "Partage avec l'IA (Gemini)", precision: "Askēsis te demandera ton accord avant le premier envoi.")
+                }
+            } header: {
+                Text("Moteur")
+            } footer: {
+                Text("Seuls la photo ou la description d'un repas partent chez Google, jamais ton nom ni ton email.")
+            }
+            .id("section-ia")
+        }
+        .navigationTitle("Intelligence artificielle")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Le thème, et de quoi revoir les astuces et les premiers pas.
+private struct PageAffichage: View {
+    @Environment(Application.self) private var application
+    @AppStorage(ThemeChoisi.cle) private var theme = "auto"
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent {
+                    Picker("Thème", selection: $theme) {
+                        Text("Clair").tag("clair")
+                        Text("Sombre").tag("sombre")
+                        Text("Auto").tag("auto")
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 210)
+                    .accessibilityHint("Auto suit le réglage clair ou sombre de l'iPhone")
+                } label: {
+                    LibelleReglage(symbole: "circle.lefthalf.filled", couleurs: Degrade.gris, titre: "Thème")
+                }
+            } header: {
+                Text("Affichage")
+            } footer: {
+                Text("Auto suit le réglage clair ou sombre de l'iPhone.")
+            }
+            Section {
+                Button {
+                    application.relancerAstuces()
+                } label: {
+                    LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Revoir les astuces", precision: "Elles réapparaissent dans chaque écran")
+                }
+                Button {
+                    application.relancerAstuces(groupe: "muscu")
+                } label: {
+                    LigneVers(symbole: "dumbbell.fill", couleurs: Degrade.teal, titre: "Astuces de la musculation", precision: "Séance et séance en cours")
+                }
+                Button {
+                    application.reafficherPremiersPas()
+                    application.rappelTouche = "repas"
+                } label: {
+                    LigneVers(symbole: "flag.fill", couleurs: Degrade.vert, titre: "Revoir les premiers pas", precision: "Les étapes pour bien démarrer, en haut de Repas")
+                }
+            } header: {
+                Text("Aide")
+            }
+        }
+        .navigationTitle("Affichage et aide")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Le compte : adresse, nom d'utilisateur, mot de passe, synchronisation, déconnexion, suppression, version.
+private struct PageCompte: View {
+    @Environment(Application.self) private var application
+    @State private var confirmation = false
+    @State private var feuillePseudo = false
+    @State private var feuilleMotDePasse = false
+    @State private var suppression = false
+    @State private var suppressionEnCours = false
+    @State private var echecSuppression: String?
+
+    private var etat: (symbole: String, texte: String) {
+        switch application.synchro {
+        case .aJour: return ("checkmark.icloud", "Tout est enregistré sur ton compte.")
+        case .enCours: return ("arrow.triangle.2.circlepath.icloud", "Synchronisation en cours…")
+        case .enAttente: return ("icloud.slash", "Hors ligne : ce que tu notes reste sur cet iPhone et partira au retour du réseau.")
+        case .erreur(let message): return ("exclamationmark.icloud", message)
+        }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent {
+                    Text(application.email).lineLimit(1).truncationMode(.middle)
+                } label: {
+                    LibelleReglage(symbole: "envelope.fill", couleurs: Degrade.gris, titre: "Adresse")
+                }
+                if application.pseudoIndisponible {
+                    LabeledContent {
+                        Text("—")
+                    } label: {
+                        LibelleReglage(symbole: "at", couleurs: Degrade.gris, titre: "Nom d'utilisateur")
+                    }
+                } else {
+                    Button { feuillePseudo = true } label: {
+                        LabeledContent {
+                            Text(application.pseudo.map { "@" + $0 } ?? "Pas encore choisi")
+                        } label: {
+                            LibelleReglage(symbole: "at", couleurs: Degrade.gris, titre: "Nom d'utilisateur")
+                        }
+                    }
+                    .foregroundStyle(Theme.encre)
+                }
+                Button { feuilleMotDePasse = true } label: {
+                    LigneVers(symbole: "key.fill", couleurs: Degrade.gris, titre: "Changer mon mot de passe")
+                }
+            } header: {
+                Text("Identifiants")
+            } footer: {
+                if application.pseudoIndisponible { Text(Messages.sqlAbsent) }
+            }
+            Section("Synchronisation") {
+                HStack(spacing: 12) {
+                    TuileIcone(symbole: etat.symbole, couleurs: { if case .erreur = application.synchro { return Degrade.rouge } else { return Degrade.cyan } }())
+                    Text(etat.texte)
+                }
+                if let erreur = application.erreurStockage {
+                    HStack(spacing: 12) {
+                        TuileIcone(symbole: "externaldrive.badge.exclamationmark", couleurs: Degrade.rouge)
+                        Text("L'enregistrement sur cet iPhone a échoué : \(erreur)").foregroundStyle(Theme.alerte)
+                    }
+                }
+                Button {
+                    Task { await application.synchroniser(.manuel) }
+                } label: {
+                    HStack(spacing: 12) {
+                        TuileIcone(symbole: "arrow.triangle.2.circlepath", couleurs: Degrade.cyan)
+                        Text("Synchroniser maintenant")
+                    }
+                }
+                .disabled(application.synchro == .enCours)
+            }
+            Section {
+                Button(role: .destructive) { confirmation = true } label: {
+                    HStack(spacing: 12) {
+                        TuileIcone(symbole: "rectangle.portrait.and.arrow.right", couleurs: Degrade.rouge)
+                        Text("Se déconnecter")
+                    }
+                }
+            } footer: {
+                Text("Ce que tu as noté reste gardé sur cet iPhone pour ce compte.")
+            }
+            Section {
+                Button(role: .destructive) { suppression = true } label: {
+                    HStack(spacing: 12) {
+                        TuileIcone(symbole: "trash.fill", couleurs: Degrade.rouge)
+                        Text("Supprimer mon compte")
+                    }
+                }
+                .disabled(suppressionEnCours)
+            } footer: {
+                Text("Efface pour de bon ton compte et toutes tes données, sur tous tes appareils.")
+            }
+            Section {
+                LabeledContent {
+                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                } label: {
+                    LibelleReglage(symbole: "info", couleurs: Degrade.gris, titre: "Version")
+                }
+            } footer: {
+                Text("Version d'essai de l'app iPhone : l'appli complète reste disponible à côté, sur le même compte.")
+            }
+        }
+        .navigationTitle("Compte")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Se déconnecter de ce compte ?", isPresented: $confirmation, titleVisibility: .visible) {
+            Button("Se déconnecter", role: .destructive) {
+                Task { await application.deconnecter() }
+            }
+            Button("Annuler", role: .cancel) {}
+        }
+        .confirmationDialog("Supprimer ton compte ?", isPresented: $suppression, titleVisibility: .visible) {
+            Button("Supprimer définitivement", role: .destructive) {
+                suppressionEnCours = true
+                Task {
+                    echecSuppression = await application.supprimerMonCompte()
+                    suppressionEnCours = false
+                }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text(Application.avertissementSuppression)
+        }
+        .alert("Suppression impossible", isPresented: Binding(get: { echecSuppression != nil }, set: { if !$0 { echecSuppression = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(echecSuppression ?? "")
+        }
+        .sheet(isPresented: $feuillePseudo) { FeuillePseudo() }
+        .sheet(isPresented: $feuilleMotDePasse) { FeuilleMotDePasse() }
     }
 }
