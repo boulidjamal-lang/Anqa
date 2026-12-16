@@ -4,12 +4,14 @@ import AskesisCoeur
 
 @main
 struct AskesisApp: App {
-    @State private var demarrage = Demarrage()
+    @State private var demarrage = Demarrage.partage
     @Environment(\.scenePhase) private var phase
     @AppStorage(ThemeChoisi.cle) private var theme = "auto"
 
     init() {
         ApparenceOlive.installer()
+        // Les boutons de l'écran verrouillé (séance en cours) : branchés dès le lancement, même en arrière-plan.
+        ActiviteEnDirect.partagee.brancher(Demarrage.partage)
     }
 
     var body: some Scene {
@@ -38,6 +40,9 @@ struct AskesisApp: App {
 @MainActor
 @Observable
 final class Demarrage {
+    /// Le seul : l'app et les boutons de l'écran verrouillé (qui peuvent la lancer en arrière-plan) le partagent.
+    static let partage = Demarrage()
+
     private(set) var application: Application?
     private(set) var ecranDeDemonstration: String?
 
@@ -60,8 +65,11 @@ final class Demarrage {
         let centre = CentreNotifications()
         centre.reception = { [weak a] extra in a?.rappelTouche = extra["rappel"] }
         a.centreRappels = centre
+        ActiviteEnDirect.partagee.suivre(a)
         application = a
         await a.demarrer()
+        // L'activité en direct suit la séance gardée sur l'iPhone (ou s'efface si elle s'est finie ailleurs).
+        ActiviteEnDirect.partagee.maj(a.entrainement?.etatActivite())
     }
 
     func phase(_ nouvelle: ScenePhase) {
@@ -312,7 +320,7 @@ struct Onglets: View {
         .onAppear {
             if ["profil", "profil-bas", "profil-ia", "ia-serveur", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { onglet = "profil" }
             if ["corps", "compo", "mesures", "photos", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres"].contains(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

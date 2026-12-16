@@ -34,6 +34,8 @@ struct EcranSeance: View {
     @State private var aideRoutine = false
     /// Les séances passées : repliées à l'ouverture de l'app, dépliées d'un toucher.
     @State private var seancesDepliees = false
+    /// Pour les captures : l'écran verrouillé de la séance en cours (l'activité en direct).
+    @State private var apercuVerrou = false
 
     private var modeAffiche: Binding<String> {
         Binding(get: { modeDeDemonstration ?? mode }, set: { choix in
@@ -119,7 +121,7 @@ struct EcranSeance: View {
                 exemple.note = "Sortie longue"
                 saisieCardio = exemple
             }
-        case "encours", "encours-duo", "exercices", "bilan", "astuces-encours":
+        case "encours", "encours-duo", "exercices", "bilan", "astuces-encours", "verrou":
             ecran.demarrer(programme: "p-haut")
             // Pour les captures : les astuces de la séance en cours, relancées.
             if demonstration == "astuces-encours" { application.relancerAstuces(groupe: "muscu", ouvrir: false) }
@@ -135,6 +137,7 @@ struct EcranSeance: View {
                 }
                 ecran.terminer()
             }
+            if demonstration == "verrou" { apercuVerrou = true; return }
             enGrand = true
         case "astuces-seance":
             application.relancerAstuces(groupe: "muscu", ouvrir: false)
@@ -203,6 +206,7 @@ struct EcranSeance: View {
         }
         .sheet(item: $reglages) { page in FeuilleReglagesMuscu(page: page) }
         .sheet(isPresented: $programmeIA) { FeuilleProgrammeIA() }
+        .sheet(isPresented: $apercuVerrou) { ApercuVerrou(etat: modele.etatActivite()) }
         .sheet(isPresented: $aideRoutine) { FeuilleAideRoutine() }
         .safeAreaInset(edge: .bottom) {
             if let annulation = modele.annulationCardio {

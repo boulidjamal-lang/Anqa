@@ -21,8 +21,12 @@ targets:
       - path: VideosSW
         type: folder
         optional: true
+      # Ce que l'app partage avec l'extension de l'activité en direct (l'état, les boutons, la vue).
+      - Activite/Partage
     dependencies:
       - package: AskesisCoeur
+      # L'activité en direct de la séance (écran verrouillé, Dynamic Island), embarquée dans l'app.
+      - target: AskesisActivite
     entitlements:
       path: Askesis.entitlements
       properties:
@@ -53,6 +57,8 @@ targets:
         AskesisCle: sb_publishable_giF6iGxgrL9b3Ks9sAmtcw_qzONC3XE
         # L'app a l'autorisation « Private Cloud Compute » d'Apple : le modèle de ses serveurs privés peut répondre (ServeurApple).
         AskesisModeleServeur: true
+        # La séance en cours sur l'écran verrouillé et dans la Dynamic Island (`ActiviteEnDirect`).
+        NSSupportsLiveActivities: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jambou.askesis.natif
@@ -65,3 +71,27 @@ targets:
         ENABLE_PREVIEWS: NO
     scheme:
       testTargets: []
+  # L'activité en direct de la séance : l'écran verrouillé et la Dynamic Island, avec trois boutons (série faite, +30 s,
+  # passer) que l'app exécute. Elle ne dépend ni du cœur ni du thème : l'app lui envoie un état tout prêt.
+  AskesisActivite:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Activite
+    info:
+      path: Activite.plist
+      properties:
+        CFBundleDisplayName: Askēsis séance
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jambou.askesis.natif.activite
+        PRODUCT_NAME: AskesisActivite
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_PREVIEWS: NO

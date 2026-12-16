@@ -103,6 +103,7 @@ public final class ModeleSeance {
             corpsEnCours = nil
             edition = nil
             cardio = nil
+            application.suivreLaSeance()
             return
         }
         e.relire()

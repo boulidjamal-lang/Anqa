@@ -65,6 +65,28 @@ l'app pour le simulateur (sans signature), la lance sur son compte de démonstra
 jour fixé au mardi 8 décembre 2026 — et photographie chaque écran en clair et en sombre (`App/scripts/captures.sh`).
 Rien n'est envoyé nulle part.
 
+### L'activité en direct de la séance (`App/Activite/`)
+
+Pendant une séance, l'écran verrouillé et la Dynamic Island montrent l'exercice, la série à faire (charge × reps), le
+repos qui défile et l'avancement, avec trois boutons : « Série faite », « +30 s », « Passer » — sans déverrouiller.
+- Le cœur donne l'état tout prêt (`Entrainement.etatActivite`, `ActiviteSeance.swift`) et l'annonce à chaque changement
+  de la séance (`Application.surSeance`, appelé par `suivreLaSeance`) ; les trois gestes sont ceux de l'app
+  (`ModeleSeance.validerSerieAFaire`, `allongerRepos`, `passerRepos` : le +30 s est retenu pour l'exercice comme le + du
+  minuteur).
+- L'app (`ActiviteEnDirect.swift`) démarre l'activité avec la séance, la met à jour quand l'état change, l'arrête à la fin.
+  À la fin d'un repos, l'état est « périmé » : l'écran verrouillé retire le repos tout seul, même app endormie.
+- L'extension `AskesisActivite` (WidgetKit) ne dépend ni du cœur ni du thème : elle dessine l'état que l'app lui envoie.
+  Ce qu'elles partagent (l'état, les boutons, la vue de l'écran verrouillé) est dans `Activite/Partage/`, compilé dans
+  les deux. Les boutons sont des `LiveActivityIntent` : iOS les exécute dans l'app, relancée en arrière-plan s'il le faut
+  (`ActionsSeance.faire`, branché dès `AskesisApp.init`).
+- Capture « verrou » : l'aperçu de l'écran verrouillé pendant un repos, puis à la fin du repos.
+
+### L'onglet Moi
+
+Toi d'abord (vitrine, saison, badges, Gymbro, objectif, corps, séances prévues), puis une seule section « Réglages » :
+les deux feuilles de la musculation et une page par sujet (Rappels, Santé et appareils, Intelligence artificielle,
+Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppression du compte et la version).
+
 ### Le style « Olive »
 
 L'identité de l'app (`App/Sources/Olive.swift`, `Theme.swift`) : fond crème, encre violette, corail pour l'action, cinq

@@ -123,6 +123,9 @@ public final class Application {
     /// Les notifications : le centre de notifications de l'iPhone (donné par l'app), les rappels choisis, et si les
     /// notifications sont coupées pour l'app dans les Réglages de l'iPhone.
     @ObservationIgnored public var centreRappels: (any CentreDeRappels)?
+    /// L'activité en direct de la séance (écran verrouillé, Dynamic Island) : reçoit l'état de la séance en cours à chaque
+    /// changement et chaque seconde qu'elle est à l'écran (`nil` quand il n'y en a plus).
+    @ObservationIgnored public var surSeance: ((Entrainement.EtatActivite?) -> Void)?
     public private(set) var reglagesRappels = ReglagesRappels()
     public private(set) var notificationsCoupees = false
     /// Ce que la personne a touché dans une notification (`pause`, `pesee`…) : l'écran qui convient s'ouvre, puis le oublie.
@@ -157,6 +160,8 @@ public final class Application {
     }
     /// Le bilan initial vient d'écrire le profil : les écrans se relisent.
     public func profilModifieParLeBilan() { version += 1 }
+    /// La séance a changé hors de son écran (un bouton de l'écran verrouillé) : les écrans se relisent.
+    public func signalerChangementSeance() { version += 1 }
 
     /// Le serveur reconnaît ce compte comme administrateur (`est_admin`) : l'onglet Administration s'ouvre.
     public internal(set) var estAdmin = false
@@ -672,6 +677,7 @@ public final class Application {
     /// (`majRappelsRepos`, `majRappelSeancePause`). Appelée à chaque geste et chaque seconde d'écran de séance : seul un
     /// changement fait travailler le centre de notifications.
     public func suivreLaSeance() {
+        surSeance?(entrainement?.etatActivite())
         guard centreRappels != nil, let e = entrainement else { return }
         let t = horloge() * 1000
         let repos = e.rappelsDeRepos(maintenant: t), pause = e.rappelDePause(maintenant: t)
