@@ -12,7 +12,7 @@ struct ServeurIACompte: ServeurIA {
 
     func appelerIA(_ methode: String, corps: JSONValeur?) async -> ReponseIA {
         do {
-            return await try compte.serveur().appelerIA(methode, corps: corps)
+            return try await compte.serveur().appelerIA(methode, corps: corps)
         } catch {
             return ReponseIA(statut: 401, corps: ["erreur": "Connecte-toi pour utiliser l'IA."])
         }
@@ -37,6 +37,7 @@ extension Application {
         c.retenirUneSeuleReponse = { [weak self] in self?.garderUneSeuleReponse() }
         c.moteurLocal = moteurLocal
         c.reglageMoteur = { [weak self] in self?.moteurIAChoisi ?? .apple }
+        c.enLigne = !iaEnLigneCoupee
         return c
     }
 
@@ -47,6 +48,7 @@ extension Application {
     /// Le moteur choisi dans Profil, gardé sur cet iPhone (`reglagesIA().moteur`) : Apple Intelligence tant qu'on ne choisit pas
     /// l'IA en ligne.
     public var moteurIAChoisi: MoteurIA {
+        if iaEnLigneCoupee { return .apple }
         guard let f = fichierMoteurIA, let t = try? String(contentsOf: f, encoding: .utf8) else { return .apple }
         return t == MoteurIA.gemini.rawValue ? .gemini : .apple
     }
@@ -63,7 +65,7 @@ extension Application {
         guard let c = clientIA else { return }
         await c.rafraichirMoteurLocal()
         etatIAIphone = c.etatLocal
-        iaSurIphone = c.moteurActif() == .apple
+        iaSurIphone = c.appleIntelligencePrete && c.moteurActif() == .apple
     }
 
     /// Ce qui mène à l'IA pour du texte (coach, idées de repas, bilan) se montre quand l'IA en ligne est là, ou Apple Intelligence.

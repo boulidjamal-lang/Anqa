@@ -176,6 +176,10 @@ public final class ClientIA {
     public internal(set) var etatLocal: EtatMoteurLocal?
     /// Le moteur choisi dans Profil (`reglagesIA().moteur`) : Apple Intelligence d'abord, quand elle est là.
     public var reglageMoteur: @MainActor () -> MoteurIA = { .apple }
+    /// L'IA en ligne (Gemini, par le serveur) répond ; coupée, rien ne part au serveur et tout passe par l'IA de l'iPhone.
+    public var enLigne = true
+    /// Ce qu'on dit quand une demande aurait dû partir en ligne.
+    public static let iaEnLigneCoupee = "L'IA en ligne est coupée pour l'instant : seule l'IA de ton iPhone répond (Moi › Réglages › Intelligence artificielle)."
 
     /// Ce que donne la lecture d'une analyse suivie.
     enum Lecture { case erreur, absente, ligne(LigneAnalyseIA) }
@@ -215,6 +219,7 @@ public final class ClientIA {
 
     /// `verifierIAServeur` : l'IA par le serveur est disponible si elle répond.
     public func verifierEtat() async {
+        guard enLigne else { etat = nil; return }
         let r = await serveur.appelerIA("GET", corps: nil)
         etat = nil
         guard r.statut == 200, let c = r.corps.objet, c["pret"]?.estVraiJS == true else { return }
@@ -293,6 +298,7 @@ public final class ClientIA {
 
     /// `geminiTextes` : avec l'accord de la personne.
     func textes(_ parts: [JSONValeur], tache: String, candidats: Int) async throws -> [String] {
+        guard enLigne else { throw ErreurIA.lisible(Self.iaEnLigneCoupee) }
         if !(await accord()) { throw ErreurIA.lisible("Analyse annulée : rien n'a été envoyé.") }
         return try await parServeur(parts, tache: tache, candidats: candidats)
     }

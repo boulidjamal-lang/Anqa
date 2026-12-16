@@ -295,13 +295,14 @@ public enum Demonstration {
     /// L'app branchée sur le serveur de démonstration. `connectee` : le compte est déjà connecté à l'ouverture.
     /// `admin` : le compte est administrateur, avec de quoi remplir l'Administration.
     @MainActor
-    public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true, admin: Bool = false) async -> Application {
+    public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true, admin: Bool = false, iaEnLigne: Bool = true) async -> Application {
         let faux = await serveur(accord: accord)
         if admin { await preparerAdmin(faux) }
         let heure = await faux.maintenant
         let a = Application(reglages: Reglages(serveur: URL(string: "https://demonstration.invalid")!, clePublique: "demonstration", dossier: dossier),
                             transport: faux, garde: nil, maintenant: { heure })
         a.aujourdHui = { aujourdHui }
+        a.iaEnLigneCoupee = !iaEnLigne
         if connectee { _ = await a.connecter(email: email, motDePasse: motDePasse) } else { await a.demarrer() }
         return a
     }

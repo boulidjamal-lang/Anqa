@@ -74,6 +74,7 @@ extension ClientIA {
 
     /// Le moteur d'une analyse (`moteurIAActif`) : celui qui est choisi s'il est prêt ; sinon l'IA en ligne.
     public func moteurActif() -> MoteurIA {
+        if !enLigne { return .apple }
         if reglageMoteur() == .gemini { return .gemini }
         return appleIntelligencePrete ? .apple : .gemini
     }

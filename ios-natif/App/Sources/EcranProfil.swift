@@ -72,7 +72,7 @@ struct EcranProfil: View {
                     }
                     return
                 }
-                if ["profil-ia", "ia-serveur"].contains(demonstration ?? "") {
+                if ["profil-ia", "ia-serveur", "ia-absente"].contains(demonstration ?? "") {
                     try? await Task.sleep(for: .milliseconds(400))
                     chemin = ["ia"]
                     return
@@ -122,7 +122,9 @@ struct EcranProfil: View {
             }
             NavigationLink(value: "ia") {
                 LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Intelligence artificielle",
-                               precision: application.etatIAIphone == nil ? MoteurIA.gemini.nom : application.moteurIAChoisi.nom)
+                               precision: application.iaEnLigneCoupee
+                                   ? (application.etatIAIphone?.appareil == true ? "Apple Intelligence, sur ton iPhone" : "Pas d'IA sur cet iPhone")
+                                   : (application.etatIAIphone == nil ? MoteurIA.gemini.nom : application.moteurIAChoisi.nom))
             }
             NavigationLink(value: "affichage") {
                 LibelleReglage(symbole: "circle.lefthalf.filled", couleurs: Degrade.gris, titre: "Affichage et aide", precision: "Thème, astuces, premiers pas")
@@ -407,6 +409,50 @@ private struct PageIA: View {
 
     var body: some View {
         List {
+            if application.iaEnLigneCoupee {
+                surLIphone
+            } else {
+                moteurs
+            }
+        }
+        .navigationTitle("Intelligence artificielle")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// L'IA en ligne coupée : seule l'IA de l'iPhone répond.
+    private var surLIphone: some View {
+        Section {
+            if let iphone = application.etatIAIphone, iphone.appareil {
+                LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Apple Intelligence", precision: EcranProfil.texteApple(iphone))
+                serveursApple
+            } else {
+                LibelleReglage(symbole: "sparkles", couleurs: Degrade.gris, titre: "Pas d'IA sur cet iPhone",
+                               precision: (application.etatIAIphone?.raison ?? EtatMoteurLocal.absent.raison) + ". Il faut Apple Intelligence (iPhone 15 Pro ou plus récent).")
+            }
+        } header: {
+            Text("Sur ton iPhone")
+        } footer: {
+            Text("L'IA en ligne (Gemini) est coupée pour l'instant : rien ne part chez Google. Sans IA, tout le reste de l'app marche (recherche, code-barres, ajout à la main).")
+        }
+        .id("section-ia")
+    }
+
+    /// Le modèle des serveurs privés d'Apple (iOS 27, avec l'autorisation d'Apple) : allumé tant qu'on ne l'éteint pas,
+    /// coupé après une fermeture de l'app pendant une de ses réponses.
+    @ViewBuilder
+    private var serveursApple: some View {
+        if application.moteurIAChoisi == .apple, let serveur = ServeurApple.etat() {
+            Toggle(isOn: Binding(get: { serveur.choisi }, set: { oui in
+                ServeurApple.choisir(oui)
+                Task { await application.majMoteurIA() }
+            })) {
+                LibelleReglage(symbole: "lock.icloud.fill", couleurs: Degrade.cyan, titre: "Serveurs privés d'Apple", precision: serveur.texte)
+            }
+        }
+    }
+
+    /// Apple Intelligence ou l'IA en ligne, au choix.
+    private var moteurs: some View {
             Section {
                 if let iphone = application.etatIAIphone {
                     Picker("Moteur", selection: Binding(get: { application.moteurIAChoisi }, set: { application.choisirMoteurIA($0) })) {
@@ -423,16 +469,7 @@ private struct PageIA: View {
                     } else {
                         Text(iphone.raison + " : l'IA en ligne répond à sa place.").font(.footnote).foregroundStyle(Theme.alerte)
                     }
-                    // Le modèle des serveurs privés d'Apple (iOS 27, avec l'autorisation d'Apple) : allumé tant qu'on ne
-                    // l'éteint pas, coupé après une fermeture de l'app pendant une de ses réponses.
-                    if application.moteurIAChoisi == .apple, let serveur = ServeurApple.etat() {
-                        Toggle(isOn: Binding(get: { serveur.choisi }, set: { oui in
-                            ServeurApple.choisir(oui)
-                            Task { await application.majMoteurIA() }
-                        })) {
-                            LibelleReglage(symbole: "lock.icloud.fill", couleurs: Degrade.cyan, titre: "Serveurs privés d'Apple", precision: serveur.texte)
-                        }
-                    }
+                    serveursApple
                 }
                 if let accord = application.accordIADonne {
                     LabeledContent {
@@ -449,9 +486,6 @@ private struct PageIA: View {
                 Text("Seuls la photo ou la description d'un repas partent chez Google, jamais ton nom ni ton email.")
             }
             .id("section-ia")
-        }
-        .navigationTitle("Intelligence artificielle")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

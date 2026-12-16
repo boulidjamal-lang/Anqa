@@ -21,13 +21,18 @@ struct Demo {
         case "accord": return await Demonstration.application(dossier: dossier, accord: false)
         case "profil-ia", "analyse-apple", "ia-serveur", "olive", "olive-ajout":
             // Apple Intelligence est « là » : un faux moteur répond à sa place (un simulateur n'en a pas). « ia-serveur » : avec
-            // le modèle des serveurs privés d'Apple.
-            let a = await Demonstration.application(dossier: dossier)
+            // le modèle des serveurs privés d'Apple. L'IA en ligne est coupée, comme dans l'app.
+            let a = await Demonstration.application(dossier: dossier, iaEnLigne: false)
             let serveur = ecran == "ia-serveur"
             if serveur {
                 ServeurApple.demonstration = ServeurApple.Etat(choisi: true, texte: "Plus précis que le modèle de ton iPhone, qui prend le relais sans réseau. Dernière réponse : aujourd'hui à 12:04.")
             }
             a.moteurLocal = MoteurDemo(serveur: serveur)
+            await a.majMoteurIA()
+            return a
+        case "ia-absente":
+            // Un iPhone sans Apple Intelligence, l'IA en ligne coupée : pas d'IA, et la page des réglages le dit.
+            let a = await Demonstration.application(dossier: dossier, iaEnLigne: false)
             await a.majMoteurIA()
             return a
         case let e where e.hasPrefix("admin") || e == "annonce":

@@ -174,6 +174,10 @@ public final class ModeleAnalyseIA {
         guard let client = application.clientIA, let depot = application.depot else { return }
         await client.rafraichirMoteurLocal()
         let moteurChoisi = client.moteurActif()
+        if !client.enLigne && !client.appleIntelligencePrete {
+            erreur = (client.etatLocal.map { $0.raison + ". " } ?? "") + ClientIA.iaEnLigneCoupee
+            return
+        }
         if moteurChoisi == .gemini {
             if client.etat?.pret != true { await client.verifierEtat() }
             guard client.etat?.pret == true else { erreur = "L'IA n'est pas activée sur ton compte."; return }

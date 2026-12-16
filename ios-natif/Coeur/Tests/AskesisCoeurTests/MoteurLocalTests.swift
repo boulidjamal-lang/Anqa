@@ -118,6 +118,52 @@ final class MoteurLocalTests: XCTestCase {
         XCTAssertTrue(a.iaPourRepas)
     }
 
+    // MARK: L'IA en ligne coupée
+
+    /// Coupée (l'app native pour l'instant) : rien ne part au serveur, même s'il répond ; le texte se fait sur l'iPhone, ce qui
+    /// devait partir en ligne est refusé sans demander l'accord, et sans Apple Intelligence la photo IA le dit.
+    @MainActor
+    func testIAEnLigneCoupeeRienNePartAuServeur() async throws {
+        let faux = await serveurPret()
+        let moteur = FauxMoteur(texteSeul)
+        let a = app(faux, moteur: moteur)
+        a.iaEnLigneCoupee = true
+        await a.demarrer()
+        let r = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        XCTAssertNil(r)
+        for _ in 0..<300 where a.etatIAIphone == nil { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(a.iaPrete, "le serveur répondrait, mais on ne lui demande rien")
+        XCTAssertTrue(a.iaSurIphone)
+        XCTAssertTrue(a.iaPourRepas)
+        a.choisirMoteurIA(.gemini)
+        XCTAssertEqual(a.moteurIAChoisi, .apple)
+        XCTAssertEqual(a.clientIA?.moteurActif(), .apple)
+
+        let bilan = try await a.clientIA?.generer("Bilan de la semaine", tache: "periode")
+        XCTAssertEqual(bilan, "Bravo, continue.")
+        do {
+            _ = try await a.clientIA?.generer("Un programme", tache: "programme")
+            XCTFail("un programme ne part plus en ligne")
+        } catch let e as ErreurIA {
+            XCTAssertEqual(e.affiche, ClientIA.iaEnLigneCoupee)
+        }
+        XCTAssertFalse(a.accordIAEnAttente)
+
+        // Sans Apple Intelligence : pas de photo IA, et l'analyse dit pourquoi.
+        await moteur.regler(etat: .absent)
+        await a.majMoteurIA()
+        XCTAssertFalse(a.iaPourRepas)
+        let m = ModeleAnalyseIA(application: a, jour: jour, repas: "lunch")
+        m.description = "Pomme et riz"
+        await m.analyser()
+        XCTAssertEqual(m.erreur, EtatMoteurLocal.absent.raison + ". " + ClientIA.iaEnLigneCoupee)
+
+        let appels = await faux.compter("/functions/v1/ia")
+        XCTAssertEqual(appels, 0)
+        let demandes = await faux.demandesRecues()
+        XCTAssertTrue(demandes.isEmpty)
+    }
+
     // MARK: Un repas décrit
 
     @MainActor

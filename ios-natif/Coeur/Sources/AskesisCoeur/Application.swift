@@ -123,6 +123,9 @@ public final class Application {
     /// Les notifications : le centre de notifications de l'iPhone (donné par l'app), les rappels choisis, et si les
     /// notifications sont coupées pour l'app dans les Réglages de l'iPhone.
     @ObservationIgnored public var centreRappels: (any CentreDeRappels)?
+    /// L'IA en ligne (Gemini, par le serveur) coupée : rien ne part chez Google, tout passe par l'IA de l'iPhone. L'app la
+    /// coupe pour l'instant ; à régler avant la connexion (le client de l'IA la lit à sa création).
+    @ObservationIgnored public var iaEnLigneCoupee = false
     /// L'activité en direct de la séance (écran verrouillé, Dynamic Island) : reçoit l'état de la séance en cours à chaque
     /// changement et chaque seconde qu'elle est à l'écran (`nil` quand il n'y en a plus).
     @ObservationIgnored public var surSeance: ((Entrainement.EtatActivite?) -> Void)?
