@@ -30,6 +30,7 @@ final class OliveAgentTests: XCTestCase {
         XCTAssertTrue(i.contains("au tutoiement"))
         XCTAssertTrue(i.contains("regarde ses données avec tes outils"))
         XCTAssertTrue(i.contains("N'invente jamais un chiffre"))
+        XCTAssertTrue(i.contains("une question de culture générale"))
         XCTAssertTrue(i.contains("il lui reste 873 kcal"), i)
         XCTAssertTrue(i.contains("séance de musculation prévue ce soir"))
         XCTAssertTrue(i.contains("4 jours suivis d'affilée"), i)
