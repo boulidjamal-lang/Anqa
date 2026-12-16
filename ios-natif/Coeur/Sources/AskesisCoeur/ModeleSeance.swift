@@ -74,7 +74,7 @@ public final class ModeleSeance {
     /// La séance cardio qu'on vient de supprimer et qu'on peut encore remettre.
     public private(set) var annulationCardio: Depot.AnnulationCardio?
 
-    @ObservationIgnored private let application: Application
+    @ObservationIgnored let application: Application
     @ObservationIgnored private var fuseau: TimeZone
 
     public init(application: Application, fuseau: TimeZone = .current) {
