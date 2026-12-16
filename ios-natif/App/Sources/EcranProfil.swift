@@ -1,7 +1,7 @@
 import SwiftUI
 import AskesisCoeur
 
-/// L'onglet Moi : toi d'abord (vitrine, saison, badges, Gymbro, objectif, corps, séances prévues), puis une seule
+/// L'onglet Moi : toi d'abord (vitrine, saison, badges, Gymbro, objectif, corps), puis une seule
 /// section de réglages qui ouvre une page par sujet (rappels, santé, IA, affichage, compte).
 struct EcranProfil: View {
     private enum Champ: Hashable {
@@ -38,7 +38,6 @@ struct EcranProfil: View {
                     objectif(modele)
                     corps(modele)
                 }
-                SectionSeancesPrevues()
                 SectionAstuce(affichee: astuce, id: "profil-reglages", defiler: defiler)
                 reglages
             }
@@ -75,11 +74,7 @@ struct EcranProfil: View {
                 if ["profil-ia", "ia-serveur", "ia-absente"].contains(demonstration ?? "") {
                     try? await Task.sleep(for: .milliseconds(400))
                     chemin = ["ia"]
-                    return
                 }
-                guard demonstration == "seances-prevues" else { return }
-                try? await Task.sleep(for: .milliseconds(400))
-                proxy.scrollTo("section-seances", anchor: .center)
             }
             }
         }

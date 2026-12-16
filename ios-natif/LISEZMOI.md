@@ -84,7 +84,7 @@ repos qui défile et l'avancement, avec trois boutons : « Série faite », « +
 
 ### L'onglet Moi
 
-Toi d'abord (vitrine, saison, badges, Gymbro, objectif, corps, séances prévues), puis une seule section « Réglages » :
+Toi d'abord (vitrine, saison, badges, Gymbro, objectif, corps), puis une seule section « Réglages » :
 les deux feuilles de la musculation et une page par sujet (Rappels, Santé et appareils, Intelligence artificielle,
 Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppression du compte et la version).
 
@@ -453,7 +453,7 @@ Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester 
 
 ## Séances prévues, corps de la séance en cours, première connexion
 
-- **Mes séances prévues** (Profil ; `SeancesPrevues.swift`, App : `SeancesPrevuesVues.swift`) : la séance d'aujourd'hui (avec « Pas de séance aujourd'hui » / « J'ai une séance
+- **Mes séances prévues** (`SeancesPrevues.swift` ; plus affichées dans Moi depuis décembre 2026, redondantes avec l'onglet Séance — les jours restent repérés d'après les habitudes) : la séance d'aujourd'hui (avec « Pas de séance aujourd'hui » / « J'ai une séance
   aujourd'hui »), celles des six jours suivants, les jours repérés / choisis / aucun, le programme de chaque jour. Les textes et les réglages du profil après chaque geste sont
   ceux de l'appli web (360 cas, 397 gestes : `SeancesPrevuesTests`, `Tests/generer-seances-prevues.js`).
 - **Corps de la séance en cours** (`CorpsSeance.swift`, App : `CorpsSeanceVues.swift`) : les muscles de la semaine — séance en cours comprise — dans la couleur de leur zone, un cadran par
