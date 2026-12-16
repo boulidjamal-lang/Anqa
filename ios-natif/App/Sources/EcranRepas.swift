@@ -338,7 +338,10 @@ struct EcranRepas: View {
             olive.mettreAJour(contexte)
         } else {
             let app = application
-            olive = ModeleOlive(contexte: contexte, graine: graineDuJour) { consigne in try await app.reponseOlive(consigne) }
+            olive = ModeleOlive(contexte: contexte, graine: graineDuJour,
+                                ouvrirConversation: { salut in await app.conversationOlive(contexte, salut: salut) }) { consigne in
+                try await app.reponseOlive(consigne)
+            }
         }
         oliveOuverte = true
     }

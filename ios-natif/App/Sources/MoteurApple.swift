@@ -53,6 +53,14 @@ struct MoteurApple: MoteurLocalIA {
         throw ErreurMoteurLocal("Apple Intelligence indisponible (iOS 26 nécessaire)")
     }
 
+    /// Olive en vraie conversation : une séance du modèle de l'iPhone qui garde le fil et lit les données avec ses outils.
+    @MainActor func converser(instructions: String, outils: [OutilOlive]) -> ConversationIA? {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) { return ConversationApple(instructions: instructions, outils: outils) }
+        #endif
+        return nil
+    }
+
     /// Le refus du modèle, dit en clair.
     static func message(_ erreur: Error) -> String {
         let brut = String(describing: erreur)
@@ -293,5 +301,64 @@ enum MoteurAppleVision {
         }
     }
     #endif
+}
+#endif
+
+#if canImport(FoundationModels)
+/// Un outil d'Olive tel que le modèle d'Apple l'appelle : il dit combien de jours en arrière, l'outil rend ce qu'il a lu.
+@available(iOS 26.0, *)
+struct OutilOliveApple: Tool {
+    let name: String
+    let description: String
+    let outil: OutilOlive
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "Il y a combien de jours : 0 pour aujourd'hui, 1 pour hier, 2 pour avant-hier… (0 si la question ne parle pas d'un jour précis)", .range(0...60))
+        var jours: Int
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        await outil.lire(arguments.jours)
+    }
+}
+
+/// La conversation avec Olive sur l'iPhone : une seule séance du modèle pour toute la discussion (elle se souvient de ce
+/// qui a été dit). Quand elle déborde de la mémoire du modèle, une nouvelle séance repart avec les derniers échanges.
+@available(iOS 26.0, *)
+@MainActor
+final class ConversationApple: ConversationIA {
+    private let instructions: String
+    private let outils: [OutilOliveApple]
+    private var session: LanguageModelSession
+    private var echanges: [(message: String, reponse: String)] = []
+
+    init(instructions: String, outils: [OutilOlive]) {
+        let siens = outils.map { OutilOliveApple(name: $0.nom, description: $0.description, outil: $0) }
+        self.instructions = instructions
+        self.outils = siens
+        session = ConversationApple.seance(instructions: instructions, outils: siens)
+    }
+
+    private static func seance(instructions: String, outils: [OutilOliveApple]) -> LanguageModelSession {
+        LanguageModelSession(model: SystemLanguageModel.default, tools: outils, instructions: instructions)
+    }
+
+    func repondre(_ message: String) async throws -> String {
+        do {
+            return try await demander(message)
+        } catch {
+            guard String(describing: error).contains("exceededContextWindowSize") else { throw ErreurMoteurLocal(MoteurApple.message(error)) }
+            let fil = echanges.suffix(3).map { "Elle ou lui : \($0.message)\nToi : \($0.reponse)" }.joined(separator: "\n")
+            session = ConversationApple.seance(instructions: instructions + "\n\nVos derniers échanges :\n" + fil, outils: outils)
+            do { return try await demander(message) } catch { throw ErreurMoteurLocal(MoteurApple.message(error)) }
+        }
+    }
+
+    private func demander(_ message: String) async throws -> String {
+        let reponse = try await session.respond(to: message).content
+        echanges.append((message, reponse))
+        return reponse
+    }
 }
 #endif

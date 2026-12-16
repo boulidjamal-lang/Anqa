@@ -250,12 +250,20 @@ public final class ModeleOlive {
     public var suggestions: [String] { messages.contains { $0.deMoi } ? [] : OliveParle.suggestions(contexte) }
 
     @ObservationIgnored private let repondre: @MainActor (String) async throws -> String
+    @ObservationIgnored private let ouvrirConversation: (@MainActor (String) async -> ConversationIA?)?
+    @ObservationIgnored private var conversation: ConversationIA?
+    @ObservationIgnored private var conversationCherchee = false
     @ObservationIgnored private var suivant = 1
 
     /// `repondre` envoie la consigne à l'IA et rend sa réponse (l'app la branche sur le moteur choisi ; les tests, sur un faux).
-    public init(contexte: OliveParle.Contexte, graine: Int = 0, repondre: @escaping @MainActor (String) async throws -> String) {
+    /// `ouvrirConversation` (avec le salut d'Olive) ouvre une vraie conversation quand l'IA de l'iPhone sait la tenir : chaque
+    /// message y part alors tel quel, elle garde le fil et lit les données elle-même.
+    public init(contexte: OliveParle.Contexte, graine: Int = 0,
+                ouvrirConversation: (@MainActor (String) async -> ConversationIA?)? = nil,
+                repondre: @escaping @MainActor (String) async throws -> String) {
         self.contexte = contexte
         self.repondre = repondre
+        self.ouvrirConversation = ouvrirConversation
         messages = [Message(id: 0, deMoi: false, texte: OliveParle.accueil(contexte, graine: graine))]
     }
 
@@ -267,6 +275,25 @@ public final class ModeleOlive {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, !reflechit else { return }
         ajouter(deMoi: true, t)
+        // Une vraie conversation quand l'IA de l'iPhone la tient (cherchée une fois, au premier message).
+        if !conversationCherchee, let ouvrir = ouvrirConversation {
+            conversationCherchee = true
+            reflechit = true
+            conversation = await ouvrir(messages.first?.texte ?? "")
+            reflechit = false
+        }
+        if let conversation {
+            reflechit = true
+            defer { reflechit = false }
+            do {
+                let reponse = OliveParle.nettoyer(try await conversation.repondre(t))
+                ajouter(deMoi: false, reponse.isEmpty ? "Oups, j'ai perdu le fil… Tu peux redire ?" : reponse)
+                return
+            } catch {
+                // L'IA de l'iPhone a refusé ou échoué : la question repart par le chemin habituel, ci-dessous.
+                reflechit = false
+            }
+        }
         // Son nom, un salut, un merci : Olive répond elle-même, sans IA.
         if let locale = OliveParle.reponseLocale(t, graine: suivant) {
             ajouter(deMoi: false, locale)

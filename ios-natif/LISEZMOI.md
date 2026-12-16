@@ -86,9 +86,16 @@ couronne ; elle cligne des yeux et respire, sauf mouvement réduit).
   `Pastilles` : un choix en pastilles (les segments du système en prennent l'allure).
 - On discute avec Olive (`OliveCoach.swift` dans le cœur, `ConversationOlive.swift` dans l'app) : « Discuter avec
   Olive » dans sa carte ouvre une conversation. Elle salue selon l'heure et la journée (sans IA), propose quelques
-  questions, puis répond par l'IA choisie dans Profil (Apple Intelligence sur l'iPhone, sinon l'IA en ligne, avec
-  l'accord) : tutoiement, réponses courtes, appuyées sur les chiffres du jour (calories, protéines, repas, pas, eau,
-  séance prévue, série de jours) et les derniers échanges. Les conseils du coach du jour restent ceux du site, mot pour mot.
+  questions, puis discute.
+  - Avec Apple Intelligence sur l'iPhone (dès qu'elle est prête, quel que soit le moteur choisi pour les analyses) : une
+    vraie conversation de potes (`OliveAgent.swift`, `ConversationApple` dans `MoteurApple.swift`). Une seule séance du
+    modèle pour toute la discussion (elle se souvient), et quatre outils qu'elle appelle elle-même pour lire les données :
+    une journée (repas, aliments, totaux, eau, pas, sport, pesée ; aujourd'hui, hier…), la semaine, les séances, l'objectif.
+    Rien ne sort de l'iPhone, pas d'essai IA compté. Une séance qui déborde repart avec les derniers échanges.
+  - Sinon, l'IA en ligne (avec l'accord) : le serveur n'accepte que ses tâches, chaque message part donc comme une
+    analyse de la journée centrée sur la question (`OliveParle.consigne`) ; son nom, un salut ou un merci ont une réponse
+    toute faite, sans essai IA.
+  Les conseils du coach du jour restent ceux du site, mot pour mot.
 - Olive parle dans la carte du coach du jour, pose les questions de la première connexion, accueille à la connexion,
   fête la fin d'une séance et regarde l'assiette pendant l'analyse photo.
 

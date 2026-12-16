@@ -53,5 +53,21 @@ struct MoteurDemo: MoteurLocalIA {
         }
         return "Journée bien tenue : tu es dans ta cible."
     }
+
+    /// La conversation d'Olive des captures : elle passe par l'outil qui lit la journée, comme le vrai modèle le ferait.
+    @MainActor func converser(instructions: String, outils: [OutilOlive]) -> ConversationIA? { ConversationDemo(outils: outils) }
+}
+
+@MainActor
+final class ConversationDemo: ConversationIA {
+    let outils: [OutilOlive]
+
+    init(outils: [OutilOlive]) { self.outils = outils }
+
+    func repondre(_ message: String) async throws -> String {
+        let journee = await outils.first { $0.nom == "voirJournee" }?.lire(0) ?? ""
+        let total = journee.split(separator: "\n").first { $0.hasPrefix("Total : ") }.map { String($0.dropFirst(8).prefix { $0 != ";" }) } ?? "ta journée"
+        return "J'ai jeté un œil à ta journée : \(total). Ce soir, un pavé de saumon, une belle portion de riz et des légumes, et tu boucles pile dans ta cible. Tu t'entraînes avant ou après ?"
+    }
 }
 #endif

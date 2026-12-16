@@ -48,6 +48,13 @@ public protocol MoteurLocalIA: Sendable {
     func choisir(consigne: String) async throws -> String
     /// Une réponse libre à une consigne (coach du jour, idées de repas, bilan de période : `IAApple.analyser`).
     func repondre(consigne: String) async throws -> String
+    /// Une vraie conversation (Olive) : une séance du modèle qui garde le fil et lit les données avec `outils` ; `nil` quand
+    /// ce moteur ne sait pas converser.
+    @MainActor func converser(instructions: String, outils: [OutilOlive]) -> ConversationIA?
+}
+
+extension MoteurLocalIA {
+    @MainActor public func converser(instructions: String, outils: [OutilOlive]) -> ConversationIA? { nil }
 }
 
 extension ClientIA {
