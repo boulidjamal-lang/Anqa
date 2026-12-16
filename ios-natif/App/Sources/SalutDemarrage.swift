@@ -1,7 +1,7 @@
 import SwiftUI
 import AskesisCoeur
 
-/// L'en-tête de l'écran du jour (style Olive) : le palier de la saison dans son rond violet et sa barre d'XP, la série de jours
+/// L'en-tête de l'écran du jour (style Olive) : le logo d'Askēsis, le palier de la saison dans son rond violet et sa barre d'XP, la série de jours
 /// suivis (la flamme) et la photo de profil (elle ouvre le profil). « Bonjour » ou « Bonsoir » et le nom d'utilisateur
 /// remplacent le palier au démarrage de l'app (`majSalut`), puis s'effacent.
 struct SalutDemarrage: View {
@@ -22,6 +22,13 @@ struct SalutDemarrage: View {
 
     var body: some View {
         HStack(spacing: 12) {
+            Image("LogoT")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 22, height: 30)
+                .foregroundStyle(Theme.encre)
+                .accessibilityHidden(true)
             Button(action: profil) {
                 HStack(spacing: 10) {
                     Text("\(niveau.palier)")
