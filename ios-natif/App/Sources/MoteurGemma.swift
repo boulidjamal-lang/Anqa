@@ -30,7 +30,11 @@ struct MoteurIPhone: MoteurLocalIA {
     }
 
     func analyserRepas(texte: String, photo: Data?, connus: String) async throws -> String {
-        try await choisi.analyserRepas(texte: texte, photo: photo, connus: connus)
+        try await choisi.analyserRepas(texte: texte, photo: photo, connus: connus, mesure: nil)
+    }
+
+    func analyserRepas(texte: String, photo: Data?, connus: String, mesure: String?) async throws -> String {
+        try await choisi.analyserRepas(texte: texte, photo: photo, connus: connus, mesure: mesure)
     }
 
     func choisir(consigne: String) async throws -> String { try await choisi.choisir(consigne: consigne) }
@@ -74,6 +78,10 @@ struct MoteurGemma: MoteurLocalIA {
     /// Les mêmes consignes qu'Apple Intelligence ; avec une photo, la consigne reste courte (au-delà d'environ 1 000 jetons,
     /// texte et image ensemble, la lecture de la photo fait tomber l'app).
     func analyserRepas(texte: String, photo: Data?, connus: String) async throws -> String {
+        try await analyserRepas(texte: texte, photo: photo, connus: connus, mesure: nil)
+    }
+
+    func analyserRepas(texte: String, photo: Data?, connus: String, mesure: String?) async throws -> String {
         let image = photo.flatMap { UIImage(data: $0)?.cgImage }
         var consigne = Self.consignesRepas
         let habitudes = String(connus.prefix(image == nil ? 1500 : 300))
@@ -81,6 +89,7 @@ struct MoteurGemma: MoteurLocalIA {
         consigne += "\n\n" + (texte.isEmpty ? "Analyse ce repas d'après la photo."
             : image == nil ? "Repas décrit par l'utilisateur (pas de photo) : « \(texte) ». Liste chaque aliment et chaque boisson qu'il cite, sans en oublier ni en ajouter."
             : "Analyse ce repas d'après la photo. L'utilisateur précise : « \(texte) ». Chaque aliment qu'il nomme doit figurer dans ta liste.")
+        if image != nil, let mesure { consigne += " " + mesure }
         consigne += " Réponds en JSON : type (« recette » pour un plat cuisiné ou assemblé, sinon « aliment »), nom (du plat si c'est une recette), aliments (au plus 12) avec name (nom courant en français), grams (poids mangé), marge (en %), kcal100, p100, c100, f100 (pour 100 g), x et y (position sur la photo de 0 à 100, -1 sans photo)."
         let json = try await Self.json(consigne: consigne, schema: Self.schemaRepas, image: image, maxTokens: 900)
         return Self.sansPosition(json, photo: image != nil)

@@ -130,12 +130,12 @@ struct FeuilleAnalyseIA: View {
         .onChange(of: galerie) { _, choix in
             guard let choix else { return }
             Task {
-                if let donnees = try? await choix.loadTransferable(type: Data.self), let image = UIImage(data: donnees) { poser(image) }
+                if let donnees = try? await choix.loadTransferable(type: Data.self), let image = UIImage(data: donnees) { poser(image, donnees: donnees) }
                 galerie = nil
             }
         }
         .fullScreenCover(isPresented: $appareil) {
-            SelecteurAppareil(choisie: { poser($0) }, fermer: { appareil = false }).ignoresSafeArea()
+            AppareilRepas(choisie: { image, donnees in poser(image, donnees: donnees) }, fermer: { appareil = false })
         }
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
         .accordIA()
@@ -147,9 +147,12 @@ struct FeuilleAnalyseIA: View {
         }
     }
 
-    private func poser(_ image: UIImage) {
+    /// La photo choisie ; son fichier d'origine donne la mesure de l'assiette quand l'iPhone a pris la profondeur.
+    private func poser(_ image: UIImage, donnees: Data? = nil) {
         apercu = image
-        modele.choisirPhoto(PhotoRepas.preparer(image))
+        var photo = PhotoRepas.preparer(image)
+        photo?.mesure = donnees.flatMap(MesureProfondeur.depuis)
+        modele.choisirPhoto(photo)
     }
 
     private func lancer() {

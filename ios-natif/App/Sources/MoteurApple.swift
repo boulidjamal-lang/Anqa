@@ -20,13 +20,17 @@ struct MoteurApple: MoteurLocalIA {
     }
 
     func analyserRepas(texte: String, photo: Data?, connus: String) async throws -> String {
+        try await analyserRepas(texte: texte, photo: photo, connus: connus, mesure: nil)
+    }
+
+    func analyserRepas(texte: String, photo: Data?, connus: String, mesure: String?) async throws -> String {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             do {
                 let image = photo.flatMap { UIImage(data: $0)?.cgImage }
                 var indices = ""
                 if let image { indices = await MoteurApple.etiquettes(image) }
-                return try await MoteurAppleTexte.repas(texte: texte, image: image, connus: connus, indices: indices)
+                return try await MoteurAppleTexte.repas(texte: texte, image: image, connus: connus, indices: indices, mesure: image == nil ? nil : mesure)
             } catch {
                 throw ErreurMoteurLocal(MoteurApple.message(error))
             }
@@ -195,7 +199,7 @@ enum MoteurAppleTexte {
         connus.isEmpty ? consignesRepas : consignesRepas + " Aliments que l'utilisateur mange souvent : quand c'est le même aliment, reprends exactement son nom. " + String(connus.prefix(2500)) + "."
     }
 
-    static func repas(texte: String, image: CGImage?, connus: String, indices: String) async throws -> String {
+    static func repas(texte: String, image: CGImage?, connus: String, indices: String, mesure: String? = nil) async throws -> String {
         var demande = texte.isEmpty
             ? "Analyse ce repas d'après la photo."
             : (image == nil ? "Repas décrit par l'utilisateur (pas de photo) : « \(texte) ». Liste chaque aliment et chaque boisson qu'il cite, sans en oublier ni en ajouter : un plat assemblé se décompose (sandwich, burger, wrap : le pain, puis chaque garniture et chaque sauce)."
@@ -203,6 +207,7 @@ enum MoteurAppleTexte {
         if image != nil && !indices.isEmpty {
             demande += " Indices d'un détecteur d'images (en anglais, il peut se tromper : garde seulement ce que tu vois vraiment sur la photo) : \(indices)."
         }
+        if let mesure { demande += " " + mesure }
         var resultat: RepasIA
         #if compiler(>=6.4)
         if let image, #available(iOS 27.0, *) {

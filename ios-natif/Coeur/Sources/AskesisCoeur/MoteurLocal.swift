@@ -55,9 +55,16 @@ public protocol MoteurLocalIA: Sendable {
     /// ce moteur ne sait pas converser.
     /// `ajout` : l'outil qui propose d'ajouter un aliment (une carte à confirmer), quand la conversation le permet.
     @MainActor func converser(instructions: String, outils: [OutilOlive], ajout: AjoutOlive?) -> ConversationIA?
+    /// Le même repas, avec la mesure de la photo (`MesurePhoto`) quand l'iPhone en a pris une.
+    func analyserRepas(texte: String, photo: Data?, connus: String, mesure: String?) async throws -> String
 }
 
 extension MoteurLocalIA {
+    /// Un moteur qui ne sait pas lire la mesure l'ignore.
+    public func analyserRepas(texte: String, photo: Data?, connus: String, mesure: String?) async throws -> String {
+        try await analyserRepas(texte: texte, photo: photo, connus: connus)
+    }
+
     @MainActor public func converser(instructions: String, outils: [OutilOlive], ajout: AjoutOlive?) -> ConversationIA? { nil }
 }
 
@@ -102,12 +109,12 @@ extension ClientIA {
 
     /// L'analyse d'un repas par Apple Intelligence (`analyserRepasGemini`, moteur « apple ») : une seule estimation, sur
     /// l'iPhone. Un échec n'est pas repris en ligne : il est dit, sous le nom du moteur.
-    public func analyserRepasLocal(description: String, photo: Data?, connus: [String]) async throws -> [String] {
+    public func analyserRepasLocal(description: String, photo: Data?, connus: [String], mesure: String? = nil) async throws -> [String] {
         guard let m = moteurLocal else { throw ErreurIA.lisible(nomLocal + " : indisponible sur cet iPhone.") }
         let jeton = Analyse()
         analyse = jeton
         do {
-            let json = try await m.analyserRepas(texte: description, photo: photo, connus: connus.joined(separator: " ; "))
+            let json = try await m.analyserRepas(texte: description, photo: photo, connus: connus.joined(separator: " ; "), mesure: mesure)
             if jeton.arretee { throw ErreurIA.arretee() }
             return [json]
         } catch let e as ErreurIA where e.arret {

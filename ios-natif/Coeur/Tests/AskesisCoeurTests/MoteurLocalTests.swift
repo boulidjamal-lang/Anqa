@@ -23,6 +23,7 @@ final class MoteurLocalTests: XCTestCase {
         var choix: Result<String, ErreurMoteurLocal> = .success("{\"choix\": []}")
         var libre: Result<String, ErreurMoteurLocal> = .success("Bravo, continue.")
         private(set) var demandesRepas: [(texte: String, photo: Bool, connus: String)] = []
+        private(set) var mesures: [String?] = []
         private(set) var consignesChoix: [String] = []
         private(set) var consignesLibres: [String] = []
 
@@ -39,6 +40,10 @@ final class MoteurLocalTests: XCTestCase {
         func analyserRepas(texte: String, photo: Data?, connus: String) async throws -> String {
             demandesRepas.append((texte, photo != nil, connus))
             return try repas.get()
+        }
+        func analyserRepas(texte: String, photo: Data?, connus: String, mesure: String?) async throws -> String {
+            mesures.append(mesure)
+            return try await analyserRepas(texte: texte, photo: photo, connus: connus)
         }
         func choisir(consigne: String) async throws -> String {
             consignesChoix.append(consigne)
@@ -273,6 +278,26 @@ final class MoteurLocalTests: XCTestCase {
         XCTAssertTrue(vues[0].photo)
         let demandes = await faux.demandesRecues()
         XCTAssertEqual(demandes.count, 0)
+
+        // La mesure du capteur de profondeur part avec la photo ; sans photo lue, elle ne part pas.
+        let mesure = MesurePhoto.texte(distance: 0.35, focale35: 26, largeur: 3024, hauteur: 4032)
+        m.choisirPhoto(PhotoPourIA(jpeg: Data(repeating: 7, count: 2000), mesure: mesure))
+        await m.analyser()
+        await moteur.regler(etat: texteSeul)
+        m.description = "Une pomme"
+        await m.analyser()
+        let mesures = await moteur.mesures
+        XCTAssertEqual(mesures, [nil, mesure, nil])
+    }
+
+    /// À 35 cm, avec l'objectif principal d'un iPhone (26 mm), une photo en portrait couvre environ 35 × 47 cm ; trop près,
+    /// trop loin ou sans focale, pas de mesure.
+    func testLaMesureDeLaPhoto() {
+        XCTAssertEqual(MesurePhoto.texte(distance: 0.35, focale35: 26, largeur: 3024, hauteur: 4032),
+                       "Mesure de l'iPhone (capteur de profondeur) : le centre de la photo est à 35 cm de l'objectif ; à cette distance, la photo couvre environ 35 cm de large sur 47 cm de haut. Sers-t'en pour estimer la taille de l'assiette et des portions.")
+        XCTAssertNil(MesurePhoto.texte(distance: 0.05, focale35: 26, largeur: 3024, hauteur: 4032))
+        XCTAssertNil(MesurePhoto.texte(distance: 3, focale35: 26, largeur: 3024, hauteur: 4032))
+        XCTAssertNil(MesurePhoto.texte(distance: 0.35, focale35: 0, largeur: 3024, hauteur: 4032))
     }
 
     // MARK: Un échec, un autre moteur

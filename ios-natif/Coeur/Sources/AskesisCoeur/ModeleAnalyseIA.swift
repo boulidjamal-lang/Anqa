@@ -7,9 +7,31 @@ public struct PhotoPourIA: Equatable, Sendable {
     public var jpeg: Data
     /// La même photo en vignette (480 px, JPEG), gardée avec le repas ; `nil` si le dessin n'en a pas fait.
     public var vignette: Data?
-    public init(jpeg: Data, vignette: Data? = nil) {
+    /// Ce que l'iPhone a mesuré à la prise (capteur de profondeur) : la distance de l'assiette et la taille couverte par la
+    /// photo (`MesurePhoto.texte`) ; `nil` sans mesure.
+    public var mesure: String?
+    public init(jpeg: Data, vignette: Data? = nil, mesure: String? = nil) {
         self.jpeg = jpeg
         self.vignette = vignette
+        self.mesure = mesure
+    }
+}
+
+/// La mesure d'une photo de repas : à la distance de l'assiette (lue par le capteur de profondeur de l'iPhone), la taille
+/// réelle de ce que couvre la photo. L'IA n'a plus à deviner l'échelle d'après la vaisselle.
+public enum MesurePhoto {
+    /// `distance` en mètres (au centre de la photo), `focale35` la focale en équivalent 24 × 36 (EXIF), la photo en pixels.
+    /// `nil` quand la mesure n'est pas plausible (trop près, trop loin, focale inconnue).
+    public static func texte(distance: Double, focale35: Double, largeur: Int, hauteur: Int) -> String? {
+        guard (0.12...1.5).contains(distance), (10...200).contains(focale35), largeur > 0, hauteur > 0 else { return nil }
+        // L'équivalent 24 × 36 se compare par la diagonale (43,27 mm), quelle que soit la forme de la photo.
+        let diagonale = (Double(largeur * largeur + hauteur * hauteur)).squareRoot()
+        let cm = distance * 100
+        let l = cm * 43.27 * Double(largeur) / diagonale / focale35
+        let h = cm * 43.27 * Double(hauteur) / diagonale / focale35
+        return "Mesure de l'iPhone (capteur de profondeur) : le centre de la photo est à \(Int(cm.rounded())) cm de l'objectif ; "
+            + "à cette distance, la photo couvre environ \(Int(l.rounded())) cm de large sur \(Int(h.rounded())) cm de haut. "
+            + "Sers-t'en pour estimer la taille de l'assiette et des portions."
     }
 }
 
@@ -213,7 +235,8 @@ public final class ModeleAnalyseIA {
         do {
             let textes: [String]
             if moteurChoisi == .apple {
-                textes = try await client.analyserRepasLocal(description: desc, photo: avecPhoto ? photo?.jpeg : nil, connus: Array(connus.prefix(80)))
+                textes = try await client.analyserRepasLocal(description: desc, photo: avecPhoto ? photo?.jpeg : nil, connus: Array(connus.prefix(80)),
+                                                             mesure: avecPhoto ? photo?.mesure : nil)
             } else {
                 var parts: [JSONValeur] = [.objet(["text": .texte(AnalyseIA.consigne(description: desc, photo: photo != nil, connus: connus))])]
                 if let photo { parts.append(.objet(["inline_data": .objet(["mime_type": "image/jpeg", "data": .texte(photo.jpeg.base64EncodedString())])])) }
