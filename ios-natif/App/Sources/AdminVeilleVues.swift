@@ -335,8 +335,13 @@ struct FeuilleServeurAdmin: View {
                         Text("Touche une ligne pour voir ce que fait son SQL. Les scripts se copient depuis le site (Administration › Serveur et SQL) : relancer un script ne rouvre jamais l'accès aux données.")
                     }
                     Section("Fonctions serveur et ce téléphone") {
-                        LigneEtatServeur(symbole: "sparkles", titre: "IA (fonction serveur)", sous: e.iaServeur == true ? "La clé Gemini reste sur le serveur" : "Pas de réponse de la fonction serveur",
-                                         sorte: e.iaServeur == true ? .ok : .attention, texte: e.iaServeur == true ? "En ligne" : "Absente")
+                        if application.iaEnLigneCoupee {
+                            LigneEtatServeur(symbole: "sparkles", titre: "IA en ligne (Gemini)", sous: "Coupée dans l'app : Apple Intelligence ou Gemma répondent sur l'iPhone",
+                                             sorte: .ok, texte: "Coupée")
+                        } else {
+                            LigneEtatServeur(symbole: "sparkles", titre: "IA (fonction serveur)", sous: e.iaServeur == true ? "La clé Gemini reste sur le serveur" : "Pas de réponse de la fonction serveur",
+                                             sorte: e.iaServeur == true ? .ok : .attention, texte: e.iaServeur == true ? "En ligne" : "Absente")
+                        }
                         LigneEtatServeur(symbole: "info.circle", titre: "Version du " + Admin.libelleVersion(Application.versionAppli, court: false), sous: "Celle de ce téléphone", sorte: .ok, texte: "À jour")
                         let derniere = application.derniereSynchroReussie
                         let attente = application.journeesEnAttente

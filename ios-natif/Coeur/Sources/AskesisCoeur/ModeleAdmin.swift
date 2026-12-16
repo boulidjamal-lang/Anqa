@@ -222,8 +222,12 @@ public final class ModeleAdmin {
         let r: [String: String] = ["supabase": premier, "rls": await rls, "accents": await accents, "gymbro": await gymbro, "pro": await pro,
                                    "appstore": await appstore, "direct": await direct, "saison": deux(await saisons, await defis),
                                    "withings": await withings, "admin": deux(await adminSignal, await adminErreurs)]
-        let reponseIA = await s.appelerIA("GET", corps: nil)
-        let ia = reponseIA.statut == 200 && reponseIA.corps["pret"]?.estVraiJS == true
+        // L'IA en ligne coupée dans l'app : rien ne part à la fonction « ia », pas même pour la sonder.
+        var ia: Bool?
+        if !application.iaEnLigneCoupee {
+            let reponseIA = await s.appelerIA("GET", corps: nil)
+            ia = reponseIA.statut == 200 && reponseIA.corps["pret"]?.estVraiJS == true
+        }
         serveur = EtatServeurAdmin(resultats: r, ms: duree, le: maintenantMs, iaServeur: ia)
         majTuileServeur()
     }
