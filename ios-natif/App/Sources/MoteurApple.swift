@@ -323,42 +323,80 @@ struct OutilOliveApple: Tool {
     }
 }
 
-/// La conversation avec Olive sur l'iPhone : une seule séance du modèle pour toute la discussion (elle se souvient de ce
-/// qui a été dit). Quand elle déborde de la mémoire du modèle, une nouvelle séance repart avec les derniers échanges.
+/// La conversation avec Olive : une seule séance du modèle pour toute la discussion (elle se souvient de ce qui a été dit).
+/// Le modèle des serveurs privés d'Apple (plus grand) la tient quand il est là (iOS 27, autorisation d'Apple, interrupteur de
+/// Profil allumé) ; s'il ne répond pas (réseau, limite du jour), celui de l'iPhone reprend, avec les derniers échanges. Une
+/// séance qui déborde de la mémoire du modèle repart de même.
 @available(iOS 26.0, *)
 @MainActor
 final class ConversationApple: ConversationIA {
     private let instructions: String
     private let outils: [OutilOliveApple]
+    private var surServeur: Bool
     private var session: LanguageModelSession
     private var echanges: [(message: String, reponse: String)] = []
 
     init(instructions: String, outils: [OutilOlive]) {
         let siens = outils.map { OutilOliveApple(name: $0.nom, description: $0.description, outil: $0) }
+        let serveur = ConversationApple.serveurPret()
         self.instructions = instructions
         self.outils = siens
-        session = ConversationApple.seance(instructions: instructions, outils: siens)
+        surServeur = serveur
+        session = ConversationApple.seance(instructions: instructions, outils: siens, serveur: serveur)
     }
 
-    private static func seance(instructions: String, outils: [OutilOliveApple]) -> LanguageModelSession {
-        LanguageModelSession(model: SystemLanguageModel.default, tools: outils, instructions: instructions)
+    private static func serveurPret() -> Bool {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { return ServeurApple.capacites().texte }
+        #endif
+        return false
+    }
+
+    private static func seance(instructions: String, outils: [OutilOliveApple], serveur: Bool) -> LanguageModelSession {
+        #if compiler(>=6.4)
+        if serveur, #available(iOS 27.0, *) {
+            return LanguageModelSession(model: PrivateCloudComputeLanguageModel(), tools: outils, instructions: instructions)
+        }
+        #endif
+        return LanguageModelSession(model: SystemLanguageModel.default, tools: outils, instructions: instructions)
+    }
+
+    /// Une nouvelle séance, avec le fil des derniers échanges dans ses instructions.
+    private func repartir(serveur: Bool) {
+        let fil = echanges.suffix(3).map { "Elle ou lui : \($0.message)\nToi : \($0.reponse)" }.joined(separator: "\n")
+        surServeur = serveur
+        session = ConversationApple.seance(instructions: fil.isEmpty ? instructions : instructions + "\n\nVos derniers échanges :\n" + fil,
+                                           outils: outils, serveur: serveur)
     }
 
     func repondre(_ message: String) async throws -> String {
         do {
             return try await demander(message)
         } catch {
-            guard String(describing: error).contains("exceededContextWindowSize") else { throw ErreurMoteurLocal(MoteurApple.message(error)) }
-            let fil = echanges.suffix(3).map { "Elle ou lui : \($0.message)\nToi : \($0.reponse)" }.joined(separator: "\n")
-            session = ConversationApple.seance(instructions: instructions + "\n\nVos derniers échanges :\n" + fil, outils: outils)
+            let deborde = String(describing: error).contains("exceededContextWindowSize")
+            if surServeur && !deborde && ServeurApple.repliUtile(error) {
+                repartir(serveur: false)
+            } else if deborde {
+                repartir(serveur: surServeur)
+            } else {
+                throw ErreurMoteurLocal(MoteurApple.message(error))
+            }
             do { return try await demander(message) } catch { throw ErreurMoteurLocal(MoteurApple.message(error)) }
         }
     }
 
     private func demander(_ message: String) async throws -> String {
-        let reponse = try await session.respond(to: message).content
-        echanges.append((message, reponse))
-        return reponse
+        let serveur = surServeur
+        if serveur { ServeurApple.debutAppel() }
+        do {
+            let reponse = try await session.respond(to: message).content
+            if serveur { ServeurApple.finAppel() }
+            echanges.append((message, reponse))
+            return reponse
+        } catch {
+            if serveur { ServeurApple.finAppel(raison: ServeurApple.raison(error)) }
+            throw error
+        }
     }
 }
 #endif

@@ -28,6 +28,8 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        # Le modèle des serveurs privés d'Apple (Private Cloud Compute) : autorisation accordée par Apple au compte.
+        com.apple.developer.private-cloud-compute: true
     info:
       path: Info.plist
       properties:
@@ -49,6 +51,8 @@ targets:
         # accès à rien sans un compte).
         AskesisServeur: https://nhbvmqubwbzrddndisfr.supabase.co
         AskesisCle: sb_publishable_giF6iGxgrL9b3Ks9sAmtcw_qzONC3XE
+        # L'app a l'autorisation « Private Cloud Compute » d'Apple : le modèle de ses serveurs privés peut répondre (ServeurApple).
+        AskesisModeleServeur: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jambou.askesis.natif
