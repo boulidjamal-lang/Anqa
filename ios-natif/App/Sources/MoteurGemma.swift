@@ -9,20 +9,28 @@ import IALocale
 import FoundationModels
 #endif
 
-/// L'IA de l'iPhone, quelle qu'elle soit : Apple Intelligence quand elle est là (iPhone 15 Pro et plus), sinon Gemma, le
-/// modèle téléchargé une fois (`IALocale`, 3,6 Go, iPhone avec 6 Go de mémoire). Rien ne sort de l'iPhone avec Gemma.
+/// L'IA de l'iPhone, au choix dans Réglages › Intelligence artificielle : Apple Intelligence (iPhone 15 Pro et plus) ou
+/// Gemma, le modèle téléchargé une fois (`IALocale`, 3,6 Go, iPhone avec 6 Go de mémoire). Sans choix, Apple Intelligence
+/// quand elle est là, sinon Gemma. Rien ne sort de l'iPhone avec Gemma.
 struct MoteurIPhone: MoteurLocalIA {
     private let apple = MoteurApple()
     private let gemma = MoteurGemma()
 
-    /// Gemma répond à la place d'Apple Intelligence (absente) : décidé sans attendre, à chaque demande.
-    static var gemmaActif: Bool { !MoteurApple.pret && MoteurGemma.pret }
+    /// Le modèle choisi (« apple » ou « gemma »), gardé sur cet iPhone ; la page des réglages le lit avec `@AppStorage`.
+    static let cleChoix = "ia-iphone-modele"
+    /// Le choix, ou à défaut celui qui va de soi : Apple Intelligence quand elle est là, sinon Gemma.
+    static var choix: String {
+        UserDefaults.standard.string(forKey: cleChoix) ?? (MoteurApple.pret || !MoteurGemma.pret ? "apple" : "gemma")
+    }
+
+    /// Gemma répond : il est choisi et téléchargé, ou Apple Intelligence manque. Décidé sans attendre, à chaque demande.
+    static var gemmaActif: Bool { MoteurGemma.pret && (choix == "gemma" || !MoteurApple.pret) }
 
     private var choisi: any MoteurLocalIA { Self.gemmaActif ? gemma : apple }
 
     func etat() async -> EtatMoteurLocal {
         let a = await apple.etat()
-        if a.appareil || !MoteurGemma.pret { return a }
+        if !Self.gemmaActif { return a }
         // Gemma répond ; la raison d'Apple Intelligence reste, pour la page des réglages.
         var g = await gemma.etat()
         g.raison = a.raison

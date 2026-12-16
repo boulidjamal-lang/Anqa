@@ -407,6 +407,8 @@ private struct PageSante: View {
 private struct PageIA: View {
     @Environment(Application.self) private var application
     @State private var supprimerGemma = false
+    /// Le modèle de l'iPhone choisi (`MoteurIPhone.choix`) ; vide : pas encore choisi.
+    @AppStorage(MoteurIPhone.cleChoix) private var choixModele = ""
 
     var body: some View {
         List {
@@ -420,18 +422,30 @@ private struct PageIA: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// L'IA en ligne coupée : seule l'IA de l'iPhone répond — Apple Intelligence, sinon Gemma, à télécharger.
+    /// L'IA en ligne coupée : seule l'IA de l'iPhone répond — Apple Intelligence ou Gemma, au choix.
     @ViewBuilder
     private var surLIphone: some View {
         let iphone = application.etatIAIphone
-        let apple = iphone?.appareil == true && iphone?.nom != MoteurGemma.nom
+        let gemmaChoisi = (choixModele.isEmpty ? MoteurIPhone.choix : choixModele) == "gemma"
         Section {
-            if let iphone, apple {
-                LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Apple Intelligence", precision: EcranProfil.texteApple(iphone))
-                serveursApple
-            } else {
-                LibelleReglage(symbole: "sparkles", couleurs: Degrade.gris, titre: "Apple Intelligence",
-                               precision: (iphone.map { $0.raison.isEmpty ? EtatMoteurLocal.absent.raison : $0.raison } ?? EtatMoteurLocal.absent.raison) + ".")
+            Picker("Modèle", selection: Binding(get: { gemmaChoisi ? "gemma" : "apple" }, set: { choix in
+                choixModele = choix
+                Task { await application.majMoteurIA() }
+            })) {
+                Text("Apple Intelligence").tag("apple")
+                Text("Gemma").tag("gemma")
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel("Modèle de l'intelligence artificielle")
+            if !gemmaChoisi {
+                if MoteurApple.pret, let iphone, iphone.nom != MoteurGemma.nom {
+                    LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Apple Intelligence", precision: EcranProfil.texteApple(iphone))
+                    serveursApple
+                } else {
+                    LibelleReglage(symbole: "sparkles", couleurs: Degrade.gris, titre: "Apple Intelligence",
+                                   precision: (iphone.map { $0.raison.isEmpty ? EtatMoteurLocal.absent.raison : $0.raison } ?? EtatMoteurLocal.absent.raison)
+                                   + (MoteurGemma.pret ? ". Gemma répond à sa place." : ". Choisis Gemma pour avoir une IA sur cet iPhone."))
+                }
             }
         } header: {
             Text("Sur ton iPhone")
@@ -439,10 +453,10 @@ private struct PageIA: View {
             Text("L'IA en ligne (Gemini) est coupée pour l'instant : rien ne part chez Google.")
         }
         .id("section-ia")
-        if !apple { sectionGemma }
+        if gemmaChoisi { sectionGemma }
     }
 
-    /// Gemma 4 E2B : le modèle gratuit à télécharger une fois, pour les iPhone sans Apple Intelligence.
+    /// Gemma 4 E2B : le modèle gratuit à télécharger une fois ; tant qu'il ne l'est pas, Apple Intelligence répond (si elle est là).
     private var sectionGemma: some View {
         let gemma = TelechargementGemma.partage
         let _ = gemma.version
@@ -474,7 +488,8 @@ private struct PageIA: View {
         } header: {
             Text("Gemma, l'IA à télécharger")
         } footer: {
-            Text("Un modèle gratuit de Google qui tourne sur ton iPhone : rien n'est envoyé. Plus lent qu'Apple Intelligence et moins précis sur les quantités : vérifie avant d'ajouter.")
+            Text("Un modèle gratuit de Google qui tourne sur ton iPhone : rien n'est envoyé. Plus lent qu'Apple Intelligence et moins précis sur les quantités : vérifie avant d'ajouter."
+                 + (TelechargementGemma.telecharge || !MoteurApple.pret ? "" : " Tant qu'il n'est pas téléchargé, Apple Intelligence répond."))
         }
         .confirmationDialog("Supprimer Gemma de cet iPhone ?", isPresented: $supprimerGemma, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) { gemma.supprimer(application) }
