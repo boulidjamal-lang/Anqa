@@ -45,7 +45,7 @@ on:
         type: boolean
         default: false
       ecrans:
-        description: "Les écrans à photographier (noms séparés par des espaces, ex. « coach profil ») ; vide : tous"
+        description: "Les écrans à photographier (noms séparés par des espaces, ex. « coach profil ») ; vide : tous ; « aucun » : aucun"
         type: string
         default: ''
       image:
@@ -320,7 +320,9 @@ jobs:
           grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" build.log | sort -u | head -80
           if [ $code -ne 0 ]; then tail -60 build.log; exit $code; fi
 
+      # « aucun » : pas de captures (un envoi sur TestFlight sans attendre les photos).
       - name: Lancer l'app et photographier chaque écran
+        if: ${{ inputs.ecrans != 'aucun' }}
         env:
           ECRANS_DEMANDES: ${{ inputs.ecrans }}
         run: bash scripts/captures.sh build/Build/Products/Debug-iphonesimulator/Askesis.app captures
