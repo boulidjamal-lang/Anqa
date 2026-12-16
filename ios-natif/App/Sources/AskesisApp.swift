@@ -112,13 +112,7 @@ struct EcranDeLancement: View {
         ZStack {
             Theme.fond.ignoresSafeArea()
             VStack(spacing: 18) {
-                Image("LogoT")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 56, height: 74)
-                    .foregroundStyle(Theme.encre)
-                    .accessibilityHidden(true)
+                LogoAskesis().frame(width: 56, height: 74)
                 Text("Askēsis").font(.system(size: 40, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre)
                 ProgressView()
             }

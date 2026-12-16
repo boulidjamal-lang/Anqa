@@ -22,13 +22,7 @@ struct SalutDemarrage: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image("LogoT")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 22, height: 30)
-                .foregroundStyle(Theme.encre)
-                .accessibilityHidden(true)
+            LogoAskesis().frame(width: 22, height: 30)
             Button(action: profil) {
                 HStack(spacing: 10) {
                     Text("\(niveau.palier)")
