@@ -32,6 +32,9 @@ struct EcranRepas: View {
     @State private var oliveOuverte = false
     /// Les repas repliés, gardés sur cet appareil d'un jour à l'autre (`mc_repas_replies`).
     @AppStorage("repas-replies") private var repliesTexte = ""
+    /// Les mêmes, dans l'état de l'écran : un changement de réglage gardé ne s'anime pas, celui-ci si (la liste des aliments
+    /// s'ouvre et se ferme comme une liste d'iOS).
+    @State private var repliesEtat: Set<String>?
 
     var body: some View {
         NavigationStack {
@@ -164,13 +167,8 @@ struct EcranRepas: View {
             // Le coach du jour : un conseil d'après la journée, la semaine, les séances et le poids.
             if !constats.isEmpty {
                 Section {
-                    CarteCoach(constats: constats, dejaEcrit: $coachEcrit, agir: { agirCoach($0, modele) }, replie: {
-                        // Replié depuis « Masquer », en bas d'une carte haute : son haut revient à l'écran s'il en était sorti.
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(400))
-                            withAnimation(.snappy) { defilement.scrollTo("coach") }
-                        }
-                    }, discuter: application.iaPourTexte ? { ouvrirOlive(modele) } : nil)
+                    CarteCoach(constats: constats, dejaEcrit: $coachEcrit, agir: { agirCoach($0, modele) },
+                               discuter: application.iaPourTexte ? { ouvrirOlive(modele) } : nil)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                         .id("coach")
@@ -225,7 +223,7 @@ struct EcranRepas: View {
                                 .resizable()
                                 .scaledToFill()
                                 .frame(maxWidth: .infinity)
-                                .frame(height: replie ? 72 : 140)
+                                .frame(height: 120)
                                 .clipped()
                                 .overlay(LinearGradient(colors: [.clear, Theme.carte.opacity(0.9)], startPoint: .center, endPoint: .bottom))
                                 .listRowInsets(EdgeInsets())
@@ -460,13 +458,14 @@ struct EcranRepas: View {
         }
     }
 
-    private var replies: Set<String> { Set(repliesTexte.split(separator: ",").map(String.init)) }
+    private var replies: Set<String> { repliesEtat ?? Set(repliesTexte.split(separator: ",").map(String.init)) }
 
     /// Replie ou déplie un repas (`basculerRepas`).
     private func basculer(_ repas: String) {
         var r = replies
         if r.contains(repas) { r.remove(repas) } else { r.insert(repas) }
-        withAnimation(.snappy) { repliesTexte = r.sorted().joined(separator: ",") }
+        withAnimation(.smooth(duration: 0.3)) { repliesEtat = r }
+        repliesTexte = r.sorted().joined(separator: ",")
         touches += 1
     }
 
