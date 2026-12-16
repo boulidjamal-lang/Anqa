@@ -50,11 +50,12 @@ public protocol MoteurLocalIA: Sendable {
     func repondre(consigne: String) async throws -> String
     /// Une vraie conversation (Olive) : une séance du modèle qui garde le fil et lit les données avec `outils` ; `nil` quand
     /// ce moteur ne sait pas converser.
-    @MainActor func converser(instructions: String, outils: [OutilOlive]) -> ConversationIA?
+    /// `ajout` : l'outil qui propose d'ajouter un aliment (une carte à confirmer), quand la conversation le permet.
+    @MainActor func converser(instructions: String, outils: [OutilOlive], ajout: AjoutOlive?) -> ConversationIA?
 }
 
 extension MoteurLocalIA {
-    @MainActor public func converser(instructions: String, outils: [OutilOlive]) -> ConversationIA? { nil }
+    @MainActor public func converser(instructions: String, outils: [OutilOlive], ajout: AjoutOlive?) -> ConversationIA? { nil }
 }
 
 extension ClientIA {

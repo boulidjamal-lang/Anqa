@@ -17,6 +17,12 @@ struct FeuilleOlive: View {
                         ForEach(modele.messages) { m in
                             BulleMessage(message: m).id(m.id)
                         }
+                        if let p = modele.proposition {
+                            CarteAjoutOlive(proposition: p, ajouter: { withAnimation(.snappy) { modele.confirmerProposition() } },
+                                            annuler: { withAnimation(.snappy) { modele.annulerProposition() } })
+                                .id("ajout")
+                                .transition(.scale(scale: 0.95).combined(with: .opacity))
+                        }
                         if modele.reflechit {
                             OliveEcrit().id("ecrit")
                         }
@@ -47,6 +53,9 @@ struct FeuilleOlive: View {
                 }
                 .onChange(of: modele.reflechit) { _, oui in
                     if oui { withAnimation(.snappy) { defilement.scrollTo("ecrit", anchor: .bottom) } }
+                }
+                .onChange(of: modele.proposition?.id) { _, id in
+                    if id != nil { withAnimation(.snappy) { defilement.scrollTo("ajout", anchor: .bottom) } }
                 }
             }
             .safeAreaInset(edge: .bottom) { saisie }
@@ -107,6 +116,52 @@ struct FeuilleOlive: View {
         guard !t.isEmpty, !modele.reflechit else { return }
         texte = ""
         Task { await modele.envoyer(t) }
+    }
+}
+
+/// Ce qu'Olive propose d'ajouter : l'aliment, la quantité, le repas, les calories et les macros, et deux boutons. Rien
+/// n'est noté sans « Ajouter ».
+private struct CarteAjoutOlive: View {
+    let proposition: PropositionAjout
+    let ajouter: () -> Void
+    let annuler: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                PlusOlive(taille: 26)
+                Text("À ajouter au \(proposition.libelleRepas.lowercased())")
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Pastel.menthe.texte)
+            }
+            Text(proposition.nom)
+                .font(.system(size: 20, weight: .heavy, design: .rounded))
+                .foregroundStyle(Theme.encre)
+            Text(proposition.quantite)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.encre)
+            Text(proposition.macros + (proposition.depuisHistorique ? " · comme d'habitude" : " · estimé par Olive"))
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.gris)
+            HStack(spacing: 10) {
+                Button("Ajouter", action: ajouter)
+                    .buttonStyle(BoutonOlive())
+                Button(action: annuler) {
+                    Text("Annuler")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.gris)
+                        .padding(.horizontal, 18)
+                        .frame(height: 50)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, 4)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tuilePastel(.menthe, rayon: 22)
+        .padding(.leading, 46)
+        .accessibilityElement(children: .contain)
     }
 }
 

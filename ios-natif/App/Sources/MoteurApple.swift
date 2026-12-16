@@ -54,9 +54,9 @@ struct MoteurApple: MoteurLocalIA {
     }
 
     /// Olive en vraie conversation : une séance du modèle de l'iPhone qui garde le fil et lit les données avec ses outils.
-    @MainActor func converser(instructions: String, outils: [OutilOlive]) -> ConversationIA? {
+    @MainActor func converser(instructions: String, outils: [OutilOlive], ajout: AjoutOlive?) -> ConversationIA? {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) { return ConversationApple(instructions: instructions, outils: outils) }
+        if #available(iOS 26.0, *) { return ConversationApple(instructions: instructions, outils: outils, ajout: ajout) }
         #endif
         return nil
     }
@@ -323,6 +323,38 @@ struct OutilOliveApple: Tool {
     }
 }
 
+/// L'outil qui propose d'ajouter un aliment : une carte s'affiche dans la conversation, rien n'est noté sans « Ajouter ».
+@available(iOS 26.0, *)
+struct OutilAjoutApple: Tool {
+    let name = "proposerAjout"
+    let description = "Propose d'ajouter un aliment ou un plat à un repas d'aujourd'hui : une carte s'affiche, et il n'est noté que quand la personne touche « Ajouter »."
+    let ajout: AjoutOlive
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "Nom courant de l'aliment ou du plat, en français (ex. « frites », « pizza margherita »)")
+        var nom: String
+        @Guide(description: "Quantité mangée, en grammes (une portion habituelle si elle n'est pas dite)", .range(1...2000))
+        var grammes: Int
+        @Guide(description: "Le repas : « petit-déjeuner », « déjeuner », « collation » ou « dîner »")
+        var repas: String
+        @Guide(description: "Calories pour 100 g", .range(0...900))
+        var kcal100: Int
+        @Guide(description: "Protéines pour 100 g, en grammes", .range(0...100))
+        var proteines100: Double
+        @Guide(description: "Glucides pour 100 g, en grammes", .range(0...100))
+        var glucides100: Double
+        @Guide(description: "Lipides pour 100 g, en grammes", .range(0...100))
+        var lipides100: Double
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        await ajout.proposer(DemandeAjout(nom: arguments.nom, grammes: Double(arguments.grammes), repas: arguments.repas,
+                                          kcal100: Double(arguments.kcal100), proteines100: arguments.proteines100,
+                                          glucides100: arguments.glucides100, lipides100: arguments.lipides100))
+    }
+}
+
 /// La conversation avec Olive : une seule séance du modèle pour toute la discussion (elle se souvient de ce qui a été dit).
 /// Le modèle des serveurs privés d'Apple (plus grand) la tient quand il est là (iOS 27, autorisation d'Apple, interrupteur de
 /// Profil allumé) ; s'il ne répond pas (réseau, limite du jour), celui de l'iPhone reprend, avec les derniers échanges. Une
@@ -331,13 +363,14 @@ struct OutilOliveApple: Tool {
 @MainActor
 final class ConversationApple: ConversationIA {
     private let instructions: String
-    private let outils: [OutilOliveApple]
+    private let outils: [any Tool]
     private var surServeur: Bool
     private var session: LanguageModelSession
     private var echanges: [(message: String, reponse: String)] = []
 
-    init(instructions: String, outils: [OutilOlive]) {
-        let siens = outils.map { OutilOliveApple(name: $0.nom, description: $0.description, outil: $0) }
+    init(instructions: String, outils: [OutilOlive], ajout: AjoutOlive?) {
+        var siens: [any Tool] = outils.map { OutilOliveApple(name: $0.nom, description: $0.description, outil: $0) }
+        if let ajout { siens.append(OutilAjoutApple(ajout: ajout)) }
         let serveur = ConversationApple.serveurPret()
         self.instructions = instructions
         self.outils = siens
@@ -352,7 +385,7 @@ final class ConversationApple: ConversationIA {
         return false
     }
 
-    private static func seance(instructions: String, outils: [OutilOliveApple], serveur: Bool) -> LanguageModelSession {
+    private static func seance(instructions: String, outils: [any Tool], serveur: Bool) -> LanguageModelSession {
         #if compiler(>=6.4)
         if serveur, #available(iOS 27.0, *) {
             return LanguageModelSession(model: PrivateCloudComputeLanguageModel(), tools: outils, instructions: instructions)

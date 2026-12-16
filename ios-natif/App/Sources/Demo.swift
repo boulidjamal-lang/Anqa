@@ -19,7 +19,7 @@ struct Demo {
         switch ecran {
         case "connexion", "creation", "oubli": return await Demonstration.application(dossier: dossier, connectee: false)
         case "accord": return await Demonstration.application(dossier: dossier, accord: false)
-        case "profil-ia", "analyse-apple", "ia-serveur", "olive":
+        case "profil-ia", "analyse-apple", "ia-serveur", "olive", "olive-ajout":
             // Apple Intelligence est « là » : un faux moteur répond à sa place (un simulateur n'en a pas). « ia-serveur » : avec
             // le modèle des serveurs privés d'Apple.
             let a = await Demonstration.application(dossier: dossier)
@@ -55,16 +55,25 @@ struct MoteurDemo: MoteurLocalIA {
     }
 
     /// La conversation d'Olive des captures : elle passe par l'outil qui lit la journée, comme le vrai modèle le ferait.
-    @MainActor func converser(instructions: String, outils: [OutilOlive]) -> ConversationIA? { ConversationDemo(outils: outils) }
+    @MainActor func converser(instructions: String, outils: [OutilOlive], ajout: AjoutOlive?) -> ConversationIA? { ConversationDemo(outils: outils, ajout: ajout) }
 }
 
 @MainActor
 final class ConversationDemo: ConversationIA {
     let outils: [OutilOlive]
+    let ajout: AjoutOlive?
 
-    init(outils: [OutilOlive]) { self.outils = outils }
+    init(outils: [OutilOlive], ajout: AjoutOlive?) {
+        self.outils = outils
+        self.ajout = ajout
+    }
 
     func repondre(_ message: String) async throws -> String {
+        // « Ajoute… » : la carte à confirmer, comme le vrai modèle l'appellerait.
+        if message.lowercased().hasPrefix("ajoute"), let ajout {
+            _ = await ajout.proposer(DemandeAjout(nom: "Frites", grammes: 150, repas: "déjeuner", kcal100: 312, proteines100: 3.4, glucides100: 41, lipides100: 15))
+            return "Je te le prépare juste en dessous : vérifie la quantité, puis touche « Ajouter »."
+        }
         let journee = await outils.first { $0.nom == "voirJournee" }?.lire(0) ?? ""
         let total = journee.split(separator: "\n").first { $0.hasPrefix("Total : ") }.map { String($0.dropFirst(8).prefix { $0 != ";" }).trimmingCharacters(in: .whitespaces) } ?? "ta journée"
         return "J'ai jeté un œil à ta journée : \(total). Ce soir, un pavé de saumon, une belle portion de riz et des légumes, et tu boucles pile dans ta cible. Tu t'entraînes avant ou après ?"

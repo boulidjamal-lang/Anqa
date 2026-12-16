@@ -145,6 +145,7 @@ public enum OliveParle {
         - La conversation est déjà commencée : ne commence pas par un salut (« Coucou », « Salut », « Hey ») ni par le prénom, et ne répète pas ce que tu as déjà dit.
         - S'il te parle de toi (ton nom, qui tu es, ce que tu sais faire) : tu t'appelles Olive, la mascotte coach de l'app Askēsis, une petite olive verte ; tu l'aides pour ses repas, ses séances et sa motivation.
         - Si son message n'a rien à voir avec la forme, la nutrition, le sport ou le moral, dis-le gentiment en une phrase et propose-lui un sujet de sa journée.
+        - Tu ne peux rien ajouter ni modifier dans l'app : pour noter un aliment, dis-lui de toucher le + en bas de l'écran. Ne dis jamais que tu as ajouté ou noté quelque chose.
 
         Format demandé : tu parles en tant qu'Olive, drôle et bienveillante, comme une amie proche qui s'y connaît en nutrition, en musculation et en motivation. Tutoiement ; une à trois phrases courtes, 60 mots au plus ; chaleureuse, avec une pointe d'humour ; jamais de jugement ni de culpabilisation ; sans markdown, sans liste, sans emoji. Des conseils concrets et chiffrés quand c'est utile. Pas de diagnostic médical : en cas de douleur, de malaise, de blessure ou de trouble alimentaire, conseille gentiment d'en parler à un professionnel de santé.
 
@@ -252,7 +253,10 @@ public final class ModeleOlive {
     public var suggestions: [String] { messages.contains { $0.deMoi } ? [] : OliveParle.suggestions(contexte) }
 
     @ObservationIgnored private let repondre: @MainActor (String) async throws -> String
-    @ObservationIgnored private let ouvrirConversation: (@MainActor (String) async -> ConversationIA?)?
+    /// Ce qu'Olive propose d'ajouter, en attente du toucher « Ajouter » (une carte sous la conversation).
+    public private(set) var proposition: PropositionAjout?
+    @ObservationIgnored private let ouvrirConversation: (@MainActor (String, @escaping @MainActor (PropositionAjout) -> Void) async -> ConversationIA?)?
+    @ObservationIgnored private let noter: (@MainActor (PropositionAjout) -> Bool)?
     @ObservationIgnored private var conversation: ConversationIA?
     @ObservationIgnored private var conversationCherchee = false
     @ObservationIgnored private var suivant = 1
@@ -260,13 +264,34 @@ public final class ModeleOlive {
     /// `repondre` envoie la consigne à l'IA et rend sa réponse (l'app la branche sur le moteur choisi ; les tests, sur un faux).
     /// `ouvrirConversation` (avec le salut d'Olive) ouvre une vraie conversation quand l'IA de l'iPhone sait la tenir : chaque
     /// message y part alors tel quel, elle garde le fil et lit les données elle-même.
+    /// `noter` ajoute au repas ce qu'Olive a proposé, quand on touche « Ajouter » (faux : rien n'a pu être noté).
     public init(contexte: OliveParle.Contexte, graine: Int = 0,
-                ouvrirConversation: (@MainActor (String) async -> ConversationIA?)? = nil,
+                ouvrirConversation: (@MainActor (String, @escaping @MainActor (PropositionAjout) -> Void) async -> ConversationIA?)? = nil,
+                noter: (@MainActor (PropositionAjout) -> Bool)? = nil,
                 repondre: @escaping @MainActor (String) async throws -> String) {
         self.contexte = contexte
         self.repondre = repondre
         self.ouvrirConversation = ouvrirConversation
+        self.noter = noter
         messages = [Message(id: 0, deMoi: false, texte: OliveParle.accueil(contexte, graine: graine))]
+    }
+
+    /// « Ajouter » sur la carte : l'aliment est noté au repas, Olive le confirme.
+    public func confirmerProposition() {
+        guard let p = proposition else { return }
+        proposition = nil
+        if noter?(p) == true {
+            ajouter(deMoi: false, "C'est noté : \(p.nom), \(ModeleRepas.nombre(p.grammes)) g au \(p.libelleRepas.lowercased()) (\(ModeleRepas.nombre(p.kcal)) kcal). ✅")
+        } else {
+            ajouter(deMoi: false, "Oups, je n'ai pas réussi à le noter. Tu peux l'ajouter avec le + en bas de l'écran.", erreur: true)
+        }
+    }
+
+    /// « Annuler » sur la carte : rien n'est noté.
+    public func annulerProposition() {
+        guard proposition != nil else { return }
+        proposition = nil
+        ajouter(deMoi: false, "Ok, je n'ajoute rien.")
     }
 
     /// La journée a bougé (un repas noté pendant la conversation) : Olive le saura à la prochaine réponse.
@@ -281,7 +306,7 @@ public final class ModeleOlive {
         if !conversationCherchee, let ouvrir = ouvrirConversation {
             conversationCherchee = true
             reflechit = true
-            conversation = await ouvrir(messages.first?.texte ?? "")
+            conversation = await ouvrir(messages.first?.texte ?? "") { [weak self] p in self?.proposition = p }
             reflechit = false
         }
         if let conversation {

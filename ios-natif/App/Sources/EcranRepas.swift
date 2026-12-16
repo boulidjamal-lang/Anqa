@@ -58,11 +58,12 @@ struct EcranRepas: View {
                 if demonstration == "pesee" { saisie = ecran.saisie(.poids) }
                 if demonstration == "journee" || demonstration == "analyse-journee" { journee = true }
                 // … ou la conversation avec Olive, une question déjà posée.
-                if demonstration == "olive" {
+                if demonstration == "olive" || demonstration == "olive-ajout" {
                     ouvrirOlive(ecran)
+                    let question = demonstration == "olive" ? "Qu'est-ce que je mange ce soir ?" : "Ajoute les frites que j'ai mangées ce midi"
                     Task {
                         try? await Task.sleep(for: .milliseconds(300))
-                        await olive?.envoyer("Qu'est-ce que je mange ce soir ?")
+                        await olive?.envoyer(question)
                     }
                 }
                 // … ou les astuces, relancées : la première, celle de la semaine.
@@ -339,7 +340,13 @@ struct EcranRepas: View {
         } else {
             let app = application
             olive = ModeleOlive(contexte: contexte, graine: graineDuJour,
-                                ouvrirConversation: { salut in await app.conversationOlive(contexte, salut: salut) }) { consigne in
+                                ouvrirConversation: { salut, proposer in await app.conversationOlive(contexte, salut: salut, proposer: proposer) },
+                                noter: { p in
+                                    // Ce qu'Olive a proposé, noté au repas d'aujourd'hui quand on touche « Ajouter ».
+                                    guard let depot = app.depot else { return false }
+                                    depot.ajouterAliment(p.aliment, jour: app.aujourdHui(), repas: p.repas)
+                                    return true
+                                }) { consigne in
                 try await app.reponseOlive(consigne)
             }
         }

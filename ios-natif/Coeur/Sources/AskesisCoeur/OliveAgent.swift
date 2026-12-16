@@ -45,6 +45,7 @@ public enum OliveAgent {
         - Tu te souviens de ce qui a été dit avant dans la conversation.
         - Pour parler de ses repas, de sa semaine, de ses séances, de son poids ou de son objectif, regarde ses données avec tes outils plutôt que de deviner. N'invente jamais un chiffre.
         - Pas de liste ni de mise en forme : du texte simple. Un emoji de temps en temps, pas plus.
+        - Tu ne modifies rien toi-même dans l'app. Quand on te demande d'ajouter ou de noter un aliment ou un plat, appelle l'outil proposerAjout (avec une quantité réaliste si elle n'est pas dite) : une carte s'affiche, et l'aliment n'est noté que quand on touche « Ajouter ». Ne dis jamais que tu as ajouté, noté, modifié ou supprimé quelque chose.
         - Pas de diagnostic médical : en cas de douleur, de malaise, de blessure ou de trouble alimentaire, conseille gentiment d'en parler à un professionnel de santé.
 
         Ton histoire (reste-lui toujours fidèle ; tu peux broder avec humour, sans jamais la contredire) : \(OliveHistoire.resume) Pour les détails, appelle l'outil monHistoire.
@@ -206,12 +207,125 @@ extension Application {
     /// Une vraie conversation avec Olive dès qu'Apple Intelligence est prête sur l'iPhone, même quand l'IA en ligne est le
     /// moteur choisi pour les analyses : le serveur n'accepte que ses tâches (pas de discussion libre), l'iPhone si. `nil`
     /// sinon : chaque message part alors à l'IA en ligne avec la journée (`OliveParle.consigne`).
-    public func conversationOlive(_ c: OliveParle.Contexte, salut: String = "") async -> ConversationIA? {
+    public func conversationOlive(_ c: OliveParle.Contexte, salut: String = "",
+                                  proposer: (@MainActor (PropositionAjout) -> Void)? = nil) async -> ConversationIA? {
         guard let client = clientIA, let moteur = client.moteurLocal else { return nil }
         await client.rafraichirMoteurLocal()
         guard client.appleIntelligencePrete else { return nil }
         var instructions = OliveAgent.instructions(c)
         if !salut.isEmpty { instructions += "\n\nTu as ouvert la conversation en lui disant : « \(salut) »" }
-        return moteur.converser(instructions: instructions, outils: outilsOlive())
+        var ajout: AjoutOlive?
+        if let proposer {
+            let app = self
+            var suivant = 0
+            ajout = AjoutOlive { demande in
+                await MainActor.run {
+                    suivant += 1
+                    let habitudes = app.depot.map { Habitudes(coffre: $0.coffre, nomsParCode: app.nomsParCode) }
+                    let p = OliveAgent.proposition(demande, habitudes: habitudes, heure: Calendar.current.component(.hour, from: app.maintenant), id: suivant)
+                    if let p { proposer(p) }
+                    return OliveAgent.reponseProposition(p)
+                }
+            }
+        }
+        return moteur.converser(instructions: instructions, outils: outilsOlive(), ajout: ajout)
+    }
+}
+
+/// Ce qu'Olive propose d'ajouter à un repas d'aujourd'hui, en attente du toucher « Ajouter » : elle ne note jamais rien
+/// elle-même.
+public struct PropositionAjout: Equatable, Sendable, Identifiable {
+    public let id: Int
+    public let nom: String
+    public let grammes: Double
+    /// « breakfast », « lunch », « snack » ou « dinner ».
+    public let repas: String
+    public let kcal: Double
+    public let proteines: Double
+    public let glucides: Double
+    public let lipides: Double
+    /// Les valeurs viennent de ce que la personne a déjà mangé (sinon : l'estimation de l'IA).
+    public let depuisHistorique: Bool
+
+    public var libelleRepas: String { Repas.libelles[repas] ?? repas }
+
+    /// L'aliment tel qu'il est noté dans le repas.
+    public var aliment: JSONValeur {
+        .objet(["name": .texte(nom), "grams": .nombre(grammes), "unite": "g", "kcal": .nombre(kcal),
+                "p": .nombre(proteines), "c": .nombre(glucides), "f": .nombre(lipides)])
+    }
+
+    /// « 150 g · 470 kcal ».
+    public var quantite: String { "\(ModeleRepas.nombre(grammes)) g · \(ModeleRepas.nombre(kcal)) kcal" }
+    /// « P 5 g · G 60 g · L 22 g ».
+    public var macros: String { "P \(ModeleRepas.nombre(proteines)) g · G \(ModeleRepas.nombre(glucides)) g · L \(ModeleRepas.nombre(lipides)) g" }
+}
+
+/// Ce que l'IA demande d'ajouter : un aliment, sa quantité, le repas, et son estimation pour 100 g.
+public struct DemandeAjout: Equatable, Sendable {
+    public var nom: String
+    public var grammes: Double
+    public var repas: String
+    public var kcal100: Double
+    public var proteines100: Double
+    public var glucides100: Double
+    public var lipides100: Double
+
+    public init(nom: String, grammes: Double, repas: String, kcal100: Double, proteines100: Double, glucides100: Double, lipides100: Double) {
+        self.nom = nom
+        self.grammes = grammes
+        self.repas = repas
+        self.kcal100 = kcal100
+        self.proteines100 = proteines100
+        self.glucides100 = glucides100
+        self.lipides100 = lipides100
+    }
+}
+
+/// L'outil qui propose un ajout (Apple Intelligence l'appelle quand on lui demande de noter quelque chose).
+public struct AjoutOlive: Sendable {
+    public let proposer: @Sendable (DemandeAjout) async -> String
+
+    public init(proposer: @escaping @Sendable (DemandeAjout) async -> String) {
+        self.proposer = proposer
+    }
+}
+
+extension OliveAgent {
+    /// Le repas d'après ce que dit l'IA (« déjeuner », « midi », « petit-déj », « goûter »…) ; à défaut, celui du moment.
+    public static func cleRepas(_ mot: String, heure: Int) -> String {
+        let t = OliveParle.normaliser(mot)
+        if t.contains("petit") || t.contains("matin") || t.contains("breakfast") { return "breakfast" }
+        if t.contains("dejeun") || t.contains("midi") || t.contains("lunch") { return "lunch" }
+        if t.contains("collation") || t.contains("gouter") || t.contains("snack") || t.contains("encas") { return "snack" }
+        if t.contains("diner") || t.contains("soir") || t.contains("dinner") || t.contains("souper") { return "dinner" }
+        return Calculs.repasDuMoment(heure: heure)
+    }
+
+    /// La proposition : avec les valeurs de ce que la personne a déjà mangé sous ce nom quand il y en a, sinon avec
+    /// l'estimation de l'IA (bornée : une quantité de 1 g à 2 kg, des valeurs pour 100 g plausibles).
+    public static func proposition(_ d: DemandeAjout, habitudes: Habitudes?, heure: Int, id: Int) -> PropositionAjout? {
+        let nom = Repas.rogner(d.nom)
+        guard !nom.isEmpty else { return nil }
+        let g = min(2000, max(1, d.grammes.isFinite ? d.grammes : 100))
+        let connu = habitudes?.suggestions(nom, limite: 5).first {
+            OliveParle.normaliser($0.nom) == OliveParle.normaliser(nom) && $0.kcal100 > 0
+        }
+        let k = g / 100
+        func borne(_ x: Double, _ haut: Double) -> Double { x.isFinite ? min(haut, max(0, x)) : 0 }
+        let kcal100 = connu?.kcal100 ?? borne(d.kcal100, 900)
+        let p100 = connu?.p100 ?? borne(d.proteines100, 100)
+        let c100 = connu?.c100 ?? borne(d.glucides100, 100)
+        let f100 = connu?.f100 ?? borne(d.lipides100, 100)
+        return PropositionAjout(id: id, nom: connu?.nom ?? nom, grammes: MathJS.arrondi(g), repas: cleRepas(d.repas, heure: heure),
+                                kcal: MathJS.arrondi(kcal100 * k), proteines: MathJS.arrondi(p100 * k * 10) / 10,
+                                glucides: MathJS.arrondi(c100 * k * 10) / 10, lipides: MathJS.arrondi(f100 * k * 10) / 10,
+                                depuisHistorique: connu != nil)
+    }
+
+    /// Ce que l'outil répond à l'IA, une fois la proposition affichée.
+    public static func reponseProposition(_ p: PropositionAjout?) -> String {
+        guard let p else { return "Impossible de proposer cet ajout : il manque le nom de l'aliment." }
+        return "Proposition affichée dans la conversation : \(p.nom), \(ModeleRepas.nombre(p.grammes)) g au \(p.libelleRepas.lowercased()), \(ModeleRepas.nombre(p.kcal)) kcal. Rien n'est ajouté tant qu'elle ou il ne touche pas « Ajouter » sur la carte : dis-le-lui en une phrase, sans dire que c'est déjà ajouté."
     }
 }

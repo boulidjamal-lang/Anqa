@@ -87,6 +87,60 @@ final class OliveAgentTests: XCTestCase {
         XCTAssertEqual(OliveHistoire.recit.split(separator: "\n").count, OliveHistoire.chapitres.count)
     }
 
+    func testLeRepasDUnAjout() {
+        XCTAssertEqual(OliveAgent.cleRepas("déjeuner", heure: 20), "lunch")
+        XCTAssertEqual(OliveAgent.cleRepas("ce midi", heure: 20), "lunch")
+        XCTAssertEqual(OliveAgent.cleRepas("Petit-déjeuner", heure: 20), "breakfast")
+        XCTAssertEqual(OliveAgent.cleRepas("goûter", heure: 9), "snack")
+        XCTAssertEqual(OliveAgent.cleRepas("Dîner", heure: 9), "dinner")
+        XCTAssertEqual(OliveAgent.cleRepas("", heure: 12), Calculs.repasDuMoment(heure: 12))
+    }
+
+    func testUneProposition() {
+        let d = DemandeAjout(nom: "Frites", grammes: 150, repas: "déjeuner", kcal100: 312, proteines100: 3.4, glucides100: 41, lipides100: 15)
+        guard let p = OliveAgent.proposition(d, habitudes: nil, heure: 13, id: 1) else { return XCTFail("pas de proposition") }
+        XCTAssertEqual(p.nom, "Frites")
+        XCTAssertEqual(p.repas, "lunch")
+        XCTAssertEqual(p.kcal, 468)
+        XCTAssertEqual(p.aliment["grams"], .nombre(150))
+        XCTAssertEqual(p.aliment["kcal"], .nombre(468))
+        XCTAssertFalse(p.depuisHistorique)
+        // Une estimation folle est bornée ; sans nom, rien.
+        guard let folle = OliveAgent.proposition(DemandeAjout(nom: "X", grammes: 50_000, repas: "", kcal100: 5000, proteines100: -3, glucides100: 0, lipides100: 0), habitudes: nil, heure: 13, id: 2) else { return XCTFail("pas de proposition") }
+        XCTAssertEqual(folle.grammes, 2000)
+        XCTAssertEqual(folle.kcal, 18_000)
+        XCTAssertEqual(folle.proteines, 0)
+        XCTAssertNil(OliveAgent.proposition(DemandeAjout(nom: "  ", grammes: 100, repas: "", kcal100: 100, proteines100: 0, glucides100: 0, lipides100: 0), habitudes: nil, heure: 13, id: 3))
+        // Un aliment déjà mangé garde ses valeurs à lui.
+        let habitudes = Habitudes(coffre: coffre(), nomsParCode: [])
+        guard let poulet = OliveAgent.proposition(DemandeAjout(nom: "poulet", grammes: 100, repas: "dîner", kcal100: 999, proteines100: 0, glucides100: 0, lipides100: 0), habitudes: habitudes, heure: 13, id: 4) else { return XCTFail("pas de proposition") }
+        XCTAssertTrue(poulet.depuisHistorique)
+        XCTAssertEqual(poulet.kcal, 160)
+        XCTAssertTrue(OliveAgent.reponseProposition(p).contains("Rien n'est ajouté tant qu'elle ou il ne touche pas « Ajouter »"))
+        XCTAssertTrue(OliveAgent.instructions(contexte()).contains("appelle l'outil proposerAjout"))
+    }
+
+    func testLaCarteDAjoutSeConfirmeOuSAnnule() async {
+        var proposer: (@MainActor (PropositionAjout) -> Void)?
+        var notes: [PropositionAjout] = []
+        let fausse = FausseConversation()
+        let modele = ModeleOlive(contexte: contexte(), ouvrirConversation: { _, p in proposer = p; return fausse },
+                                 noter: { notes.append($0); return true }) { _ in "en ligne" }
+        await modele.envoyer("Ajoute des frites à mon déjeuner")
+        let p = OliveAgent.proposition(DemandeAjout(nom: "Frites", grammes: 150, repas: "déjeuner", kcal100: 312, proteines100: 3.4, glucides100: 41, lipides100: 15), habitudes: nil, heure: 13, id: 1)!
+        proposer?(p)
+        XCTAssertEqual(modele.proposition, p)
+        XCTAssertTrue(notes.isEmpty)
+        modele.confirmerProposition()
+        XCTAssertEqual(notes, [p])
+        XCTAssertNil(modele.proposition)
+        XCTAssertEqual(modele.messages.last?.texte, "C'est noté : Frites, 150 g au déjeuner (468 kcal). ✅")
+        proposer?(p)
+        modele.annulerProposition()
+        XCTAssertEqual(notes.count, 1)
+        XCTAssertEqual(modele.messages.last?.texte, "Ok, je n'ajoute rien.")
+    }
+
     private final class FausseConversation: ConversationIA {
         var recus: [String] = []
         var echoue = false
@@ -100,7 +154,7 @@ final class OliveAgentTests: XCTestCase {
     func testUneVraieConversationRecoitChaqueMessageTelQuel() async {
         let fausse = FausseConversation()
         var salut = "", consignes = 0
-        let modele = ModeleOlive(contexte: contexte(), ouvrirConversation: { s in salut = s; return fausse }) { _ in consignes += 1; return "en ligne" }
+        let modele = ModeleOlive(contexte: contexte(), ouvrirConversation: { s, _ in salut = s; return fausse }) { _ in consignes += 1; return "en ligne" }
         await modele.envoyer("Tu t'appelles comment ?")
         await modele.envoyer("Et je mange quoi ce soir ?")
         // Tout part à la conversation, même son nom (pas de réponse toute faite) ; elle garde le fil elle-même.
@@ -113,7 +167,7 @@ final class OliveAgentTests: XCTestCase {
 
     func testSansConversationOnGardeLeCheminHabituel() async {
         var consignes: [String] = []
-        let modele = ModeleOlive(contexte: contexte(), ouvrirConversation: { _ in nil }) { c in consignes.append(c); return "en ligne" }
+        let modele = ModeleOlive(contexte: contexte(), ouvrirConversation: { _, _ in nil }) { c in consignes.append(c); return "en ligne" }
         await modele.envoyer("Je mange quoi ce soir ?")
         XCTAssertEqual(consignes.count, 1)
         XCTAssertEqual(modele.messages.last?.texte, "en ligne")
@@ -122,7 +176,7 @@ final class OliveAgentTests: XCTestCase {
     func testUnRefusDeLIPhoneRepartParLeCheminHabituel() async {
         let fausse = FausseConversation()
         fausse.echoue = true
-        let modele = ModeleOlive(contexte: contexte(), ouvrirConversation: { _ in fausse }) { _ in "en ligne" }
+        let modele = ModeleOlive(contexte: contexte(), ouvrirConversation: { _, _ in fausse }) { _ in "en ligne" }
         await modele.envoyer("Je mange quoi ce soir ?")
         XCTAssertEqual(modele.messages.last?.texte, "en ligne")
         XCTAssertFalse(modele.messages.last?.erreur ?? true)
