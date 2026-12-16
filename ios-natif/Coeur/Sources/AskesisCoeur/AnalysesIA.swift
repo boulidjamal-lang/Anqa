@@ -69,7 +69,7 @@ extension ClientIA {
             do {
                 return try await m.repondre(consigne: consigne)
             } catch {
-                if etat?.pret != true { throw ErreurIA.lisible("Apple Intelligence : " + Self.texteLocal(error)) }
+                if etat?.pret != true { throw ErreurIA.lisible(nomLocal + " : " + Self.texteLocal(error)) }
             }
         }
         return try await textes([.objet(["text": .texte(consigne)])], tache: tache, candidats: 1)[0]

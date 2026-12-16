@@ -12,12 +12,15 @@ public struct EtatMoteurLocal: Equatable, Sendable {
     /// Les demandes passent d'abord par les serveurs privés d'Apple (Private Cloud Compute) : un modèle plus grand, qui a
     /// besoin du réseau ; sans lui, l'iPhone répond seul.
     public var serveur: Bool
+    /// Le modèle qui répond : « Apple Intelligence », ou « Gemma » (le modèle téléchargé, pour les iPhone sans elle).
+    public var nom: String
 
-    public init(appareil: Bool, vision: Bool = false, raison: String = "", serveur: Bool = false) {
+    public init(appareil: Bool, vision: Bool = false, raison: String = "", serveur: Bool = false, nom: String = "Apple Intelligence") {
         self.appareil = appareil
         self.vision = vision
         self.raison = raison
         self.serveur = serveur
+        self.nom = nom
     }
 
     public static let absent = EtatMoteurLocal(appareil: false, vision: false, raison: "Apple Intelligence indisponible sur cet iPhone")
@@ -69,6 +72,9 @@ extension ClientIA {
         etatLocal = await m.etat()
     }
 
+    /// Le modèle de l'iPhone qui répond (« Apple Intelligence », « Gemma »), pour le dire dans les messages.
+    public var nomLocal: String { etatLocal?.nom ?? "Apple Intelligence" }
+
     /// Apple Intelligence est prête : une analyse peut se faire sur l'iPhone (`appleIntelligencePrete`).
     public var appleIntelligencePrete: Bool { moteurLocal != nil && etatLocal?.appareil == true }
 
@@ -97,7 +103,7 @@ extension ClientIA {
     /// L'analyse d'un repas par Apple Intelligence (`analyserRepasGemini`, moteur « apple ») : une seule estimation, sur
     /// l'iPhone. Un échec n'est pas repris en ligne : il est dit, sous le nom du moteur.
     public func analyserRepasLocal(description: String, photo: Data?, connus: [String]) async throws -> [String] {
-        guard let m = moteurLocal else { throw ErreurIA.lisible("Apple Intelligence : indisponible sur cet iPhone.") }
+        guard let m = moteurLocal else { throw ErreurIA.lisible(nomLocal + " : indisponible sur cet iPhone.") }
         let jeton = Analyse()
         analyse = jeton
         do {
@@ -108,7 +114,7 @@ extension ClientIA {
             throw e
         } catch {
             if jeton.arretee { throw ErreurIA.arretee() }
-            throw ErreurIA.lisible("Apple Intelligence : " + Self.texteLocal(error))
+            throw ErreurIA.lisible(nomLocal + " : " + Self.texteLocal(error))
         }
     }
 

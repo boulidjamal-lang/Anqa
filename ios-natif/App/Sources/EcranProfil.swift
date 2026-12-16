@@ -123,7 +123,7 @@ struct EcranProfil: View {
             NavigationLink(value: "ia") {
                 LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Intelligence artificielle",
                                precision: application.iaEnLigneCoupee
-                                   ? (application.etatIAIphone?.appareil == true ? "Apple Intelligence, sur ton iPhone" : "Pas d'IA sur cet iPhone")
+                                   ? (application.etatIAIphone.map { $0.appareil ? $0.nom + ", sur ton iPhone" : nil } ?? nil) ?? "Pas d'IA sur cet iPhone"
                                    : (application.etatIAIphone == nil ? MoteurIA.gemini.nom : application.moteurIAChoisi.nom))
             }
             NavigationLink(value: "affichage") {
@@ -406,6 +406,7 @@ private struct PageSante: View {
 /// Le moteur de l'IA, les serveurs privés d'Apple, l'accord pour l'IA en ligne.
 private struct PageIA: View {
     @Environment(Application.self) private var application
+    @State private var supprimerGemma = false
 
     var body: some View {
         List {
@@ -419,22 +420,68 @@ private struct PageIA: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// L'IA en ligne coupée : seule l'IA de l'iPhone répond.
+    /// L'IA en ligne coupée : seule l'IA de l'iPhone répond — Apple Intelligence, sinon Gemma, à télécharger.
+    @ViewBuilder
     private var surLIphone: some View {
+        let iphone = application.etatIAIphone
+        let apple = iphone?.appareil == true && iphone?.nom != MoteurGemma.nom
         Section {
-            if let iphone = application.etatIAIphone, iphone.appareil {
+            if let iphone, apple {
                 LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Apple Intelligence", precision: EcranProfil.texteApple(iphone))
                 serveursApple
             } else {
-                LibelleReglage(symbole: "sparkles", couleurs: Degrade.gris, titre: "Pas d'IA sur cet iPhone",
-                               precision: (application.etatIAIphone?.raison ?? EtatMoteurLocal.absent.raison) + ". Il faut Apple Intelligence (iPhone 15 Pro ou plus récent).")
+                LibelleReglage(symbole: "sparkles", couleurs: Degrade.gris, titre: "Apple Intelligence",
+                               precision: (iphone.map { $0.raison.isEmpty ? EtatMoteurLocal.absent.raison : $0.raison } ?? EtatMoteurLocal.absent.raison) + ".")
             }
         } header: {
             Text("Sur ton iPhone")
         } footer: {
-            Text("L'IA en ligne (Gemini) est coupée pour l'instant : rien ne part chez Google. Sans IA, tout le reste de l'app marche (recherche, code-barres, ajout à la main).")
+            Text("L'IA en ligne (Gemini) est coupée pour l'instant : rien ne part chez Google.")
         }
         .id("section-ia")
+        if !apple { sectionGemma }
+    }
+
+    /// Gemma 4 E2B : le modèle gratuit à télécharger une fois, pour les iPhone sans Apple Intelligence.
+    private var sectionGemma: some View {
+        let gemma = TelechargementGemma.partage
+        let _ = gemma.version
+        return Section {
+            if gemma.enCours {
+                VStack(alignment: .leading, spacing: 8) {
+                    LibelleReglage(symbole: "arrow.down.circle.fill", couleurs: Degrade.teal, titre: "Téléchargement de Gemma…",
+                                   precision: "\(Int(gemma.progression * 100)) % sur \(TelechargementGemma.taille) · garde l'app ouverte")
+                    ProgressView(value: gemma.progression).tint(Theme.accent)
+                }
+            } else if TelechargementGemma.telecharge {
+                LibelleReglage(symbole: "cpu.fill", couleurs: Degrade.teal, titre: "Gemma 4 E2B",
+                               precision: "Téléchargé : répond sans réseau, lit les photos et discute avec Olive.")
+                Button(role: .destructive) { supprimerGemma = true } label: {
+                    Text("Supprimer le modèle (\(TelechargementGemma.taille))")
+                }
+            } else if !TelechargementGemma.possible {
+                LibelleReglage(symbole: "cpu.fill", couleurs: Degrade.gris, titre: "Gemma 4 E2B",
+                               precision: "Cet iPhone n'a pas assez de mémoire (6 Go nécessaires, iPhone 12 Pro ou plus récent). Sans IA, le reste de l'app marche : recherche, code-barres, ajout à la main.")
+            } else {
+                Button { gemma.telecharger(application) } label: {
+                    LigneVers(symbole: "arrow.down.circle.fill", couleurs: Degrade.teal, titre: "Télécharger Gemma (\(TelechargementGemma.taille))",
+                              precision: "Une fois, en Wi-Fi de préférence. Ensuite tout se fait sans réseau.")
+                }
+            }
+            if let erreur = gemma.erreur {
+                Text(erreur).font(.footnote).foregroundStyle(Theme.alerte)
+            }
+        } header: {
+            Text("Gemma, l'IA à télécharger")
+        } footer: {
+            Text("Un modèle gratuit de Google qui tourne sur ton iPhone : rien n'est envoyé. Plus lent qu'Apple Intelligence et moins précis sur les quantités : vérifie avant d'ajouter.")
+        }
+        .confirmationDialog("Supprimer Gemma de cet iPhone ?", isPresented: $supprimerGemma, titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) { gemma.supprimer(application) }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Tu pourras le retélécharger ici.")
+        }
     }
 
     /// Le modèle des serveurs privés d'Apple (iOS 27, avec l'autorisation d'Apple) : allumé tant qu'on ne l'éteint pas,

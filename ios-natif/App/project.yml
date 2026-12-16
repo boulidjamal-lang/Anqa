@@ -9,6 +9,9 @@ options:
 packages:
   AskesisCoeur:
     path: ../Coeur
+  # Gemma 4 E2B sur l'iPhone (MLX), le paquet de l'ancienne app : l'IA des iPhone sans Apple Intelligence.
+  IALocale:
+    path: ../../ios-app/ios/App/IALocale
 targets:
   AskesisNatif:
     type: application
@@ -25,6 +28,7 @@ targets:
       - Activite/Partage
     dependencies:
       - package: AskesisCoeur
+      - package: IALocale
       # L'activité en direct de la séance (écran verrouillé, Dynamic Island), embarquée dans l'app.
       - target: AskesisActivite
     entitlements:
@@ -34,6 +38,8 @@ targets:
         com.apple.developer.healthkit.access: []
         # Le modèle des serveurs privés d'Apple (Private Cloud Compute) : autorisation accordée par Apple au compte.
         com.apple.developer.private-cloud-compute: true
+        # Gemma (3,6 Go) a besoin de plus de mémoire que la limite ordinaire d'une app.
+        com.apple.developer.kernel.increased-memory-limit: true
     info:
       path: Info.plist
       properties:

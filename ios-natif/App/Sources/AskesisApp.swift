@@ -63,7 +63,8 @@ final class Demarrage {
         a.sourceSante = SanteHealthKit()
         // Une réponse des serveurs d'Apple restée sans retour : l'app s'est fermée pendant l'attente, ils sont coupés.
         ServeurApple.verifierAuLancement()
-        a.moteurLocal = MoteurApple()
+        // L'IA de l'iPhone : Apple Intelligence, sinon Gemma une fois téléchargé.
+        a.moteurLocal = MoteurIPhone()
         let centre = CentreNotifications()
         centre.reception = { [weak a] extra in a?.rappelTouche = extra["rappel"] }
         a.centreRappels = centre

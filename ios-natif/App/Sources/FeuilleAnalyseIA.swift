@@ -232,7 +232,7 @@ struct FeuilleAnalyseIA: View {
 
     /// Le moteur de l'analyse : Apple Intelligence (sur l'iPhone) ou l'IA en ligne.
     private var puceMoteur: some View {
-        modele.moteur == .apple ? Etiquette("Apple Intelligence", icone: "sparkles") : Etiquette("IA en ligne", icone: "globe")
+        modele.moteur == .apple ? Etiquette(application.etatIAIphone?.nom ?? "Apple Intelligence", icone: "sparkles") : Etiquette("IA en ligne", icone: "globe")
     }
 
     private var analyse: some View {
