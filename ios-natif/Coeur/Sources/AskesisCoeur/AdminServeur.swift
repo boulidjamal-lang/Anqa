@@ -208,12 +208,18 @@ extension ServeurSupabase {
     /// « n'existe pas » prouve qu'elle est bien là.
     public func sonderTable(_ table: String) async -> String {
         do {
-            _ = try await compterAdmin(table, [])
+            try await lireUneLigne(table)
             return "ok"
         } catch {
             if case .reseau? = error as? ErreurServeur { return "inconnu" }
             return Messages.sqlManquant(error) ? "ko" : "ok"
         }
+    }
+
+    /// Lit au plus une ligne d'une table, toutes colonnes : une sonde qui demandait la colonne `id` prenait pour absentes
+    /// les tables qui n'en ont pas (pseudos, abonnements, aliments_base, withings_jetons : « column … id does not exist »).
+    func lireUneLigne(_ table: String) async throws {
+        _ = try await demander("GET", "/rest/v1/" + table, [("select", "*"), ("limit", "1")])
     }
 
     /// Une sonde sur une fonction du serveur.
@@ -242,7 +248,7 @@ extension ServeurSupabase {
     /// La table des jetons Withings doit exister ET rester fermée à l'appli, administrateur compris.
     public func sonderJetonsWithings() async -> String {
         do {
-            _ = try await compterAdmin("withings_jetons", [])
+            try await lireUneLigne("withings_jetons")
             return "ouvert"
         } catch {
             if case .reseau? = error as? ErreurServeur { return "inconnu" }
