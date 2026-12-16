@@ -475,24 +475,6 @@ struct EcranRepas: View {
     }
 }
 
-/// L'état de la synchronisation, en un symbole.
-struct TemoinSynchro: View {
-    let synchro: Application.Synchro
-
-    var body: some View {
-        switch synchro {
-        case .aJour:
-            Image(systemName: "checkmark.icloud").foregroundStyle(.secondary).accessibilityLabel("Tout est enregistré")
-        case .enCours:
-            ProgressView().accessibilityLabel("Synchronisation en cours")
-        case .enAttente:
-            Image(systemName: "icloud.slash").foregroundStyle(.secondary).accessibilityLabel("Hors ligne : en attente d'envoi")
-        case .erreur:
-            Image(systemName: "exclamationmark.icloud").foregroundStyle(Theme.alerte).accessibilityLabel("La synchronisation a échoué")
-        }
-    }
-}
-
 /// Ce qu'il reste à manger, ce qui a été mangé, et les protéines, glucides et lipides face à leur objectif.
 struct Resume: View {
     let modele: ModeleRepas
