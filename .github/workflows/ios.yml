@@ -41,7 +41,7 @@ on:
         type: boolean
         default: false
       natif_app_store:
-        description: "Envoyer l'app iPhone pure sur TestFlight (app « Askesis Natif »), après ses tests et ses captures"
+        description: "Envoyer l'app iPhone pure sur TestFlight (app « Askesis », com.jambou.askesis), après ses tests et ses captures"
         type: boolean
         default: false
       ecrans:
@@ -72,7 +72,8 @@ env:
   # L'app iPhone repart du build 33 (appli web 94dd895 du 9 novembre) : la
   # branche base-build-33 de mon-coach. Le site, lui, reste sur main.
   WEB_REF: ${{ inputs.web || 'base-build-33' }}
-  BUNDLE_ID: com.jambou.askesis
+  # L'app web emballée (Capacitor), devenue « Askēsis web » : l'app native a pris l'identifiant com.jambou.askesis.
+  BUNDLE_ID: com.jambou.askesis.natif
 
 # Mac de compilation (entrée « image ») : macos-latest (Xcode 26) par défaut.
 # Le build 81, compilé avec Xcode 27.2 (SDK iOS 27.2) sur l'image xcode-27,
@@ -353,10 +354,10 @@ jobs:
             ios-natif/App/build-envoi.log
           if-no-files-found: ignore
 
-  # L'app iPhone pure sur TestFlight (app « Askesis Natif », à côté de l'app actuelle) : seulement après les tests du
+  # L'app iPhone pure sur TestFlight (app « Askesis », com.jambou.askesis : elle a pris la place de l'app web) : seulement après les tests du
   # cœur sur ce Mac et la vérification au simulateur (chaque écran dessiné et photographié).
   natif-app-store:
-    name: Envoyer l'app iPhone pure sur TestFlight (Askesis Natif)
+    name: Envoyer l'app iPhone pure sur TestFlight (Askesis)
     needs: [coeur-natif, app-native]
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.natif_app_store && needs.coeur-natif.result == 'success' && needs.app-native.result == 'success' }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
@@ -369,7 +370,7 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-      BUNDLE_ID: com.jambou.askesis.natif
+      BUNDLE_ID: com.jambou.askesis
     steps:
       - uses: actions/checkout@v4
 
@@ -502,8 +503,8 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-      # « ecrans: natif » : les plantages de l'app iPhone pure (Askesis Natif) plutôt que ceux de l'app Capacitor.
-      BUNDLE_ID: ${{ inputs.ecrans == 'natif' && 'com.jambou.askesis.natif' || 'com.jambou.askesis' }}
+      # Les plantages de l'app iPhone pure (com.jambou.askesis) ; « ecrans: web » : ceux de l'app web emballée (com.jambou.askesis.natif).
+      BUNDLE_ID: ${{ inputs.ecrans == 'web' && 'com.jambou.askesis.natif' || 'com.jambou.askesis' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

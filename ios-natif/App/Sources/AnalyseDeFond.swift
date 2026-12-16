@@ -16,7 +16,7 @@ import AskesisCoeur
 final class AnalyseDeFond {
     static let partagee = AnalyseDeFond()
     /// Les identifiants permis dans le fichier d'informations de l'app (`BGTaskSchedulerPermittedIdentifiers`).
-    static let prefixe = (Bundle.main.bundleIdentifier ?? "com.jambou.askesis.natif") + ".analyse"
+    static let prefixe = (Bundle.main.bundleIdentifier ?? "com.jambou.askesis") + ".analyse"
 
     private var enCours = false
     private var tacheUIKit: UIBackgroundTaskIdentifier = .invalid

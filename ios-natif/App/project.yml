@@ -43,8 +43,8 @@ targets:
     info:
       path: Info.plist
       properties:
-        # Sur l'écran d'accueil, à côté de l'app actuelle (« Askēsis ») tant que les deux coexistent.
-        CFBundleDisplayName: Askēsis natif
+        # L'app « Askēsis » (com.jambou.askesis) : elle a pris la place de l'app web emballée, devenue « Askēsis web ».
+        CFBundleDisplayName: Askēsis
         NSCameraUsageDescription: L'appareil photo sert à lire le code-barres d'un produit et à photographier un repas pour l'analyser.
         NSHealthShareUsageDescription: Askēsis lit tes pas, ton poids et ta masse grasse dans Santé pour compléter tes journées. Rien n'est écrit dans Santé.
         NSHealthUpdateUsageDescription: Askēsis n'écrit rien dans Santé, il lit seulement tes pas, ton poids et ta masse grasse.
@@ -55,7 +55,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         # L'analyse IA d'un repas continue quand on quitte l'app (tâche continuée d'iOS 26 : `AnalyseDeFond`).
-        BGTaskSchedulerPermittedIdentifiers: ["com.jambou.askesis.natif.analyse.*"]
+        BGTaskSchedulerPermittedIdentifiers: ["com.jambou.askesis.analyse.*"]
         UIBackgroundModes: [processing]
         # Le serveur d'Askēsis et sa clé publique : ceux de l'appli web (ils sont dans la page du site, et ne donnent
         # accès à rien sans un compte).
@@ -67,10 +67,10 @@ targets:
         NSSupportsLiveActivities: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.jambou.askesis.natif
+        PRODUCT_BUNDLE_IDENTIFIER: com.jambou.askesis
         PRODUCT_NAME: Askesis
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "0.1"
+        MARKETING_VERSION: "1.1"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
@@ -94,9 +94,9 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.jambou.askesis.natif.activite
+        PRODUCT_BUNDLE_IDENTIFIER: com.jambou.askesis.activite
         PRODUCT_NAME: AskesisActivite
-        MARKETING_VERSION: "0.1"
+        MARKETING_VERSION: "1.1"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
