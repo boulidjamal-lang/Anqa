@@ -113,7 +113,8 @@ struct EcranRepas: View {
                     switch demonstration {
                     case "coach": defilement.scrollTo("coach", anchor: .top)
                     case "repas-liste": defilement.scrollTo("frise", anchor: .top)
-                    default: defilement.scrollTo("suivi", anchor: .bottom)
+                    // Au centre : en bas, la barre d'onglets flottante le cacherait.
+                    default: defilement.scrollTo("suivi", anchor: .center)
                     }
                 }
         }
