@@ -10,6 +10,14 @@ extension Calculs {
         return Swift.min(1, kcal / Swift.max(1, cibles(jour: jour).cible))
     }
 
+    /// Le jour a dépassé son objectif de calories : de plus de 2 %, la règle de l'anneau du jour (`HeroRepas`). Sa part reste 1 ;
+    /// la roulette des jours le montre en rouge.
+    public func depasseLeJour(_ jour: String) -> Bool {
+        let kcal = Calculs.totaux(JSONValeur.objet(Coffre.journeeOuverte(journees[jour]))).kcal
+        let cible = cibles(jour: jour).cible
+        return kcal > 0 && cible > 0 && kcal > cible * 1.02
+    }
+
     /// Une tuile de l'écran Repas : son titre, sa valeur, une ligne, et de quoi tracer son petit graphique.
     public struct TuileRepas: Equatable, Sendable {
         public let titre: String

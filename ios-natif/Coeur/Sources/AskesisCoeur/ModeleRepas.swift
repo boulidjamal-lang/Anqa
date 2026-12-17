@@ -150,6 +150,7 @@ public final class ModeleRepas {
     public private(set) var donnees = 0
     @ObservationIgnored private var calculsCourants: Calculs?
     @ObservationIgnored private var partsMemo: [String: Double] = [:]
+    @ObservationIgnored private var depassesMemo: [String: Bool] = [:]
 
     /// Une ligne du détail nutritionnel.
     public struct LigneNutri: Equatable, Sendable, Identifiable {
@@ -175,6 +176,14 @@ public final class ModeleRepas {
         let p = calculsCourants?.partDuJour(jour) ?? 0
         partsMemo[jour] = p
         return p
+    }
+
+    /// Le jour a dépassé son objectif de calories (`Calculs.depasseLeJour`).
+    public func depasseLeJour(_ jour: String) -> Bool {
+        if let d = depassesMemo[jour] { return d }
+        let d = calculsCourants?.depasseLeJour(jour) ?? false
+        depassesMemo[jour] = d
+        return d
     }
 
     /// Aujourd'hui, à l'heure de l'appareil.
@@ -288,6 +297,7 @@ public final class ModeleRepas {
         calculsCourants = calculs
         premiersPas = calculs.premiersPas()
         partsMemo = [:]
+        depassesMemo = [:]
         donnees += 1
         tuilePas = calculs.tuilePas(jour: jour)
         tuilePoids = calculs.tuilePoids()

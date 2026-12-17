@@ -13,6 +13,8 @@ enum DegradesRepas {
     /// Les jours dans la cible : le vert menthe d'Olive.
     static let kcal = de(0x5FD99A, 0x2FA36B)
     static let kcalTrop = de(0xFB923C, 0xEF4444)
+    /// Les jours au-delà de leur objectif, dans la roulette : rouge.
+    static let kcalDepasse = de(0xFF6B6B, 0xDC2626)
     /// Les pastels d'Olive : corail, beurre, lavande.
     static let proteines = de(0xFFB4A0, 0xFF7A59)
     static let glucides = de(0xFFE08A, 0xF4B63F)
@@ -195,7 +197,8 @@ struct ResumeRepas: View {
 
 /// La semaine du jour affiché : un mini-anneau par jour (calories du jour face à l'objectif), en roulette — les jours défilent au-dessus
 /// d'un trait lavande fixe au centre ; le jour au centre est le jour affiché, en grand, et les voisins s'inclinent comme sur une roue
-/// (`renderSemaine`). Une journée réussie (90 % de l'objectif et plus) a son anneau rempli de menthe ; chaque jour passé vibre un peu.
+/// (`renderSemaine`). Une journée réussie (90 % de l'objectif et plus, sans le dépasser) a son anneau rempli de menthe ; une journée
+/// au-delà de son objectif a son anneau rouge. Chaque jour passé vibre un peu.
 struct SemaineRepas: View {
     let modele: ModeleRepas
     @State private var centre: String?
@@ -278,7 +281,8 @@ struct SemaineRepas: View {
         let jour = j.jour, futur = j.futur, numero = j.numero
         let actif = jour == (centre ?? modele.jour)
         let part = futur ? 0 : modele.partDuJour(jour)
-        let reussi = part >= 0.9
+        let depasse = !futur && modele.depasseLeJour(jour)
+        let reussi = part >= 0.9 && !depasse
         let taille: CGFloat = actif ? 46 : 34, epaisseur: CGFloat = actif ? 5 : 3.5
         let encre: Color = futur ? Theme.encre.opacity(0.78) : Theme.encre
         return Button {
@@ -294,7 +298,7 @@ struct SemaineRepas: View {
                     Circle().stroke(Theme.encre.opacity(actif ? 0.12 : 0.22), lineWidth: epaisseur)
                     Circle()
                         .trim(from: 0, to: max(0.001, part))
-                        .stroke(DegradesRepas.kcal, style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
+                        .stroke(depasse ? DegradesRepas.kcalDepasse : DegradesRepas.kcal, style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .opacity(part > 0 ? 1 : 0)
                     Text("\(numero)")
@@ -321,7 +325,7 @@ struct SemaineRepas: View {
                 .scaleEffect(1 - a * 0.05)
                 .opacity(1 - a * 0.07)
         }
-        .accessibilityLabel("\(numero)\(part > 0 ? " : \(Int((part * 100).rounded())) % de l'objectif" : "")")
+        .accessibilityLabel("\(numero)\(depasse ? " : objectif dépassé" : part > 0 ? " : \(Int((part * 100).rounded())) % de l'objectif" : "")")
         .accessibilityAddTraits(actif ? .isSelected : [])
     }
 }

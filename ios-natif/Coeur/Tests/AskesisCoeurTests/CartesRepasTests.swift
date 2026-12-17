@@ -13,7 +13,7 @@ final class CartesRepasTests: XCTestCase {
         XCTAssertEqual(v["appli_calculs"]?.texte, tous["appli_web"]?.texte, "les comptes viennent de la même version de calculs.json")
         let mondes = try XCTUnwrap(tous["mondes"]?.liste)
         let cas = v["cas"]?.liste ?? []
-        var anneaux = 0, avecPas = 0, avecRythme = 0
+        var anneaux = 0, avecPas = 0, avecRythme = 0, depasses = 0
         for (k, a) in cas.enumerated() {
             let m = mondes[Int(a["monde"]?.nombre ?? 0)]
             let jour = a["aujourdHui"]?.texte ?? "", affiche = a["jour"]?.texte ?? ""
@@ -27,10 +27,14 @@ final class CartesRepasTests: XCTestCase {
             }
             let c = Calculs(journees: journees, profil: m["profil"]?.objet ?? [:], programmes: m["programmes"]?.liste ?? [], seances: m["seances"]?.liste ?? [],
                             aujourdHui: jour, accesPro: m["accesPro"]?.bool ?? true, fuseau: TimeZone(identifier: m["fuseau"]?.texte ?? "UTC") ?? .gmt)
-            // L'anneau de chaque jour.
+            // L'anneau de chaque jour ; un jour au-delà de son objectif (plus de 2 %) a son anneau plein.
             for p in a["parts"]?.liste ?? [] {
-                let t = p.liste ?? []
-                XCTAssertEqual(c.partDuJour(t[0].texte ?? ""), t[1].nombre ?? -1, accuracy: 1e-9, "\(ou) : anneau du \(t[0].texte ?? "")")
+                let t = p.liste ?? [], d = t[0].texte ?? ""
+                XCTAssertEqual(c.partDuJour(d), t[1].nombre ?? -1, accuracy: 1e-9, "\(ou) : anneau du \(d)")
+                if c.depasseLeJour(d) {
+                    XCTAssertEqual(c.partDuJour(d), 1, "\(ou) : un jour dépassé a son anneau plein (\(d))")
+                    depasses += 1
+                }
                 anneaux += 1
             }
             // Les pas.
@@ -54,7 +58,8 @@ final class CartesRepasTests: XCTestCase {
             }
             if poids.ligne.contains("kg/sem") { avecRythme += 1 }
         }
-        print("Cartes de Repas : \(cas.count) cas, \(anneaux) anneaux, \(avecPas) avec des pas, \(avecRythme) avec un rythme de poids")
+        XCTAssertGreaterThan(depasses, 0, "des jours dépassés sont vérifiés")
+        print("Cartes de Repas : \(cas.count) cas, \(anneaux) anneaux (\(depasses) dépassés), \(avecPas) avec des pas, \(avecRythme) avec un rythme de poids")
         XCTAssertGreaterThan(cas.count, 200)
         XCTAssertGreaterThan(avecPas, 20)
         XCTAssertGreaterThan(avecRythme, 50)
