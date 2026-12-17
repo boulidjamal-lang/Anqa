@@ -65,7 +65,8 @@ extension ClientIA {
     /// Le coach du jour, les idées de repas et le bilan de période se font sur l'iPhone quand Apple Intelligence est le
     /// moteur ; si elle échoue (demande trop longue…), l'IA en ligne prend le relais quand elle est là (`geminiGenerate`).
     public func generer(_ consigne: String, tache: String) async throws -> String {
-        if Self.tachesLocales.contains(tache), moteurActif() == .apple, let m = moteurLocal {
+        // L'IA en ligne coupée : l'iPhone prend aussi les programmes (leur catalogue tient chez les serveurs privés d'Apple).
+        if Self.tachesLocales.contains(tache) || !enLigne, moteurActif() == .apple, appleIntelligencePrete, let m = moteurLocal {
             do {
                 return try await m.repondre(consigne: consigne)
             } catch {

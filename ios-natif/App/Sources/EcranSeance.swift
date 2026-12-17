@@ -151,7 +151,7 @@ struct EcranSeance: View {
         // L'astuce de l'écran : le choix musculation / cardio, puis, en musculation, la semaine, les programmes, l'IA.
         let muscu = modeAffiche.wrappedValue != "cardio"
         let astuce = application.astuce(ecran: "seance", presentes: muscu
-            ? Set(["seance-mode", "seance-programmes"] + (modele.corps != nil ? ["seance-corps"] : []) + (application.iaPrete ? ["seance-ia"] : []))
+            ? Set(["seance-mode", "seance-programmes"] + (modele.corps != nil ? ["seance-corps"] : []) + (application.iaPourProgramme ? ["seance-ia"] : []))
             : ["seance-mode"])
         ScrollViewReader { defilement in
         let defiler = { defilement.montrerAstuce() }
@@ -336,7 +336,7 @@ struct EcranSeance: View {
                 } label: {
                     LibelleReglage(symbole: "plus", couleurs: Degrade.teal, titre: "Nouveau programme")
                 }
-                if application.iaPrete {
+                if application.iaPourProgramme {
                     Button {
                         programmeIA = true
                     } label: {

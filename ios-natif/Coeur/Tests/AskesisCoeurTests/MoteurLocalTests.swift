@@ -146,18 +146,23 @@ final class MoteurLocalTests: XCTestCase {
 
         let bilan = try await a.clientIA?.generer("Bilan de la semaine", tache: "periode")
         XCTAssertEqual(bilan, "Bravo, continue.")
-        do {
-            _ = try await a.clientIA?.generer("Un programme", tache: "programme")
-            XCTFail("un programme ne part plus en ligne")
-        } catch let e as ErreurIA {
-            XCTAssertEqual(e.affiche, ClientIA.iaEnLigneCoupee)
-        }
+        // Les programmes aussi : sur l'iPhone, sans accord.
+        let programme = try await a.clientIA?.generer("Un programme", tache: "programme")
+        XCTAssertEqual(programme, "Bravo, continue.")
+        XCTAssertTrue(a.iaPourProgramme)
         XCTAssertFalse(a.accordIAEnAttente)
 
         // Sans Apple Intelligence : pas de photo IA, et l'analyse dit pourquoi.
         await moteur.regler(etat: .absent)
         await a.majMoteurIA()
         XCTAssertFalse(a.iaPourRepas)
+        XCTAssertFalse(a.iaPourProgramme)
+        do {
+            _ = try await a.clientIA?.generer("Un programme", tache: "programme")
+            XCTFail("sans IA sur l'iPhone, rien ne part en ligne")
+        } catch let e as ErreurIA {
+            XCTAssertEqual(e.affiche, ClientIA.iaEnLigneCoupee)
+        }
         let m = ModeleAnalyseIA(application: a, jour: jour, repas: "lunch")
         m.description = "Pomme et riz"
         await m.analyser()

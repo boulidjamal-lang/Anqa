@@ -56,7 +56,7 @@ extension Application {
     public func choisirMoteurIA(_ m: MoteurIA) {
         guard let f = fichierMoteurIA else { return }
         if m == .apple { try? FileManager.default.removeItem(at: f) } else { try? Data(m.rawValue.utf8).write(to: f, options: .atomic) }
-        iaSurIphone = clientIA?.appleIntelligencePrete == true && m == .apple
+        iaSurIphone = clientIA?.appleIntelligencePrete == true && moteurIAChoisi == .apple
         version += 1
     }
 
@@ -70,6 +70,9 @@ extension Application {
 
     /// Ce qui mène à l'IA pour du texte (coach, idées de repas, bilan) se montre quand l'IA en ligne est là, ou Apple Intelligence.
     public var iaPourTexte: Bool { iaPrete || iaSurIphone }
+
+    /// « Programme par IA » se propose quand l'IA en ligne répond, ou, celle-ci coupée, quand l'IA de l'iPhone répond.
+    public var iaPourProgramme: Bool { iaPrete || (iaEnLigneCoupee && iaSurIphone) }
 
     /// L'analyse d'un repas (« Photo IA ») se propose quand une IA peut répondre : celle en ligne, ou Apple Intelligence sur
     /// cet iPhone, quel que soit le moteur choisi (l'analyse revérifie l'IA en ligne avant de partir).

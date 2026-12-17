@@ -126,10 +126,19 @@ public final class ModeleProgrammeIA {
         case .failure(.aucunExercice):
             erreur = "Aucun exercice ne correspond au matériel sélectionné."
         case .success(let p):
-            if client.etat?.pret != true { await client.verifierEtat() }
-            guard client.etat?.pret == true else {
-                alerteIA = "L'IA n'est pas activée sur ton compte."
-                return
+            if client.enLigne {
+                if client.etat?.pret != true { await client.verifierEtat() }
+                guard client.etat?.pret == true else {
+                    alerteIA = "L'IA n'est pas activée sur ton compte."
+                    return
+                }
+            } else {
+                // L'IA en ligne coupée : celle de l'iPhone (Apple Intelligence, ses serveurs privés, ou Gemma) compose le programme.
+                await client.rafraichirMoteurLocal()
+                guard client.appleIntelligencePrete else {
+                    alerteIA = (client.etatLocal.map { $0.raison + ". " } ?? "") + "L'IA de ton iPhone doit répondre pour composer un programme."
+                    return
+                }
             }
             etat = .enCours
             do {
