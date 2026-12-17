@@ -334,48 +334,6 @@ struct FeuilleBilanSaison: View {
     }
 }
 
-/// Dans Profil : le palier en une ligne, qui ouvre le passe de saison.
-struct SectionPasseProfil: View {
-    @Environment(Application.self) private var application
-    @State private var modele: ModeleSaison?
-    @State private var ouvert = false
-
-    var body: some View {
-        Section {
-            if let modele {
-                let p = modele.passe
-                Button { ouvert = true } label: {
-                    HStack(spacing: 14) {
-                        Text("\(p.palier)")
-                            .font(.system(size: 20, weight: .heavy, design: .rounded))
-                            .foregroundStyle(.white)
-                            .frame(width: 46, height: 46)
-                            .background(degradeSaison, in: Circle())
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack {
-                                Text("Saison \(p.saison.nom)").font(.headline)
-                                Spacer()
-                                Text("\(nombreFr(p.xp)) XP").font(.subheadline.weight(.semibold)).monospacedDigit()
-                            }
-                            ProgressView(value: Double(p.pourcentage), total: 100).tint(Pastel.lavande.fort)
-                            Text(p.palier >= PasseSaisonRegles.paliers ? "Dernier palier atteint" : "\(nombreFr(p.xpAvantSuivant)) XP avant le palier \(p.palier + 1) · \(p.reste > 1 ? "fin dans \(p.reste) j" : "dernier jour")")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .sheet(isPresented: $ouvert) { FeuillePasseSaison(modele: modele) }
-            }
-        } header: {
-            Text("Passe de saison")
-        }
-        .task { if modele == nil { modele = ModeleSaison(application: application) } }
-        .onChange(of: application.version) { _, _ in modele?.actualiser() }
-    }
-}
-
 /// Le bilan de la saison qui vient de se terminer, montré une fois (sur Séance ou Profil), jamais pendant une séance.
 private struct BilanEnAttente: ViewModifier {
     @Environment(Application.self) private var application

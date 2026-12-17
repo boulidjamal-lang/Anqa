@@ -1,7 +1,7 @@
 import SwiftUI
 import AskesisCoeur
 
-/// L'onglet Moi : toi d'abord (vitrine, saison, badges, Gymbro, objectif, corps), puis une seule
+/// L'onglet Moi : toi d'abord (vitrine, badges, Gymbro, objectif, corps), puis une seule
 /// section de réglages qui ouvre une page par sujet (rappels, santé, IA, affichage, compte).
 struct EcranProfil: View {
     private enum Champ: Hashable {
@@ -14,7 +14,6 @@ struct EcranProfil: View {
     @State private var gymbro = false
     /// La page de réglages ouverte (« rappels », « sante », « ia », « affichage », « compte »).
     @State private var chemin: [String] = []
-    @State private var reglagesMuscu: FeuilleReglagesMuscu.Page?
     @FocusState private var champ: Champ?
 
     var body: some View {
@@ -25,7 +24,6 @@ struct EcranProfil: View {
             let defiler = { proxy.montrerAstuce() }
             List {
                 SectionVitrineProfil()
-                SectionPasseProfil()
                 SectionBadgesProfil()
                 Section {
                     Button { gymbro = true } label: {
@@ -42,7 +40,6 @@ struct EcranProfil: View {
                 reglages
             }
             .haloOnglet(Theme.profil)
-            .sheet(item: $reglagesMuscu) { page in FeuilleReglagesMuscu(page: page) }
             .navigationDestination(for: String.self) { page in PageReglages(page: page) }
             .navigationTitle("Moi")
             .scrollDismissesKeyboard(.interactively)
@@ -98,15 +95,9 @@ struct EcranProfil: View {
         .onDisappear { modele?.enregistrerCorps() }
     }
 
-    /// Une seule section pour tous les réglages : la musculation (feuilles), puis une page par sujet.
+    /// Une seule section pour tous les réglages, une page par sujet (ceux de la musculation sont dans l'onglet Séance).
     private var reglages: some View {
         Section {
-            Button { reglagesMuscu = .zones } label: {
-                LigneVers(symbole: "chart.bar.fill", couleurs: Degrade.indigo, titre: "Zones de volume", precision: "Séries par semaine, muscle par muscle")
-            }
-            Button { reglagesMuscu = .seance } label: {
-                LigneVers(symbole: "slider.horizontal.3", couleurs: Degrade.teal, titre: "Réglages de séance", precision: "Repos, RIR, incréments de charge")
-            }
             NavigationLink(value: "rappels") {
                 LibelleReglage(symbole: "bell.fill", couleurs: Degrade.orange, titre: "Rappels",
                                precision: application.notificationsCoupees ? "Notifications coupées sur cet iPhone" : "Repas, eau, pesée, séance")
@@ -575,12 +566,7 @@ private struct PageAffichage: View {
                 Button {
                     application.relancerAstuces()
                 } label: {
-                    LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Revoir les astuces", precision: "Elles réapparaissent dans chaque écran")
-                }
-                Button {
-                    application.relancerAstuces(groupe: "muscu")
-                } label: {
-                    LigneVers(symbole: "dumbbell.fill", couleurs: Degrade.teal, titre: "Astuces de la musculation", precision: "Séance et séance en cours")
+                    LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Revoir les astuces", precision: "Elles réapparaissent dans chaque écran, musculation comprise")
                 }
                 Button {
                     application.reafficherPremiersPas()
@@ -697,7 +683,7 @@ private struct PageCompte: View {
                     LibelleReglage(symbole: "info", couleurs: Degrade.gris, titre: "Version")
                 }
             } footer: {
-                Text("Version d'essai de l'app iPhone : l'appli complète reste disponible à côté, sur le même compte.")
+                Text("Tes données sont aussi sur le site d'Askēsis, avec le même compte.")
             }
         }
         .navigationTitle("Compte")
