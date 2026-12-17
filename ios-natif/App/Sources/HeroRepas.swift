@@ -196,8 +196,8 @@ struct ResumeRepas: View {
 }
 
 /// La semaine du jour affiché : un mini-anneau par jour (calories du jour face à l'objectif), en roulette — les jours défilent au-dessus
-/// d'un trait lavande fixe au centre ; le jour au centre est le jour affiché, en grand, et les voisins s'inclinent comme sur une roue
-/// (`renderSemaine`). Une journée réussie (90 % de l'objectif et plus, sans le dépasser) a son anneau rempli de menthe ; une journée
+/// d'un trait lavande fixe au centre ; le jour au centre est le jour affiché, en grand, les voisins restent droits et s'estompent un
+/// peu vers les bords (`renderSemaine`). Une journée réussie (90 % de l'objectif et plus, sans le dépasser) a son anneau rempli de menthe ; une journée
 /// au-delà de son objectif a son anneau rouge. Chaque jour passé vibre un peu.
 struct SemaineRepas: View {
     let modele: ModeleRepas
@@ -318,12 +318,9 @@ struct SemaineRepas: View {
         .disabled(futur)
         .opacity(futur ? 0.85 : 1)
         .scrollTransition(.interactive, axis: .horizontal) { contenu, phase in
-            // Chaque jour s'incline, rapetisse et s'estompe selon sa distance au centre (en jours : trois et demi d'un bord à l'autre).
-            let distance = phase.value * 3.5, a = min(3.2, abs(distance))
-            return contenu
-                .rotation3DEffect(.degrees(-distance * 12), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-                .scaleEffect(1 - a * 0.05)
-                .opacity(1 - a * 0.07)
+            // Les jours restent droits, à plat ; ils s'estompent juste un peu vers les bords (en jours : trois et demi d'un bord à l'autre).
+            let a = min(3.2, abs(phase.value * 3.5))
+            return contenu.opacity(1 - a * 0.06)
         }
         .accessibilityLabel("\(numero)\(depasse ? " : objectif dépassé" : part > 0 ? " : \(Int((part * 100).rounded())) % de l'objectif" : "")")
         .accessibilityAddTraits(actif ? .isSelected : [])
