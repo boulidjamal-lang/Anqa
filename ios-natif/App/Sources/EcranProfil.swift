@@ -2,7 +2,7 @@ import SwiftUI
 import AskesisCoeur
 import UniformTypeIdentifiers
 
-/// L'onglet Moi : toi d'abord (vitrine, badges, Gymbro, objectif, corps), puis une seule
+/// L'onglet Moi : toi d'abord (vitrine, Gymbro, objectif, corps ; les badges sont sous le palier de l'écran du jour), puis une seule
 /// section de réglages qui ouvre une page par sujet (rappels, santé, IA, affichage, compte).
 struct EcranProfil: View {
     private enum Champ: Hashable {
@@ -25,7 +25,6 @@ struct EcranProfil: View {
             let defiler = { proxy.montrerAstuce() }
             List {
                 SectionVitrineProfil()
-                SectionBadgesProfil()
                 Section {
                     Button { gymbro = true } label: {
                         LigneVers(symbole: "person.2.fill", couleurs: Degrade.rose, titre: "Gymbro", precision: "Tes amis, leur activité, le classement", badge: application.gymbroDemandes)

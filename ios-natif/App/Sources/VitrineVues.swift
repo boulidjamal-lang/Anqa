@@ -124,35 +124,6 @@ struct GrilleRegularite: View {
     }
 }
 
-/// Les badges : une grille de médaillons, du bronze à la légende ; un toucher explique et montre la marche suivante.
-struct SectionBadgesProfil: View {
-    @Environment(Application.self) private var application
-    @State private var modele: ModeleVitrine?
-    @State private var ouvert: Vitrine.Badge?
-
-    var body: some View {
-        Section {
-            if let modele {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(modele.badges) { b in
-                        Button { ouvert = b } label: { TuileBadge(badge: b) }
-                            .buttonStyle(.plain)
-                    }
-                }
-                .padding(.vertical, 4)
-            } else {
-                ProgressView().frame(maxWidth: .infinity)
-            }
-        } header: {
-            Text("Badges")
-        }
-        .task { if modele == nil { modele = ModeleVitrine(application: application) } }
-        .onChange(of: application.version) { _, _ in modele?.rafraichir() }
-        .sheet(item: $ouvert) { b in FeuilleBadge(badge: b) }
-    }
-
-}
-
 /// Un badge en tuile : son médaillon, son nom, où on en est.
 struct TuileBadge: View {
     let badge: Vitrine.Badge
