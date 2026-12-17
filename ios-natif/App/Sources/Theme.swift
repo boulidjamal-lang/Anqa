@@ -22,8 +22,6 @@ enum Theme {
     static let eau = couleur(clair: 0x0A6FB8, sombre: 0x5CC8FF)
     /// Le vert des pas : la chaussure qui verdit.
     static let pas = couleur(clair: 0x16A34A, sombre: 0x22C55E)
-    /// L'intérieur de la chaussure (le col), sombre dans les deux thèmes.
-    static let interieurChaussure = couleur(clair: 0x2B2F36, sombre: 0x48484A)
     /// Les cartes : blanches sur le fond crème (les lignes des listes ont la même couleur).
     static let carte = Color(uiColor: .secondarySystemGroupedBackground)
     /// L'ombre pleine sous les cartes et les tuiles (le relief d'Olive).

@@ -81,7 +81,7 @@ struct TuilePas: View {
             Button(action: ouvrir) {
                 VStack(spacing: 5) {
                     VueChaussure(part: min(1, pas / Self.repere))
-                        .frame(height: 82)
+                        .frame(height: 86)
                         .scaleEffect(rebond ? 1.12 : 1)
                         .overlay {
                             if couronne {
@@ -157,27 +157,33 @@ struct TuilePas: View {
     }
 }
 
-/// La chaussure vue de dessus, au trait (repère 60 × 112) : la semelle, l'empeigne, le bout, les lacets et le col sombre.
+/// La chaussure vue de dessus, en autocollant (repère 60 × 112) : un aplat blanc cerné d'encre, le bout, trois lacets et le col
+/// sombre, posés sur une ombre menthe. Le vert monte du talon vers la pointe en vague, et fonce à mesure qu'on approche du repère.
+/// Le dessin est le même en clair et en sombre, comme un autocollant.
 struct VueChaussure: View {
     /// La part du repère atteinte, de 0 à 1.
     let part: Double
+
+    /// Le trait et le col : l'encre d'Olive, fixe (l'autocollant ne change pas avec le thème).
+    private static let trait = Color(uiColor: UIColor(hexa: 0x2B2340))
+    private static let col = Color(uiColor: UIColor(hexa: 0x2B2F36))
 
     var body: some View {
         GeometryReader { g in
             let k = g.size.height / 112
             ZStack {
-                // Le vert, coupé à la forme de la semelle : il part du talon (y 109) et monte vers la pointe (y 3).
-                Rectangle()
-                    .fill(Theme.pas.opacity(0.28 + 0.72 * part))
-                    .frame(height: 106 * k * part)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, 3 * k)
+                TraceChaussure(partie: .semelle).fill(Pastel.menthe.ombre).offset(y: 3 * k)
+                TraceChaussure(partie: .semelle).fill(Color.white)
+                VagueChaussure(part: part)
+                    .fill(Theme.pas.opacity(0.35 + 0.65 * part))
                     .clipShape(TraceChaussure(partie: .semelle))
+                    .opacity(part > 0 ? 1 : 0)
                     .animation(.spring(response: 0.5, dampingFraction: 0.85), value: part)
-                TraceChaussure(partie: .col).fill(Theme.interieurChaussure)
-                TraceChaussure(partie: .semelle).stroke(Theme.encre.opacity(0.88), style: StrokeStyle(lineWidth: 2.4 * k, lineJoin: .round))
-                TraceChaussure(partie: .details).stroke(Theme.encre.opacity(0.88), style: StrokeStyle(lineWidth: 1.8 * k, lineCap: .round, lineJoin: .round))
-                TraceChaussure(partie: .col).stroke(Theme.encre.opacity(0.88), style: StrokeStyle(lineWidth: 2.2 * k, lineJoin: .round))
+                TraceChaussure(partie: .semelle).stroke(Self.trait, style: StrokeStyle(lineWidth: 3 * k, lineJoin: .round))
+                TraceChaussure(partie: .bout).stroke(Self.trait, style: StrokeStyle(lineWidth: 2.4 * k, lineCap: .round))
+                TraceChaussure(partie: .lacets).stroke(Self.trait, style: StrokeStyle(lineWidth: 3 * k, lineCap: .round))
+                TraceChaussure(partie: .col).fill(Self.col)
+                TraceChaussure(partie: .col).stroke(Self.trait, style: StrokeStyle(lineWidth: 2.4 * k))
             }
         }
         .aspectRatio(60.0 / 112.0, contentMode: .fit)
@@ -186,24 +192,59 @@ struct VueChaussure: View {
     }
 }
 
+/// Le vert de la chaussure : plein du talon jusqu'à une vague, qui monte avec la part (au repère, toute la chaussure).
+private struct VagueChaussure: Shape {
+    var part: Double
+    var animatableData: Double {
+        get { part }
+        set { part = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        // La crête : au talon (y 109) à 0, au-dessus de la pointe (y −7) au repère.
+        let h = 109 - 116 * min(max(part, 0), 1)
+        var p = Path()
+        p.move(to: CGPoint(x: -5, y: h))
+        var x = -5.0, haut = true
+        while x < 75 {
+            p.addQuadCurve(to: CGPoint(x: x + 20, y: h), control: CGPoint(x: x + 10, y: haut ? h - 5 : h + 5))
+            x += 20
+            haut.toggle()
+        }
+        p.addLine(to: CGPoint(x: 75, y: 125))
+        p.addLine(to: CGPoint(x: -5, y: 125))
+        p.closeSubpath()
+        return p.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width / 60, y: rect.height / 112))
+    }
+}
+
 /// Un tracé de la chaussure, dessiné dans son repère 60 × 112 puis mis à la taille de la vue.
 private struct TraceChaussure: Shape {
-    enum Partie { case semelle, details, col }
+    enum Partie { case semelle, bout, lacets, col }
     let partie: Partie
 
     func path(in rect: CGRect) -> Path {
         var p = Path()
         switch partie {
         case .semelle: Self.semelle(&p)
-        case .details: Self.details(&p)
-        case .col: Self.col(&p)
+        case .bout:
+            p.move(to: pt(16, 30))
+            p.addCurve(to: pt(44, 30), control1: pt(19, 18), control2: pt(41, 18))
+        case .lacets:
+            for y in [42.0, 50, 58] {
+                p.move(to: pt(22, y))
+                p.addLine(to: pt(38, y))
+            }
+        case .col:
+            p.addEllipse(in: CGRect(x: 20, y: 73, width: 20, height: 26))
         }
         return p.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width / 60, y: rect.height / 112))
     }
 
-    private static func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+    private func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
 
     private static func semelle(_ p: inout Path) {
+        func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
         p.move(to: pt(30, 3))
         p.addCurve(to: pt(56, 38), control1: pt(46, 3), control2: pt(56, 17))
         p.addCurve(to: pt(52, 73), control1: pt(56, 52), control2: pt(52, 60))
@@ -211,36 +252,6 @@ private struct TraceChaussure: Shape {
         p.addCurve(to: pt(8, 73), control1: pt(14, 109), control2: pt(8, 91))
         p.addCurve(to: pt(4, 38), control1: pt(8, 60), control2: pt(4, 52))
         p.addCurve(to: pt(30, 3), control1: pt(4, 17), control2: pt(14, 3))
-        p.closeSubpath()
-    }
-
-    private static func details(_ p: inout Path) {
-        // L'empeigne, un peu en retrait du bord.
-        p.move(to: pt(30, 8))
-        p.addCurve(to: pt(51, 38), control1: pt(43, 8), control2: pt(51, 20))
-        p.addCurve(to: pt(47, 73), control1: pt(51, 51), control2: pt(47, 60))
-        p.addCurve(to: pt(30, 104), control1: pt(47, 88), control2: pt(42, 104))
-        p.addCurve(to: pt(13, 73), control1: pt(18, 104), control2: pt(13, 88))
-        p.addCurve(to: pt(9, 38), control1: pt(13, 60), control2: pt(9, 51))
-        p.addCurve(to: pt(30, 8), control1: pt(9, 20), control2: pt(17, 8))
-        p.closeSubpath()
-        // Le bout renforcé.
-        p.move(to: pt(15, 31))
-        p.addCurve(to: pt(45, 31), control1: pt(17, 18), control2: pt(43, 18))
-        // La languette et les lacets croisés.
-        p.addRoundedRect(in: CGRect(x: 19, y: 34, width: 22, height: 40), cornerSize: CGSize(width: 8, height: 8))
-        for y in [41.0, 50, 59] {
-            p.move(to: pt(20, y)); p.addLine(to: pt(40, y + 5))
-            p.move(to: pt(40, y)); p.addLine(to: pt(20, y + 5))
-        }
-    }
-
-    private static func col(_ p: inout Path) {
-        p.move(to: pt(19, 80))
-        p.addCurve(to: pt(30, 70), control1: pt(19, 72), control2: pt(24, 70))
-        p.addCurve(to: pt(41, 80), control1: pt(36, 70), control2: pt(41, 72))
-        p.addCurve(to: pt(30, 99), control1: pt(41, 92), control2: pt(37, 99))
-        p.addCurve(to: pt(19, 80), control1: pt(23, 99), control2: pt(19, 92))
         p.closeSubpath()
     }
 }

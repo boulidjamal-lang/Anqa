@@ -193,8 +193,9 @@ struct ResumeRepas: View {
     }
 }
 
-/// La semaine du jour affiché : un mini-anneau par jour (calories du jour face à l'objectif), en roulette — les jours défilent sous une
-/// fenêtre fixe au centre, le jour au centre est le jour affiché, et les voisins s'inclinent comme sur une roue (`renderSemaine`).
+/// La semaine du jour affiché : un mini-anneau par jour (calories du jour face à l'objectif), en roulette — les jours défilent au-dessus
+/// d'un trait lavande fixe au centre ; le jour au centre est le jour affiché, en grand, et les voisins s'inclinent comme sur une roue
+/// (`renderSemaine`). Une journée réussie (90 % de l'objectif et plus) a son anneau rempli de menthe ; chaque jour passé vibre un peu.
 struct SemaineRepas: View {
     let modele: ModeleRepas
     @State private var centre: String?
@@ -228,12 +229,12 @@ struct SemaineRepas: View {
             .padding(.top, 14)
             GeometryReader { g in
                 let largeurJour = g.size.width / 7
-                ZStack {
-                    // La fenêtre fixe au centre : le jour dessous est le jour affiché.
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Theme.encre)
-                        .frame(width: largeurJour)
-                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Pastel.lavande.fort).offset(y: 4).frame(width: largeurJour))
+                ZStack(alignment: .bottom) {
+                    // Le trait fixe au centre : le jour au-dessus est le jour affiché.
+                    Capsule()
+                        .fill(Pastel.lavande.fort)
+                        .frame(width: 18, height: 4)
+                        .padding(.bottom, 2)
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: 0) {
                             ForEach(modele.joursDeLaRoulette()) { j in
@@ -251,8 +252,9 @@ struct SemaineRepas: View {
                                          startPoint: .leading, endPoint: .trailing))
                 }
             }
-            .frame(height: 76)
+            .frame(height: 88)
         }
+        .sensoryFeedback(.selection, trigger: centre)
         .onAppear { if centre == nil { centre = modele.jour } }
         .onChange(of: modele.jour) { _, jour in
             if centre != jour { withAnimation { centre = jour } }
@@ -276,31 +278,35 @@ struct SemaineRepas: View {
         let jour = j.jour, futur = j.futur, numero = j.numero
         let actif = jour == (centre ?? modele.jour)
         let part = futur ? 0 : modele.partDuJour(jour)
-        let encre: Color = actif ? Color(uiColor: .systemBackground) : (futur ? Theme.encre.opacity(0.78) : Theme.encre)
+        let reussi = part >= 0.9
+        let taille: CGFloat = actif ? 46 : 34, epaisseur: CGFloat = actif ? 5 : 3.5
+        let encre: Color = futur ? Theme.encre.opacity(0.78) : Theme.encre
         return Button {
             guard !futur else { return }
             withAnimation(.easeOut(duration: 0.25)) { centre = jour }
         } label: {
             VStack(spacing: 4) {
                 Text(j.lettre)
-                    .font(.system(size: 11.5, weight: .bold))
-                    .foregroundStyle(actif ? Color(uiColor: .systemBackground) : Theme.encre.opacity(0.7))
+                    .font(.system(size: actif ? 12.5 : 11.5, weight: actif ? .black : .bold))
+                    .foregroundStyle(actif ? Theme.encre : Theme.encre.opacity(0.7))
                 ZStack {
-                    Circle().stroke(actif ? Color.gray.opacity(0.35) : Theme.encre.opacity(0.22), lineWidth: 3.5)
+                    Circle().fill(reussi ? Pastel.menthe.fond : Color.clear)
+                    Circle().stroke(Theme.encre.opacity(actif ? 0.12 : 0.22), lineWidth: epaisseur)
                     Circle()
                         .trim(from: 0, to: max(0.001, part))
-                        .stroke(DegradesRepas.kcal, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                        .stroke(DegradesRepas.kcal, style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .opacity(part > 0 ? 1 : 0)
                     Text("\(numero)")
-                        .font(.system(size: 15, weight: futur ? .semibold : .heavy, design: .rounded))
+                        .font(.system(size: actif ? 20 : 15, weight: futur ? .semibold : .heavy, design: .rounded))
                         .foregroundStyle(encre)
                 }
-                .frame(width: 34, height: 34)
+                .frame(width: taille, height: taille)
                 .padding(2)
             }
-            .padding(.top, 7)
-            .padding(.bottom, 7)
+            .animation(.snappy(duration: 0.25), value: actif)
+            .padding(.top, 4)
+            .padding(.bottom, 12)
             .frame(width: largeur)
             .contentShape(Rectangle())
         }
