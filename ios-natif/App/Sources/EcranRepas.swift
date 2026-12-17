@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 import UIKit
 import AskesisCoeur
 
@@ -85,7 +86,10 @@ struct EcranRepas: View {
                 }
             }
         }
-        .onChange(of: application.version) { _, _ in modele?.rafraichir() }
+        .onChange(of: application.version) { _, _ in
+            modele?.rafraichir()
+            if let modele { ResumeWidget.publier(modele) }
+        }
         .onChange(of: ajoutDemande) { _, _ in
             guard let modele else { return }
             let heure = Calendar.current.component(.hour, from: application.maintenant)
@@ -93,6 +97,8 @@ struct EcranRepas: View {
         }
         .onChange(of: phase) { _, nouvelle in
             if nouvelle == .active { modele?.rafraichir() }
+            // En quittant l'app : le widget garde les derniers chiffres de la journée.
+            if let modele { ResumeWidget.publier(modele) }
         }
     }
 
@@ -624,5 +630,16 @@ struct LigneAliment: View {
         // Les traits entre aliments partent du bord des icônes (`border-top` de `.food-item`).
         .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] }
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension ResumeWidget {
+    /// Les chiffres d'aujourd'hui pour le widget de l'écran d'accueil ; un autre jour affiché ne touche à rien.
+    @MainActor
+    static func publier(_ modele: ModeleRepas) {
+        guard modele.estAujourdHui else { return }
+        let r = ResumeWidget(jour: modele.jour, objectif: modele.cibles.cible, mange: modele.totaux.kcal, proteines: modele.totaux.proteines,
+                             proteinesObjectif: modele.cibles.proteines, eauBue: modele.eau.bu, eauBesoin: modele.eau.besoin, pas: modele.pas.nombre)
+        if r.ecrire() { WidgetCenter.shared.reloadTimelines(ofKind: "resume-jour") }
     }
 }

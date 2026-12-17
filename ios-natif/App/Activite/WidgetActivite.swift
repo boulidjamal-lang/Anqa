@@ -2,11 +2,12 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// L'extension de l'activité en direct : la séance en cours sur l'écran verrouillé et dans la Dynamic Island.
+/// L'extension des widgets : la séance en cours (écran verrouillé, Dynamic Island) et « Ta journée » (écran d'accueil).
 @main
 struct AskesisActiviteBundle: WidgetBundle {
     var body: some Widget {
         ActiviteSeanceWidget()
+        WidgetResumeJour()
     }
 }
 

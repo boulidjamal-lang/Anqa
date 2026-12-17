@@ -82,10 +82,18 @@ repos qui défile et l'avancement, avec trois boutons : « Série faite », « +
   (`ActionsSeance.faire`, branché dès `AskesisApp.init`).
 - Capture « verrou » : l'aperçu de l'écran verrouillé pendant un repos, puis à la fin du repos.
 
+### Le widget « Ta journée » (`App/Activite/WidgetResume.swift`)
+
+Sur l'écran d'accueil (petit, moyen) et l'écran verrouillé (rond, rectangle) : les calories qui restent dans leur anneau,
+l'eau bue, les protéines. L'app écrit les chiffres d'aujourd'hui dans le groupe partagé `group.com.jambou.askesis`
+(`ResumeWidget`, `Activite/Partage/`) à chaque changement de la journée et en quittant l'app ; après minuit, le widget
+attend l'app (« Ouvre Askēsis pour ta journée »).
+
 ### L'onglet Moi
 
 Toi d'abord (vitrine, badges, Gymbro, objectif, corps), puis une seule section « Réglages » :
-une page par sujet (les réglages de la musculation sont dans l'onglet Séance, le passe de saison dans la carte « Défis de la semaine ») (Rappels, Santé et appareils, Intelligence artificielle,
+une page par sujet (les réglages de la musculation sont dans l'onglet Séance, le passe de saison dans la carte « Défis de la semaine ») ; dans Affichage et aide, « Signaler un problème » (une ligne « signalement » dans `erreurs_appli`, lue dans
+Administration › Erreurs) ; dans Compte, « Exporter mes données » (un fichier JSON, `Application.exportDonnees`) (Rappels, Santé et appareils, Intelligence artificielle,
 Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppression du compte et la version).
 
 ### Le style « Olive »

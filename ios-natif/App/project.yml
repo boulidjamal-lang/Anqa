@@ -40,6 +40,8 @@ targets:
         com.apple.developer.private-cloud-compute: true
         # Gemma (3,6 Go) a besoin de plus de mémoire que la limite ordinaire d'une app.
         com.apple.developer.kernel.increased-memory-limit: true
+        # Le groupe partagé avec l'extension : le widget « Ta journée » y lit les chiffres du jour.
+        com.apple.security.application-groups: [group.com.jambou.askesis]
     info:
       path: Info.plist
       properties:
@@ -84,6 +86,10 @@ targets:
     platform: iOS
     sources:
       - Activite
+    entitlements:
+      path: Activite.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.jambou.askesis]
     info:
       path: Activite.plist
       properties:

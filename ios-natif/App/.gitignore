@@ -2,6 +2,7 @@
 AskesisNatif.xcodeproj/
 Info.plist
 Activite.plist
+Activite.entitlements
 build/
 build.log
 captures/
