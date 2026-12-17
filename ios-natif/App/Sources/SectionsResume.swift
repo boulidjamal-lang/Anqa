@@ -4,6 +4,7 @@ import AskesisCoeur
 
 /// Progrès › Résumé : la période en une phrase, quatre chiffres, la maintenance réelle, ce qui a bougé, la régularité.
 struct SectionsResume: View {
+    @Environment(Application.self) private var application
     let resume: ProgresResume
     /// Une action proposée sous la phrase : fixer un poids visé, ou se peser.
     let agir: (ProgresResume.Action) -> Void
@@ -11,6 +12,8 @@ struct SectionsResume: View {
     let ouvrir: (String) -> Void
     /// Ouvre l'explication de la maintenance réelle.
     var expliquer: (ExplicationMaintenance) -> Void = { _ in }
+    /// La régularité sur 20 semaines (jours suivis, objectif atteint).
+    @State private var regularite: Vitrine.Regularite?
 
     var body: some View {
         Section {
@@ -108,21 +111,16 @@ struct SectionsResume: View {
                     Text(resume.serieSuite).font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            CalendrierRegularite(jours: resume.calendrier)
-                .padding(.vertical, 4)
-            HStack(spacing: 14) {
-                legende(Theme.accent, resume.legendeRepas)
-                legende(Theme.lipides, resume.legendeSeance)
-                legende(Theme.creux, ProgresResume.legendeRien)
+            // La grille de 20 semaines (celle qui était dans Moi).
+            if let regularite {
+                GrilleRegularite(regularite: regularite, titre: false)
+            } else {
+                Color.clear.frame(height: 150)
             }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .accessibilityHidden(true)
-            if !resume.noteCalendrier.isEmpty {
-                Text(resume.noteCalendrier)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+        }
+        .task(id: application.version) {
+            guard let coffre = application.depot?.coffre else { return }
+            regularite = Calculs(coffre: coffre, aujourdHui: application.aujourdHui()).regularite()
         }
     }
 
@@ -153,13 +151,6 @@ struct SectionsResume: View {
         .padding(12)
         .tuilePastel(pastel, rayon: 16)
         .accessibilityElement(children: .combine)
-    }
-
-    private func legende(_ couleur: Color, _ texte: String) -> some View {
-        HStack(spacing: 4) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous).fill(couleur).frame(width: 10, height: 10)
-            Text(texte)
-        }
     }
 }
 
@@ -318,29 +309,6 @@ struct MiniBarres: View {
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .accessibilityHidden(true)
-    }
-}
-
-/// Les 35 derniers jours : un carré par jour, coloré si des repas ont été notés, marqué si une séance a eu lieu.
-struct CalendrierRegularite: View {
-    let jours: [ProgresResume.Jour]
-
-    var body: some View {
-        let colonnes = Array(repeating: GridItem(.flexible(), spacing: 5), count: 7)
-        LazyVGrid(columns: colonnes, spacing: 5) {
-            ForEach(jours) { jour in
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(jour.repas ? Theme.accent : jour.seance ? Theme.lipides : Theme.encre.opacity(0.1))
-                    .aspectRatio(1, contentMode: .fit)
-                    .overlay {
-                        if jour.repas && jour.seance {
-                            Circle().fill(Theme.lipides).padding(7)
-                        }
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(jour.texte)
-            }
-        }
     }
 }
 

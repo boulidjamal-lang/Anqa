@@ -1,7 +1,7 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Le haut de Profil : les trois chiffres en grand et la grille de régularité (20 semaines).
+/// Le haut de Profil : la carte d'identité et les trois chiffres en grand (la grille de régularité est dans Progrès › Résumé).
 struct SectionVitrineProfil: View {
     @Environment(Application.self) private var application
     @State private var modele: ModeleVitrine?
@@ -24,7 +24,6 @@ struct SectionVitrineProfil: View {
                 .padding(.top, 4)
                 .padding(.bottom, 8)
                 .accessibilityElement(children: .combine)
-                regularite(modele.regularite)
             } else {
                 ProgressView().frame(maxWidth: .infinity)
             }
@@ -58,11 +57,19 @@ struct SectionVitrineProfil: View {
         .frame(maxWidth: .infinity)
         .tuilePastel(pastel, rayon: 20)
     }
+}
 
-    private func regularite(_ r: Vitrine.Regularite) -> some View {
+/// La régularité sur 20 semaines : une case par jour, plus foncée quand l'objectif du jour est atteint.
+struct GrilleRegularite: View {
+    let regularite: Vitrine.Regularite
+    /// Le titre « Régularité » au-dessus de la grille (sans lui quand la section a déjà ce titre).
+    var titre = true
+
+    var body: some View {
+        let r = regularite
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(r.titre).font(.system(size: 15, weight: .bold))
+                if titre { Text(r.titre).font(.system(size: 15, weight: .bold)) }
                 Spacer()
                 Text(r.resume).font(.system(size: 12.5)).foregroundStyle(.secondary)
             }
