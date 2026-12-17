@@ -521,11 +521,9 @@ struct CourbeExercice: View {
         return (bas - marge)...(haut + marge)
     }
 
-    /// Les séances dont la date s'écrit sous l'axe : six au plus, réparties.
+    /// Les séances dont la date s'écrit sous l'axe : six au plus, sans qu'elles se touchent.
     private var reperes: [Double] {
-        let n = courbe.dates.count
-        guard n > 6 else { return (0..<n).map(Double.init) }
-        return (0..<6).map { (Double($0) * Double(n - 1) / 5).rounded() }
+        AxeCourbe.reperes(courbe.dates.count, auPlus: 6).map(Double.init)
     }
 
     var body: some View {
@@ -614,8 +612,8 @@ struct CourbeExercice: View {
                 }
             }
         }
-        .chartXSelection(value: $touchee)
         .chartLegend(.hidden)
+        .toucherUnJour($touchee, nombre: courbe.dates.count)
     }
 
     /// Ce que vaut chaque mesure à la séance touchée.

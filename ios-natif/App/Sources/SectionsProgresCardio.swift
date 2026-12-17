@@ -269,11 +269,9 @@ struct BarresSemaines: View {
     let objectif: Double
     @State private var touchee: String?
 
-    /// Les semaines dont la date s'écrit sous l'axe : cinq au plus, réparties.
+    /// Les semaines dont la date s'écrit sous l'axe : six au plus, sans qu'elles se touchent.
     private var reperes: [String] {
-        let n = barres.count
-        guard n > 6 else { return barres.map(\.lundi) }
-        return (0..<5).map { barres[Int((Double($0) * Double(n - 1) / 4).rounded())].lundi }
+        AxeCourbe.reperes(barres.count, auPlus: 6).map { barres[$0].lundi }
     }
 
     private var plafond: Double {
@@ -326,8 +324,8 @@ struct BarresSemaines: View {
                 }
             }
         }
-        .chartXSelection(value: $touchee)
         .chartLegend(.hidden)
+        .toucherUneCategorie($touchee)
     }
 
     private func lignes(_ barre: ProgresCardio.Barre) -> [String] {
@@ -360,9 +358,7 @@ struct CourbeAllure: View {
     }
 
     private var reperes: [Double] {
-        let n = points.count
-        guard n > 4 else { return (0..<n).map(Double.init) }
-        return (0..<4).map { (Double($0) * Double(n - 1) / 3).rounded() }
+        AxeCourbe.reperes(points.count, auPlus: 4).map(Double.init)
     }
 
     var body: some View {
@@ -410,7 +406,7 @@ struct CourbeAllure: View {
                 }
             }
         }
-        .chartXSelection(value: $touche)
         .chartLegend(.hidden)
+        .toucherUnJour($touche, nombre: points.count)
     }
 }

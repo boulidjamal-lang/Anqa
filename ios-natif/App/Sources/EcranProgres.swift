@@ -49,10 +49,10 @@ struct EcranProgres: View {
         .task {
             guard modele == nil else { return }
             // Pour les captures : toujours les 30 derniers jours, quel que soit le dernier choix.
-            let ecran = ModeleProgres(application: application, periode: demonstration == nil ? periodeGardee : "30")
+            let ecran = ModeleProgres(application: application, periode: demonstration == nil ? periodeGardee : demonstration == "courbe-7j" ? "7" : "30")
             modele = ecran
             ouvrirOngletDemande()
-            if ["corps", "compo", "mesures", "photos"].contains(demonstration ?? "") { ecran.onglet = .corps }
+            if ["corps", "compo", "mesures", "photos", "courbe-7j"].contains(demonstration ?? "") { ecran.onglet = .corps }
             if demonstration == "photos" { photos = PhotosOuvertes(modele: ModelePhotosProgression(application: application)) }
             if demonstration == "mesures" { mesures = ecran.mesures() }
             if demonstration == "nutrition" || demonstration == "nutrition2" { ecran.onglet = .repas }
@@ -388,8 +388,8 @@ struct CaseCompo: View {
     }
 }
 
-/// Une courbe jour par jour : une ligne (qui passe par-dessus les jours sans valeur) et des points. Toucher la courbe
-/// montre un jour.
+/// Une courbe jour par jour : une ligne (qui passe par-dessus les jours sans valeur) et des points. Un toucher montre le
+/// jour le plus proche (sa date, la ligne et le point) et le garde affiché ; toucher le même jour le cache.
 struct CourbeJours: View {
     let etiquettes: [String]
     let ligne: [Double?]
@@ -399,6 +399,7 @@ struct CourbeJours: View {
     let unite: String
     let couleur: Color
     var compacte = false
+    @Environment(\.ecranDeDemonstration) private var demonstration
     /// L'endroit touché, compté en jours.
     @State private var touche: Double?
 
@@ -416,11 +417,9 @@ struct CourbeJours: View {
         return (bas - marge)...(haut + marge)
     }
 
-    /// Les jours dont la date s'écrit sous l'axe : cinq au plus (trois sur une petite courbe), répartis.
+    /// Les jours dont la date s'écrit sous l'axe : cinq au plus (trois sur une petite courbe), sans qu'elles se touchent.
     private var reperes: [Double] {
-        let n = etiquettes.count, nombre = compacte ? 3 : 5
-        guard n > nombre else { return (0..<n).map(Double.init) }
-        return (0..<nombre).map { (Double($0) * Double(n - 1) / Double(nombre - 1)).rounded() }
+        AxeCourbe.reperes(etiquettes.count, auPlus: compacte ? 3 : 5).map(Double.init)
     }
 
     private func ecrit(_ v: Double) -> String { JSONValeur.nombreFr(v, decimales: 1) + " " + unite }
@@ -477,24 +476,39 @@ struct CourbeJours: View {
                 }
             }
         }
-        .chartXSelection(value: $touche)
         .chartLegend(.hidden)
+        .toucherUnJour($touche, nombre: etiquettes.count)
+        .onChange(of: etiquettes) { _, _ in touche = nil }
+        .task {
+            // Pour les captures : l'avant-dernier jour touché.
+            if demonstration == "courbe-7j", !compacte, touche == nil { touche = Double(max(etiquettes.count - 2, 0)) }
+        }
     }
 
-    /// Ce que valent la ligne et le point au jour touché.
+    /// Ce que valent la ligne et le point au jour touché : la date, puis chaque valeur avec la pastille de sa série.
     private func bulle(_ rang: Int) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(etiquettes[rang]).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-            if let v = points.indices.contains(rang) ? points[rang] : nil {
-                Text("\(nomPoints) : \(ecrit(v))").font(.caption2.weight(.semibold)).monospacedDigit()
-            }
-            if !compacte, let v = ligne.indices.contains(rang) ? ligne[rang] : nil {
-                Text("\(nomLigne) : \(ecrit(v))").font(.caption2).monospacedDigit()
-            }
+        let l = compacte ? nil : ligne.indices.contains(rang) ? ligne[rang] : nil
+        let p = points.indices.contains(rang) ? points[rang] : nil
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(etiquettes[rang]).font(.caption.weight(.bold)).foregroundStyle(Theme.encre)
+            if let l { valeur(nomLigne, ecrit(l), pastille: couleur) }
+            if let p { valeur(nomPoints, ecrit(p), pastille: couleur.opacity(0.55)) }
+            if l == nil && p == nil { Text("Pas de valeur ce jour-là").font(.caption2).foregroundStyle(.secondary) }
         }
-        .padding(8)
-        .carteOlive(10)
-        .shadow(color: Color.black.opacity(0.12), radius: 6, y: 2)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .carteOlive(12)
+        .shadow(color: Color.black.opacity(0.14), radius: 6, y: 2)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func valeur(_ nom: String, _ texte: String, pastille: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(pastille).frame(width: 8, height: 8)
+            (Text("\(nom) : ").foregroundStyle(.secondary) + Text(texte).fontWeight(.semibold).foregroundStyle(Theme.encre))
+                .font(.caption2)
+                .monospacedDigit()
+        }
     }
 }
 
@@ -747,9 +761,7 @@ struct CourbeObjectif: View {
     }
 
     private var reperes: [Double] {
-        let n = etiquettes.count
-        guard n > 5 else { return (0..<n).map(Double.init) }
-        return (0..<5).map { (Double($0) * Double(n - 1) / 4).rounded() }
+        AxeCourbe.reperes(etiquettes.count, auPlus: 5).map(Double.init)
     }
 
     private func ecrit(_ v: Double) -> String { JSONValeur.nombreFr(v, decimales: 0) + (unite.isEmpty ? "" : " " + unite) }
@@ -818,8 +830,9 @@ struct CourbeObjectif: View {
                 }
             }
         }
-        .chartXSelection(value: $touche)
         .chartLegend(.hidden)
+        .toucherUnJour($touche, nombre: etiquettes.count)
+        .onChange(of: etiquettes) { _, _ in touche = nil }
     }
 
     private func bulle(_ rang: Int) -> some View {
