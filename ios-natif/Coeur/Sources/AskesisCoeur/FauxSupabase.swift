@@ -294,6 +294,13 @@ actor FauxSupabase: Transport {
             tables[table] = t
             return json(201, .objet(o))
         }
+        if d.methode == "POST", table == "erreurs_appli", let o = corps?.objet {
+            // Un signalement (« Signaler un problème ») : une simple insertion, sans relecture.
+            var t = tables[table] ?? []
+            t.append(o)
+            tables[table] = t
+            return Reponse(statut: 201)
+        }
         if d.methode == "POST" {
             let conflit = (parametres.first { $0.0 == "on_conflict" }?.1 ?? "id").split(separator: ",").map(String.init)
             guard (d.entetes["Prefer"] ?? "").contains("resolution=merge-duplicates") else { return json(400, ["message": "envoi sans « merge-duplicates »"]) }

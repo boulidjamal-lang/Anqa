@@ -1,5 +1,6 @@
 import SwiftUI
 import AskesisCoeur
+import UniformTypeIdentifiers
 
 /// L'onglet Moi : toi d'abord (vitrine, badges, Gymbro, objectif, corps), puis une seule
 /// section de réglages qui ouvre une page par sujet (rappels, santé, IA, affichage, compte).
@@ -263,6 +264,78 @@ extension EcranProfil {
         ecrit.locale = Locale(identifier: "fr_FR")
         ecrit.dateFormat = "d MMMM yyyy"
         return ecrit.string(from: d)
+    }
+}
+
+/// « Exporter mes données » : le fichier est fabriqué au moment du partage (`Application.exportDonnees`).
+private struct ExportAskesis: Transferable {
+    let nom: String
+    let application: Application
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .json) { e in
+            let donnees = await MainActor.run { e.application.exportDonnees() } ?? Data()
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(e.nom)
+            try donnees.write(to: url, options: .atomic)
+            return SentTransferredFile(url)
+        }
+    }
+}
+
+/// « Signaler un problème » : quelques mots, envoyés à l'équipe (Administration › Erreurs).
+private struct FeuilleSignalement: View {
+    @Environment(Application.self) private var application
+    @Environment(\.dismiss) private var fermer
+    @State private var texte = ""
+    @State private var envoi = false
+    @State private var erreur: String?
+    @State private var envoye = false
+    @FocusState private var champ: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if envoye {
+                    Section {
+                        Label("Merci ! Ton message est bien parti.", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.encre)
+                    }
+                } else {
+                    Section {
+                        TextField("Ce qui ne va pas, ou ce que tu aimerais…", text: $texte, axis: .vertical)
+                            .lineLimit(4...10)
+                            .focused($champ)
+                    } footer: {
+                        Text("L'écran, la version de l'app et le modèle d'iPhone partent avec ton message, rien d'autre.")
+                    }
+                    if let erreur {
+                        Section { Text(erreur).foregroundStyle(Theme.alerte) }
+                    }
+                }
+            }
+            .navigationTitle("Signaler un problème")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(envoye ? "Fermer" : "Annuler") { fermer() } }
+                if !envoye {
+                    ToolbarItem(placement: .confirmationAction) {
+                        if envoi { ProgressView() } else {
+                            Button("Envoyer") {
+                                envoi = true
+                                Task {
+                                    erreur = await application.signalerProbleme(texte, ecran: "moi")
+                                    envoi = false
+                                    if erreur == nil { envoye = true; champ = false }
+                                }
+                            }
+                            .fontWeight(.semibold)
+                            .disabled(texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                    }
+                }
+            }
+            .onAppear { champ = true }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
@@ -541,6 +614,7 @@ private struct PageIA: View {
 private struct PageAffichage: View {
     @Environment(Application.self) private var application
     @AppStorage(ThemeChoisi.cle) private var theme = "auto"
+    @State private var signalement = false
 
     var body: some View {
         List {
@@ -574,12 +648,16 @@ private struct PageAffichage: View {
                 } label: {
                     LigneVers(symbole: "flag.fill", couleurs: Degrade.vert, titre: "Revoir les premiers pas", precision: "Les étapes pour bien démarrer, en haut de Repas")
                 }
+                Button { signalement = true } label: {
+                    LigneVers(symbole: "exclamationmark.bubble.fill", couleurs: Degrade.rose, titre: "Signaler un problème", precision: "Un bug, une idée : décris-le, il arrive à l'équipe")
+                }
             } header: {
                 Text("Aide")
             }
         }
         .navigationTitle("Affichage et aide")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $signalement) { FeuilleSignalement() }
     }
 }
 
@@ -664,6 +742,15 @@ private struct PageCompte: View {
                 }
             } footer: {
                 Text("Ce que tu as noté reste gardé sur cet iPhone pour ce compte.")
+            }
+            Section {
+                ShareLink(item: ExportAskesis(nom: application.nomExport, application: application),
+                          preview: SharePreview(application.nomExport, image: Image(systemName: "doc.text"))) {
+                    LigneVers(symbole: "square.and.arrow.up.fill", couleurs: Degrade.teal, titre: "Exporter mes données",
+                              precision: "Profil, repas, eau, pesées, programmes et séances, en un fichier")
+                }
+            } footer: {
+                Text("Un fichier JSON à garder ou à ouvrir ailleurs. Il contient tes données : partage-le seulement avec qui tu veux.")
             }
             Section {
                 Button(role: .destructive) { suppression = true } label: {

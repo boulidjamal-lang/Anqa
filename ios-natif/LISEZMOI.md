@@ -84,8 +84,8 @@ repos qui défile et l'avancement, avec trois boutons : « Série faite », « +
 
 ### L'onglet Moi
 
-Toi d'abord (vitrine, saison, badges, Gymbro, objectif, corps), puis une seule section « Réglages » :
-les deux feuilles de la musculation et une page par sujet (Rappels, Santé et appareils, Intelligence artificielle,
+Toi d'abord (vitrine, badges, Gymbro, objectif, corps), puis une seule section « Réglages » :
+une page par sujet (les réglages de la musculation sont dans l'onglet Séance, le passe de saison dans la carte « Défis de la semaine ») (Rappels, Santé et appareils, Intelligence artificielle,
 Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppression du compte et la version).
 
 ### Le style « Olive »
