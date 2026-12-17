@@ -128,7 +128,7 @@ struct SectionBadgesProfil: View {
             if let modele {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(modele.badges) { b in
-                        Button { ouvert = b } label: { tuile(b) }
+                        Button { ouvert = b } label: { TuileBadge(badge: b) }
                             .buttonStyle(.plain)
                     }
                 }
@@ -144,18 +144,134 @@ struct SectionBadgesProfil: View {
         .sheet(item: $ouvert) { b in FeuilleBadge(badge: b) }
     }
 
-    private func tuile(_ b: Vitrine.Badge) -> some View {
+}
+
+/// Un badge en tuile : son médaillon, son nom, où on en est.
+struct TuileBadge: View {
+    let badge: Vitrine.Badge
+    var fond = Theme.fond
+
+    var body: some View {
         VStack(spacing: 8) {
-            Medaillon(badge: b, taille: 54)
-            Text(b.nom).font(.system(size: 14, weight: .bold)).foregroundStyle(.primary)
-            Text(b.detail).font(.system(size: 11.5)).foregroundStyle(.secondary).multilineTextAlignment(.center).lineLimit(2)
+            Medaillon(badge: badge, taille: 54)
+            Text(badge.nom).font(.system(size: 14, weight: .bold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
+            Text(badge.detail).font(.system(size: 11.5)).foregroundStyle(.secondary).multilineTextAlignment(.center).lineLimit(2)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .padding(.horizontal, 6)
-        .carteOlive(20, fond: Theme.fond)
+        .carteOlive(20, fond: fond)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(b.ok ? "gagné" : "pas encore")
+        .accessibilityValue(badge.ok ? "gagné" : "pas encore")
+    }
+}
+
+/// Le palier et les badges, ouverts depuis le palier de l'écran du jour : où j'en suis dans la saison (un toucher ouvre le
+/// passe de saison), puis tous les badges, ceux gagnés et les autres (un toucher explique chacun).
+struct FeuillePalierBadges: View {
+    @Environment(Application.self) private var application
+    @Environment(\.dismiss) private var fermer
+    @State private var vitrine: ModeleVitrine?
+    @State private var saison: ModeleSaison?
+    @State private var badgeOuvert: Vitrine.Badge?
+    @State private var passeOuvert = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if let saison { entete(saison.passe) }
+                    if let vitrine {
+                        badges(vitrine.badges)
+                    } else {
+                        ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                    }
+                }
+                .padding(16)
+            }
+            .background(Theme.fond)
+            .navigationTitle("Palier et badges")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { fermer() }.fontWeight(.semibold) } }
+            .sheet(item: $badgeOuvert) { b in FeuilleBadge(badge: b) }
+            .sheet(isPresented: $passeOuvert) {
+                if let saison { FeuillePasseSaison(modele: saison) }
+            }
+        }
+        .task {
+            if vitrine == nil { vitrine = ModeleVitrine(application: application) }
+            if saison == nil { saison = ModeleSaison(application: application) }
+        }
+        .onChange(of: application.version) { _, _ in
+            vitrine?.rafraichir()
+            saison?.actualiser()
+        }
+    }
+
+    private func entete(_ p: PasseSaison) -> some View {
+        let xp = { (n: Int) in JSONValeur.nombreFr(Double(n), decimales: 0) }
+        let suite = p.palier >= PasseSaisonRegles.paliers
+            ? "Dernier palier atteint : bravo !"
+            : "Encore \(xp(p.xpAvantSuivant)) XP pour le palier \(p.palier + 1)" + (p.prochaineRecompense.map { " · \($0.nom) au palier \($0.palier)" } ?? "")
+        return Button { passeOuvert = true } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 14) {
+                    Text("\(p.palier)")
+                        .font(.system(size: 28, weight: .black, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                        .frame(width: 60, height: 60)
+                        .background(Pastel.lavande.fort, in: Circle())
+                        .background(Circle().fill(Pastel.lavande.texte).offset(y: 3))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Palier \(p.palier) sur \(PasseSaisonRegles.paliers)")
+                            .font(.system(size: 19, weight: .heavy, design: .rounded))
+                            .foregroundStyle(Theme.encre)
+                        Text("Saison \(p.saison.nom) · \(xp(p.xp)) XP")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Pastel.lavande.texte)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Pastel.lavande.texte)
+                }
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Pastel.lavande.ombre)
+                        Capsule().fill(Pastel.lavande.fort).frame(width: max(8, g.size.width * Double(p.pourcentage) / 100))
+                    }
+                }
+                .frame(height: 10)
+                Text(suite).font(.footnote).foregroundStyle(Theme.encre)
+                Text(p.reste > 1 ? "Fin de la saison dans \(p.reste) jours" : "Dernier jour de la saison")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Pastel.lavande.texte)
+            }
+            .padding(18)
+            .tuilePastel(.lavande, rayon: 26)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Ouvre le passe de saison")
+    }
+
+    private func badges(_ liste: [Vitrine.Badge]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Badges").font(.system(size: 21, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre)
+                Spacer()
+                Text("\(liste.filter(\.ok).count) sur \(liste.count) gagnés")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                ForEach(liste) { b in
+                    Button { badgeOuvert = b } label: { TuileBadge(badge: b, fond: Theme.carte) }
+                        .buttonStyle(.plain)
+                }
+            }
+        }
     }
 }
 

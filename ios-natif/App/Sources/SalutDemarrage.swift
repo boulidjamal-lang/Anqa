@@ -1,17 +1,20 @@
 import SwiftUI
 import AskesisCoeur
 
-/// L'en-tête de l'écran du jour (style Olive) : le logo d'Askēsis, le palier de la saison dans son rond violet et sa barre d'XP, la série de jours
-/// suivis (la flamme) et la photo de profil (elle ouvre le profil). « Bonjour » ou « Bonsoir » et le nom d'utilisateur
+/// L'en-tête de l'écran du jour (style Olive) : le logo d'Askēsis, le palier de la saison dans son rond violet et sa barre d'XP (il ouvre
+/// le palier et les badges), la série de jours suivis (la flamme) et la photo de profil (elle ouvre le profil). « Bonjour » ou « Bonsoir » et le nom d'utilisateur
 /// remplacent le palier au démarrage de l'app (`majSalut`), puis s'effacent.
 struct SalutDemarrage: View {
     @Environment(Application.self) private var application
+    @Environment(\.ecranDeDemonstration) private var demonstration
     /// Le salut est encore affiché (quelques secondes après le démarrage).
     let bonjour: Bool
     let profil: () -> Void
 
     /// Le palier de la saison en cours, sa part déjà faite (0…1), le nom de la saison, et les jours suivis d'affilée.
     @State private var niveau = Niveau()
+    /// La fenêtre du palier et des badges.
+    @State private var palierOuvert = false
 
     struct Niveau: Equatable {
         var palier = 0
@@ -23,7 +26,7 @@ struct SalutDemarrage: View {
     var body: some View {
         HStack(spacing: 12) {
             LogoAskesis().frame(width: 22, height: 30)
-            Button(action: profil) {
+            Button { palierOuvert = true } label: {
                 HStack(spacing: 10) {
                     Text("\(niveau.palier)")
                         .font(.system(size: 19, weight: .black, design: .rounded))
@@ -62,7 +65,7 @@ struct SalutDemarrage: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Palier \(niveau.palier)\(niveau.saison.isEmpty ? "" : " de la saison \(niveau.saison)"), \(Int((niveau.part * 100).rounded())) % vers le suivant")
-            .accessibilityHint("Ouvre ton profil")
+            .accessibilityHint("Ouvre ton palier et tes badges")
             Spacer(minLength: 6)
             if niveau.serie > 0 {
                 HStack(spacing: 4) {
@@ -90,6 +93,8 @@ struct SalutDemarrage: View {
         .padding(.vertical, 6)
         .accessibilityElement(children: .contain)
         .task(id: application.version) { niveau = calculer() }
+        .task { if demonstration == "palier-badges" { palierOuvert = true } }
+        .sheet(isPresented: $palierOuvert) { FeuillePalierBadges() }
     }
 
     private func calculer() -> Niveau {
