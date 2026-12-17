@@ -20,3 +20,14 @@ Pour l'ouvrir :
 - Colab : Fichier › Importer un notebook.
 
 Commence par cocher `ESSAI_RAPIDE`.
+
+## Étape suivante prévue (après le résultat du premier entraînement)
+
+Seulement si le premier entraînement fait mieux que Gemma d'origine. Un notebook qui ajoute :
+
+- **SNAPMe** (ministère de l'agriculture américain, CC BY-SA 4.0) : 3 311 photos de vrais repas prises au téléphone. Les quantités sont déclarées par les participants, pas pesées. Il faut retrouver les grammes et les calories à partir des codes d'aliments américains.
+- **NutritionVerse-Real** (Kaggle, CC BY-NC-SA 4.0) : 889 photos de 251 assiettes, à l'iPhone, sous 10 angles, pesées. **Pas d'usage commercial** : si l'app devient payante, ré-entraîner sans elle.
+- **Un extrait de 3 000 photos de MM-Food-100K** (Hugging Face) : quantités estimées par les contributeurs. Sa licence n'est pas claire : la vérifier avant de lancer. Mêmes réserves que NutritionVerse-Real si l'app devient payante.
+
+Environ 9 500 photos en tout, soit 8 à 9 h sur une T4 de Kaggle (12 h au plus par session). MM-Food-100K en entier (~80 h) ne passe pas.
+Le modèle publié garde la même taille (3,6 Go) : seuls les nombres changent, pas leur quantité.
