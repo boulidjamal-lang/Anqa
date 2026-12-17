@@ -449,7 +449,7 @@ struct CourbeJours: View {
                     .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .overlay, alignment: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))) {
-                        bulle(choisi)
+                        bulle(choisi).fixedSize()
                     }
                 // Le jour touché, marqué sur la ligne.
                 if ligne.indices.contains(choisi), let v = ligne[choisi], v.isFinite {
@@ -810,7 +810,7 @@ struct CourbeObjectif: View {
                     .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .overlay, alignment: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))) {
-                        bulle(choisi)
+                        bulle(choisi).fixedSize()
                     }
             }
         }

@@ -587,7 +587,7 @@ struct CourbeExercice: View {
                     .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .overlay, alignment: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))) {
-                        bulle(choisie)
+                        bulle(choisie).fixedSize()
                     }
             }
         }

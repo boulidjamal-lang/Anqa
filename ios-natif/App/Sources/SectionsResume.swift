@@ -112,12 +112,14 @@ struct SectionsResume: View {
                 }
             }
             // La grille de 20 semaines (celle qui était dans Moi).
-            if let regularite {
-                GrilleRegularite(regularite: regularite, titre: false)
-                    .id("regularite")
-            } else {
-                Color.clear.frame(height: 150)
+            Group {
+                if let regularite {
+                    GrilleRegularite(regularite: regularite, titre: false)
+                } else {
+                    Color.clear.frame(height: 150)
+                }
             }
+            .id("regularite")
         }
         .task(id: application.version) {
             guard let coffre = application.depot?.coffre else { return }
