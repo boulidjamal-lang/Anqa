@@ -299,7 +299,7 @@ struct BarresSemaines: View {
                 RuleMark(x: .value("Semaine", touchee))
                     .foregroundStyle(Theme.gris.opacity(0.35))
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                    .annotation(position: .overlay, alignment: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))) {
                         BulleGraphique(titre: "Semaine du \(barre.etiquette)", lignes: lignes(barre))
                     }
             }
@@ -379,7 +379,7 @@ struct CourbeAllure: View {
                 RuleMark(x: .value("Sortie", Double(choisi.id)))
                     .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                    .annotation(position: .overlay, alignment: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))) {
                         BulleGraphique(titre: choisi.etiquette, lignes: [choisi.texte])
                     }
             }

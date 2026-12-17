@@ -77,7 +77,7 @@ struct EcranProgres: View {
             liste(modele)
                 .task {
                     // Pour les captures : la suite de l'onglet (composition, mensurations ; répartition, aliments ; records, pas).
-                    guard let suite = ["resume2": "suite-resume", "analyse-periode": "analyse-periode", "compo": "suite-corps","nutrition2": "suite-repas", "activite2": "suite-cardio", "muscu2": "suite-zones", "muscu3": "suite-muscu"][demonstration ?? ""] else { return }
+                    guard let suite = ["resume2": "suite-resume", "regularite": "regularite", "analyse-periode": "analyse-periode", "compo": "suite-corps","nutrition2": "suite-repas", "activite2": "suite-cardio", "muscu2": "suite-zones", "muscu3": "suite-muscu"][demonstration ?? ""] else { return }
                     try? await Task.sleep(for: .milliseconds(700))
                     defilement.scrollTo(suite, anchor: .top)
                 }
@@ -448,9 +448,15 @@ struct CourbeJours: View {
                 RuleMark(x: .value("Jour", Double(choisi)))
                     .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                    .annotation(position: .overlay, alignment: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))) {
                         bulle(choisi)
                     }
+                // Le jour touché, marqué sur la ligne.
+                if ligne.indices.contains(choisi), let v = ligne[choisi], v.isFinite {
+                    PointMark(x: .value("Jour", Double(choisi)), y: .value(nomLigne, v))
+                        .foregroundStyle(couleur)
+                        .symbolSize(compacte ? 50 : 80)
+                }
             }
         }
         .chartXScale(domain: -0.3...(Double(max(etiquettes.count - 1, 1)) + 0.3))
@@ -803,7 +809,7 @@ struct CourbeObjectif: View {
                 RuleMark(x: .value("Jour", Double(choisi)))
                     .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                    .annotation(position: .overlay, alignment: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))) {
                         bulle(choisi)
                     }
             }

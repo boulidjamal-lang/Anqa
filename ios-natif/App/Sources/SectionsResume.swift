@@ -114,6 +114,7 @@ struct SectionsResume: View {
             // La grille de 20 semaines (celle qui était dans Moi).
             if let regularite {
                 GrilleRegularite(regularite: regularite, titre: false)
+                    .id("regularite")
             } else {
                 Color.clear.frame(height: 150)
             }

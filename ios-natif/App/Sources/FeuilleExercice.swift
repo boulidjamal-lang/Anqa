@@ -586,7 +586,7 @@ struct CourbeExercice: View {
                 RuleMark(x: .value("Séance", Double(choisie)))
                     .foregroundStyle(Theme.gris.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                    .annotation(position: .overlay, alignment: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))) {
                         bulle(choisie)
                     }
             }
