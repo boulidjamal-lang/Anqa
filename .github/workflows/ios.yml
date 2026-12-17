@@ -270,7 +270,8 @@ jobs:
     name: App iPhone pure (compiler et photographier)
     if: ${{ github.event_name == 'workflow_dispatch' && (inputs.app_native || inputs.natif_app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
-    timeout-minutes: 60
+    # La compilation « comme pour l'envoi » (optimisée, avec MLX) prend à elle seule près d'une demi-heure.
+    timeout-minutes: 80
     defaults:
       run:
         working-directory: ios-natif/App
@@ -328,6 +329,16 @@ jobs:
           ECRANS_DEMANDES: ${{ inputs.ecrans }}
         run: bash scripts/captures.sh build/Build/Products/Debug-iphonesimulator/Askesis.app captures
 
+      # Les captures partent tout de suite : on les voit sans attendre la compilation « comme pour l'envoi », qui suit.
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && inputs.ecrans != 'aucun' }}
+        with:
+          name: captures-natif
+          path: |
+            ios-natif/App/captures
+            ios-natif/App/build.log
+          if-no-files-found: ignore
+
       # L'app envoyée sur TestFlight est compilée autrement (« Release » : sans le compte de démonstration ni le faux
       # serveur). On vérifie ici qu'elle se compile aussi de cette façon, avant tout envoi.
       - name: Compiler comme pour l'envoi (sans signature)
@@ -347,9 +358,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: captures-natif
+          name: compilation-natif
           path: |
-            ios-natif/App/captures
             ios-natif/App/build.log
             ios-natif/App/build-envoi.log
           if-no-files-found: ignore
