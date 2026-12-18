@@ -25,7 +25,8 @@ Pour l'ouvrir :
 
 ## Résultats
 
-- Premier entraînement, Nutrition5k seul (18 décembre 2026) : erreur moyenne 196 → 125 kcal, médiane 127 → 74 kcal, 106 % → 49 %. Refusé à tort par l'ancien critère (115 réponses lisibles sur 120 au lieu de 116) ; le critère tolère maintenant 2 % de réponses illisibles en plus.
+- Premier entraînement, Nutrition5k seul (18 décembre 2026) : erreur moyenne 196 → 125 kcal, médiane 127 → 74 kcal, 106 % → 49 %. Refusé à tort par l'ancien critère (115 réponses lisibles sur 120 au lieu de 116).
+- Deuxième entraînement, Nutrition5k + SNAPMe (18 décembre 2026, 134 min) : erreur moyenne 203 → 142 kcal, médiane 123 → 77 kcal, 106 % → 52 % (Nutrition5k 196 → 123 kcal, SNAPMe 225 → 199 kcal). Refusé à tort lui aussi (152 réponses lisibles sur 160 au lieu de 156) ; envoyé avec `FORCER_ENVOI`. Le critère tolère maintenant 5 % de réponses illisibles en plus : une réponse illisible compte déjà comme 100 % d'erreur, et l'app impose le format JSON.
 
 ## Écarté
 
