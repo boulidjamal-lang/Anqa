@@ -15,7 +15,7 @@
 6. l'envoie sur le compte Hugging Face de l'utilisateur, avec la licence de la donnée la plus stricte : CC BY-SA 4.0 par défaut (usage commercial permis, en citant les sources et en gardant la même licence). Le jeton `HF_TOKEN` vient des Secrets de Kaggle ou de Colab.
 
 Le modèle publié garde la même taille (3,6 Go) : seuls les nombres changent, pas leur quantité.
-Pour l'adopter, il faudra changer `IALocale.modeles` (dépôt, révision, taille), puis l'essayer sur un iPhone.
+Adopté (18 décembre 2026) : `IALocale.modeles` pointe sur `Askesis/gemma-4-e2b-askesis-repas-4bit` à la révision `62afd51836b8085dad2a6467fe995c5ef382380e` (mêmes 10 fichiers et 2 511 tenseurs que l'original, vérifiés). L'ancien Gemma est effacé au lancement ; il faut retélécharger 3,6 Go. Reste à l'essayer sur un iPhone.
 
 Pour l'ouvrir :
 - Kaggle : Create › New Notebook, puis File › Import Notebook. Dans Settings : Accelerator « GPU T4 x2 » et Internet « On » (téléphone vérifié). Dans Add-ons › Secrets : ajoute `HF_TOKEN` et coche-le.

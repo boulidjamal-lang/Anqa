@@ -221,6 +221,13 @@ final class TelechargementGemma {
         #endif
     }
 
+    /// Efface, en arrière-plan, les modèles remplacés (le Gemma d'origine, les Qwen essayés) : l'app ne s'en sert plus.
+    static func effacerAnciens() {
+        #if canImport(IALocale)
+        Task.detached(priority: .utility) { IALocale.effacerAncienModele() }
+        #endif
+    }
+
     /// « 3,6 Go ».
     static var taille: String {
         #if canImport(IALocale)

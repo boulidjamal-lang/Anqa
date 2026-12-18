@@ -28,7 +28,10 @@ struct AskesisApp: App {
             .tint(Theme.accent)
             // La police arrondie d'Olive, partout (feuilles comprises).
             .fontDesign(.rounded)
-            .task { await demarrage.preparer() }
+            .task {
+                TelechargementGemma.effacerAnciens()
+                await demarrage.preparer()
+            }
             .onAppear { ThemeChoisi.appliquer(theme) }
             .onChange(of: theme) { _, choix in ThemeChoisi.appliquer(choix) }
         }

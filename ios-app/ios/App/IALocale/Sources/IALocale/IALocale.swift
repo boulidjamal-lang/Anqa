@@ -24,10 +24,15 @@ public struct ModeleLocal: Sendable {
 /// L'IA locale : Gemma 4 E2B (4 bits) tourne sur l'iPhone, sans réseau une fois
 /// téléchargé. Pour les iPhone sans Apple Intelligence. (Qwen3-VL 4B, essayé,
 /// voyait moins bien et bouclait : retiré.)
+///
+/// C'est Gemma entraîné sur des photos de repas (Nutrition5k et SNAPMe, voir
+/// ia-entrainement/) : sur 160 repas jamais vus, erreur moyenne de 203 à 142 kcal,
+/// médiane de 123 à 77 kcal. Même format, mêmes 2 511 tenseurs que
+/// mlx-community/gemma-4-e2b-it-4bit, qu'il remplace.
 public enum IALocale {
     public static let modeles: [ModeleLocal] = [
-        ModeleLocal(id: "gemma", nom: "Gemma 4 E2B", depot: "mlx-community/gemma-4-e2b-it-4bit",
-                    revision: "238767527555cb75a05732a84dff5d6ba0dd6809", taille: 3_600_000_000, finsDeTour: ["<turn|>"])
+        ModeleLocal(id: "gemma", nom: "Gemma 4 E2B", depot: "Askesis/gemma-4-e2b-askesis-repas-4bit",
+                    revision: "62afd51836b8085dad2a6467fe995c5ef382380e", taille: 3_600_000_000, finsDeTour: ["<turn|>"])
     ]
     static let cleChoix = "IALocale.modele"
     /// Le modèle choisi (Gemma par défaut).
@@ -77,11 +82,11 @@ public enum IALocale {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("IALocale/\(m.dossierNom)", isDirectory: true)
     }
-    /// Les modèles essayés puis retirés (Qwen3-VL 2B et 4B) : effacés, leurs 1,8
-    /// et 3,1 Go rendus.
+    /// Les modèles essayés puis retirés (Qwen3-VL 2B et 4B) et le Gemma d'origine,
+    /// remplacé par Gemma entraîné : effacés, leurs 1,8, 3,1 et 3,6 Go rendus.
     static var anciensModeles: [URL] {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return ["Qwen3-VL-2B-Instruct-4bit", "Qwen3-VL-4B-Instruct-4bit"].map {
+        return ["Qwen3-VL-2B-Instruct-4bit", "Qwen3-VL-4B-Instruct-4bit", "gemma-4-e2b-it-4bit"].map {
             base.appendingPathComponent("IALocale/\($0)", isDirectory: true)
         }
     }
