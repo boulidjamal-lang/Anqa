@@ -17,6 +17,8 @@
 Le modèle publié garde la même taille (3,6 Go) : seuls les nombres changent, pas leur quantité.
 Adopté (18 décembre 2026) : `IALocale.modeles` pointe sur `Askesis/gemma-4-e2b-askesis-repas-4bit` à la révision `62afd51836b8085dad2a6467fe995c5ef382380e` (mêmes 10 fichiers et 2 511 tenseurs que l'original, vérifiés). L'ancien Gemma est effacé au lancement ; il faut retélécharger 3,6 Go. Reste à l'essayer sur un iPhone.
 
+L'entraînement lui-même (l'adaptateur LoRA, ~100 Mo) est gardé dans le dépôt **privé** `Askesis/gemma-repas-lora` : un prochain entraînement pourra en repartir (reprise à ajouter au notebook).
+
 Pour l'ouvrir :
 - Kaggle : Create › New Notebook, puis File › Import Notebook. Dans Settings : Accelerator « GPU T4 x2 » et Internet « On » (téléphone vérifié). Dans Add-ons › Secrets : ajoute `HF_TOKEN` et coche-le.
 - Colab : Fichier › Importer un notebook.
