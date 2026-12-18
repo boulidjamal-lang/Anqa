@@ -39,7 +39,10 @@ Sur demande, en assumant les licences non libres :
 - NutritionVerse-Real (CC BY-NC-SA 4.0) ;
 - January Food Benchmark (January AI, licence des données non précisée) : 861 repas sur 1 000. Les quantités (tasses, tranches) sont converties en grammes : au poids s'il est donné, au volume pour les boissons, sinon calories ÷ kcal pour 100 g (table de 413 aliments écrite pour l'occasion, puis table USDA SR Legacy). 90 aliments frits ou panés.
 
-Comparaison sur 120 + 40 + 30 + 40 + 60 repas jamais vus. La fiche du modèle publié dit « CC BY-NC-SA 4.0 » et que la licence de JFB n'est pas précisée.
+- Food Portion Benchmark (ISSAI, CC BY-NC 4.0) : 2 000 photos de plats d'Asie centrale pesés, sous plusieurs angles. Il ne donne que les grammes : les valeurs pour 100 g sont masquées à l'entraînement (Gemma n'apprend que les noms et les grammes) ;
+- SimpleFood45 (Purdue, CC BY-NC-ND 4.0) : 420 photos de 45 aliments pesés avec leurs calories ; protéines, glucides, lipides masqués.
+
+Comparaison sur 120 + 40 + 30 + 40 + 60 + 5 repas jamais vus. La fiche du modèle publié dit « CC BY-NC-SA 4.0 » et que la licence de JFB n'est pas précisée.
 
 ## Écarté
 
