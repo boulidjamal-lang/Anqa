@@ -30,6 +30,17 @@ Pour l'ouvrir :
 - Premier entraînement, Nutrition5k seul (18 décembre 2026) : erreur moyenne 196 → 125 kcal, médiane 127 → 74 kcal, 106 % → 49 %. Refusé à tort par l'ancien critère (115 réponses lisibles sur 120 au lieu de 116).
 - Deuxième entraînement, Nutrition5k + SNAPMe (18 décembre 2026, 134 min) : erreur moyenne 203 → 142 kcal, médiane 123 → 77 kcal, 106 % → 52 % (Nutrition5k 196 → 123 kcal, SNAPMe 225 → 199 kcal). Refusé à tort lui aussi (152 réponses lisibles sur 160 au lieu de 156) ; envoyé avec `FORCER_ENVOI`. Le critère tolère maintenant 5 % de réponses illisibles en plus : une réponse illisible compte déjà comme 100 % d'erreur, et l'app impose le format JSON.
 
+## Troisième entraînement (préparé le 18 décembre 2026)
+
+Sur demande, en assumant les licences non libres :
+- reprise de l'entraînement précédent (`REPRISE = "Askesis/gemma-repas-lora"`) : « Avant » est alors le Gemma déjà dans l'app ;
+- Nutrition5k vu de côté : la première image d'une vidéo par assiette (2,5 Mo téléchargés sur 30 à 45), environ 3 500 photos ;
+- SNAPMe montré deux fois ;
+- NutritionVerse-Real (CC BY-NC-SA 4.0) ;
+- January Food Benchmark (January AI, licence des données non précisée) : 861 repas sur 1 000. Les quantités (tasses, tranches) sont converties en grammes : au poids s'il est donné, au volume pour les boissons, sinon calories ÷ kcal pour 100 g (table de 413 aliments écrite pour l'occasion, puis table USDA SR Legacy). 90 aliments frits ou panés.
+
+Comparaison sur 120 + 40 + 30 + 40 + 60 repas jamais vus. La fiche du modèle publié dit « CC BY-NC-SA 4.0 » et que la licence de JFB n'est pas précisée.
+
 ## Écarté
 
 - **MM-Food-100K** (Hugging Face) : licence OpenRAIL-M réservée à l'usage non commercial, et des valeurs grossières (par exemple 300 g de poulet frit annoncés à 400 kcal) qui apprendraient des erreurs à Gemma.
