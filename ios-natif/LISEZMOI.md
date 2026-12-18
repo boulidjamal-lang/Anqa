@@ -1,0 +1,499 @@
+# L'app iPhone pure (Swift)
+
+En chantier, à côté de l'app actuelle (`ios-app/`, l'appli web dans une coque iPhone). L'app du TestFlight ne
+change pas tant que celle-ci ne fait pas au moins aussi bien. Les deux applis — le site et l'app iPhone — gardent
+les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve dans l'autre.
+
+## Où on en est
+
+| Pièce | État |
+|---|---|
+| `Coeur/` — données, réparation, fusion, synchronisation | fait, vérifié contre l'appli web |
+| Connexion au serveur (compte, lectures par pages, envois) | fait, vérifié contre les demandes de l'appli web |
+| Données gardées sur l'appareil (journal d'écritures, photo du compte) | fait : une écriture coupée ne perd ni n'abîme rien |
+| Session gardée dans le trousseau de l'iPhone | écrit, à essayer sur un Mac puis sur un iPhone |
+| L'app sans ses écrans (compte, données, envois) et un compte de démonstration | fait |
+| Écrans : connexion, accord à donner, Repas du jour, ajout à la main, profil | écrits, compilés et photographiés sur un Mac de GitHub |
+| Feuille « Ajouter » : habitués du repas, repas à reprendre, « Déjà mangé », portion à régler, favoris | fait, mêmes règles et mêmes données que l'appli web. Disposition : recherche, repas, puis les autres façons d'ajouter en tuiles nommées (Scanner, Photo IA, Recette), repas à reprendre, habitués ; pendant une recherche, les résultats passent devant, puis « Saisir … à la main » au nom tapé. Un code-barres tapé dans la recherche (8, 12, 13 ou 14 chiffres, clé juste) est cherché tout de suite comme au scanner — ta base, les aliments partagés, puis OpenFoodFacts — ; 8 à 14 chiffres sans clé juste : la ligne « Chercher le code-barres … » (`CodeBarre`, `codeBarreComplet` du site, `CodeBarreTests`) |
+| Un aliment noté : toucher pour modifier sa quantité ou son unité, glisser pour le dupliquer ou le retirer | fait, mêmes règles que l'appli web (fibres, sel, poids cuit et eau bue suivent) |
+| Eau bue (besoin du jour, +250 ml, +500 ml, +1 L, autre quantité), pas du jour, pesée du jour | fait, mêmes règles, mêmes garde-fous et mêmes phrases que l'appli web |
+| Profil : objectif (maintien, recomposition, sèche, prise de masse), ajustement d'après la balance, sexe, âge, taille | fait, mêmes règles que l'appli web |
+| « Ta journée » : d'où vient l'objectif (dépense estimée ligne par ligne, eau, ajustement d'après la balance) | fait, mêmes lignes que l'appli web |
+| Création de compte (email, mot de passe, nom d'utilisateur, deux accords), email à confirmer, mot de passe oublié, changement de mot de passe, nom d'utilisateur (enregistré à la première connexion, demandé s'il manque), suppression du compte | fait, mêmes vérifications dans le même ordre, mêmes phrases et mêmes demandes que l'appli web ; écrans écrits |
+| Calculs du jour (totaux, objectif, macros, séance prévue, ajustement à la balance) | fait, mêmes chiffres que l'appli web |
+| Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), aide « pesé cuit ? » | fait, mêmes demandes et mêmes règles que l'appli web |
+| Code-barres : lu par la caméra ou tapé ; notre base d'abord (aliments des utilisateurs, base d'aliments), puis OpenFoodFacts, puis ce qui a déjà été mangé | fait, mêmes demandes et mêmes règles que l'appli web ; la caméra reste à essayer sur un iPhone |
+| Recettes : les siennes (créer, modifier, supprimer, une portion d'un toucher, les ingrédients d'un aliment réglés un à un), celles que l'administration partage, et les 1 723 d'Askēsis (catégories, recherche par nom puis ingrédients, affinages « protéinées / mon reste / végétariennes », tri, fiche à ½–4 portions, source citée) | fait, mêmes valeurs, même ordre et mêmes phrases que l'appli web ; écrans écrits |
+| Apple Santé : pas des 7 derniers jours (la plus grande valeur gagne), pesées et masse grasse des 90 derniers (jamais par-dessus une saisie), à l'ouverture et à chaque retour dans l'app, une fois par minute au plus | cœur fait, mêmes journées et mêmes mesures que l'appli web sur 300 comptes au hasard ; lecture HealthKit et réglage dans Profil écrits, à essayer sur un iPhone |
+| Notifications : fin de repos (sonne écran verrouillé), séance laissée en plan 30 min après la dernière action ; rappels des 7 prochains jours — protéines, hydratation, séance prévue (1 h avant, puis si pas faite), pesée, série en danger ; réglés dans Profil | cœur fait, mêmes notifications que l'appli web (468 fins de repos, 201 rappels de pause, 2 438 rappels du jour sous 3 fuseaux) ; envoi par l'iPhone écrit, à essayer ; le rappel « défi de la semaine » attend le passe de saison |
+| Analyser un repas (photo, description, ou les deux) par l'IA en ligne : l'accord demandé une fois, la photo réduite, l'analyse déposée au serveur qui la relance jusqu'à réussir (appli ouverte ou fermée), le résultat retrouvé au retour (« Ton analyse de repas est prête »), puis chaque aliment associé à une entrée de ta base (ou créé), ses quantités réglées, l'ajout au repas ou la création de la recette ; l'aliment nouveau rejoint la base des utilisateurs | fait, mêmes consignes, mêmes calculs (poids, médiane des trois estimations, marge, total annoncé), mêmes demandes au serveur (72 scénarios) et mêmes phrases que l'appli web ; écrans écrits, à essayer sur un iPhone avec le vrai serveur |
+| Analyse d'un repas par Apple Intelligence (sur l'iPhone, sans réseau ni accord ; le texte dès iOS 26, la photo avec iOS 27), le coach du jour, les idées de repas et le bilan de période par elle aussi ; choix du moteur dans Profil › Intelligence artificielle ; repli sur l'IA en ligne si elle échoue (coach, idées, bilan) ou manque | fait côté cœur (14 scénarios avec un faux moteur : aucune demande en ligne, aucun accord, la photo seulement quand l'iPhone la lit, le choix du moteur, les replis) ; le modèle lui-même (FoundationModels, même code que l'app Capacitor) ne se lance que sur un iPhone compatible : à essayer sur un vrai iPhone 15 Pro ou plus récent |
+| Modèle des serveurs privés d'Apple (Private Cloud Compute, iOS 27) : les demandes d'Apple Intelligence passent d'abord par lui, l'iPhone répond seul sans réseau, à la limite du jour ou si le serveur échoue ; interrupteur « Serveurs privés d'Apple » dans Profil › Intelligence artificielle, avec la dernière réponse ; coupé au lancement suivant si l'app s'est fermée pendant une de ses réponses (le plantage de FoundationModels vu sur iOS 27.2 et 27.2.1 dans l'app Capacitor) | actif : Apple a accordé l'autorisation au compte (décembre 2026) ; `com.apple.developer.private-cloud-compute` dans les autorisations de l'app et `AskesisModeleServeur: true` dans Info.plist (project.yml). La conversation avec Olive passe aussi par lui, l'iPhone reprenant le fil s'il ne répond pas. Si la signature refuse l'autorisation, cocher la capacité « Access to models on Private Cloud Compute » sur l'identifiant de l'app, com.jambou.askesis (developer.apple.com, Identifiers). Erreurs du serveur dans le SDK (Xcode 27.2) : `networkFailure`, `quotaLimitReached`, `serviceUnavailable` |
+| Analyse d'un repas par le modèle libre téléchargé (Gemma, MLX), et Olive avec lui | fait : le paquet `IALocale` de l'ancienne app (téléchargé une fois, 3,6 Go, iPhone avec 6 Go de mémoire) ; c'est Gemma entraîné sur des photos de repas (`Askesis/gemma-4-e2b-askesis-repas-4bit`, voir `ia-entrainement/`), l'ancien Gemma est effacé au lancement ; au choix de chacun dans Réglages › Intelligence artificielle (Apple Intelligence ou Gemma ; sans choix, Apple Intelligence si elle est là), `MoteurIPhone` route ; à essayer sur un vrai iPhone |
+| **IA en ligne (Gemini) coupée pour l'instant** | `Application.iaEnLigneCoupee` (réglé dans `Demarrage`) : rien ne part au serveur « ia », pas d'accord demandé, pas d'essais ; le texte, les photos et Olive passent par Apple Intelligence ou Gemma ; les programmes par l'IA ne se proposent plus. Pour la rallumer : retirer la ligne de `Demarrage` (le code et ses tests restent) |
+| Un aliment noté à la main, scanné ou repris de la recherche qui rejoint la base des utilisateurs (une fois gardé, jamais un aliment déjà dans la base) ; la photo d'un repas gardée en vignette avec lui (40 au plus, sur l'iPhone) | fait, mêmes demandes que l'appli web (`PartageAjoutTests`) |
+| Envoi sur TestFlight (app « Askesis », com.jambou.askesis) | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures — « ecrans: aucun » pour les sauter —, puis envoi). Décembre 2026 : l'app native a pris l'identifiant de l'app web emballée (version 1.1, au-dessus de sa 1.0.0) ; l'app web emballée est passée sous com.jambou.askesis.natif (« Askēsis web ») |
+| Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours (pavé de saisie, coche, records, repos, RIR, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
+| Séance : créer, modifier, dupliquer, supprimer ses programmes ; la bibliothèque (recherche, muscle, matériel, onglets Tous / Pratiqués / Niveau, exercices proches) ; ses propres exercices (nom, muscles, matériel, au temps, photo) | fait, mêmes règles et même ordre que l'appli web ; écrans écrits |
+| Séance : la fiche d'un exercice — photos, muscles, faisceaux, consignes ; chiffres, courbe de progression, records, niveau de force ; toutes les séances où il a été fait | fait, mêmes textes et mêmes chiffres que l'appli web ; écran écrit |
+| Séance : la bibliothèque partagée — exercices renommés, retirés, fusionnés ou restaurés dans Administration, exercices créés par les autres comptes — lue à chaque synchronisation complète, gardée sur l'appareil | fait, mêmes demandes et mêmes règles que l'appli web |
+| Séance › Cardio : les minutes de la semaine face à l'objectif (150 à 300 min, une minute intense compte double), les dernières séances mois par mois, plus longue sortie, meilleure allure, minutes par jour ; la fenêtre « Séance cardio » (activité, durée, distance, intensité, jour, note ; dépense et allure en direct ; modifier, déplacer, supprimer, annuler) | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
+| Séance : vidéos de démonstration | à faire |
+| Progrès : la période (7 jours … tout, ou une plage choisie), les séries sur 365 jours (l'objectif de chaque jour, calories, macros, eau, pas, pesées, composition, sport), le bilan d'une période ; l'onglet Corps (tendance et rythme du poids, courbe, composition, projection vers le poids visé, mensurations) ; le poids visé et la fenêtre « Mesures » | fait, mêmes chiffres que l'appli web ; écrans écrits |
+| Progrès › Repas : la moyenne par jour face à l'objectif, les journées dans la cible, les protéines par kilo, l'eau, chacun avec son évolution face à la période d'avant ; l'écart du week-end ; les courbes calories, protéines, glucides, lipides et eau face à l'objectif de chaque jour ; la répartition moyenne ; les aliments les plus mangés | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
+| Progrès › Cardio : la semaine en cours face à l'objectif (anneau, ce qu'il reste), le total et la moyenne de la période, les minutes semaine par semaine (facile, modérée, intense comptée double), l'allure d'un sport au choix, les records, les pas | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
+| Progrès › Muscu : les chiffres de la période (séances, volume, force) face à la période d'avant, ta force exercice par exercice (1RM estimé et sa courbe), la progression d'un exercice au choix, les records, le niveau de force, les séances par mois et par groupe musculaire, les programmes | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
+| Progrès › Muscu : séries par muscle sur les 8 dernières semaines (une case par semaine, colorée selon sa zone de volume), la semaine en cours muscle par muscle (barre, ce qu'il reste à faire, détail par faisceau et points à surveiller), les quatre zones | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit ; les zones personnalisées (réglages de l'appli web) sont lues, pas encore modifiables |
+| Progrès › Résumé (l'onglet d'abord montré) : la période en une phrase et la courbe de poids avec sa projection, quatre chiffres (poids, calories, volume de muscu, cardio) avec leur petit dessin, la maintenance réelle d'après la balance, ce qui a bougé (records, week-end, muscles en retrait, protéines, jours dans la cible), la régularité sur 35 jours | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit ; l'explication détaillée de la maintenance (fenêtre de l'appli web) reste à faire |
+| Progrès : photos avant / après (liste, ajout par la caméra ou la galerie à la date choisie, suppression, comparaison de la plus ancienne et de la plus récente) | fait, mêmes demandes de stockage que l'appli web (photos réduites, lien signé une heure) ; la caméra reste à essayer sur un iPhone |
+| Analyses par l'IA : « Analyser ma période » (Progrès › Résumé), « Analyser ma journée » (Repas › journée), « Idées de l'IA selon mes macros » (feuille Recettes) | fait, mêmes consignes que l'appli web, vérifiées sur des milliers de comptes (`AnalysesIATests`, `ProgresTests`) |
+| Passe de saison : saison de deux mois, 50 paliers de 250 XP, XP des séances, records, journées notées, eau, pesées et défis ; les trois défis de la semaine (bandeau de l'onglet Séance) ; bilans de saison (celui d'une saison qui se termine s'ouvre une fois) ; rappel « Défi de la semaine » le week-end | fait : XP, paliers, défis et rappels identiques à ceux de l'appli web sur 360 cas (`SaisonTests`, `generer-saison.js`). Les défis entre gymbros gagnés comptent (+200 XP) ; le classement de la saison entre amis est dans Gymbro. Pas repris : le choix du cadre d'avatar |
+| Réglages musculation : seuils des zones de volume muscle par muscle, RIR après chaque série, repos par défaut, pas de charge de chaque matériel | fait, mêmes règles et mêmes limites que l'appli web (`ReglagesMuscuTests`) |
+| Progrès › Muscu : toucher un programme ouvre sa dernière séance en détail | fait |
+| Programme par IA (onglet Séance) : le questionnaire en sept étapes (objectif, expérience et charges pré-remplies, jours, durée, répartition, matériel, muscles à mettre en avant, exercices à garder ou éviter, sommeil, stress, zones gênantes), le récapitulatif, la consigne contrainte à la bibliothèque d'exercices, les programmes proposés à cocher avec leurs séries par semaine et par muscle, l'ajout au compte | fait, même questionnaire, même consigne et même lecture de la réponse que l'appli web sur 120 cas (`ProgrammeIATests`, `generer-programme-ia.js`) |
+| Progrès › Résumé : toucher « Ta maintenance réelle » l'explique avec les chiffres de la personne (le calcul pas à pas, ce qu'elle en mange, comment rendre le chiffre juste ; ce qu'il manque quand elle n'est pas encore calculée) | fait, mêmes phrases et mêmes chiffres que l'appli web sur 671 périodes (`ProgresTests`) |
+| L'icône de chaque aliment (journal, feuille d'ajout, aliments les plus mangés) : celle que son nom suggère, ou celle choisie à la main (appui long › « Changer l'icône ») | fait : la liste de mots-clés est celle de l'appli web, 9 157 noms vérifiés (`IconesAlimentsTests`, `generer-icones.js`) |
+| Santé, code-barres, IA, notifications, achats | à faire |
+
+## L'app (`App/`)
+
+Les écrans, en SwiftUI, au-dessus du cœur : ils lisent ses modèles (`Application`, `ModeleRepas`) et appellent leurs
+gestes, rien d'autre. Le projet Xcode n'est pas gardé dans le dépôt : `xcodegen generate` le fabrique depuis
+`App/project.yml`.
+
+Pour voir les écrans sans Mac : Actions → « App iOS » → cocher « Seulement l'app iPhone pure ». La chaîne compile
+l'app pour le simulateur (sans signature), la lance sur son compte de démonstration — sans réseau ni vrai compte, le
+jour fixé au mardi 8 décembre 2026 — et photographie chaque écran en clair et en sombre (`App/scripts/captures.sh`).
+Rien n'est envoyé nulle part.
+
+### L'activité en direct de la séance (`App/Activite/`)
+
+Pendant une séance, l'écran verrouillé et la Dynamic Island montrent l'exercice, la série à faire (charge × reps), le
+repos qui défile et l'avancement, avec trois boutons : « Série faite », « +30 s », « Passer » — sans déverrouiller.
+- Le cœur donne l'état tout prêt (`Entrainement.etatActivite`, `ActiviteSeance.swift`) et l'annonce à chaque changement
+  de la séance (`Application.surSeance`, appelé par `suivreLaSeance`) ; les trois gestes sont ceux de l'app
+  (`ModeleSeance.validerSerieAFaire`, `allongerRepos`, `passerRepos` : le +30 s est retenu pour l'exercice comme le + du
+  minuteur).
+- L'app (`ActiviteEnDirect.swift`) démarre l'activité avec la séance, la met à jour quand l'état change, l'arrête à la fin.
+  À la fin d'un repos, l'état est « périmé » : l'écran verrouillé retire le repos tout seul, même app endormie.
+- L'extension `AskesisActivite` (WidgetKit) ne dépend ni du cœur ni du thème : elle dessine l'état que l'app lui envoie.
+  Ce qu'elles partagent (l'état, les boutons, la vue de l'écran verrouillé) est dans `Activite/Partage/`, compilé dans
+  les deux. Les boutons sont des `LiveActivityIntent` : iOS les exécute dans l'app, relancée en arrière-plan s'il le faut
+  (`ActionsSeance.faire`, branché dès `AskesisApp.init`).
+- Capture « verrou » : l'aperçu de l'écran verrouillé pendant un repos, puis à la fin du repos.
+
+### Le widget « Ta journée » (`App/Activite/WidgetResume.swift`)
+
+Sur l'écran d'accueil (petit, moyen) et l'écran verrouillé (rond, rectangle) : les calories qui restent dans leur anneau,
+l'eau bue, les protéines. L'app écrit les chiffres d'aujourd'hui dans le groupe partagé `group.com.jambou.askesis`
+(`ResumeWidget`, `Activite/Partage/`) à chaque changement de la journée et en quittant l'app ; après minuit, le widget
+attend l'app (« Ouvre Askēsis pour ta journée »).
+
+### L'onglet Moi
+
+Toi d'abord (vitrine, Gymbro, objectif, corps), puis une seule section « Réglages ». Les badges sont dans la fenêtre « Palier et badges » (toucher le palier de l'écran du jour), la grille de régularité dans Progrès › Résumé. Les réglages :
+une page par sujet (les réglages de la musculation sont dans l'onglet Séance, le passe de saison dans la carte « Défis de la semaine ») ; dans Affichage et aide, « Signaler un problème » (une ligne « signalement » dans `erreurs_appli`, lue dans
+Administration › Erreurs) ; dans Compte, « Exporter mes données » (un fichier JSON, `Application.exportDonnees`) (Rappels, Santé et appareils, Intelligence artificielle,
+Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppression du compte et la version).
+
+### Le style « Olive »
+
+L'identité de l'app (`App/Sources/Olive.swift`, `Theme.swift`) : fond crème, encre violette, corail pour l'action, cinq
+pastels (`Pastel.peche`, `.lavande`, `.menthe`, `.ciel`, `.beurre`) avec leur ombre pleine en bas, police arrondie
+partout (`.fontDesign(.rounded)` à la racine), et Olive, la mascotte dessinée en `Canvas` (humeurs, bandeau, haltère,
+couronne ; elle cligne des yeux et respire, sauf mouvement réduit).
+
+- `List` et `Form` de l'app sont ceux de SwiftUI posés sur le fond crème : les deux noms sont redéfinis dans
+  `Olive.swift` (ils cachent ceux de SwiftUI dans le module), aucun écran n'a à y penser. `Section` aussi : ses titres
+  sont à l'encre, en gras arrondi (un bouton posé dans un titre se recolore en `Theme.accent`, sinon il prend l'encre).
+- Pas d'encre posée sur toute l'app : un `.foregroundStyle` à la racine éteint la teinte corail des boutons. Les textes
+  gardent la couleur du système ; `Color.primary` et `Color.secondary` ne s'emploient plus (`Theme.encre`, `Theme.gris`).
+- Les creux (pastilles, cases, pistes d'anneaux et de barres) sont `Theme.creux`, jamais un gris ; les couleurs vives
+  viennent des pastels (`Pastel.x.fort`) ou de `Degrade`, accordé aux mêmes teintes.
+- La barre d'onglets du système est cachée : `BarreOnglets` (Jour · Séance · + · Progrès · Moi, et Admin pour
+  l'administrateur) est posée par-dessus ; chaque onglet garde sa place en bas (`avecBarreOlive()`). Le + ouvre l'ajout
+  du repas du moment sur l'écran du jour.
+- `.buttonStyle(BoutonOlive())` (et `BoutonOlive.blanc`) : le gros bouton corail en relief ; `.carteOlive()` et `.tuilePastel()` : les cartes ;
+  `Pastilles` : un choix en pastilles (les segments du système en prennent l'allure).
+- On discute avec Olive (`OliveCoach.swift` dans le cœur, `ConversationOlive.swift` dans l'app) : « Discuter avec
+  Olive » dans sa carte ouvre une conversation. Elle salue selon l'heure et la journée (sans IA), propose quelques
+  questions, puis discute.
+  - Avec Apple Intelligence sur l'iPhone (dès qu'elle est prête, quel que soit le moteur choisi pour les analyses) : une
+    vraie conversation de potes (`OliveAgent.swift`, `ConversationApple` dans `MoteurApple.swift`). Une seule séance du
+    modèle pour toute la discussion (elle se souvient), et quatre outils qu'elle appelle elle-même pour lire les données :
+    une journée (repas, aliments, totaux, eau, pas, sport, pesée ; aujourd'hui, hier…), la semaine, les séances, l'objectif.
+    Rien ne sort de l'iPhone, pas d'essai IA compté. Une séance qui déborde repart avec les derniers échanges.
+    Elle peut aussi proposer d'ajouter un aliment (outil « proposerAjout ») : une carte s'affiche dans la conversation
+    (aliment, quantité, repas, calories, macros ; les valeurs de ce qu'on a déjà mangé sous ce nom, sinon son estimation)
+    et rien n'est noté sans « Ajouter ». Elle ne prétend jamais avoir ajouté ou modifié quelque chose.
+  - Sinon, l'IA en ligne (avec l'accord) : le serveur n'accepte que ses tâches, chaque message part donc comme une
+    analyse de la journée centrée sur la question (`OliveParle.consigne`) ; son nom, un salut ou un merci ont une réponse
+    toute faite, sans essai IA.
+  Les conseils du coach du jour restent ceux du site, mot pour mot.
+- L'histoire d'Olive (`OliveHistoire.swift`) : écrite une fois, en chapitres à la première personne (d'où elle vient, sa
+  famille, son âge, ses accessoires, ses goûts, sa devise). L'IA de l'iPhone en a le résumé dans ses instructions et le
+  récit par l'outil « monHistoire » ; sans elle, Olive répond avec le bon chapitre. Pour la changer, on ne touche qu'ici.
+- Olive parle dans la carte du coach du jour, pose les questions de la première connexion, accueille à la connexion,
+  fête la fin d'une séance et regarde l'assiette pendant l'analyse photo.
+
+## Le cœur (`Coeur/`)
+
+Un paquet Swift sans autre dépendance que Foundation : il se compile et se teste aussi hors d'un Mac.
+
+- `JSON.swift` — une valeur JSON qui garde tout, y compris les champs que l'app ne connaît pas (l'appli web en
+  ajoute au fil des versions : l'app iPhone ne doit jamais effacer ce qu'un autre appareil a écrit). Écriture
+  canonique et lecture des nombres à l'identique de JavaScript.
+- `Assainir.swift` — les données mal formées, réparées à l'entrée.
+- `Fusion.swift` — la fusion à trois versions des journées et du profil.
+- `Synchro.swift` — le dépôt d'un compte sur l'appareil et sa synchronisation (journées, profil, programmes,
+  séances, exercices personnalisés).
+- `Jours.swift` — les jours du calendrier (AAAA-MM-JJ).
+- `Calculs.swift` — l'objectif du jour et tout ce dont il dépend, opération pour opération comme l'appli web :
+  totaux des repas, métabolisme de base, pas, dépense des séances, séance prévue d'après les habitudes, ajustement
+  d'après la balance, reprise de la semaine.
+- `Stockage.swift` — les données d'un compte sur l'appareil, dans un dossier à lui : une photo du compte entier
+  (écrite d'un seul coup) et un journal où chaque enregistrement ajoute une ligne — seulement ce qui a changé. L'app
+  tuée en pleine écriture retrouve l'état d'avant, entier ; une photo illisible est mise de côté, jamais effacée.
+- `Trousseau.swift` — la session du compte dans le trousseau de l'appareil (jamais dans un fichier).
+- `Repas.swift` — noter et retirer un aliment comme l'appli web (quantité en g ou en ml, densité des liquides, eau
+  comptée pour une boisson), modifier la quantité ou l'unité d'un aliment noté, le dupliquer ; `Messages.swift` —
+  les erreurs du compte dites en français, avec ses phrases.
+- `SaisieRapide.swift` — l'eau bue (les boutons de la carte, le message des 6 litres), la pesée d'aujourd'hui et les
+  pas du jour affiché : « − » et « + », ce qui est refusé (20 kg, 250 000 pas), ce qui demande confirmation (une
+  pesée à plus de 3 kg de la précédente, plus de 2 l d'un coup), ce qui est noté ; la jauge des pas. Le besoin en
+  eau du jour est dans `Calculs.swift`, les nombres écrits à la française dans `JSON.swift` (`nombreFr`).
+- `CodeBarres.swift` — un produit cherché par son code-barres : nos deux tables interrogées ensemble (6 s au plus), puis
+  OpenFoodFacts (8 s), puis l'historique ; l'unité d'un produit d'OpenFoodFacts (unité déclarée, catégories, « 33 cl »
+  dans la portion), la fiche sans calories à compléter à la main, le produit ajouté au repas.
+- `Profil.swift` — l'objectif (il vaut à partir d'aujourd'hui, l'historique n'est jamais réécrit), l'ajustement
+  d'après la balance, le sexe, l'âge (10 à 110 ans) et la taille (100 à 250 cm), et l'écran Profil sans son dessin.
+- `Habitudes.swift` — ce qu'on a l'habitude de manger, tiré des repas notés (jamais gardé à part) : « Déjà
+  mangé », les habitués de chaque repas, les repas à reprendre, un aliment à une autre quantité.
+  `ModeleAjout.swift` — la feuille « Ajouter » : « + » et sa coche, portion réglée, saisie détaillée remplie, repas
+  repris, favoris, et le pied (où en est le repas, ce qu'il reste pour la journée).
+- `RechercheAliments.swift` — les règles de la recherche : reconnaître les colonnes de la base d'aliments à leur
+  nom (celles de la table CIQUAL comprises), lire ses lignes, celles des aliments d'utilisateurs et d'USDA, réunir
+  le tout sans doublon, renommer dans les repas passés un produit que la base connaît sous un autre nom.
+  `RechercheEnLigne.swift` — les trois demandes, en même temps, et ce qui est gardé pour ne pas redemander.
+- `Exercices.swift`, `BibliothequeBase.swift` — la bibliothèque d'exercices de l'appli web, embarquée (le second
+  fichier est écrit par `Tests/generer-seances.js`), et ce qu'on note pour une série selon l'exercice : charge, lest,
+  tenue au temps ; durées, plages de répétitions, tempos, disques à charger sur la barre.
+- `Carnet.swift`, `CarnetAffichage.swift` — ce qu'on lit des programmes et des séances passées : dernière
+  performance, records, séries de travail, séance bâtie d'un programme, charge proposée ; cartes, aperçu d'un
+  programme, détail d'une séance. `SeanceDuJour.swift` — le programme à proposer aujourd'hui.
+- `Programmes.swift` — l'éditeur de programmes et les exercices qu'on crée soi-même. `ChoixExercices.swift` — la
+  bibliothèque telle qu'on y choisit un exercice (ordre, recherche, exercices proches).
+- `FicheExercice.swift`, `FichesBase.swift`, `Faisceaux.swift` — la fiche d'un exercice : les photos et les
+  consignes que l'appli web montre (embarquées, le second fichier est écrit par `Tests/generer-seances.js` ; les
+  images des sources que l'app n'affiche pas n'y sont pas, ni leurs consignes), d'où vient chaque photo, les
+  faisceaux sollicités (choix fait à la main, sinon estimés d'après le nom du mouvement), le résumé (séances,
+  séries, records), le niveau de force face aux repères publiés, l'historique et la courbe de progression.
+- `Seance.swift` — la séance en cours (`Entrainement`), geste pour geste comme l'appli web, gardée sur l'appareil
+  à chaque geste et reprise après fermeture de l'app ; la fin de séance (historique, sport du jour, bilan) ; les
+  exercices fusionnés de la bibliothèque réécrits dans les données du compte. `VueSeance.swift` — ce que son
+  écran montre. `ModeleSeance.swift` — l'onglet Séance sans son dessin.
+- `Cardio.swift` — le cardio : les séances hors musculation notées dans les journées (intensité, minutes qui
+  comptent, allure dans l'unité de chaque sport, garde-fous), la semaine face à l'objectif, l'écran Séance › Cardio
+  et la fenêtre « Séance cardio » (ouvrir, enregistrer, déplacer d'un jour à l'autre, supprimer, annuler).
+- `Progres.swift` — Progrès : les séries des 365 derniers jours (`SeriesProgres`, une valeur par jour), la période
+  et ses bornes, le bilan d'une période (moyennes, journées dans la cible, tendance et rythme du poids), l'onglet
+  Corps. `ProgresRepas.swift` — l'onglet Repas (chiffres clés et leur évolution, écart du week-end, courbes,
+  répartition moyenne, aliments les plus mangés). `ProgresCardio.swift` — l'onglet Cardio (semaine en cours,
+  total et moyenne de la période, minutes par semaine, allure, records, pas). `ProgresMuscu.swift` — l'onglet
+  Muscu (chiffres de la période, ta force, records, niveau de force, séances par mois et par groupe, programmes,
+  progression d'un exercice). `ProgresZones.swift` — les zones de volume (MV / MEV / MAV / MRV), les séries de
+  travail par muscle et par faisceau, la grille des 8 semaines, la semaine en cours. `ProgresResume.swift` —
+  l'onglet Résumé (phrase, courbe de poids et projection, quatre tuiles, maintenance réelle, ce qui a bougé,
+  régularité). `Mesures.swift` — la fenêtre « Mesures » (poids, composition,
+  mensurations), gardées dans le profil.
+  `ModeleProgres.swift` — l'onglet Progrès sans son dessin.
+- `Application.swift` — l'app sans ses écrans : le compte, ses données sur l'appareil, les envois (2,5 s après un
+  geste, au retour au premier plan, tout de suite en arrière-plan). `ModeleRepas.swift` — l'écran Repas du jour.
+- `Demonstration.swift`, `FauxSupabase.swift` — un compte de démonstration et son faux serveur, pour les tests et
+  les captures d'écran ; absents de l'app distribuée.
+- `Reseau.swift` — une demande au serveur et sa réponse, sans rien de plus ; le transport de l'app (URLSession,
+  20 s de délai) et les adresses (chaque valeur codée sans caractère à double sens).
+- `Compte.swift` — le compte connecté : connexion, jeton renouvelé avant d'expirer (une seule demande à la fois),
+  session gardée même hors ligne, fermée seulement quand le serveur dit non, déconnexion de cet appareil seulement.
+  Création de compte (`creerCompte` : le serveur dit si le compte est ouvert tout de suite, à confirmer, ou déjà pris),
+  mot de passe oublié, changement de mot de passe, nom d'utilisateur libre ou non.
+- `Pseudo.swift` — la forme d'un nom d'utilisateur (3 à 20 caractères) et la liste des noms refusés, la même que le
+  serveur : mêmes mots, mêmes ruses (chiffres pour lettres, lettres répétées).
+- `Recettes.swift` — les valeurs d'une recette par portion, l'aliment noté en en mangeant, le poids d'un ingrédient
+  changé après coup, la fiche (portions, note, source) ; `Ressources/recettes-askesis.json` — les 1 723 recettes
+  d'Askēsis (Wikilivres et Wikibooks sous CC BY-SA 4.0, valeurs CIQUAL 2020 de l'Anses). `RecettesBibliotheque.swift`
+  — leur liste : catégorie, recherche, affinages, tri. `ModeleRecettes.swift` — la feuille « Choisir une recette »,
+  la fiche, et l'éditeur d'une recette.
+- `Sante.swift` — ce que l'app fait de ce que Santé répond (pas, pesées, masse grasse) et la façon dont elle le demande
+  (`SourceSante`, que HealthKit remplit dans l'app : `SanteHealthKit.swift`).
+- `AnalyseRepas.swift`, `ConsigneIA.swift` — l'analyse d'un repas par l'IA : la consigne (recopiée de l'appli web par
+  `Tests/generer-consigne-ia.js`), la lecture de sa réponse (`parseJsonObject`), le poids d'une estimation (unités,
+  volume, densité), la médiane des trois estimations, la marge d'erreur, le total que la personne annonce, la liste
+  des aliments à valider, les quantités réglées, ce qui est noté au repas ou la recette créée. `AnalyseEntrees.swift` —
+  ensuite, les entrées de ta base proposées pour chaque aliment, le choix de l'IA parmi elles (ou la création avec
+  son estimation), l'aliment ajouté par son nom, Open Food Facts cherché par nom. `ClientIA.swift` — le dialogue
+  avec la fonction « ia » du serveur : l'analyse déposée et relancée par le serveur, les relances de l'appli quand le
+  serveur n'a pas la table des analyses, l'annulation, les refus dits clairement, le retour dans l'appli d'une analyse
+  restée au serveur. `ApplicationIA.swift` — l'accord de la personne (gardé dans son profil), l'analyse gardée sur
+  l'appareil. `ModeleAnalyseIA.swift` — la fenêtre « Analyser un repas » sans son dessin. `PartageAliments.swift` —
+  l'aliment nouveau qui rejoint la base des utilisateurs, après avoir vérifié qu'il n'y est pas déjà.
+- `Rappels.swift` — ce que l'app programme comme notifications et quand : fin de chaque repos, séance en plan, rappels
+  du jour (`ReglagesRappels`, `Calculs.rappelsPrevus`) ; `CentreDeRappels` est ce que l'iPhone remplit
+  (`CentreNotifications.swift`).
+- `ServeurSupabase.swift` — les tables du compte telles que la synchronisation les demande : lecture par pages de
+  1 000 lignes, « ce qui a changé OU ces journées-là », envois qui remplacent la ligne de même clé, jeton périmé
+  renouvelé en route.
+
+### La règle : rendre exactement ce que rend l'appli web
+
+Une règle différente d'un côté suffirait à perdre un repas ou à en doubler un. Le cœur n'est donc pas « réécrit
+d'après » l'appli web : il est vérifié contre elle.
+
+- `Tests/generer-vecteurs.js` ouvre l'appli web et appelle ses propres fonctions sur plus de 3 000 cas ; les
+  tests Swift comparent (`VecteursTests`).
+- `Tests/generer-scenarios.js` fait jouer à l'appli web des scénarios à deux appareils — gestes au hasard,
+  synchros, pannes du serveur, gestes faits pendant un envoi — et note l'état de l'appareil et du serveur après
+  chaque synchro ; le cœur Swift rejoue les mêmes gestes et doit retomber exactement sur les mêmes états
+  (`ScenariosTests`). Le banc est celui de l'appli web (`mon-coach/tests/scenarios-synchro.js`), qui y vérifie
+  aussi que tout finit d'accord, sans doublon ni perte.
+
+- `Tests/generer-calculs.js` fabrique près de 200 comptes au hasard (débutants, réguliers, en pause, programme
+  changé en route, balance connectée, trois fuseaux), les donne à l'appli web et note ce que ses calculs rendent ;
+  le cœur Swift doit rendre les mêmes nombres, jusqu'au dernier chiffre (`CalculsTests`).
+- `Tests/generer-habitudes.js` donne 50 comptes au hasard aux fonctions de l'appli web (historique des aliments,
+  habitués, repas à reprendre, quantités), puis ouvre SA feuille d'ajout et y fait près de 700 gestes, comme un
+  doigt : « + », coche, portion réglée, repas repris puis annulé, favori, recherche… Le cœur Swift refait les mêmes
+  gestes et doit arriver aux mêmes données et à la même feuille (`HabitudesTests`). `Tests/generer-saisies.js` fait
+  de même pour la fenêtre « Ajouter à la main » et pour la fiche d'un aliment noté — 220 quantités modifiées,
+  unités changées, copies, avec la question d'une quantité hors de l'ordinaire et ce que donne « Annuler » — et
+  pour l'eau, la pesée et les pas : 444 comptes passés par la carte « Hydratation » et la feuille de saisie rapide
+  de l'appli web ; pour le profil : 180 comptes passés par ses champs (`SaisiesTests`).
+- `Tests/generer-programme-ia.js` remplit au hasard le questionnaire « Programme par IA » de l'appli web (120 cas sur les comptes de `calculs.json`), note le récapitulatif, la consigne envoyée à l'IA, ce que la page fait de réponses variées (JSON propre, entouré de phrases, identifiants hors liste, nombres absurdes, erreur), l'aperçu, les séries par semaine et le programme ajouté (`ProgrammeIATests`).
+- `Tests/generer-saison.js` donne 360 situations (les comptes de `calculs.json`, l'horloge avancée de 0 à 150 jours pour
+  que des saisons se terminent) au passe de saison de l'appli web : XP, palier, ce que chaque geste a rapporté, les
+  trois défis de la semaine, les jours restants, les saisons passées (`SaisonTests`). `Tests/generer-icones.js`
+  recopie la liste de mots-clés des icônes d'aliments de l'appli web dans `IconesAlimentsTable.swift` et note
+  l'icône de 9 000 noms (`IconesAlimentsTests`). Les rappels du jour comptent désormais celui du défi de la semaine.
+- `Tests/generer-recherches.js` fait chercher l'appli web (sa vraie bibliothèque) face au faux serveur de ses
+  tests, garni d'une base aux colonnes de la table CIQUAL, d'aliments d'utilisateurs et d'un faux USDA : les
+  demandes parties, les réponses reçues, la liste rendue, les repas renommés ; puis sa feuille d'ajout sur ces
+  résultats (aliments trouvés réglés, « pesé cuit », saisie détaillée) ; puis 25 codes-barres lus dans sa fenêtre,
+  face à un faux OpenFoodFacts (trouvé chez nous, chez lui, dans l'historique, introuvable, tables en panne ou trop
+  lentes, hors ligne, fiche sans calories) et les produits ajoutés au repas. Le cœur Swift doit envoyer les mêmes
+  demandes et, aux mêmes réponses, rendre la même chose (`RecherchesTests`).
+- `Tests/generer-seances.js` relève la bibliothèque d'exercices de l'appli web, ses calculs d'une série, ce qu'elle
+  lit de 60 comptes au hasard (dernières performances, records, séances bâties des programmes, charges proposées,
+  cartes, détails), puis lui fait jouer 60 séances entières dans sa page — plus de 2 000 gestes, l'horloge avançant
+  d'un geste à l'autre : séries réglées et validées, repos, records, questions, exercices ajoutés ou retirés,
+  appli fermée puis rouverte, séance laissée en plan, fin de séance. Le cœur Swift rejoue les mêmes gestes et doit
+  retrouver, après chacun, la même séance, les mêmes minuteurs, les mêmes questions et le même écran — et à la fin
+  la même séance rangée, le même sport du jour et le même bilan (`SeancesTests`). Il fait de même pour l'éditeur
+  de programmes (40 comptes, plus de 1 000 gestes), pour la fenêtre « Exercice personnalisé » et pour la fiche d'un
+  exercice : plus de 300 fiches ouvertes dans la page de l'appli web (muscles, faisceaux, consignes, chiffres,
+  records, jauge de force, historique, courbe sur chaque période), les faisceaux de toute la bibliothèque et 266
+  niveaux de force (`FichesTests`). Et pour la bibliothèque partagée : 80 jeux de corrections au hasard (exercices
+  renommés, retirés, fusionnés, restaurés, décisions qui se contredisent) passés par les deux lectures de l'appli
+  web, avec les exercices de plusieurs comptes — la bibliothèque qui en sort, le compte réécrit, les exercices
+  renommés à leur place dans la liste.
+- `Tests/generer-cardio.js` relève le cardio de l'appli web : ses calculs sur une grille de valeurs (intensité,
+  minutes comptées, allures, distances, garde-fous, semaines en dates), puis, sur des comptes au hasard et des
+  comptes faits pour les seuils (150 et 300 minutes, 120 minutes dont 65 % en facile…), la liste des séances, le
+  bilan de la semaine et l'écran Séance › Cardio tel qu'il s'affiche ; enfin sa fenêtre « Séance cardio » jouée
+  geste par geste (plus de 1 500 gestes : champs remplis, activité changée, refus, question quand la vitesse
+  étonne, séance déplacée, supprimée, remise) avec les journées qui en résultent (`CardioTests`).
+- `Tests/generer-progres.js` donne 40 comptes au hasard (jusqu'à plus d'un an de repas, de pesées, de mesures, de
+  sport et de séances de musculation, avec des exercices de la bibliothèque et d'autres qu'elle ne connaît pas) à
+  l'appli web et relève ses séries jour par jour, puis, pour onze périodes par compte (les six nommées et cinq
+  plages à la main), ses bornes, la phrase qui la résume, le bilan, et les onglets Résumé, Corps, Repas, Cardio et
+  Muscu tels qu'ils s'affichent (`ProgresTests`) : l'objectif de chacun des 365 jours doit être le même des deux côtés.
+  Le compte y entre comme au lancement de l'appli : l'objectif du jour est calculé d'abord. Dix-sept comptes
+  dirigés y ajoutent les cas que le hasard ne donne presque jamais : seuils d'allure et de vitesse stables, records
+  à égalité ou juste sous la distance minimale, plus de deux ans de séances, semaine à 109, 110, 149, 150 minutes.
+- `Tests/generer-pseudos.js` donne près de 1 900 noms (listes, ruses, limites) à `pseudoInterdit` et
+  `erreurFormatPseudo` de l'appli web ; `PseudosTests` rejoue les mêmes.
+- `Tests/generer-sante.js` fait lire à l'appli web 300 mondes au hasard (journées et mesures déjà notées, réponses de
+  Santé avec plusieurs pesées par jour, valeurs absurdes, masse grasse de 0 à 1 ou en pourcentage) ; `SanteTests`
+  exige les mêmes journées, les mêmes mesures et le même nombre de journées complétées.
+- `Tests/generer-rappels-seance.js` donne à l'appli web 300 séances en cours au hasard (repos finis, signalés, exercices
+  connus ou non, dernière action récente ou ancienne) ; `Tests/generer-rappels-jour.js` reprend les comptes de
+  `calculs.json`, leur donne des réglages de rappels et une heure du jour, sous trois fuseaux : `RappelsTests` exige les
+  mêmes notifications, au même instant, avec le même texte.
+- `Tests/generer-recettes.js` donne à l'appli web 90 recettes personnelles de toutes sortes (portions décimales ou
+  absentes, ingrédients en texte ou sans valeurs), les fait manger à ½, 1, 2, 4 portions, change le poids de leurs
+  ingrédients, ouvre 133 fiches à chaque nombre de portions, et fait afficher 600 listes de la bibliothèque (toutes
+  catégories, recherches, affinages, tris, calories restantes) : `RecettesTests` exige les mêmes valeurs, le même
+  ordre et les mêmes phrases.
+- `Tests/generer-ia.js` fait analyser à l'appli web 260 repas au hasard (et 35 écrits à la main pour les bords : noms
+  voisins d'une estimation à l'autre, écart de 5 g au total annoncé, douze aliments au plus, place 0 et 100 sur la photo,
+  « + » et « − » aux limites des pas, huit entrées au plus, plus de 80 aliments habituels), l'IA en ligne étant remplacée par des
+  réponses toutes faites (une à trois estimations, propres, entourées de phrases, en blocs de code, tronquées,
+  vides ; poids en unités, en volume, directs ou absurdes ; marges de toutes sortes ; aliments en double, plus de
+  douze) et la recherche dans la base par des listes toutes faites (valeurs incohérentes, noms sans lien, marques
+  d'Open Food Facts) : la consigne envoyée, la liste des aliments, le choix de l'IA, les quantités réglées (« + »,
+  « − », saisie), un aliment ajouté par son nom, un autre retiré, puis l'ajout au repas (avec la question quand la
+  photo donne plus de 2 000 kcal) ou la création de la recette et les aliments nouveaux envoyés à la base ; ainsi que
+  la lecture de 46 textes, 710 poids, 500 détails de calcul, 37 totaux annoncés et 80 recherches Open Food Facts
+  (`AnalyseIATests`). `Tests/generer-ia-serveur.js` fait dialoguer l'appli web, avec sa vraie bibliothèque, face à un
+  faux serveur aux réponses écrites d'avance : 77 scénarios (analyse déposée puis relue, relais du serveur, échec,
+  annulation, arrêt par la personne, fenêtre refermée, réseau coupé, 402 / 401 / 429 / 503 / 504 / 400, sans analyse
+  suivie, accord refusé, retour dans l'appli, aliment créé qui rejoint la base) ; le client Swift doit envoyer les
+  mêmes demandes dans le même ordre et en tirer la même chose, jusqu'aux phrases dites pendant l'attente
+  (`ClientIATests`, qui mesure aussi, à part, les attentes entre deux essais : 5 s, 10 s, 20 s, 30 s, 15 minutes au plus,
+  et l'identifiant gardé d'un essai à l'autre).
+- `Tests/generer-demandes.js` relève les demandes que l'appli web envoie vraiment au serveur (avec sa propre
+  bibliothèque) : création de compte, mot de passe oublié, connexion, synchronisation d'un compte de plus de 1 000
+  journées, envois, nom d'utilisateur, changement de mot de passe, suppression du compte (photos puis fonction du
+  serveur), renouvellement du jeton, déconnexion. Le client Swift doit envoyer les mêmes — adresse, paramètres, en-têtes, corps
+  (`DemandesTests`). C'est ce que le serveur de production comprend aujourd'hui.
+- Les 170 scénarios sont aussi rejoués à travers le client du serveur, face à un faux serveur au niveau des
+  demandes (`FauxSupabase`), un jeton périmé une synchro sur trois : mêmes états à l'arrivée. Et le transport est
+  essayé sur de vraies connexions, contre un petit serveur local (`TransportTests`).
+
+Quand une règle de l'appli web change, les vecteurs se régénèrent depuis elle, et les tests disent ce qui ne suit
+plus :
+
+```
+node ios-natif/Coeur/Tests/generer-vecteurs.js  <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-scenarios.js <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-calculs.js   <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-demandes.js  <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-seances.js   <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-cardio.js    <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-progres.js   <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-saisies.js   <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-habitudes.js <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-recherches.js <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-ia.js        <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-ia-serveur.js <dossier du dépôt mon-coach>
+node ios-natif/Coeur/Tests/generer-consigne-ia.js <dossier du dépôt mon-coach>
+swift test --package-path ios-natif/Coeur
+```
+
+Le stockage est essayé de trois façons (`StockageTests`, `ScenariosTests`) : les 170 scénarios rejoués avec chaque
+appareil sur le disque (après chaque synchro, réussie ou non, le disque rend exactement ce que l'appareil a en
+mémoire) ; le journal coupé à tous les octets possibles ; l'écriture qui échoue faute de place.
+
+Les différences voulues avec l'appli web :
+- le nom d'utilisateur choisi à la création du compte est gardé avec l'adresse du compte : il n'est enregistré qu'à la
+  connexion de ce compte-là (l'appli web le donnerait au premier compte qui se connecte sur l'appareil) ;
+- se déconnecter de l'app iPhone ferme la session de cet appareil seulement (l'appli web ferme celle de tous les
+  appareils du compte) ;
+- dans la feuille « Ajouter », la coche d'un aliment dit toujours ce que fera un toucher (l'appli web ne remet à
+  jour que le bouton touché : la ligne du même aliment sous un autre nom garde son « + » jusqu'au prochain dessin) ;
+- une quantité hors de l'ordinaire tapée dans la fiche d'un aliment pose sa question sans fermer la fiche :
+  « Annuler » remet la quantité d'avant (comme l'appli web) et laisse corriger sur place ;
+- enregistrer le sexe, l'âge ou la taille ne touche pas à la clé Gemini du profil (l'appli web y recopie à chaque
+  fois ce que contient son champ de réglage, vide le plus souvent) ;
+- un âge ou une taille qui manque au profil se montre à la valeur que les calculs prennent (25 ans, 175 cm) ;
+- un code-barres est cherché même quand l'iPhone se dit hors ligne (les demandes échouent aussitôt, et l'issue est
+  la même : l'historique, sinon « Pas de réseau ») ; un produit en attente chez un autre utilisateur n'est jamais
+  montré (l'appli web le montre au compte administrateur) ;
+- un produit scanné, noté à la main ou repris de la recherche ne part pas encore vers la base des utilisateurs (à faire,
+  avec le partage de l'aliment créé par l'IA, déjà fait) ;
+- l'analyse d'un repas a deux moteurs, Apple Intelligence (sur l'iPhone) et l'IA en ligne (Gemini par le serveur d'Askēsis) ;
+  le modèle libre téléchargé (Gemma) de l'app Capacitor n'est pas repris. Avec Apple Intelligence avant iOS 27, une photo seule
+  est refusée (« Décris ton repas en quelques mots ») et une photo accompagnée d'une description n'envoie que la description,
+  comme l'appli web ; les programmes par l'IA restent en ligne. L'aliment qui manque se cherche à ce moment-là dans la base
+  (l'appli web fait de même, sans le réglage « Chercher les valeurs en ligne », toujours actif ici) ;
+- l'annulation d'une ancienne analyse attend la réponse du serveur avant le nouveau dépôt (l'appli web les envoie en même
+  temps) ; une réponse de l'IA qui contient un aliment « null » ne fait pas échouer toute l'analyse (l'appli web
+  affiche alors une erreur technique) ;
+- en séance, la demande « Reps en réserve ? » est oubliée avec la séance (l'appli web la garde d'une séance à la
+  suivante : elle peut s'afficher sur une série de la nouvelle séance) ;
+- les valeurs d'une série se tapent dans une petite feuille (un champ, « OK »), y compris hors du pavé : les mêmes
+  règles de lecture que le pavé de l'appli web (virgule ou point, « 1:30 » pour une tenue) ;
+- un exercice se retire, se remplace ou se déplace par son menu « ⋯ » (l'appli web : glisser l'en-tête, appui long) ;
+  une série se supprime par le menu de son numéro (l'appli web : glisser la ligne) ;
+- les corrections de la bibliothèque repartent toujours de la bibliothèque de l'app (l'appli web, elle, les empile
+  sur ce qu'elle a déjà corrigé depuis l'ouverture de la page : une correction retirée du serveur n'y disparaît
+  qu'au rechargement) ; une vidéo ajoutée dans Administration n'est pas encore montrée ;
+- une journée notée à l'ancienne (un seul sport, à plat) : son sport ne compte, pour l'eau à boire et pour
+  l'ajustement d'après la balance, qu'une fois la journée rouverte — l'appli web rouvre d'elle-même celles de la
+  semaine en cours à son lancement, et toutes celles de l'année dès qu'on passe par Progrès ; l'app, elle, ne
+  réécrit rien en lisant (ce format n'est plus écrit depuis longtemps : sans effet sur un compte d'aujourd'hui) ;
+- dans Progrès, une plage se choisit par ses deux dates (l'appli web : deux curseurs sur une barre) ; la fenêtre
+  « Mesures » s'ouvre sur aujourd'hui ; dans l'onglet Repas, les aliments les plus mangés portent tous le même
+  symbole (l'appli web donne à chacun son icône) ; le détail par faisceau n'a pas la figure du corps, seulement ses
+  barres ; dans l'onglet Cardio, la note « Ajoute-en depuis Activité › Cardio »
+  dit « Séance › Cardio » (l'onglet s'appelle Séance dans l'app) ;
+- en cardio, la pastille « Modérée » est un peu plus foncée en thème clair (le blanc s'y lit mieux), et la durée
+  ne se tape qu'en chiffres ;
+- la fiche d'un exercice montre ses photos (départ, arrivée) là où l'appli web montre une vidéo : l'app n'embarque
+  pas ces vidéos ;
+- sous une photo, l'app dit toujours d'où elle vient ; l'appli web ne reconnaît pas le dépôt free-exercise-db quand
+  son adresse porte une version (« @main ») et n'écrit alors rien — à corriger dans l'appli web ;
+- depuis la fiche d'un exercice, une séance passée s'ouvre par-dessus la fiche, et ne se supprime pas de là
+  (l'appli web ferme la fiche et ouvre la séance).
+
+Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester le cœur de l'app iPhone pure ».
+
+## Le corps de la musculation et les vidéos de démonstration
+
+- **Mannequin** (`Mannequin.swift`, `CorpsMuscles.swift`, App : `CorpsMannequin.swift`, `HeroSemaineMuscu.swift`) : les planches face et dos, homme et
+  femme, de l'appli web (`Ressources/mannequin.json`, écrit par `Tests/generer-mannequin.js`). Un lecteur de tracés SVG (M L H V C S Q T A Z) les
+  ramène à des segments ; chaque tracé a la longueur, la boîte et les extrémités que le navigateur lui mesure (325 tracés, `MannequinTests`), et
+  le cadrage d'un corps (`cadrageCorps` : de face ou de dos, haut du corps ou jambes) est celui de l'appli web (1 600 cas). Utilisé dans « Ta semaine »
+  (corps qui pivote, couleurs de zone), la séance du jour, les cartes et l'aperçu des programmes, le détail d'une séance passée, la fiche d'un exercice.
+  Seule exception : les trapèzes du dos, redessinés dans l'app (`Mannequin.trapezes`, `Tests/generer-trapezes.js`) — la planche du site en fait un
+  cerf-volant à bords droits qui découpait les dorsaux en triangles ; ceux de l'app suivent le cou et l'épine de l'omoplate et recouvrent les
+  rhomboïdes (symétrie, contour et recouvrement vérifiés par `MannequinTests`).
+- **Vidéos SmartWorkout** (bêta, `VideosSW.swift`, `Tests/generer-videos-sw.js`) : la table `VIDEOS_SMARTWORKOUT` de l'appli web (1 057 exercices,
+  `VideosSWTests`). Les fichiers (`assets/videos-sw` du dépôt mon-coach, 92 Mo) sont copiés par la chaîne de compilation dans `ios-natif/App/VideosSW`
+  (jamais dans ce dépôt) ; sans eux, l'app compile et montre le corps de chaque exercice. `VideosSW.actif = false` avant toute sortie publique.
+
+## Le haut de l'écran Repas
+
+- **Cartes des repas** (App : `RepasDuJourVues.swift` ; règles dans `ModeleRepas.swift`, vérifiées contre l'appli web sur 160 journées, `generer-repas-cartes.js`) :
+  la frise « Ta journée » (un rond par repas, un fil qui avance avec les repas notés ; un repas noté y mène, un repas vide s'ajoute), puis
+  chaque repas en carte — icône du moment sur un dégradé, nom et nombre d'aliments (le toucher replie ou déplie la liste, retenu sur
+  l'iPhone), total, « + », barre d'équilibre (part des calories de chaque macro) et macros en grammes ; chaque aliment a son icône
+  teintée de sa macro dominante. Un repas vide tient sur une ligne en pointillés, avec la part de l'objectif qui lui revient
+  (« ≈ 580 kcal pour ce repas »).
+- **Semaine en roulette, anneaux concentriques, « Il te reste »** (App : `HeroRepas.swift`) : un anneau par jour (calories face à l'objectif), les quatre anneaux du jour
+  (calories, protéines, glucides, lipides), le reste à manger, la séance prévue déjà comptée, le détail fibres / sucres / sel / gras saturés ; toucher une macro ouvre sa
+  courbe dans Progrès. L'écran n'a pas de barre de dates en haut : la roulette (mois, « Aujourd'hui », jours, témoin de synchronisation) fait ce travail, et ses jours voisins restent bien lisibles. Au-dessus, un en-tête toujours là (App : `SalutDemarrage.swift`, texte dans `Salut.swift`, vérifié) : le logo et la photo de profil qui ouvre Profil (pas de date : la roulette des jours la donne) ; au démarrage de l'app seulement, « Bonjour » ou « Bonsoir » (de 18 h à 4 h) avec le nom d'utilisateur s'y lit, puis s'efface au bout de 5 s. Les calculs des cartes (`CartesRepas.swift` : anneau d'un jour, carte « Pas du jour », carte « Poids ») sont vérifiés contre l'appli web sur
+  240 cas (`CartesRepasTests`, `Tests/generer-cartes-repas.js`).
+- **Gourde** (App : `Gourde.swift`) : la bouteille de verre de l'appli web, dessinée image par image (verre, eau à surface simulée par ressorts, bulles, filet qui tombe,
+  bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Les pas et l'eau sont côte à côte (`CartesRepasVues.swift`) : une chaussure au trait
+  qui verdit du talon vers la pointe à mesure qu'on approche des 7 500 pas, et la gourde, chacune avec + au-dessus de − (500 pas ou 250 ml par touche ; tenu, le
+  bouton continue de plus en plus vite et le total s'écrit une seule fois au lâcher ; un appui annulé par le défilement n'écrit rien) et la valeur en petit
+  dessous ; toucher le dessin ouvre la saisie exacte. Le poids se suit dans Progrès › Corps.
+
+## Séances prévues, corps de la séance en cours, première connexion
+
+- **Mes séances prévues** (`SeancesPrevues.swift` ; plus affichées dans Moi depuis décembre 2026, redondantes avec l'onglet Séance — les jours restent repérés d'après les habitudes) : la séance d'aujourd'hui (avec « Pas de séance aujourd'hui » / « J'ai une séance
+  aujourd'hui »), celles des six jours suivants, les jours repérés / choisis / aucun, le programme de chaque jour. Les textes et les réglages du profil après chaque geste sont
+  ceux de l'appli web (360 cas, 397 gestes : `SeancesPrevuesTests`, `Tests/generer-seances-prevues.js`).
+- **Corps de la séance en cours** (`CorpsSeance.swift`, App : `CorpsSeanceVues.swift`) : les muscles de la semaine — séance en cours comprise — dans la couleur de leur zone, un cadran par
+  muscle, l'alerte au-delà de 10 séries d'un muscle dans une séance.
+- **Bilan initial** (`BilanInitial.swift`, App : `BilanInitialVues.swift`) : le questionnaire de la première connexion (sexe, âge, taille, poids, activité, objectif, puis l'objectif calculé),
+  proposé quand le profil du compte n'a pas son marqueur `onboarding` et qu'il a été relu au serveur. Erreurs et objectif vérifiés sur 500 cas (`BilanInitialTests`).
+- **Aides** (App : `AidesMuscu.swift`) : « Comment lire le tempo ? » (le « ? » à côté du tempo d'un exercice, dans la séance et dans un programme) et « Créer une bonne routine » (sous les programmes), comme dans l'appli web.
+- **Vidéos SmartWorkout** : copiées au montage de l'app par le CI depuis `atlas-3d-main` du dépôt du site (`assets/videos-sw`, 1 057 exercices, bêta) ; sans elles l'app compile et montre le corps de l'exercice.
+- **Coach du jour** (Repas ; `CoachJour.swift`, App : `CoachVue.swift`) : les quatorze règles de l'appli web (rien de noté et idée de petit-déjeuner, objectif dépassé, protéines en retard avec recette ou idée, fin de journée, eau, séance faite et records, prochaine séance / récupération / reprise / jour de repos, séance prévue pas faite, volume par muscle, cardio, pas, poids et rythme, lipides, bonnes nouvelles, série de jours), aux mots près : 480 situations tirées de l'appli web (`CoachTests`, `Tests/generer-coach.js`). La carte écrit le message principal mot à mot, avec son bouton, et déplie le reste (« Voir l'analyse complète »).
+- **Premiers pas** (Repas ; `PremiersPas.swift`, App : `PremiersPasVues.swift`) : la carte d'étapes qui se cochent toutes seules (profil, premier repas, pas du jour, premier programme, séance cardio, selon les centres d'intérêt), masquable, et « Par où veux-tu commencer ? » juste après le questionnaire d'accueil ; « Revoir les premiers pas » dans Profil. Chaque étape mène à ce qu'elle décrit, même cochée (« Faire › » tant qu'elle ne l'est pas), et la carte relance les astuces (« Les revoir »). Vérifiée sur 270 comptes contre l'appli web (`PremiersPasTests`, `Tests/generer-premiers-pas.js`).
+- **Analyse IA qui continue hors de l'app** (App : `AnalyseDeFond.swift`) : l'analyse d'un repas (photo ou description) continue quand on quitte l'app — sur iOS 26 et plus, une tâche « continuée » garde l'app éveillée jusqu'au résultat (progression affichée par l'iPhone) ; avant, l'iPhone laisse une trentaine de secondes. Fenêtre refermée pendant une analyse en ligne : la tâche suit le serveur jusqu'au résultat. Finie hors de l'écran, une notification le dit (« Ton analyse de repas est prête »). L'analyse en ligne continue de toute façon au serveur, même app fermée, et son résultat est annoncé au retour (`verifierSuiviIA`).
+- **Administration** (onglet « Admin », seulement pour le compte que le serveur reconnaît comme administrateur — fonction `est_admin` ; `Admin.swift`, `AdminServeur.swift`,
+  `ModeleAdmin.swift`, `ModeleAdminFiche.swift`, `AdminAliments.swift`, `AdminContenu.swift`, `ApplicationAdmin.swift`, App : `AdminVues.swift`, `AdminCompteVues.swift`,
+  `AdminVeilleVues.swift`, `AdminContenuVues.swift`, `AdminOutilsVues.swift`) : tout l'écran Administration du site. **À surveiller** : tableau de bord (actifs du jour, 30 jours
+  d'activité, séances, repas, en séance, nouveaux comptes, Pro, usage sur 7 jours), signalements Gymbro (voir le compte, suspendre, classer), erreurs des appareils regroupées
+  par message (24 h / 7 / 30 jours, copier le détail, marquer réglé), serveur et SQL (chaque script sondé sans rien modifier ; les scripts se copient depuis le site : ils
+  portent l'adresse de l'administrateur, qui ne va pas dans l'app). **Comptes** : recherche (adresse ou @pseudo), filtres Tous / Actifs / Inactifs / Suspendus / Archivés et
+  leurs chiffres, étiquettes (Toi, Signalé, Suspendu, Archivé, En séance, Nouveau, Inactif, depuis quand). **Fiche d'un compte** : faits, appareils et erreurs, statistiques
+  (les onglets de Progrès sur ses données, en lecture seule), aliments créés, historique, export JSON, import (remplace ses journées), Askēsis Pro (offrir / retirer),
+  objectif adapté semaine par semaine, et la zone sensible : rattacher, suspendre / réactiver, archiver / désarchiver, effacer définitivement (30 s, adresse retapée, mot de
+  passe de l'administrateur vérifié sans toucher à sa session) — chaque geste demande un motif et va au journal, chaque consultation aussi. **Contenu** : aliments à valider
+  (valider vers la base commune, modifier, refuser, anciens validés à transférer ; doublons en attente fusionnés comme sur le site), base commune (chercher, modifier,
+  supprimer) et USDA, recettes de tous les comptes (partager, modifier dans l'éditeur, supprimer), exercices (bibliothèque, personnalisés, anciens ; modifier nom, muscles,
+  matériel, image, vidéo, faisceaux ; supprimer, restaurer, fusionner), message à tous (aperçu, ton, bouton, pour qui, jusqu'à quand ; publier, retirer). **Outils** : IA (la
+  fonction serveur), journal des actions (tout / mes actions / utilisateurs, détail au toucher), maintenance (unités g/ml de tous les comptes, analyse des doublons de toute la
+  base, copies d'aliments de la base). Le **message à tous** s'affiche aussi pour chacun en haut de Repas du jour (fermé une fois pour toutes sur l'appareil), et chaque
+  appareil se note au serveur (`noter_appareil` : version, dernière synchro, journées en attente). Les règles (« il y a 5 min », noms, étiquettes, liste filtrée et triée,
+  erreurs regroupées et leur résumé, détail du journal, doublons d'aliments, fichier importé) sont vérifiées contre celles du site (`AdminTests`, `Tests/generer-admin.js`).
+- **Astuces** (`Astuces.swift`, App : `AstucesVues.swift`) : la première fois qu'on ouvre un écran (Repas, Séance, séance en cours, Progrès, Profil), une petite carte avec une pointe se pose juste au-dessus de l'élément qu'elle explique ; « Compris » passe à la suivante, la croix les masque pour l'écran. Les astuces vues sont gardées dans le profil synchronisé, sous les identifiants du site : une astuce vue sur le site ne revient pas dans l'app. Elles s'activent pour un nouveau compte après « Par où veux-tu commencer ? » et se relancent depuis Profil › Aide (toutes, ou celles de la musculation) ou la carte « Premiers pas ». Identifiants, écrans, groupes et règles (vues, relancées, coupées) vérifiés sur 400 profils contre l'appli web (`AstucesTests`, `Tests/generer-astuces.js`) ; les textes décrivent les écrans de l'app. Captures : `astuces`, `astuces-seance`, `astuces-encours`, `astuces-progres`, `astuces-profil`.
+- **Vitrine du profil** (Moi, Progrès › Résumé et la fenêtre « Palier et badges » de l'écran du jour ; `Vitrine.swift`, `ModeleVitrine.swift`, App : `VitrineVues.swift`) : les trois chiffres (séances, jours suivis, d'affilée), la grille de régularité sur 20 semaines et les badges (série, séances, pile poil, record, hydraté, marathon, explosif) avec leurs niveaux du bronze à la légende, comme l'appli web : 330 comptes, 46 200 cases (`VitrineTests`, `Tests/generer-vitrine.js`). Le badge « En équipe » compte tes gymbros.
+- **Gymbro** (Profil › Gymbro ; `Gymbro.swift`, `ClientGymbro.swift`, `ModeleGymbro.swift`, App : `GymbroVues.swift`) : mes amis et leurs demandes (chercher un nom, ajouter, accepter, refuser, annuler, retirer), le fil des séances de mes amis sur 14 jours avec le respect (💪), le résumé de chaque séance et les records, le classement (volume, séances, régularité, saison) avec la phrase de défi, signaler et bloquer. Ma saison est publiée pour que mes amis me voient au classement (`profils.saison`). Les fonctions du serveur sont celles du site (`gymbro_*`) ; le résumé, la date relative, les semaines d'affilée et les records sont vérifiés contre l'appli web (270 séances, `GymbroTests`, `Tests/generer-gymbro.js`). La fiche d'un gymbro (toucher son nom dans le fil ou dans « Mes gymbros ») le met face à toi : qui mène cette semaine (séances, séries, volume, temps), la régularité sur 8 semaines, ses records des 30 derniers jours, ce qu'il travaille, le duel sur vos exercices communs (1RM estimé) et ses dernières séances, vérifiés contre l'appli web sur 150 comptes tirés au hasard (`FaceAFaceTests`, `Tests/generer-face.js`).
+- **Défis entre amis** (Profil › Gymbro › Classement ; `Defis.swift`, `ClientDefis.swift`, `ApplicationDefis.swift`, `ModeleDefis.swift`, App : `DefisVues.swift`) : lancer un défi à ses gymbros sur un exercice (7, 14 ou 30 jours ; charge max, répétitions ou tonnage), relever ou refuser une invitation, quitter, classement en direct. Mon score est calculé d'après mes séances (celle en cours comprise) et publié à chaque geste de séance et à chaque retour dans l'app (`defi_score`) ; le serveur est celui du site (`mes_defis`, `defi_creer`, `defi_repondre`, `defi_quitter`). Dépassé dans un défi en cours : une alerte prévient ; premier à la fin : fête, badge « Vainqueur » dans la vitrine et +200 XP de saison (les victoires restent sur l'appareil, comme sur le site). Les médailles de saison (palier 10 et plus) rejoignent aussi la vitrine. Vérifié contre l'appli web sur 210 comptes tirés au hasard (571 défis, 6 victoires, 6 dépassements, XP de saison, badges : `DefisTests`, `Tests/generer-defis.js`).
+- **Séances en direct et à deux** (`Direct.swift`, `ClientDirect.swift`, `ApplicationDirect.swift`, App : `DirectVues.swift`) : pendant ma séance, un résumé léger (exercices, séries faites, repos ; jamais les notes) part chez mes gymbros à chaque série cochée puis chaque minute (`direct_publier`), si je partage mes séances et n'ai pas coupé « Montrer ma séance en cours » (Profil › Modifier). Leurs séances en cours s'affichent en tête de l'activité (« En ce moment ») et se suivent en direct (exercice en cours, séries, repos, 💪 pour les encourager). À deux : inviter un gymbro depuis ma séance ; lui la reçoit en bandeau (« Rejoindre ») avec les mêmes exercices et ses propres charges ; chacun voit les séries de l'autre sous chaque exercice, les records du partenaire sont annoncés. Les fonctions du serveur sont celles du site (`gymbro_direct`, `direct_publier`, `direct_terminer`, `duo_inviter`, `duo_repondre`, `duo_quitter`, `gymbro_encourager`). Ce que publie ma séance, ce qu'on donne à l'invité et le nettoyage de ce que rendent les autres comptes sont vérifiés contre l'appli web sur 120 cas (`DirectTests`, `Tests/generer-direct.js`) ; le parcours invitation → séance rejointe → publication → fin est joué de bout en bout contre le faux serveur (`DirectAppTests`). Pas essayé à deux vrais iPhone.
+- **Balance Withings** (Profil › Balance ; `Withings.swift`, `ApplicationWithings.swift`) : quand elle est reliée (ou ouverte à ce compte par le serveur), les pesées des 90 derniers jours complètent les jours qui n'en ont pas (poids, masse grasse, muscle, os, eau ; une pesée par jour, la plus récente ; ce qui est déjà noté ne change jamais), au plus toutes les 30 minutes, avec « Importer » et « Déconnecter la balance ». Tout passe par la fonction « withings » du serveur, qui garde les jetons : l'app n'en voit jamais. **Relier la balance se fait une fois depuis le site** : Withings ramène à l'adresse du site (c'est celle enregistrée dans leur tableau de bord développeur), pas à l'app. Les pesées rangées sont vérifiées contre l'appli web sur 250 mondes au hasard (1 308 jours complétés : `WithingsTests`, `Tests/generer-withings.js`).
+- **Carte d'identité du profil** (haut de Profil › « Modifier » ; `ApplicationGymbro.swift`, `ClientGymbro.swift`, `Pseudo.texteInterdit`, App : `ProfilIdentite.swift`) : ma photo dans le cadre de ma saison, mon nom, mon palier, ma bio ; « Modifier » ouvre le nom d'utilisateur, la photo (choisie dans la galerie, recadrée en carré de 192 px et compressée en JPEG sous 38 000 signes comme sur le site), la bio (160 signes, les insultes sont refusées comme sur le site), le cadre de l'avatar (Aucun, Bronze, Argent, Or, Néon, Légende, débloqués par les paliers ; le choix suit le compte) et le partage de mes séances avec mes gymbros. Photo et bio ne sont visibles que par mes gymbros acceptés (table `profils`). Les refus de bio et la validité d'une photo sont vérifiés contre l'appli web (446 textes, 52 photos : `ProfilSocialTests`, `Tests/generer-bio.js`). Ma photo est aussi en haut de Repas (l'en-tête).

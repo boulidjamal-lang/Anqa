@@ -1,0 +1,87 @@
+#if DEBUG
+import Foundation
+import AskesisCoeur
+
+/// L'app lancée par la chaîne de compilation pour ses captures d'écran (« -demo repas ») : un compte de
+/// démonstration, sans réseau ni vrai compte. N'existe pas dans l'app distribuée.
+struct Demo {
+    let ecran: String
+
+    static func demandee() -> Demo? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let i = arguments.firstIndex(of: "-demo"), i + 1 < arguments.count else { return nil }
+        return Demo(ecran: arguments[i + 1])
+    }
+
+    @MainActor
+    func application() async -> Application {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("demonstration-\(UUID().uuidString)", isDirectory: true)
+        switch ecran {
+        case "connexion", "creation", "oubli": return await Demonstration.application(dossier: dossier, connectee: false)
+        case "accord": return await Demonstration.application(dossier: dossier, accord: false)
+        case "profil-ia", "analyse-apple", "ia-serveur", "olive", "olive-ajout":
+            // Apple Intelligence est « là » : un faux moteur répond à sa place (un simulateur n'en a pas). « ia-serveur » : avec
+            // le modèle des serveurs privés d'Apple. L'IA en ligne est coupée, comme dans l'app.
+            let a = await Demonstration.application(dossier: dossier, iaEnLigne: false)
+            let serveur = ecran == "ia-serveur"
+            if serveur {
+                ServeurApple.demonstration = ServeurApple.Etat(choisi: true, texte: "Plus précis que le modèle de ton iPhone, qui prend le relais sans réseau. Dernière réponse : aujourd'hui à 12:04.")
+            }
+            a.moteurLocal = MoteurDemo(serveur: serveur)
+            await a.majMoteurIA()
+            return a
+        case "ia-absente":
+            // Un iPhone sans Apple Intelligence, l'IA en ligne coupée : pas d'IA, et la page des réglages le dit.
+            let a = await Demonstration.application(dossier: dossier, iaEnLigne: false)
+            await a.majMoteurIA()
+            return a
+        case let e where e.hasPrefix("admin") || e == "annonce":
+            // Le compte est administrateur : l'onglet Administration, ses comptes, ses chiffres, un message à tous.
+            return await Demonstration.application(dossier: dossier, admin: true)
+        default: return await Demonstration.application(dossier: dossier)
+        }
+    }
+}
+
+/// Un faux Apple Intelligence pour les captures : des réponses toutes faites, sans modèle.
+struct MoteurDemo: MoteurLocalIA {
+    var serveur = false
+    func etat() async -> EtatMoteurLocal { EtatMoteurLocal(appareil: true, vision: serveur, serveur: serveur) }
+    func analyserRepas(texte: String, photo: Data?, connus: String) async throws -> String {
+        "{\"type\": \"recette\", \"nom\": \"Bol de riz poulet curry\", \"aliments\": [{\"name\": \"Riz basmati\", \"grams\": 200, \"marge\": 10, \"kcal100\": 130, \"p100\": 2.7, \"c100\": 28, \"f100\": 0.3, \"x\": -1, \"y\": -1}, {\"name\": \"Poulet\", \"grams\": 150, \"marge\": 15, \"kcal100\": 165, \"p100\": 31, \"c100\": 0, \"f100\": 3.6, \"x\": -1, \"y\": -1}, {\"name\": \"Sauce curry\", \"grams\": 50, \"marge\": 25, \"kcal100\": 110, \"p100\": 2, \"c100\": 8, \"f100\": 7, \"x\": -1, \"y\": -1}]}"
+    }
+    func choisir(consigne: String) async throws -> String { "{\"choix\": []}" }
+    func repondre(consigne: String) async throws -> String {
+        // La conversation avec Olive : une réponse d'amie coach, appuyée sur la journée.
+        if consigne.contains("tu parles en tant qu'Olive") {
+            return "Olive : Ce soir, vise environ 40 g de protéines : un pavé de saumon, une belle portion de riz et des légumes, et tu boucles ta journée pile dans ta cible. Après ta séance, un grand verre d'eau et tu es au top !"
+        }
+        return "Journée bien tenue : tu es dans ta cible."
+    }
+
+    /// La conversation d'Olive des captures : elle passe par l'outil qui lit la journée, comme le vrai modèle le ferait.
+    @MainActor func converser(instructions: String, outils: [OutilOlive], ajout: AjoutOlive?) -> ConversationIA? { ConversationDemo(outils: outils, ajout: ajout) }
+}
+
+@MainActor
+final class ConversationDemo: ConversationIA {
+    let outils: [OutilOlive]
+    let ajout: AjoutOlive?
+
+    init(outils: [OutilOlive], ajout: AjoutOlive?) {
+        self.outils = outils
+        self.ajout = ajout
+    }
+
+    func repondre(_ message: String) async throws -> String {
+        // « Ajoute… » : la carte à confirmer, comme le vrai modèle l'appellerait.
+        if message.lowercased().hasPrefix("ajoute"), let ajout {
+            _ = await ajout.proposer(DemandeAjout(nom: "Frites", grammes: 150, repas: "déjeuner", kcal100: 312, proteines100: 3.4, glucides100: 41, lipides100: 15))
+            return "Je te le prépare juste en dessous : vérifie la quantité, puis touche « Ajouter »."
+        }
+        let journee = await outils.first { $0.nom == "voirJournee" }?.lire(0) ?? ""
+        let total = journee.split(separator: "\n").first { $0.hasPrefix("Total : ") }.map { String($0.dropFirst(8).prefix { $0 != ";" }).trimmingCharacters(in: .whitespaces) } ?? "ta journée"
+        return "J'ai jeté un œil à ta journée : \(total). Ce soir, un pavé de saumon, une belle portion de riz et des légumes, et tu boucles pile dans ta cible. Tu t'entraînes avant ou après ?"
+    }
+}
+#endif

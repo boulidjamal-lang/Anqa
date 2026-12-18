@@ -1,0 +1,115 @@
+import ActivityKit
+import AskesisCoeur
+import Foundation
+import SwiftUI
+
+extension SeanceAttributs.ContentState {
+    init(_ e: Entrainement.EtatActivite) {
+        self.init(exercice: e.exercice, serie: e.serie, cible: e.cible, progression: e.progression, avancement: e.avancement,
+                  debutRepos: e.debutRepos.map { Date(timeIntervalSince1970: $0) }, finRepos: e.finRepos.map { Date(timeIntervalSince1970: $0) },
+                  aValider: e.aValider)
+    }
+}
+
+/// L'activité en direct de la séance (écran verrouillé, Dynamic Island) : elle démarre avec la séance, suit chaque série
+/// et chaque repos, s'arrête à la fin. Ses trois boutons arrivent ici, même app fermée (iOS la relance en arrière-plan).
+@MainActor
+final class ActiviteEnDirect {
+    static let partagee = ActiviteEnDirect()
+
+    /// Le dernier état envoyé, pour ne mettre l'activité à jour que quand il change (l'app le donne chaque seconde).
+    private var envoye: SeanceAttributs.ContentState?
+    private var titreEnvoye: String?
+    /// Les mises à jour, l'une après l'autre (deux demandes en même temps feraient deux activités).
+    private var file: Task<Void, Never>?
+    /// Le modèle des gestes quand l'écran Séance n'a pas été ouvert (app relancée par un bouton de l'écran verrouillé).
+    private var modele: ModeleSeance?
+
+    /// Branche la séance de l'app et les boutons de l'écran verrouillé.
+    func brancher(_ demarrage: Demarrage) {
+        ActionsSeance.faire = { [weak self] geste in await self?.faire(geste, demarrage) }
+    }
+
+    func suivre(_ application: Application) {
+        application.surSeance = { [weak self] etat in self?.maj(etat) }
+    }
+
+    /// Un bouton de l'écran verrouillé.
+    private func faire(_ geste: GesteSeance, _ demarrage: Demarrage) async {
+        await demarrage.preparer()
+        guard let application = demarrage.application else { return }
+        // Relancée en arrière-plan, l'app relit d'abord le compte gardé sur l'iPhone.
+        for _ in 0..<25 where application.entrainement == nil {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        guard application.entrainement != nil else { return }
+        let m = modele ?? ModeleSeance(application: application)
+        modele = m
+        m.rafraichir()
+        switch geste {
+        case .valider: m.validerSerieAFaire()
+        case .allonger: m.allongerRepos()
+        case .passer: m.passerRepos()
+        }
+        // L'écran Séance, s'il est ouvert, relit la séance (`version`) ; l'activité a déjà reçu le nouvel état.
+        application.signalerChangementSeance()
+        await file?.value
+    }
+
+    /// Le nouvel état de la séance (`nil` : plus de séance en cours).
+    func maj(_ etat: Entrainement.EtatActivite?) {
+        let contenu = etat.map(SeanceAttributs.ContentState.init)
+        if contenu == envoye && etat?.titre == titreEnvoye && (contenu != nil || Activity<SeanceAttributs>.activities.isEmpty) { return }
+        envoye = contenu
+        titreEnvoye = etat?.titre
+        let avant = file
+        file = Task {
+            await avant?.value
+            await Self.appliquer(titre: etat?.titre, contenu: contenu)
+        }
+    }
+
+    private static func appliquer(titre: String?, contenu: SeanceAttributs.ContentState?) async {
+        let actives = Activity<SeanceAttributs>.activities
+        guard let titre, let contenu else {
+            for a in actives { await a.end(nil, dismissalPolicy: .immediate) }
+            return
+        }
+        // À la fin du repos, l'état est périmé : l'écran verrouillé retire le repos tout seul, même app endormie.
+        let perime = contenu.finRepos.flatMap { $0 > Date() ? $0 : nil }
+        let nouveau = ActivityContent(state: contenu, staleDate: perime)
+        if let a = actives.first(where: { $0.attributes.titre == titre && $0.activityState == .active }) {
+            await a.update(nouveau)
+            for autre in actives where autre.id != a.id { await autre.end(nil, dismissalPolicy: .immediate) }
+            return
+        }
+        for a in actives { await a.end(nil, dismissalPolicy: .immediate) }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        // Seulement app ouverte (iOS refuse en arrière-plan) : la séance se démarre de toute façon dans l'app.
+        _ = try? Activity.request(attributes: SeanceAttributs(titre: titre), content: nouveau, pushType: nil)
+    }
+}
+
+/// Pour les captures : l'activité en direct telle que l'écran verrouillé la montre (sur un fond sombre), et sa version
+/// à la fin du repos.
+struct ApercuVerrou: View {
+    let etat: Entrainement.EtatActivite?
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Text("12:41").font(.system(size: 76, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.9))
+            if let etat {
+                let contenu = SeanceAttributs.ContentState(etat)
+                VueVerrouSeance(titre: etat.titre, etat: contenu)
+                    .background(CouleursActivite.fond, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                VueVerrouSeance(titre: etat.titre, etat: contenu, perime: true)
+                    .background(CouleursActivite.fond, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 40)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LinearGradient(colors: [Color(red: 0.16, green: 0.13, blue: 0.25), Color(red: 0.42, green: 0.25, blue: 0.3)], startPoint: .top, endPoint: .bottom))
+    }
+}
