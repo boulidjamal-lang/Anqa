@@ -5,14 +5,14 @@
 1. entraîne Gemma 4 E2B (LoRA, Unsloth) au format exact de l'app (consigne de `MoteurGemma.analyserRepas`, schéma JSON) sur :
    - **Nutrition5k** (Google, CC BY 4.0) : ~2 600 assiettes pesées, photographiées du dessus, avec la mesure de profondeur sur une photo sur deux ;
    - **SNAPMe** (ministère de l'agriculture américain, CC BY-SA 4.0) : ~1 300 repas du quotidien photographiés au téléphone. Les quantités viennent du carnet alimentaire des participants, pas d'une balance. Gemma traduit les noms américains en français avant l'entraînement ;
-   - **NutritionVerse-Real** (université de Waterloo, CC BY-NC-SA 4.0) : ~620 photos d'assiettes pesées, prises à l'iPhone. **Pas d'usage commercial** : si l'app devient payante, ré-entraîner sans elle (`AJOUT_NUTRITIONVERSE = False`).
+   - **NutritionVerse-Real** (université de Waterloo) : ~620 photos d'assiettes pesées, prises à l'iPhone. **Décoché par défaut** (`AJOUT_NUTRITIONVERSE = False`) : sa licence, CC BY-NC-SA 4.0, interdirait l'usage commercial du modèle.
 2. n'apprend pas les champs que ces bases ne connaissent pas : type, nom, marge, x et y.
-3. compare Gemma avant et après sur des repas jamais vus (120 de Nutrition5k, 40 de SNAPMe, 30 de NutritionVerse-Real), source par source. Il s'arrête si l'erreur ne baisse pas d'au moins 5 %.
+3. compare Gemma avant et après sur des repas jamais vus (120 de Nutrition5k, 40 de SNAPMe, et 30 de NutritionVerse-Real s'il est coché), source par source. Il s'arrête si l'erreur ne baisse pas d'au moins 5 %.
 4. arrête l'entraînement de lui-même au bout de `HEURES_MAX` heures (9 par défaut) pour que la suite finisse avant la limite de 12 h de Kaggle. L'entraînement est gardé dans `/kaggle/working`.
 5. convertit Gemma en MLX 4 bits et le range exactement comme `mlx-community/gemma-4-e2b-it-4bit` à la révision de l'app :
    - mêmes 2 511 tenseurs ;
    - mêmes fichiers d'accompagnement.
-6. l'envoie sur le compte Hugging Face de l'utilisateur, avec la licence de la donnée la plus stricte. Le jeton `HF_TOKEN` vient des Secrets de Kaggle ou de Colab.
+6. l'envoie sur le compte Hugging Face de l'utilisateur, avec la licence de la donnée la plus stricte : CC BY-SA 4.0 par défaut (usage commercial permis, en citant les sources et en gardant la même licence). Le jeton `HF_TOKEN` vient des Secrets de Kaggle ou de Colab.
 
 Le modèle publié garde la même taille (3,6 Go) : seuls les nombres changent, pas leur quantité.
 Pour l'adopter, il faudra changer `IALocale.modeles` (dépôt, révision, taille), puis l'essayer sur un iPhone.
@@ -21,7 +21,7 @@ Pour l'ouvrir :
 - Kaggle : Create › New Notebook, puis File › Import Notebook. Dans Settings : Accelerator « GPU T4 x2 » et Internet « On » (téléphone vérifié). Dans Add-ons › Secrets : ajoute `HF_TOKEN` et coche-le.
 - Colab : Fichier › Importer un notebook.
 
-`ESSAI_RAPIDE` est coché par défaut (environ 30 minutes, rien n'est envoyé). Décoche-le pour le vrai entraînement (environ 5 à 7 h).
+`ESSAI_RAPIDE` est coché par défaut (environ 30 minutes, rien n'est envoyé). Décoche-le pour le vrai entraînement (environ 5 à 6 h).
 
 ## Résultats
 
