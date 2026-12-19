@@ -25,14 +25,16 @@ public struct ModeleLocal: Sendable {
 /// téléchargé. Pour les iPhone sans Apple Intelligence. (Qwen3-VL 4B, essayé,
 /// voyait moins bien et bouclait : retiré.)
 ///
-/// C'est Gemma entraîné sur des photos de repas (Nutrition5k et SNAPMe, voir
-/// ia-entrainement/) : sur 160 repas jamais vus, erreur moyenne de 203 à 142 kcal,
-/// médiane de 123 à 77 kcal. Même format, mêmes 2 511 tenseurs que
-/// mlx-community/gemma-4-e2b-it-4bit, qu'il remplace.
+/// C'est Gemma entraîné sur des photos de repas (voir ia-entrainement/). 1er
+/// entraînement (Nutrition5k, SNAPMe) : sur 160 repas jamais vus, erreur moyenne
+/// de 203 à 142 kcal. 2e, repris du 1er (+ vues de côté, JFB, NutritionVerse-Real,
+/// Food Portion Benchmark, SimpleFood45) : sur 295 repas jamais vus, erreur moyenne
+/// de 211 à 180 kcal, médiane de 109 à 94 kcal, réponses lisibles de 272 à 285.
+/// Même format, mêmes 2 511 tenseurs que mlx-community/gemma-4-e2b-it-4bit.
 public enum IALocale {
     public static let modeles: [ModeleLocal] = [
         ModeleLocal(id: "gemma", nom: "Gemma 4 E2B", depot: "Askesis/gemma-4-e2b-askesis-repas-4bit",
-                    revision: "62afd51836b8085dad2a6467fe995c5ef382380e", taille: 3_600_000_000, finsDeTour: ["<turn|>"])
+                    revision: "0c072b167758c7d673001694afa577bc84c0b774", taille: 3_600_000_000, finsDeTour: ["<turn|>"])
     ]
     static let cleChoix = "IALocale.modele"
     /// Le modèle choisi (Gemma par défaut).
@@ -91,9 +93,20 @@ public enum IALocale {
         }
     }
     public static func effacerAncienModele() {
-        for d in anciensModeles where FileManager.default.fileExists(atPath: d.path) { try? FileManager.default.removeItem(at: d) }
+        let fm = FileManager.default
+        for d in anciensModeles where fm.fileExists(atPath: d.path) { try? fm.removeItem(at: d) }
+        // Une autre version du même modèle (un entraînement précédent) a les mêmes fichiers, aux mêmes
+        // tailles : seules les valeurs changent. La reprise du téléchargement, qui garde les fichiers de
+        // la bonne taille, la prendrait pour la nouvelle. Elle est effacée (3,6 Go rendus).
+        for m in modeles {
+            let rep = dossier(m)
+            guard fm.fileExists(atPath: rep.path), !telecharge(m) else { continue }
+            if (try? String(contentsOf: marqueVersion(m), encoding: .utf8)) != m.revision { try? fm.removeItem(at: rep) }
+        }
     }
     static func marqueComplet(_ m: ModeleLocal) -> URL { dossier(m).appendingPathComponent(".complet-\(m.revision)") }
+    /// La version en cours de téléchargement dans le dossier (écrite avant le premier fichier).
+    static func marqueVersion(_ m: ModeleLocal) -> URL { dossier(m).appendingPathComponent(".revision") }
 
     /// 6 Go de mémoire au moins (iPhone 12 Pro et suivants) : en dessous, le
     /// modèle et la photo ne tiennent pas.
@@ -113,6 +126,7 @@ public enum IALocale {
         try FileManager.default.createDirectory(at: rep, withIntermediateDirectories: true)
         var valeurs = URLResourceValues(); valeurs.isExcludedFromBackup = true
         var d = rep; try? d.setResourceValues(valeurs)
+        try revision.write(to: marqueVersion(m), atomically: true, encoding: .utf8)
 
         let liste = URL(string: "https://huggingface.co/api/models/\(depot)/tree/\(revision)")!
         let (donnees, _) = try await URLSession.shared.data(from: liste)

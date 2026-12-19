@@ -17,6 +17,8 @@
 Le modèle publié garde la même taille (3,6 Go) : seuls les nombres changent, pas leur quantité.
 Adopté (18 décembre 2026) : `IALocale.modeles` pointe sur `Askesis/gemma-4-e2b-askesis-repas-4bit` à la révision `62afd51836b8085dad2a6467fe995c5ef382380e` (mêmes 10 fichiers et 2 511 tenseurs que l'original, vérifiés). L'ancien Gemma est effacé au lancement ; il faut retélécharger 3,6 Go. Reste à l'essayer sur un iPhone.
 
+Puis (19 décembre 2026) la révision `0c072b167758c7d673001694afa577bc84c0b774` du troisième entraînement (mêmes fichiers, mêmes tailles, mêmes 2 511 tenseurs). Comme les tailles sont identiques, la reprise du téléchargement aurait gardé l'ancienne version : l'app écrit maintenant la révision en cours dans le dossier (`.revision`) et efface au lancement toute autre version du modèle.
+
 L'entraînement lui-même (l'adaptateur LoRA, ~100 Mo) est gardé dans le dépôt **privé** `Askesis/gemma-repas-lora` : un prochain entraînement pourra en repartir (reprise à ajouter au notebook).
 
 Pour l'ouvrir :
@@ -43,6 +45,19 @@ Sur demande, en assumant les licences non libres :
 - SimpleFood45 (Purdue, CC BY-NC-ND 4.0) : 420 photos de 45 aliments pesés avec leurs calories ; protéines, glucides, lipides masqués.
 
 Comparaison sur 120 + 40 + 30 + 40 + 60 + 5 repas jamais vus. La fiche du modèle publié dit « CC BY-NC-SA 4.0 » et que la licence de JFB n'est pas précisée.
+
+Résultat (Kaggle, 18-19 décembre 2026, environ 8 h ; 12 269 exemples, 1 534 pas), adopté sans forcer l'envoi :
+
+| Sur 295 repas jamais vus | Avant (2e entraînement) | Après |
+|---|---|---|
+| Réponses lisibles | 272 | 285 |
+| Erreur moyenne | 211 kcal | 180 kcal |
+| Erreur médiane | 109 kcal | 94 kcal |
+| Erreur moyenne en grammes | 140 g | 118 g |
+
+Par source (erreur moyenne) : JFB 268 → 241 kcal, Nutrition5k 123 → 109, vues de côté 103 → 92, NutritionVerse-Real 606 → 452, SimpleFood45 89 → 31, SNAPMe 215 → 205 kcal mais 62 → 106 % en erreur relative (il surestime de petits repas de SNAPMe : à surveiller, ce sont les photos les plus proches de l'app).
+
+Les essais ratés avant celui-ci, tous par manque de mémoire de la machine (environ 29 Go) : la liste d'exemples gardait les 12 000 photos ouvertes (corrigé : le collateur ouvre chaque photo au moment du pas) ; la version d'Unsloth du 18 décembre à 13 h change le rangement de l'entraînement en mémoire (le notebook installe maintenant `unsloth==2026.12.10` et `unsloth_zoo==2026.12.8`, celles des entraînements réussis) ; la mémoire est rendue au système après chaque étape et relevée (« 🧠 Mémoire »).
 
 ## Écarté
 
