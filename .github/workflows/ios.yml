@@ -285,6 +285,8 @@ jobs:
         run: |
           # Toujours la branche du site qui porte les vidéos (la branche de l'app actuelle, base-build-33, ne les a pas).
           REF="atlas-3d-main"
+          # Le dossier existe toujours, même vide : si le dépôt du site ne se lit pas, l'app compile sans les vidéos.
+          mkdir -p VideosSW
           git clone --quiet --filter=blob:none --no-checkout https://github.com/boulidjamal-lang/mon-coach.git "$RUNNER_TEMP/web"
           git -C "$RUNNER_TEMP/web" sparse-checkout set assets/videos-sw
           git -C "$RUNNER_TEMP/web" checkout --quiet "$REF"
@@ -401,6 +403,8 @@ jobs:
         run: |
           # Toujours la branche du site qui porte les vidéos (la branche de l'app actuelle, base-build-33, ne les a pas).
           REF="atlas-3d-main"
+          # Le dossier existe toujours, même vide : si le dépôt du site ne se lit pas, l'app compile sans les vidéos.
+          mkdir -p VideosSW
           git clone --quiet --filter=blob:none --no-checkout https://github.com/boulidjamal-lang/mon-coach.git "$RUNNER_TEMP/web"
           git -C "$RUNNER_TEMP/web" sparse-checkout set assets/videos-sw
           git -C "$RUNNER_TEMP/web" checkout --quiet "$REF"
