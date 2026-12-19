@@ -4,10 +4,10 @@ import Foundation
 /// d'essai : les réponses du Gemma de l'app à 295 repas photographiés aux valeurs connues (`ia-entrainement/liaison/`).
 ///
 /// - Le poids compté est celui que l'IA estime. Le compter « au haut de la marge d'erreur » ne baissait pas l'erreur
-///   (+3 kcal en moyenne, écart non significatif) et la rendait bien plus forte en proportion (93 % au lieu de 74 %).
+///   (+2 kcal en moyenne, écart non significatif) et la rendait bien plus forte en proportion (85 % au lieu de 70 %).
 /// - Les valeurs pour 100 g : un aliment de ta base au nom identique, aux valeurs plausibles ; sinon la table CIQUAL de
 ///   l'Anses quand l'aliment y est trouvé avec certitude ; sinon celles de l'IA. Pour le Gemma entraîné, ses valeurs
-///   sont aussi justes que celles de CIQUAL (−3 kcal en moyenne avec CIQUAL, non significatif) ; CIQUAL reste le
+///   sont aussi justes que celles de CIQUAL (−1 kcal en moyenne avec CIQUAL, non significatif) ; CIQUAL reste le
 ///   garde-fou d'une IA qui n'a pas appris les valeurs (Apple Intelligence).
 ///   Sans cuisson dans le nom, une entrée crue aux calories à plus d'un facteur 2 de l'estimation n'est pas prise.
 /// - Plus de second appel à l'IA pour choisir une entrée de la base : il ne rendait pas les valeurs plus justes, prenait

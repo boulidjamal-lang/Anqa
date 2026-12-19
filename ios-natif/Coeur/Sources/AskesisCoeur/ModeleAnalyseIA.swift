@@ -225,7 +225,10 @@ public final class ModeleAnalyseIA {
         etat = .analyse
         ouverte = true
 
-        let connus = AnalyseIA.nomsConnus(Habitudes(coffre: depot.coffre, nomsParCode: application.nomsParCode))
+        // Les aliments habituels ne vont plus dans la consigne des IA de l'iPhone : sur le banc d'essai
+        // (`ia-entrainement/liaison/`), Gemma recopiait leurs noms sur des assiettes qui n'en avaient pas (un poisson frit
+        // noté « blanc de poulet cuit ») et l'erreur ne baissait pas. Tes aliments restent proposés après l'analyse.
+        let connus = moteurChoisi == .apple ? [] : AnalyseIA.nomsConnus(Habitudes(coffre: depot.coffre, nomsParCode: application.nomsParCode))
         client.direRelance = { [weak self] texte, note in
             if let texte { self?.texteEtat = texte }
             self?.noteRelance = note
@@ -238,7 +241,7 @@ public final class ModeleAnalyseIA {
         do {
             let textes: [String]
             if moteurChoisi == .apple {
-                textes = try await client.analyserRepasLocal(description: desc, photo: avecPhoto ? photo?.jpeg : nil, connus: Array(connus.prefix(80)),
+                textes = try await client.analyserRepasLocal(description: desc, photo: avecPhoto ? photo?.jpeg : nil, connus: connus,
                                                              mesure: avecPhoto ? photo?.mesure : nil)
             } else {
                 var parts: [JSONValeur] = [.objet(["text": .texte(AnalyseIA.consigne(description: desc, photo: photo != nil, connus: connus))])]

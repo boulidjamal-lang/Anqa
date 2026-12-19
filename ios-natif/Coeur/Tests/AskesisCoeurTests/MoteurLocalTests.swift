@@ -221,7 +221,9 @@ final class MoteurLocalTests: XCTestCase {
     }
 
     @MainActor
-    func testLesAlimentsHabituelsSontDonnesAuMoteur() async throws {
+    /// Les aliments habituels ne sont plus donnés au moteur de l'iPhone : il recopiait leurs noms sur des assiettes qui
+    /// n'en avaient pas (banc d'essai, `ia-entrainement/liaison/`).
+    func testLesAlimentsHabituelsNeSontPlusDonnesAuMoteur() async throws {
         let faux = await serveurPret(iaPrete: false)
         let moteur = FauxMoteur(texteSeul)
         await moteur.regler(repas: .success(repasJSON([("Pomme", 150, 52, 0.3, 14, 0.2)])))
@@ -232,7 +234,7 @@ final class MoteurLocalTests: XCTestCase {
         await m.analyser()
         let vues = await moteur.demandesRepas
         XCTAssertEqual(vues.count, 1)
-        XCTAssertTrue(vues[0].connus.contains("Yaourt grec"))
+        XCTAssertEqual(vues[0].connus, "")
     }
 
     // MARK: La photo

@@ -7,7 +7,7 @@ final class LiaisonIATests: XCTestCase {
     struct Vecteur: Decodable { let nom: String; let top: [[Double]] }
 
     /// Le moteur Swift trouve exactement les mêmes aliments, avec les mêmes scores, que le prototype du banc d'essai,
-    /// sur 500 noms (ceux donnés par Gemma et ceux des repas de test).
+    /// sur 508 noms (ceux donnés par Gemma et ceux des repas de test).
     func testMemesResultatsQueLePrototype() throws {
         let url = try XCTUnwrap(Bundle.module.url(forResource: "reference-ciqual", withExtension: "json", subdirectory: "Vecteurs"))
         let vecteurs = try JSONDecoder().decode([Vecteur].self, from: Data(contentsOf: url))
