@@ -11,7 +11,7 @@ let package = Package(
         .library(name: "AskesisCoeur", targets: ["AskesisCoeur"])
     ],
     targets: [
-        .target(name: "AskesisCoeur", resources: [.copy("Ressources/recettes-askesis.json"), .copy("Ressources/mannequin.json")]),
+        .target(name: "AskesisCoeur", resources: [.copy("Ressources/recettes-askesis.json"), .copy("Ressources/mannequin.json"), .copy("Ressources/ciqual.json")]),
         .testTarget(
             name: "AskesisCoeurTests",
             dependencies: ["AskesisCoeur"],

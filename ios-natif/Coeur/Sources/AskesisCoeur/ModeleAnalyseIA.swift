@@ -71,12 +71,12 @@ extension RepasDetecte {
     public var lignes: [LigneAlimentIA] {
         aliments.map { a in
             let detail = a.marge != 0
-                ? (a.calcul.isEmpty ? "" : a.calcul + " → ") + "\(JSONValeur.texteJS(a.estime)) g · +\(JSONValeur.texteJS(a.marge)) %" + (a.nbEstimations > 1 ? " · médiane de \(a.nbEstimations)" : "")
+                ? (a.calcul.isEmpty ? "" : a.calcul + " → ") + "\(JSONValeur.texteJS(a.estime)) g · \(poidsEstimes ? "±" : "+")\(JSONValeur.texteJS(a.marge)) %" + (a.nbEstimations > 1 ? " · médiane de \(a.nbEstimations)" : "")
                 : ""
             let source: String, enLigne: Bool, verification: String
             if a.nouveau {
                 source = a.source ?? "valeurs estimées par l’IA"
-                enLigne = a.source != nil
+                enLigne = a.source != nil && a.source != RepasDetecte.sourceReference   // CIQUAL est dans l'app
                 verification = ""
             } else if let s = a.source {
                 source = s
@@ -98,7 +98,10 @@ extension RepasDetecte {
     public var noteMarge: String {
         if aliments.isEmpty { return "Aucun aliment : ajoute-en un ci-dessus." }
         if aliments.contains(where: \.ramene) { return "Poids ramenés au total que tu as donné, dans les proportions vues par l'IA." }
-        if aliments.contains(where: { $0.marge != 0 }) { return "Poids comptés au haut de la marge d'erreur de l'IA, pour ne pas sous-estimer tes calories. Corrige-les si tu les connais." }
+        if aliments.contains(where: { $0.marge != 0 }) {
+            return poidsEstimes ? "Poids estimés par l'IA, à leur marge d'erreur près. Corrige-les si tu les connais."
+                : "Poids comptés au haut de la marge d'erreur de l'IA, pour ne pas sous-estimer tes calories. Corrige-les si tu les connais."
+        }
         return ""
     }
 }
@@ -286,14 +289,14 @@ public final class ModeleAnalyseIA {
         etat = .resultat
     }
 
-    /// Les vraies valeurs, cherchées par le nom (ta base, aliments partagés, déjà mangé, USDA, Open Food Facts) ; puis l'IA
-    /// choisit parmi les entrées (`choisirValeursIA`).
+    /// Les valeurs de chaque aliment (`RepasDetecte.lier`) : ta base au même nom, la table CIQUAL, ou l'estimation de
+    /// l'IA ; les entrées trouvées par la recherche (ta base, aliments partagés, déjà mangé, USDA, Open Food Facts)
+    /// restent proposées. Plus de second appel à l'IA pour choisir (voir `LiaisonIA.swift`).
     private func chercherValeurs(description desc: String) async {
         let n = detecte.aliments.count
         let reconnus = "\(n) aliment\(n > 1 ? "s" : "") reconnu\(n > 1 ? "s" : "")"
         texteEtat = reconnus + " · recherche dans ta base…"
         etat = .analyse
-        detecte.preparerRecherche()
         let demandes = detecte.aliments.map { ($0.id, $0.nom) }
         let recherche = application.recherche
         var trouvees: [Int: [EntreeIA]] = [:]
@@ -301,16 +304,7 @@ public final class ModeleAnalyseIA {
             for (id, nom) in demandes { groupe.addTask { @MainActor in (id, await recherche?.candidats(nom) ?? []) } }
             for await (id, liste) in groupe { trouvees[id] = liste }
         }
-        for i in detecte.aliments.indices { detecte.aliments[i].propositions = trouvees[detecte.aliments[i].id] ?? [] }
-        let aChoisir = detecte.trierEntrees()
-        if !aChoisir.isEmpty {
-            texteEtat = reconnus + " · choix des entrées…"
-            // Une IA muette ou une réponse illisible : les aliments sont créés avec leur estimation.
-            var reponse: JSONValeur?
-            if let client = application.clientIA { reponse = await client.choisirEntrees(AnalyseIA.consigneChoix(detecte.aliments(aChoisir), description: desc), moteur: moteur) }
-            detecte.appliquerChoix(aChoisir, reponse: reponse)
-        }
-        detecte.terminerRecherche()
+        detecte.lier(reference: TableReference.ciqual, enLigne: trouvees)
     }
 
     // MARK: Résultat

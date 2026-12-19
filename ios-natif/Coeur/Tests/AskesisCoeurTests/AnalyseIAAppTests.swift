@@ -80,9 +80,9 @@ final class AnalyseIAAppTests: XCTestCase {
         XCTAssertEqual(m.essais, "3 essais IA gratuits ce mois-ci")
         // L'accord est demandé avant le premier envoi.
         let accord = repondreALAccord(a, true)
-        // « Pomme » est dans la base (même nom) ; « Riz basmati » aussi, sous un autre nom (« Riz basmati, cru »).
-        await faux.scripterIA([reponse(aliments([("Pomme", 150, 52, 0.3, 14, 0.2), ("Riz basmati", 100, 130, 2.7, 28, 0.3)])),
-                               (200, ["candidates": [["content": ["parts": [["text": "{\"choix\": [{\"aliment\": 1, \"entree\": 1}]}"]]]]]])])
+        // « Pomme » est dans la base (même nom) ; « Riz basmati » n'y est que sous un autre nom (« Riz basmati, cru ») :
+        // il prend les valeurs de CIQUAL (riz basmati cuit). Plus de second appel à l'IA pour choisir.
+        await faux.scripterIA([reponse(aliments([("Pomme", 150, 52, 0.3, 14, 0.2), ("Riz basmati", 100, 130, 2.7, 28, 0.3)]))])
         await m.analyser()
         await accord.value
         XCTAssertNil(m.erreur)
@@ -92,23 +92,23 @@ final class AnalyseIAAppTests: XCTestCase {
         XCTAssertEqual(m.detecte.aliments[0].nom, "Pomme")
         XCTAssertEqual(m.detecte.aliments[0].source, "Ta base")
         XCTAssertEqual(m.detecte.aliments[0].kcal100, 54)
-        // Le choix de l'IA : « Riz basmati » devient l'entrée 1 de la base.
-        XCTAssertEqual(m.detecte.aliments[1].nom, "Riz basmati, cru")
-        XCTAssertEqual(m.detecte.aliments[1].kcal100, 352)
+        XCTAssertEqual(m.detecte.aliments[1].nom, "Riz basmati")
+        XCTAssertEqual(m.detecte.aliments[1].kcal100, 117)
+        XCTAssertEqual(m.detecte.aliments[1].source, "CIQUAL (Anses)")
+        XCTAssertTrue(m.detecte.aliments[1].propositions.contains { $0.nom == "Riz basmati, cru" })
         XCTAssertTrue(m.detecte.aliments.allSatisfy(\.cherche))
         let demandes = await faux.demandesRecues()
-        XCTAssertEqual(demandes.count, 2)
+        XCTAssertEqual(demandes.count, 1)
         XCTAssertEqual(demandes[0]["tache"]?.texte, "photo")
         XCTAssertEqual(demandes[0]["candidats"]?.nombre, 3)
         XCTAssertNotNil(demandes[0]["suivi"]?.texte)
-        XCTAssertNil(demandes[1]["suivi"])
         XCTAssertTrue(demandes[0]["parts"]?.liste?.first?["text"]?.texte?.contains("Pomme et riz basmati") ?? false)
 
         // Les quantités se règlent, puis le repas s'ajoute.
         m.regler(0, "200")
         m.pas(1, sens: 1)
         XCTAssertEqual(m.detecte.aliments[0].grammes, 200)
-        XCTAssertEqual(m.detecte.aliments[1].grammes, 130)   // 100 g + 20 % de marge, puis au multiple de 10 suivant
+        XCTAssertEqual(m.detecte.aliments[1].grammes, 110)   // les 100 g estimés (sans la marge), puis au multiple de 10 suivant
         XCTAssertEqual(m.bouton, "Ajouter au déjeuner")
         let suite = await m.ajouter()
         XCTAssertEqual(suite, .fini)
@@ -124,12 +124,12 @@ final class AnalyseIAAppTests: XCTestCase {
         let faux = await serveurPret()
         let a = await connecte(faux)
         let m = ModeleAnalyseIA(application: a, jour: jour, repas: "dinner")
-        m.description = "un bol de soupe maison"
+        m.description = "un bol de mafé de Mamie"
         _ = repondreALAccord(a, true)
-        await faux.scripterIA([reponse(aliments([("Soupe maison", 300, 40, 2, 6, 1)]))])
+        await faux.scripterIA([reponse(aliments([("Mafé de Mamie", 300, 40, 2, 6, 1)]))])
         await m.analyser()
         XCTAssertEqual(m.etat, .resultat)
-        // Aucune entrée dans la base : l'aliment est créé avec l'estimation de l'IA, si elle tient debout.
+        // Ni dans la base, ni dans CIQUAL : l'aliment est créé avec l'estimation de l'IA, si elle tient debout.
         XCTAssertTrue(m.detecte.aliments[0].nouveau)
         XCTAssertNil(m.detecte.aliments[0].source)
         let ligne = m.lignes[0]
@@ -140,7 +140,7 @@ final class AnalyseIAAppTests: XCTestCase {
         for _ in 0..<200 where (await faux.lignes("aliments_partages")).isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
         let partages = await faux.lignes("aliments_partages")
         XCTAssertEqual(partages.count, 1)
-        XCTAssertEqual(partages.first?["nom"]?.texte, "Soupe maison")
+        XCTAssertEqual(partages.first?["nom"]?.texte, "Mafé de Mamie")
         XCTAssertEqual(partages.first?["source"]?.texte, "ia")
         XCTAssertEqual(partages.first?["kcal100"]?.nombre, 40)
         XCTAssertEqual(partages.first?["createur_id"]?.texte, "u1")
@@ -180,7 +180,8 @@ final class AnalyseIAAppTests: XCTestCase {
         await m.analyser()
         let suite = await m.ajouter()
         guard case .question(let texte) = suite else { return XCTFail("une question était attendue : \(suite)") }
-        XCTAssertTrue(texte.hasPrefix("La photo donne 3\u{a0}888 kcal en tout"), texte)
+        // 1 200 g estimés (sans la marge) × 233 kcal pour 100 g (la pizza de CIQUAL).
+        XCTAssertTrue(texte.hasPrefix("La photo donne 2\u{a0}796 kcal en tout"), texte)
         // C'est noté ; « Retirer » le défait.
         XCTAssertEqual(repasDuJour(a).count, 1)
         m.repondre(garder: false)

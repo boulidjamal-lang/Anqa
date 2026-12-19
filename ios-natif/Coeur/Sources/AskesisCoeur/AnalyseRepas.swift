@@ -81,6 +81,9 @@ public struct RepasDetecte: Equatable, Sendable {
     public var aliments: [AlimentDetecte] = []
     /// Le numéro du prochain aliment ajouté.
     var prochainId = 0
+    /// Les poids comptés sont ceux que l'IA estime, sans leur marge (`lier`) ; sinon (règles de l'appli web) le haut de
+    /// la marge d'erreur.
+    public var poidsEstimes = false
 
     public init() {}
 

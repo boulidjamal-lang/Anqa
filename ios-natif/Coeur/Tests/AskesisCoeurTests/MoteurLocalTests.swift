@@ -204,15 +204,16 @@ final class MoteurLocalTests: XCTestCase {
         XCTAssertEqual(vues.count, 1)
         XCTAssertEqual(vues[0].texte, "Pomme et riz basmati")
         XCTAssertFalse(vues[0].photo)
-        // Le même résultat que pour l'IA en ligne : poids de l'IA + marge, valeurs de la base, choix parmi les entrées.
+        // Le même résultat que pour l'IA en ligne : le poids estimé, ta base au même nom, sinon CIQUAL ; plus de second
+        // appel au moteur pour choisir parmi les entrées.
         XCTAssertEqual(m.detecte.aliments.count, 2)
         XCTAssertEqual(m.detecte.aliments[0].nom, "Pomme")
         XCTAssertEqual(m.detecte.aliments[0].source, "Ta base")
-        XCTAssertEqual(m.detecte.aliments[1].nom, "Riz basmati, cru")
-        XCTAssertEqual(m.detecte.aliments[1].grammes, 110)   // 100 g + 10 % de marge
+        XCTAssertEqual(m.detecte.aliments[1].nom, "Riz basmati")
+        XCTAssertEqual(m.detecte.aliments[1].source, "CIQUAL (Anses)")
+        XCTAssertEqual(m.detecte.aliments[1].grammes, 100)   // les 100 g estimés, sans la marge de 10 %
         let choix = await moteur.consignesChoix
-        XCTAssertEqual(choix.count, 1)
-        XCTAssertTrue(choix[0].contains("Riz basmati"))
+        XCTAssertEqual(choix.count, 0)
         // Les aliments se notent au repas comme avec l'IA en ligne.
         let suite = await m.ajouter()
         XCTAssertEqual(suite, .fini)
