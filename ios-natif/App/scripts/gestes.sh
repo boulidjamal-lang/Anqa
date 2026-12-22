@@ -5,9 +5,6 @@
 set -uo pipefail
 SORTIE="$1"
 mkdir -p "$SORTIE"
-# Ce que le SDK dit des gestes UIKit dans SwiftUI (pour écrire l'appui long sans deviner).
-F=$(find "$(xcode-select -p)/Platforms/iPhoneSimulator.platform" \( -path '*/SwiftUI.framework/Modules/*' -o -path '*/SwiftUICore.framework/Modules/*' \) -name 'arm64-apple-ios-simulator.swiftinterface' 2>/dev/null)
-for f in $F; do grep -n -A60 'protocol UIGestureRecognizerRepresentable\|struct UIGestureRecognizerRepresentableCoordinateSpaceConverter' "$f"; done > "$SORTIE/sdk-gestes.txt" 2>/dev/null
 UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 choix = []
@@ -24,7 +21,7 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcodebuild -skipMacroValidation -skipPackagePluginValidation -project AskesisNatif.xcodeproj -scheme AskesisGestes -configuration Debug \
   -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build -resultBundlePath "$SORTIE/gestes.xcresult" \
-  -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test > "$SORTIE/gestes.log" 2>&1
+  -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO test > "$SORTIE/gestes.log" 2>&1
 code=$?
 grep -E "error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|Executed" "$SORTIE/gestes.log" | sort -u | cut -c1-400 | head -80
 xcrun xcresulttool export attachments --path "$SORTIE/gestes.xcresult" --output-path "$SORTIE/photos" >/dev/null 2>&1 || true

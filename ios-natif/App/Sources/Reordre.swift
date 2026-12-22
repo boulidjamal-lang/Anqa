@@ -47,6 +47,11 @@ final class Reordre {
 
     func suivre(_ y: Double) { if actif { etat?.suivre(y) } }
 
+    /// L'en-tête d'un exercice quitte l'écran : si c'était celui qu'on tient (séance finie ailleurs), le déplacement s'arrête.
+    func perdre(_ id: Int) {
+        if actif, let e = etat, lignes.indices.contains(e.origine), lignes[e.origine].id == id { _ = lacher(poser: false) }
+    }
+
     /// Le doigt se lève (`poser`) ou le geste est interrompu. Rend l'exercice et de combien de places il bouge.
     func lacher(poser: Bool) -> (id: Int, delta: Int)? {
         guard actif, let e = etat else { return nil }
@@ -97,8 +102,7 @@ extension View {
                 } fin: { pose in
                     if let d = reordre.lacher(poser: pose) { poser(d.id, d.delta) }
                 })
-                // L'exercice disparaît sous le doigt (séance finie ailleurs) : le déplacement s'arrête.
-                .onDisappear { _ = reordre.lacher(poser: false) }
+                .onDisappear { reordre.perdre(id) }
         } else {
             self
         }
