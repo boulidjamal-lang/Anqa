@@ -499,39 +499,50 @@ enum ApparenceOlive {
 }
 
 /// Un choix en pastilles (à la place des segments du système) : la pastille choisie à l'encre, les autres blanches en relief.
+/// Elles se resserrent pour tenir toutes : la dernière de Progrès (« Muscu ») dépassait, et sa partie dans la marge ne répondait
+/// pas au doigt. Au plus étroit, elles défilent, coupées là où elles cessent de répondre.
 struct Pastilles<Valeur: Hashable>: View {
     let choix: [(valeur: Valeur, titre: String)]
     @Binding var selection: Valeur
     var libelle: String = ""
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Array(choix.enumerated()), id: \.offset) { _, c in
-                    let choisi = c.valeur == selection
-                    Button {
-                        withAnimation(.snappy(duration: 0.25)) { selection = c.valeur }
-                    } label: {
-                        Text(c.titre)
-                            .font(.system(size: 15, weight: .heavy, design: .rounded))
-                            .foregroundStyle(choisi ? Theme.fond : Theme.encre)
-                            .padding(.horizontal, 16)
-                            .frame(height: 40)
-                            .background(choisi ? Theme.encre : Theme.carte, in: Capsule())
-                            .background(Capsule().fill(choisi ? Color.clear : Theme.ombreCarte).offset(y: 3))
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(choisi ? .isSelected : [])
-                }
-            }
-            .padding(.horizontal, 2)
-            .padding(.top, 2)
-            .padding(.bottom, 5)
+        ViewThatFits(in: .horizontal) {
+            rangee(cotes: 16, espace: 8)
+            rangee(cotes: 12, espace: 6)
+            rangee(cotes: 8, espace: 4)
+            rangee(cotes: 6, espace: 3)
+            ScrollView(.horizontal, showsIndicators: false) { rangee(cotes: 16, espace: 8) }
         }
-        .scrollClipDisabled()
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(libelle)
         .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private func rangee(cotes: CGFloat, espace: CGFloat) -> some View {
+        HStack(spacing: espace) {
+            ForEach(Array(choix.enumerated()), id: \.offset) { _, c in
+                let choisi = c.valeur == selection
+                Button {
+                    withAnimation(.snappy(duration: 0.25)) { selection = c.valeur }
+                } label: {
+                    Text(c.titre)
+                        .font(.system(size: 15, weight: .heavy, design: .rounded))
+                        .lineLimit(1)
+                        .foregroundStyle(choisi ? Theme.fond : Theme.encre)
+                        .padding(.horizontal, cotes)
+                        .frame(height: 40)
+                        .background(choisi ? Theme.encre : Theme.carte, in: Capsule())
+                        .background(Capsule().fill(choisi ? Color.clear : Theme.ombreCarte).offset(y: 3))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(choisi ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 2)
+        .padding(.top, 2)
+        .padding(.bottom, 5)
     }
 }

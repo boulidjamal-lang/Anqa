@@ -456,7 +456,8 @@ private struct LigneExerciceAdmin: View {
                     }
                 }
             } label: {
-                Image(systemName: "ellipsis.circle").font(.title3)
+                // Une vraie place pour le doigt, à hauteur de la vignette.
+                Image(systemName: "ellipsis.circle").font(.title3).frame(width: 40, height: 46, alignment: .trailing).contentShape(Rectangle())
             }
             .accessibilityLabel("Actions sur " + e.exercice.nom)
         }

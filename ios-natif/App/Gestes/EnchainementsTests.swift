@@ -231,6 +231,30 @@ final class EnchainementsTests: XCTestCase {
         photo("invitation-periode")
     }
 
+    /// Les cinq onglets de Progrès se voient en entier et répondent, jusqu'au bord de la pastille.
+    func testLesOngletsDeProgres() {
+        ouvrir("corps", "Période analysée")
+        for nom in ["Muscu", "Cardio", "Repas", "Corps", "Résumé"] {
+            let onglet = app.buttons[nom].firstMatch
+            XCTAssertTrue(onglet.waitForExistence(timeout: 5), nom)
+            XCTAssertLessThanOrEqual(onglet.frame.maxX, app.frame.width - 14, "\(nom) dépasse")
+            onglet.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            attendre(1.2)
+            XCTAssertTrue(onglet.isSelected, "\(nom) ne s'ouvre pas")
+            photo("progres-\(nom)")
+        }
+    }
+
+    /// Admin, exercices : le petit rond « … » répond aussi à côté de son dessin.
+    func testLeMenuDUnExerciceAdmin() {
+        ouvrir("admin-exercices", "Actions sur")
+        photo("admin-exercices")
+        let menu = bouton("Actions sur")
+        XCTAssertGreaterThanOrEqual(min(menu.frame.width, menu.frame.height), 36)
+        menu.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.15)).tap()
+        XCTAssertTrue(bouton("Fusionner vers un autre exercice").waitForExistence(timeout: 5))
+    }
+
     /// En séance, chaque fenêtre s'ouvre : la vidéo de l'exercice, l'aide du tempo, l'invitation d'un gymbro.
     func testLesFenetresDeLaSeance() {
         ouvrir("encours", "Développé couché avec barre")
