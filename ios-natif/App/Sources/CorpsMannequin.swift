@@ -232,21 +232,17 @@ struct CorpsPivot: View {
     var body: some View {
         PivotRendu(angle: angle, femme: femme, couleurs: couleurs)
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { v in
-                        if depart == nil { depart = angle }
-                        angle = (depart ?? 0) + v.translation.width * 0.9
-                    }
-                    .onEnded { v in
-                        let touche = abs(v.translation.width) < 6
-                        // L'élan au lâcher, en degrés par image, comme l'appli web.
-                        let vitesse = max(-12, min(12, v.velocity.width * 0.0144))
-                        let cible = touche ? (angle / 180).rounded() * 180 + 180 : ((angle + vitesse * 9) / 180).rounded() * 180
-                        depart = nil
-                        withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { angle = cible }
-                    }
-            )
+            // De côté, il tourne ; de haut en bas, c'est la page qui défile, même le doigt sur le corps.
+            .glisserDeCote { _, glisse in
+                if depart == nil { depart = angle - glisse * 0.9 }
+                angle = (depart ?? 0) + glisse * 0.9
+            } fin: { v in
+                depart = nil
+                // L'élan au lâcher, en degrés par image, comme l'appli web.
+                let vitesse = max(-12, min(12, v * 0.0144))
+                withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { angle = ((angle + vitesse * 9) / 180).rounded() * 180 }
+            }
+            .onTapGesture { withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { angle = (angle / 180).rounded() * 180 + 180 } }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Corps vu \(deFace ? "de face" : "de dos") : touche pour voir \(deFace ? "le dos" : "l'avant")")
             .accessibilityAddTraits(.isButton)

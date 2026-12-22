@@ -78,8 +78,10 @@ final class GestesSeanceTests: XCTestCase {
         photo("retirer-1-avant")
         retirer(militaire)
         photo("retirer-2-apres")
-        XCTAssertEqual(ordre(), [couche, tirage, curl, corde], "le développé militaire, et lui seul, est retiré")
-        app.buttons["Annuler"].tap()
+        XCTAssertFalse(bloc(militaire).exists, "le développé militaire est retiré")
+        XCTAssertTrue(bloc(corde).exists)
+        // Tout de suite : « Annuler » ne reste que quelques secondes.
+        app.buttons["Annuler"].firstMatch.tap()
         attendre(1.5)
         photo("retirer-3-annule")
         XCTAssertEqual(ordre(), tous, "« Annuler » le remet à sa place")

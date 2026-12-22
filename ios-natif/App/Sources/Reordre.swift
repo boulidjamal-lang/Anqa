@@ -22,11 +22,7 @@ final class Reordre {
     private(set) var lignes: [LigneADeplacer] = []
     /// La partie de l'écran où la liste se voit (`VoileDeplacement` la donne).
     @ObservationIgnored var zone: ClosedRange<Double> = 100...700
-    @ObservationIgnored private var fini = Date.distantPast
     @ObservationIgnored private var boucle: Task<Void, Never>?
-
-    /// Le doigt qui se lève après un appui long n'est pas un toucher : rien ne se déplie, rien ne s'ouvre.
-    var occupe: Bool { actif || Date().timeIntervalSince(fini) < 0.2 }
 
     func prendre(_ id: Int, parmi lignes: [LigneADeplacer], y: Double) {
         guard let origine = lignes.firstIndex(where: { $0.id == id }),
@@ -56,46 +52,20 @@ final class Reordre {
     func lacher(poser: Bool) -> (id: Int, delta: Int)? {
         guard actif, let e = etat else { return nil }
         boucle?.cancel()
-        fini = Date()
         withAnimation(.easeOut(duration: 0.2)) { actif = false }
         guard poser, e.cible != e.origine, lignes.indices.contains(e.origine) else { return nil }
         return (lignes[e.origine].id, e.cible - e.origine)
     }
 }
 
-/// L'appui long d'UIKit : contrairement à celui de SwiftUI, il laisse la page défiler tant qu'il n'a pas pris.
-@available(iOS 18.0, *)
-private struct AppuiLong: UIGestureRecognizerRepresentable {
-    let debut: (Double) -> Void
-    let suite: (Double) -> Void
-    let fin: (Bool) -> Void
-
-    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
-        let geste = UILongPressGestureRecognizer()
-        geste.minimumPressDuration = 0.4
-        geste.allowableMovement = 10
-        return geste
-    }
-
-    func handleUIGestureRecognizerAction(_ geste: UILongPressGestureRecognizer, context: Context) {
-        let y = Double(context.converter.location(in: .global).y)
-        switch geste.state {
-        case .began: debut(y)
-        case .changed: suite(y)
-        case .ended: fin(true)
-        case .cancelled, .failed: fin(false)
-        default: break
-        }
-    }
-}
-
 extension View {
-    /// La zone par laquelle un exercice se prend (iOS 18 ; avant, le menu « … » garde « Monter » et « Descendre »).
+    /// La zone par laquelle un exercice se prend (iOS 18 ; avant, le menu « … » garde « Monter » et « Descendre »). Elle ne
+    /// contient aucun bouton : un simple toucher arrive par `toucher`, avec sa place dans la zone.
     @ViewBuilder
-    func deplacable(_ reordre: Reordre, id: Int, lignes: @escaping () -> [LigneADeplacer], poser: @escaping (Int, Int) -> Void) -> some View {
+    func deplacable(_ reordre: Reordre, id: Int, lignes: @escaping () -> [LigneADeplacer], poser: @escaping (Int, Int) -> Void, toucher: ((CGPoint) -> Void)? = nil) -> some View {
         if #available(iOS 18.0, *) {
             contentShape(Rectangle())
-                .gesture(AppuiLong { y in
+                .gesture(GestePrise(toucher: toucher) { y in
                     reordre.prendre(id, parmi: lignes(), y: y)
                 } suite: { y in
                     reordre.suivre(y)
@@ -103,6 +73,8 @@ extension View {
                     if let d = reordre.lacher(poser: pose) { poser(d.id, d.delta) }
                 })
                 .onDisappear { reordre.perdre(id) }
+        } else if let toucher {
+            contentShape(Rectangle()).onTapGesture(coordinateSpace: .local, perform: toucher)
         } else {
             self
         }

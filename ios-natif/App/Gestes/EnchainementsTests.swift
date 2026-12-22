@@ -129,15 +129,17 @@ final class EnchainementsTests: XCTestCase {
 
     /// Le poids tapé dans l'analyse d'un repas est celui qui s'ajoute, même sans fermer le clavier.
     func testLePoidsTapeDansLAnalyse() {
-        ouvrir("analyse", "Aliments détectés")
+        ouvrir("analyse", "Ingrédients de la recette")
         let champ = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Quantité de'")).firstMatch
         amener(champ)
         vider(champ, puis: "321")
         XCTAssertEqual(champ.value as? String, "321")
         photo("analyse-poids")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ajouter' AND label CONTAINS 'kcal'")).firstMatch.tap()
-        attendre(2)
-        let note = contenant("321 g")
+        // Le total suit la frappe (715 kcal avec 224 g de riz), et c'est lui qui part au repas.
+        guard let total = (836...846).map(String.init).first(where: { app.staticTexts[$0].exists }) else { return XCTFail("le total ne suit pas le poids tapé") }
+        app.buttons["Créer la recette et l'ajouter"].tap()
+        attendre(2.5)
+        let note = contenant(total)
         for _ in 0..<8 where !note.exists { app.swipeUp(velocity: .slow) }
         photo("analyse-ajoute")
         XCTAssertTrue(note.exists, "noté avec le poids tapé")
@@ -159,6 +161,29 @@ final class EnchainementsTests: XCTestCase {
         amener(relu)
         photo("reglage-relu")
         XCTAssertEqual(relu.value as? String, "7,5")
+    }
+
+    /// Le doigt posé sur le corps de « Ta semaine » : vers le haut, la page défile ; de côté, le corps tourne.
+    func testLeCorpsNeBloquePasLaPage() {
+        ouvrir("seance", "Séance du jour")
+        app.swipeUp(velocity: .slow)
+        attendre(1)
+        let corps = contenant("Corps vu de")
+        XCTAssertTrue(corps.exists)
+        let avant = corps.frame.minY
+        let doigt = corps.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        doigt.press(forDuration: 0.05, thenDragTo: doigt.withOffset(CGVector(dx: 0, dy: -170)))
+        attendre(1.5)
+        photo("corps-defile")
+        XCTAssertLessThan(corps.frame.minY, avant - 80, "la page défile")
+        XCTAssertTrue(contenant("Corps vu de face").exists, "sans tourner le corps")
+        app.swipeDown(velocity: .slow)
+        attendre(1)
+        let cote = corps.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        cote.press(forDuration: 0.05, thenDragTo: cote.withOffset(CGVector(dx: -190, dy: 0)))
+        attendre(1.5)
+        photo("corps-tourne")
+        XCTAssertTrue(contenant("Corps vu de dos").exists, "de côté, il tourne")
     }
 
     /// Une petite croix répond même quand le doigt tombe à côté du dessin.

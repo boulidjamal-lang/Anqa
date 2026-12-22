@@ -113,9 +113,8 @@ private struct GraphiqueActifs: View {
             .chartOverlay { proxy in
                 GeometryReader { _ in
                     Rectangle().fill(Color.clear).contentShape(Rectangle())
-                        .gesture(DragGesture(minimumDistance: 0).onChanged { v in
-                            if let j: String = proxy.value(atX: v.location.x) { choisi = j }
-                        })
+                        .glisserDeCote { x, _ in if let j: String = proxy.value(atX: x) { choisi = j } }
+                        .onTapGesture(coordinateSpace: .local) { p in if let j: String = proxy.value(atX: p.x) { choisi = j } }
                 }
             }
             .frame(height: 150)

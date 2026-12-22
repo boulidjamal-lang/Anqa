@@ -26,19 +26,27 @@ struct BlocExercice: View, Equatable {
     /// « Le tempo d'une répétition » : l'aide.
     @State private var aideTempo = false
 
-    /// La vignette de l'exercice : son aperçu, ou le corps ; elle ouvre la vidéo quand l'exercice en a une.
+    private var video: String? { exercice.exerciceId.flatMap { VideosSW.video($0) } }
+
+    /// La vignette de l'exercice : son aperçu, ou le corps ; elle ouvre la vidéo quand l'exercice en a une (`toucherEnTete`).
     private var vignette: some View {
-        let video = exercice.exerciceId.flatMap { VideosSW.video($0) }
-        return Button {
-            if video != nil, !reordre.occupe { zoom = true }
-        } label: {
-            VignetteExercice(exerciceId: exercice.exerciceId, groupe: exercice.groupe, taille: 46)
-        }
-        .buttonStyle(.plain)
-        .disabled(video == nil)
-        .accessibilityLabel(video == nil ? "" : "Voir la démonstration de \(exercice.nom)")
-        .sheet(isPresented: $zoom) {
-            if let video { VideoZoom(video: video, nom: exercice.nom) }
+        VignetteExercice(exerciceId: exercice.exerciceId, groupe: exercice.groupe, taille: 46)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Voir la démonstration de \(exercice.nom)")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { zoom = true }
+            .accessibilityHidden(video == nil)
+            .sheet(isPresented: $zoom) {
+                if let video { VideoZoom(video: video, nom: exercice.nom) }
+            }
+    }
+
+    /// Un toucher sur l'en-tête : la vignette (46 points, et la moitié de l'écart) ouvre la vidéo, le reste déplie l'exercice.
+    private func toucherEnTete(_ point: CGPoint) {
+        if point.x < 51 && video != nil {
+            zoom = true
+        } else if exercice.replie {
+            withAnimation { modele.basculerRepli(ei) }
         }
     }
 
@@ -57,26 +65,23 @@ struct BlocExercice: View, Equatable {
         HStack(spacing: 10) {
             HStack(spacing: 10) {
                 vignette
-                Button {
-                    if !reordre.occupe { withAnimation { modele.basculerRepli(ei) } }
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
-                        HStack(spacing: 5) {
-                            if exercice.fini {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
-                            }
-                            Text(exercice.progression).foregroundStyle(.secondary).monospacedDigit()
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
+                    HStack(spacing: 5) {
+                        if exercice.fini {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
                         }
-                        .font(.subheadline)
+                        Text(exercice.progression).foregroundStyle(.secondary).monospacedDigit()
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .font(.subheadline)
                 }
-                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
                 .accessibilityHint("Déplie l'exercice")
+                .accessibilityAction { withAnimation { modele.basculerRepli(ei) } }
             }
-            .deplacable(reordre, id: exercice.id, lignes: lignes, poser: poser)
+            .deplacable(reordre, id: exercice.id, lignes: lignes, poser: poser, toucher: toucherEnTete)
             boutonMenu
             Button {
                 withAnimation { modele.basculerRepli(ei) }
@@ -110,7 +115,7 @@ struct BlocExercice: View, Equatable {
                 Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
             }
-            .deplacable(reordre, id: exercice.id, lignes: lignes, poser: poser)
+            .deplacable(reordre, id: exercice.id, lignes: lignes, poser: poser, toucher: toucherEnTete)
             HStack(spacing: 0) {
                 Button {
                     if exercice.note == nil { modele.basculerNote(ei) }
