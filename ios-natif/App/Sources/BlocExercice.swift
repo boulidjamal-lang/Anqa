@@ -20,7 +20,7 @@ struct BlocExercice: View, Equatable {
 
     /// Le chrono de la séance redessine l'écran chaque seconde : un bloc dont rien n'a changé n'est pas refait (un menu
     /// ouvert dessus ne bouge pas).
-    nonisolated static func == (a: BlocExercice, b: BlocExercice) -> Bool { a.exercice == b.exercice && a.dernier == b.dernier }
+    nonisolated static func == (a: BlocExercice, b: BlocExercice) -> Bool { a.exercice.fige == b.exercice.fige && a.dernier == b.dernier }
 
     private var ei: Int { exercice.rang }
     /// La vidéo de démonstration de l'exercice, ouverte en grand quand on touche sa vignette.
@@ -425,18 +425,7 @@ struct PaveSerie: View {
                 saisir(ValeurASaisir(titre: "\(pave.libelleReps) — série \(si + 1)", depart: pave.reps, aide: auTemps ? "secondes, ou 1:30" : "répétitions",
                                      clavier: auTemps ? .numbersAndPunctuation : .numberPad, cible: .serie(ei: ei, si: si, champ: .reps)))
             }
-            if let chrono = pave.chrono {
-                Button {
-                    modele.basculerChrono(ei, si)
-                } label: {
-                    Label(chrono, systemImage: pave.chronoEnMarche ? "stop.circle.fill" : "stopwatch")
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                }
-                .buttonStyle(.bordered)
-                .tint(pave.chronoEnMarche ? Theme.alerte : Theme.accent)
-            }
+            if pave.chrono != nil { BoutonChrono(modele: modele, ei: ei, si: si) }
             if pave.lest {
                 Button("+ Ajouter un lest") { modele.ajouterLest(ei) }
                     .font(.footnote.weight(.medium))
@@ -526,6 +515,65 @@ struct Reglage: View {
     }
 }
 
+/// Le chronomètre d'une tenue. Il se lit dans la séance à chaque seconde, sans refaire l'exercice autour de lui.
+private struct BoutonChrono: View {
+    let modele: ModeleSeance
+    let ei: Int
+    let si: Int
+
+    var body: some View {
+        if let pave = modele.serie(ei, si)?.pave, let chrono = pave.chrono {
+            Button {
+                modele.basculerChrono(ei, si)
+            } label: {
+                Label(chrono, systemImage: pave.chronoEnMarche ? "stop.circle.fill" : "stopwatch")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity, minHeight: 40)
+            }
+            .buttonStyle(.bordered)
+            .tint(pave.chronoEnMarche ? Theme.alerte : Theme.accent)
+        }
+    }
+}
+
+/// Le repos qui suit une série : son compte à rebours, −15, +15, l'arrêter. Il se lit dans la séance à chaque seconde, sans
+/// refaire l'exercice autour de lui.
+private struct LigneRepos: View {
+    let modele: ModeleSeance
+    let ei: Int
+    let si: Int
+
+    var body: some View {
+        if let repos = modele.serie(ei, si)?.repos {
+            HStack(spacing: 10) {
+                // Olive se repose avec toi ; elle se réveille quand le repos est fini.
+                Olive(humeur: repos.fini ? .joyeuse : .contente, salue: repos.fini, taille: 34)
+                Button { modele.ajusterRepos(ei, -15) } label: { Text("−15").toucherLarge(cotes: 5) }
+                    .accessibilityLabel("Repos 15 secondes de moins")
+                ZStack {
+                    Circle().stroke(Theme.carte.opacity(0.8), lineWidth: 4)
+                    Circle().trim(from: 0, to: max(0.001, repos.part))
+                        .stroke(repos.fini ? Pastel.menthe.fort : Pastel.lavande.fort, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 24, height: 24)
+                Text(repos.libelle).fontWeight(.semibold)
+                Text(repos.chrono).monospacedDigit()
+                Spacer(minLength: 0)
+                Button { modele.ajusterRepos(ei, 15) } label: { Text("+15").toucherLarge(cotes: 5) }
+                    .accessibilityLabel("Repos 15 secondes de plus")
+                Button { modele.arreterRepos(ei, si) } label: { Image(systemName: "xmark").toucherLarge(12, cotes: 8).padding(.leading, 6) }
+                    .accessibilityLabel("Arrêter le minuteur de repos")
+            }
+            .font(.subheadline)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .tuilePastel(repos.fini ? .menthe : .lavande, rayon: 18)
+        }
+    }
+}
+
 /// Sous une série : le record, la demande de RIR, la série trop légère, le repos, les paliers d'un dégressif.
 struct SuiteSerie: View {
     let modele: ModeleSeance
@@ -569,32 +617,8 @@ struct SuiteSerie: View {
                 Button("C'était dur ?") { modele.ouvrirRir(ei, si) }.font(.footnote.weight(.medium))
             }
         }
-        if let repos = serie.repos {
-            HStack(spacing: 10) {
-                // Olive se repose avec toi ; elle se réveille quand le repos est fini.
-                Olive(humeur: repos.fini ? .joyeuse : .contente, salue: repos.fini, taille: 34)
-                Button { modele.ajusterRepos(ei, -15) } label: { Text("−15").toucherLarge(cotes: 5) }
-                    .accessibilityLabel("Repos 15 secondes de moins")
-                ZStack {
-                    Circle().stroke(Theme.carte.opacity(0.8), lineWidth: 4)
-                    Circle().trim(from: 0, to: max(0.001, repos.part))
-                        .stroke(repos.fini ? Pastel.menthe.fort : Pastel.lavande.fort, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                }
-                .frame(width: 24, height: 24)
-                Text(repos.libelle).fontWeight(.semibold)
-                Text(repos.chrono).monospacedDigit()
-                Spacer(minLength: 0)
-                Button { modele.ajusterRepos(ei, 15) } label: { Text("+15").toucherLarge(cotes: 5) }
-                    .accessibilityLabel("Repos 15 secondes de plus")
-                Button { modele.arreterRepos(ei, si) } label: { Image(systemName: "xmark").toucherLarge(12, cotes: 8).padding(.leading, 6) }
-                    .accessibilityLabel("Arrêter le minuteur de repos")
-            }
-            .font(.subheadline)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .tuilePastel(repos.fini ? .menthe : .lavande, rayon: 18)
-        }
+        // Le bloc sait seulement qu'il y a un repos ; le compte à rebours se lit à part, chaque seconde.
+        if serie.repos != nil { LigneRepos(modele: modele, ei: ei, si: si) }
         if let paliers = serie.paliers {
             Button {
                 withAnimation { modele.basculerPaliers(ei, si) }

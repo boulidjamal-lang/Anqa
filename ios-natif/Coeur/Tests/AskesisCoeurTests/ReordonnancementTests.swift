@@ -89,6 +89,33 @@ final class ReordonnancementTests: XCTestCase {
         XCTAssertEqual(m.vue?.exercices.map(\.id), Array(depart.dropFirst()))
     }
 
+    /// Un repos qui s'écoule ne refait pas le bloc de son exercice (un menu ouvert dessus reste en place) ; sa fin, si.
+    @MainActor
+    func testUnReposQuiSEcouleNeRefaitPasLExercice() async throws {
+        let (m, a, dossier) = try await seance()
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let sans = try XCTUnwrap(m.vue).exercices[0]
+        XCTAssertEqual(sans.fige, sans)
+        m.valider(0, 0)
+        let debut = try XCTUnwrap(m.vue).exercices[0]
+        let depot = try XCTUnwrap(a.depot), t = depot.maintenant(), cible = try XCTUnwrap(a.entrainement).reposCible(0)
+        XCTAssertNotEqual(debut.fige, sans.fige, "le repos paraît")
+        depot.maintenant = { t + 7000 }
+        m.tic()
+        let apres = try XCTUnwrap(m.vue).exercices[0]
+        XCTAssertNotEqual(apres.series[0].repos, debut.series[0].repos)
+        XCTAssertNotEqual(apres, debut)
+        XCTAssertEqual(apres.fige, debut.fige)
+        XCTAssertEqual(m.serie(0, 0), apres.series[0], "le compte à rebours, lui, se lit à l'instant")
+        XCTAssertNil(m.serie(9, 0))
+        XCTAssertNil(m.serie(0, 99))
+        depot.maintenant = { t + (cible + 1) * 1000 }
+        m.tic()
+        let fini = try XCTUnwrap(m.vue).exercices[0]
+        XCTAssertEqual(fini.series[0].repos?.fini, true)
+        XCTAssertNotEqual(fini.fige, debut.fige, "« Go ! » change l'écran")
+    }
+
     @MainActor
     func testDeplacerDePlusieursPlaces() async throws {
         let (m, _, dossier) = try await seance()

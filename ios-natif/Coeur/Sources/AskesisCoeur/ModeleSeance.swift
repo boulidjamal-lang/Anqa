@@ -136,6 +136,12 @@ public final class ModeleSeance {
         application.suivreLaSeance()
     }
 
+    /// Une série telle qu'elle est à cet instant : son repos, son chronomètre (le bloc de l'exercice, lui, est figé : `fige`).
+    public func serie(_ ei: Int, _ si: Int) -> Entrainement.VueSerie? {
+        guard let e = vue?.exercices, e.indices.contains(ei), e[ei].series.indices.contains(si) else { return nil }
+        return e[ei].series[si]
+    }
+
     /// Ce qu'il y avait à dire, une fois : à l'écran qui le montre de s'en charger.
     public func prendreMessage() -> String? {
         defer { message = nil }

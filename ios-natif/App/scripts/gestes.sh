@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Les tests de gestes (dossier Gestes) dans un simulateur : ils touchent l'app de démonstration comme un doigt, et gardent
 # le journal et les photos prises en route.
-# Usage : scripts/gestes.sh <dossier de sortie> « gestes »
+# Usage : scripts/gestes.sh <dossier de sortie> « gestes [tests…] »
 #         scripts/gestes.sh <dossier de sortie> « robot [écrans…] » [part sur parts] : chaque bouton de chaque écran.
 set -uo pipefail
 SORTIE="$1"
@@ -10,6 +10,15 @@ PART="${3:-1}"
 PARTS="${4:-1}"
 mkdir -p "$SORTIE"
 SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests)
+# « gestes testUn testDeux » : seulement ces tests-là, pour vérifier vite une correction.
+if [[ "$QUOI" == "gestes "* ]]; then
+  SUITES=()
+  for t in ${QUOI#gestes }; do
+    f=$(grep -lE "func $t\(\)" Gestes/*.swift | head -1)
+    [ -n "$f" ] || { echo "test inconnu : $t"; exit 1; }
+    SUITES+=("-only-testing:AskesisGestes/$(basename "$f" .swift)/$t")
+  done
+fi
 if [[ "$QUOI" == robot* ]]; then
   SUITES=(-only-testing:AskesisGestes/RobotBoutonsTests)
   ECRANS="${QUOI#robot}"

@@ -262,6 +262,7 @@ final class EnchainementsTests: XCTestCase {
     /// Un menu ouvert pendant la séance ne se refait pas : le chrono et le repos avancent chaque seconde, et le menu pâlissait
     /// avec eux — un toucher tombé à ce moment-là ne faisait rien.
     func testUnMenuOuvertNeBougePas() {
+        var bougent: [String] = []
         for (ecran, repere, menu, ligne) in [
             ("encours", "Développé couché avec barre", "Options de la séance", "Tout replier"),
             ("encours", "Développé couché avec barre", "Options de l'exercice", "Remplacer"),
@@ -276,8 +277,9 @@ final class EnchainementsTests: XCTestCase {
             let vus = (0..<24).map { _ in attendre(0.05); return plusSombre(cadre) }
             print("MENU|\(menu)|\(vus)")
             photo("menu-\(ligne)")
-            XCTAssertLessThan(vus.max() ?? 255, 30, "« \(menu) » se refait pendant qu'il est ouvert : \(vus)")
+            if (vus.max() ?? 255) >= 30 { bougent.append(menu) }
         }
+        XCTAssertEqual(bougent, [], "se refait pendant qu'il est ouvert")
     }
 
     /// Admin, exercices : le petit rond « … » répond aussi à côté de son dessin.

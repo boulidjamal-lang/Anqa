@@ -46,7 +46,19 @@ extension Entrainement {
         public let note: (valeur: String, exemple: String)?
         public let avecCharge: Bool
         public let auTemps: Bool
-        public let series: [VueSerie]
+        public internal(set) var series: [VueSerie]
+
+        /// L'exercice sans ce qui avance tout seul chaque seconde (le compte à rebours d'un repos, le chronomètre d'une tenue) :
+        /// deux instants d'un même repos sont égaux. L'écran ne refait un exercice que si cette image-là change ; sinon un menu
+        /// ouvert dessus se referait chaque seconde.
+        public var fige: VueExercice {
+            var e = self
+            for i in e.series.indices {
+                if let r = e.series[i].repos { e.series[i].repos = Repos(libelle: r.libelle, chrono: "", fini: r.fini, part: 0) }
+                if e.series[i].pave?.chronoEnMarche == true { e.series[i].pave?.chrono = "" }
+            }
+            return e
+        }
 
         public static func == (a: VueExercice, b: VueExercice) -> Bool {
             a.id == b.id && a.rang == b.rang && a.exerciceId == b.exerciceId && a.nom == b.nom && a.replie == b.replie && a.progression == b.progression && a.fini == b.fini && a.bandeau == b.bandeau
@@ -76,7 +88,7 @@ extension Entrainement {
         /// « + Ajouter un lest ».
         public let lest: Bool
         /// Le chronomètre d'une tenue : « Chronomètre », ou « 0:42 · Arrêter » quand il tourne.
-        public let chrono: String?
+        public internal(set) var chrono: String?
         public let chronoEnMarche: Bool
         public let valider: String
     }
@@ -102,7 +114,7 @@ extension Entrainement {
         public var id: Int { rang }
         public let rang: Int
         /// La série à faire, dépliée en pavé de saisie.
-        public let pave: Pave?
+        public internal(set) var pave: Pave?
         /// Le numéro de la série, ou la lettre de son type (W, D, P, É).
         public let numero: String
         public let technique: String?
@@ -122,7 +134,7 @@ extension Entrainement {
         public let choixRir: [ChoixRir]?
         /// « Trop légère pour compter par muscle. »
         public let legere: Bool
-        public let repos: Repos?
+        public internal(set) var repos: Repos?
         /// « 2 paliers », « Ajouter les paliers » ; `nil` hors dégressif.
         public let paliers: String?
         /// Les paliers dépliés : poids et répétitions de chacun.
