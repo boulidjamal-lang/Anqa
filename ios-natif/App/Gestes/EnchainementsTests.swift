@@ -245,6 +245,41 @@ final class EnchainementsTests: XCTestCase {
         }
     }
 
+    /// Le point le plus sombre de ce qui se voit à cet endroit (0 : noir, 255 : blanc).
+    private func plusSombre(_ cadre: CGRect) -> UInt8 {
+        let image = XCUIScreen.main.screenshot().image
+        guard let entiere = image.cgImage else { return 255 }
+        let echelle = CGFloat(entiere.width) / app.frame.width
+        guard let bout = entiere.cropping(to: CGRect(x: cadre.minX * echelle, y: cadre.minY * echelle, width: cadre.width * echelle, height: cadre.height * echelle)) else { return 255 }
+        var gris = [UInt8](repeating: 255, count: bout.width * bout.height)
+        gris.withUnsafeMutableBytes { place in
+            let toile = CGContext(data: place.baseAddress, width: bout.width, height: bout.height, bitsPerComponent: 8, bytesPerRow: bout.width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            toile?.draw(bout, in: CGRect(x: 0, y: 0, width: bout.width, height: bout.height))
+        }
+        return gris.min() ?? 255
+    }
+
+    /// Un menu ouvert pendant la séance ne se refait pas : le chrono et le repos avancent chaque seconde, et le menu pâlissait
+    /// avec eux — un toucher tombé à ce moment-là ne faisait rien.
+    func testUnMenuOuvertNeBougePas() {
+        for (ecran, repere, menu, ligne) in [
+            ("encours", "Développé couché avec barre", "Options de la séance", "Tout replier"),
+            ("encours", "Développé couché avec barre", "Options de l'exercice", "Remplacer"),
+            ("encours", "Développé couché avec barre", "Série 2 : changer le type", "Normale"),
+            ("exercices", "Filtrer par matériel", "Filtrer par matériel", "Créer un exercice personnalisé"),
+        ] {
+            ouvrir(ecran, repere)
+            bouton(menu).tap()
+            XCTAssertTrue(app.buttons[ligne].waitForExistence(timeout: 5), "\(menu) ne s'ouvre pas")
+            attendre(1.5)
+            let cadre = app.buttons[ligne].frame
+            let vus = (0..<24).map { _ in attendre(0.05); return plusSombre(cadre) }
+            print("MENU|\(menu)|\(vus)")
+            photo("menu-\(ligne)")
+            XCTAssertLessThan(vus.max() ?? 255, 30, "« \(menu) » se refait pendant qu'il est ouvert : \(vus)")
+        }
+    }
+
     /// Admin, exercices : le petit rond « … » répond aussi à côté de son dessin.
     func testLeMenuDUnExerciceAdmin() {
         ouvrir("admin-exercices", "Actions sur")

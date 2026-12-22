@@ -73,7 +73,7 @@ struct EcranSeanceEnCours: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            MorceauVivant {
                 if let bilan = modele.bilan {
                     VueBilan(bilan: bilan) {
                         // Pour une séance sans programme, la proposition « en faire un programme » suit le bilan.
@@ -241,23 +241,10 @@ struct EcranSeanceEnCours: View {
                 .accessibilityLabel("Réduire la séance")
             }
             ToolbarItem(placement: .principal) {
-                VStack(spacing: 1) {
-                    Text(vue.titre).font(.headline).lineLimit(1)
-                    Text(vue.chrono).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                }
-                .accessibilityElement(children: .combine)
+                TitreDeSeance(modele: modele)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    if vue.exercices.count > 1 {
-                        Button { modele.replierTous(true) } label: { Label("Tout replier", systemImage: "rectangle.compress.vertical") }
-                        Button { modele.replierTous(false) } label: { Label("Tout déplier", systemImage: "rectangle.expand.vertical") }
-                    }
-                    Button(role: .destructive) { modele.demanderAbandon() } label: { Label("Abandonner la séance", systemImage: "trash") }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .accessibilityLabel("Options de la séance")
+                OptionsDeSeance(modele: modele, plusieurs: vue.exercices.count > 1)
             }
         }
         .overlay(alignment: .top) {
@@ -345,6 +332,38 @@ struct EcranSeanceEnCours: View {
         // alors le bloc parti en effaçant celui d'après.
         .id("exercice-\(exercice.id)")
         .transition(Effacement())
+    }
+}
+
+/// Le nom de la séance et son chrono, dans la barre : à part, pour que la barre ne se refasse pas chaque seconde.
+private struct TitreDeSeance: View {
+    let modele: ModeleSeance
+
+    var body: some View {
+        VStack(spacing: 1) {
+            Text(modele.vue?.titre ?? "").font(.headline).lineLimit(1)
+            Text(modele.vue?.chrono ?? "").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Le « … » de la séance : tout replier, tout déplier, abandonner.
+private struct OptionsDeSeance: View {
+    let modele: ModeleSeance
+    let plusieurs: Bool
+
+    var body: some View {
+        MenuFixe(cle: ["\(plusieurs)"]) {
+            if plusieurs {
+                Button { modele.replierTous(true) } label: { Label("Tout replier", systemImage: "rectangle.compress.vertical") }
+                Button { modele.replierTous(false) } label: { Label("Tout déplier", systemImage: "rectangle.expand.vertical") }
+            }
+            Button(role: .destructive) { modele.demanderAbandon() } label: { Label("Abandonner la séance", systemImage: "trash") }
+        } bouton: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel("Options de la séance")
     }
 }
 

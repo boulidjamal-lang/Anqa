@@ -135,6 +135,8 @@ couronne ; elle cligne des yeux et respire, sauf mouvement réduit).
   du repas du moment sur l'écran du jour.
 - `.buttonStyle(BoutonOlive())` (et `BoutonOlive.blanc`) : le gros bouton corail en relief ; `.carteOlive()` et `.tuilePastel()` : les cartes ;
   `Pastilles` : un choix en pastilles (les segments du système en prennent l'allure).
+- La séance se redessine chaque seconde (chrono, repos). Ce qui en dépend se lit dans un `MorceauVivant`, et un menu posé là est
+  un `MenuFixe` : un `Menu` ordinaire se refait une fois ouvert, et perd le toucher qui tombe à ce moment-là.
 - On discute avec Olive (`OliveCoach.swift` dans le cœur, `ConversationOlive.swift` dans l'app) : « Discuter avec
   Olive » dans sa carte ouvre une conversation. Elle salue selon l'heure et la journée (sans IA), propose quelques
   questions, puis discute.

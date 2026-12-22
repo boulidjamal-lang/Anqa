@@ -180,16 +180,19 @@ struct EcranSeance: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
-            if let vue = modele.vue {
-                Section {
-                    Button {
-                        enGrand = true
-                    } label: {
-                        CarteSeanceEnCours(vue: vue)
+            // Son chrono change chaque seconde : à part, sinon l'écran entier se referait, et la séance ouverte par-dessus avec lui.
+            MorceauVivant {
+                if let vue = modele.vue {
+                    Section {
+                        Button {
+                            enGrand = true
+                        } label: {
+                            CarteSeanceEnCours(vue: vue)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     }
-                    .buttonStyle(.plain)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
                 }
             }
             if modeAffiche.wrappedValue == "cardio", let cardio = modele.cardio {

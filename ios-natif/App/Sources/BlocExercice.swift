@@ -93,9 +93,9 @@ struct BlocExercice: View, Equatable {
     }
 
     private var boutonMenu: some View {
-        Menu {
+        MenuFixe(cle: ["\(exercice.id)", "\(ei)", exercice.exerciceId ?? "", "\(dernier)"]) {
             menuExercice
-        } label: {
+        } bouton: {
             Image(systemName: "ellipsis")
                 .frame(width: 36, height: 36)
                 .contentShape(Rectangle())
@@ -250,6 +250,11 @@ struct MenuSerie: View {
     let ei: Int
     let serie: Entrainement.VueSerie
 
+    /// Tout ce que ce menu et son numéro montrent d'une série (pour `MenuFixe`) : pas son repos, qui change chaque seconde.
+    static func cle(_ ei: Int, _ serie: Entrainement.VueSerie) -> [String] {
+        ["\(ei)", "\(serie.rang)", serie.numero, serie.technique ?? "", serie.rir ?? "", "\(serie.faite)"]
+    }
+
     var body: some View {
         Button { modele.choisirTechnique(ei, serie.rang, nil) } label: {
             if serie.technique == nil { Label("Normale", systemImage: "checkmark") } else { Text("Normale") }
@@ -278,9 +283,9 @@ struct LigneSerie: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Menu {
+            MenuFixe(cle: MenuSerie.cle(ei, serie)) {
                 MenuSerie(modele: modele, ei: ei, serie: serie)
-            } label: {
+            } bouton: {
                 HStack(spacing: 3) {
                     Text(serie.numero)
                         .font(.subheadline.weight(.bold))
@@ -382,9 +387,9 @@ struct PaveSerie: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack {
-                Menu {
+                MenuFixe(cle: MenuSerie.cle(ei, serie) + [pave.titre]) {
                     MenuSerie(modele: modele, ei: ei, serie: serie)
-                } label: {
+                } bouton: {
                     HStack(spacing: 4) {
                         Text(pave.titre).font(.subheadline.weight(.bold))
                         Image(systemName: "chevron.down").font(.caption2.weight(.bold))

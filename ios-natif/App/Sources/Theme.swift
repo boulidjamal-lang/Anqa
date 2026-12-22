@@ -122,6 +122,34 @@ extension View {
     }
 }
 
+/// Un menu qui reste en place. Le chrono et les repos redessinent la séance chaque seconde : un menu ouvert se refaisait avec
+/// elle, et un toucher tombé à ce moment-là ne faisait rien. Celui-ci n'est refait que si `cle` change : elle dit tout ce que
+/// montrent ses lignes et son bouton, et tout ce que ses actions retiennent.
+struct MenuFixe<Lignes: View, Bouton: View>: View {
+    let cle: [String]
+    @ViewBuilder let lignes: () -> Lignes
+    @ViewBuilder let bouton: () -> Bouton
+
+    var body: some View { Fige(cle: cle, lignes: lignes, bouton: bouton).equatable() }
+
+    private struct Fige: View, Equatable {
+        let cle: [String]
+        let lignes: () -> Lignes
+        let bouton: () -> Bouton
+
+        nonisolated static func == (a: Fige, b: Fige) -> Bool { a.cle == b.cle }
+
+        var body: some View { Menu(content: lignes, label: bouton) }
+    }
+}
+
+/// Ce qui change chaque seconde se lit là-dedans : seul ce morceau se redessine, pas l'écran autour ni les fenêtres ouvertes
+/// par-dessus.
+struct MorceauVivant<Contenu: View>: View {
+    @ViewBuilder let contenu: () -> Contenu
+    var body: some View { contenu() }
+}
+
 private struct ZoneDeToucher: Shape {
     let cotes: CGFloat
     let hauteur: CGFloat
