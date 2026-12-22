@@ -1,10 +1,27 @@
 #!/usr/bin/env bash
-# Le test de gestes de la séance (dossier Gestes) dans un simulateur : compile l'app de démonstration, la touche comme un
-# doigt, et garde le journal et les photos prises en route.
-# Usage : scripts/gestes.sh <dossier de sortie>
+# Les tests de gestes (dossier Gestes) dans un simulateur : ils touchent l'app de démonstration comme un doigt, et gardent
+# le journal et les photos prises en route.
+# Usage : scripts/gestes.sh <dossier de sortie> « gestes »
+#         scripts/gestes.sh <dossier de sortie> « robot [écrans…] » [part sur parts] : chaque bouton de chaque écran.
 set -uo pipefail
 SORTIE="$1"
+QUOI="${2:-gestes}"
+PART="${3:-1}"
+PARTS="${4:-1}"
 mkdir -p "$SORTIE"
+SUITE=GestesSeanceTests
+if [[ "$QUOI" == robot* ]]; then
+  SUITE=RobotBoutonsTests
+  ECRANS="${QUOI#robot}"
+  ECRANS="${ECRANS# }"
+  # Tous les écrans des captures, sans ceux qui ne sont que le bas d'un autre (le robot défile lui-même).
+  if [ -z "$ECRANS" ]; then
+    ECRANS=$(sed -n 's/^ECRANS_TOUS="\(.*\)"$/\1/p' scripts/captures.sh | tr ' ' '\n' | grep -vxE 'resume2|nutrition2|activite2|muscu2|muscu3|profil-bas|courbe-7j|repas-liste|seance-dos|verrou' | tr '\n' ' ')
+  fi
+  ECRANS=$(echo $ECRANS | tr ' ' '\n' | awk -v p="$PART" -v n="$PARTS" 'NR % n == p % n' | tr '\n' ' ')
+  echo "Écrans de cette part : $ECRANS"
+  export TEST_RUNNER_ECRANS="$ECRANS" TEST_RUNNER_MINUTES=55
+fi
 UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 choix = []
@@ -21,9 +38,11 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcodebuild -skipMacroValidation -skipPackagePluginValidation -project AskesisNatif.xcodeproj -scheme AskesisGestes -configuration Debug \
   -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build -resultBundlePath "$SORTIE/gestes.xcresult" \
-  -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO test > "$SORTIE/gestes.log" 2>&1
+  -only-testing:"AskesisGestes/$SUITE" -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO test > "$SORTIE/gestes.log" 2>&1
 code=$?
 grep -E "error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|Executed" "$SORTIE/gestes.log" | sort -u | cut -c1-400 | head -80
+grep -aoE "ROBOT\|.*" "$SORTIE/gestes.log" > "$SORTIE/robot.txt" || true
+wc -l "$SORTIE/robot.txt"
 xcrun xcresulttool export attachments --path "$SORTIE/gestes.xcresult" --output-path "$SORTIE/photos" >/dev/null 2>&1 || true
 rm -rf "$SORTIE/gestes.xcresult"
 if [ $code -ne 0 ]; then tail -40 "$SORTIE/gestes.log" | cut -c1-400; fi

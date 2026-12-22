@@ -45,7 +45,7 @@ on:
         type: boolean
         default: false
       ecrans:
-        description: "Les écrans à photographier (noms séparés par des espaces, ex. « coach profil ») ; vide : tous ; « aucun » : aucun ; « gestes » : seulement le test de gestes de la séance"
+        description: "Les écrans à photographier (noms séparés par des espaces, ex. « coach profil ») ; vide : tous ; « aucun » : aucun ; « gestes » : seulement le test de gestes de la séance ; « robot » : un robot touche chaque bouton de chaque écran (« robot repas profil » : de ces écrans)"
         type: string
         default: ''
       image:
@@ -65,7 +65,7 @@ permissions:
 # Les tests du cœur de l'app iPhone pure ont leur propre file : ils ne coupent pas une compilation de l'app en
 # cours, et une compilation ne les coupe pas.
 concurrency:
-  group: ios-${{ github.ref }}${{ inputs.coeur_natif && '-coeur' || '' }}${{ inputs.app_native && '-natif' || '' }}${{ inputs.natif_app_store && '-natif-envoi' || '' }}
+  group: ios-${{ github.ref }}${{ inputs.coeur_natif && '-coeur' || '' }}${{ inputs.app_native && '-natif' || '' }}${{ inputs.natif_app_store && '-natif-envoi' || '' }}${{ startsWith(inputs.ecrans, 'robot') && '-robot' || '' }}
   cancel-in-progress: true
 
 env:
@@ -270,6 +270,11 @@ jobs:
     name: App iPhone pure (compiler et photographier)
     if: ${{ github.event_name == 'workflow_dispatch' && (inputs.app_native || inputs.natif_app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
+    # Le robot se partage les écrans entre cinq Mac ; tout le reste en prend un seul.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.ecrans == 'robot' && '[1,2,3,4,5]' || '[1]') }}
     # La compilation « comme pour l'envoi » (optimisée, avec MLX) prend à elle seule près d'une demi-heure.
     timeout-minutes: 80
     defaults:
@@ -302,7 +307,7 @@ jobs:
           command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
           xcodegen --version
           # « gestes » : le même projet, avec le test de gestes en plus.
-          if [ "${{ inputs.ecrans }}" = "gestes" ]; then xcodegen generate --spec project-gestes.yml; else xcodegen generate; fi
+          if ${{ startsWith(inputs.ecrans, 'gestes') || startsWith(inputs.ecrans, 'robot') }}; then xcodegen generate --spec project-gestes.yml; else xcodegen generate; fi
 
       # Le modèle des serveurs privés d'Apple (Private Cloud Compute) tel que le SDK le décrit (disponibilité, erreurs, quota).
       - name: Modèle serveur d'Apple dans le SDK (Xcode 27)
@@ -317,18 +322,20 @@ jobs:
 
       # « gestes » : un doigt simulé touche la séance en cours (retirer, annuler, déplacer un exercice), rien d'autre.
       - name: Test de gestes au simulateur
-        if: ${{ inputs.ecrans == 'gestes' }}
-        run: bash scripts/gestes.sh gestes
+        if: ${{ startsWith(inputs.ecrans, 'gestes') || startsWith(inputs.ecrans, 'robot') }}
+        env:
+          QUOI: ${{ inputs.ecrans }}
+        run: bash scripts/gestes.sh gestes "$QUOI" ${{ matrix.part }} ${{ inputs.ecrans == 'robot' && '5' || '1' }}
 
       - uses: actions/upload-artifact@v4
-        if: ${{ always() && inputs.ecrans == 'gestes' }}
+        if: ${{ always() && (startsWith(inputs.ecrans, 'gestes') || startsWith(inputs.ecrans, 'robot')) }}
         with:
-          name: gestes-natif
+          name: gestes-natif-${{ matrix.part }}
           path: ios-natif/App/gestes
           if-no-files-found: ignore
 
       - name: Compiler pour le simulateur (sans signature)
-        if: ${{ inputs.ecrans != 'gestes' }}
+        if: ${{ !startsWith(inputs.ecrans, 'gestes') && !startsWith(inputs.ecrans, 'robot') }}
         run: |
           set +e
           xcodebuild -skipMacroValidation -skipPackagePluginValidation -project AskesisNatif.xcodeproj -scheme AskesisNatif -configuration Debug \
@@ -340,14 +347,14 @@ jobs:
 
       # « aucun » : pas de captures (un envoi sur TestFlight sans attendre les photos).
       - name: Lancer l'app et photographier chaque écran
-        if: ${{ inputs.ecrans != 'aucun' && inputs.ecrans != 'gestes' }}
+        if: ${{ inputs.ecrans != 'aucun' && !startsWith(inputs.ecrans, 'gestes') && !startsWith(inputs.ecrans, 'robot') }}
         env:
           ECRANS_DEMANDES: ${{ inputs.ecrans }}
         run: bash scripts/captures.sh build/Build/Products/Debug-iphonesimulator/Askesis.app captures
 
       # Les captures partent tout de suite : on les voit sans attendre la compilation « comme pour l'envoi », qui suit.
       - uses: actions/upload-artifact@v4
-        if: ${{ always() && inputs.ecrans != 'aucun' && inputs.ecrans != 'gestes' }}
+        if: ${{ always() && inputs.ecrans != 'aucun' && !startsWith(inputs.ecrans, 'gestes') && !startsWith(inputs.ecrans, 'robot') }}
         with:
           name: captures-natif
           path: |
@@ -358,7 +365,7 @@ jobs:
       # L'app envoyée sur TestFlight est compilée autrement (« Release » : sans le compte de démonstration ni le faux
       # serveur). On vérifie ici qu'elle se compile aussi de cette façon, avant tout envoi.
       - name: Compiler comme pour l'envoi (sans signature)
-        if: ${{ inputs.ecrans != 'gestes' }}
+        if: ${{ !startsWith(inputs.ecrans, 'gestes') && !startsWith(inputs.ecrans, 'robot') }}
         run: |
           set +e
           xcodebuild -skipMacroValidation -skipPackagePluginValidation -project AskesisNatif.xcodeproj -scheme AskesisNatif -configuration Release \
@@ -373,7 +380,7 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && !startsWith(inputs.ecrans, 'gestes') && !startsWith(inputs.ecrans, 'robot') }}
         with:
           name: compilation-natif
           path: |
