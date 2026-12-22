@@ -598,7 +598,7 @@ struct ChoixExercice: View {
                 Button {
                     fiche = ExerciceOuvert(id: exercice.id)
                 } label: {
-                    Image(systemName: "info.circle").font(.title3).foregroundStyle(Theme.accent).frame(width: 36, height: 44)
+                    Image(systemName: "info.circle").font(.title3).foregroundStyle(Theme.accent).frame(width: 36, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Fiche de \(exercice.nom)")

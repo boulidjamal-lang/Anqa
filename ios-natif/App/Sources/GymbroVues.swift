@@ -372,13 +372,14 @@ struct EcranGymbro: View {
                                 }
                                 Spacer()
                             }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         Menu {
                             Button("Signaler", systemImage: "flag") { signalement = l.pseudo }
                             Button("Bloquer", systemImage: "hand.raised", role: .destructive) { blocage = l.pseudo }
                             Button("Retirer", systemImage: "person.badge.minus", role: .destructive) { retrait = l.pseudo }
-                        } label: { Image(systemName: "ellipsis").foregroundStyle(.secondary).frame(width: 32, height: 32) }
+                        } label: { Image(systemName: "ellipsis").foregroundStyle(.secondary).frame(width: 36, height: 36).contentShape(Rectangle()) }
                     }
                 }
             } header: { Text("Mes gymbros · \(modele.amis.count)") }

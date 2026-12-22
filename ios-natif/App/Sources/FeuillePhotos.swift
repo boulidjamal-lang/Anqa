@@ -148,6 +148,7 @@ struct SectionPhotosProgression: View {
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
                 }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         } header: {

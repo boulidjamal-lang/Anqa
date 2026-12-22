@@ -152,6 +152,7 @@ private struct CarteAjoutOlive: View {
                         .foregroundStyle(Theme.gris)
                         .padding(.horizontal, 18)
                         .frame(height: 50)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }

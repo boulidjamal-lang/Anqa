@@ -119,6 +119,7 @@ struct FeuilleProfilPerso: View {
                                             Text(c.nom).font(.caption).foregroundStyle(actif ? Theme.accent : .secondary).fontWeight(actif ? .bold : .regular)
                                         }
                                         .opacity(ouvert ? 1 : 0.5)
+                                        .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
                                     .disabled(!ouvert)
