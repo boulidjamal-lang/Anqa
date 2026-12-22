@@ -417,8 +417,13 @@ private struct LigneAlimentAnalyse: View {
     let ligne: LigneAlimentIA
     let rang: Int
     let modele: ModeleAnalyseIA
-    @State private var texte = ""
+    /// Ce qui est en train d'être tapé ; rien : le poids de l'aliment.
+    @State private var texte: String?
+    /// Le poids d'avant la saisie : il revient si le champ est laissé vide.
+    @State private var avant = ""
     @FocusState private var actif: Bool
+
+    private var poids: String { JSONValeur.nombreFr(ligne.grammes, decimales: 0).replacingOccurrences(of: "\u{a0}", with: "").replacingOccurrences(of: "\u{202f}", with: "") }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -440,21 +445,27 @@ private struct LigneAlimentAnalyse: View {
                     .accessibilityLabel("Retirer \(ligne.nom)")
             }
             HStack(spacing: 8) {
-                Button { modele.pas(rang, sens: -1); texte = "" } label: { Image(systemName: "minus").frame(width: 34, height: 34).background(Theme.fond, in: Circle()) }
+                Button { modele.pas(rang, sens: -1); texte = nil } label: { Image(systemName: "minus").frame(width: 34, height: 34).background(Theme.fond, in: Circle()) }
                     .accessibilityLabel("Moins")
-                TextField("0", text: Binding(get: { texte.isEmpty ? JSONValeur.nombreFr(ligne.grammes, decimales: 0).replacingOccurrences(of: "\u{a0}", with: "") : texte }, set: { texte = $0 }))
+                // Le poids tapé compte à mesure : « Ajouter » touché sans fermer le clavier le garde. Laissé vide, l'ancien revient.
+                TextField("0", text: Binding(get: { texte ?? poids }, set: { nouveau in
+                    guard nouveau != texte ?? poids else { return }
+                    if avant.isEmpty { avant = poids }
+                    texte = nouveau
+                    modele.regler(rang, nouveau.isEmpty ? avant : nouveau)
+                }))
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.center)
                     .frame(width: 64, height: 34)
                     .background(Theme.fond, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .focused($actif)
                     .onChange(of: actif) { _, ouvert in
-                        if !ouvert, !texte.isEmpty { modele.regler(rang, texte); texte = "" }
+                        if !ouvert { texte = nil }
+                        avant = poids
                     }
-                    .onSubmit { modele.regler(rang, texte); texte = "" }
                     .accessibilityLabel("Quantité de \(ligne.nom), en grammes")
                 Text("g").font(.subheadline).foregroundStyle(.secondary)
-                Button { modele.pas(rang, sens: 1); texte = "" } label: { Image(systemName: "plus").frame(width: 34, height: 34).background(Theme.fond, in: Circle()) }
+                Button { modele.pas(rang, sens: 1); texte = nil } label: { Image(systemName: "plus").frame(width: 34, height: 34).background(Theme.fond, in: Circle()) }
                     .accessibilityLabel("Plus")
                 Spacer()
                 Text(JSONValeur.nombreFr(ligne.kcal, decimales: 0)).font(.title3.weight(.semibold)).monospacedDigit()

@@ -39,13 +39,14 @@ struct EcranProgramme: View {
         }
     }
 
-    private func appliquer(_ saisie: ValeurASaisir, _ texte: String) {
+    private func appliquer(_ saisie: ValeurASaisir, _ texte: String) -> String? {
         switch saisie.cible {
         case .serieProgramme(let i, let si, let champ): modele.modifierSerieDuProgramme(i, si, champ, texte)
         case .plageProgramme(let i): modele.changerPlageDuProgramme(i, texte)
         case .tempoProgramme(let i): modele.changerTempoDuProgramme(i, texte)
         default: break
         }
+        return modele.prendreMessage()
     }
 
     /// Les exercices du programme, réduits à leur nom : ce qui s'affiche pendant qu'on en déplace un.

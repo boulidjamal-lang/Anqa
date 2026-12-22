@@ -19,6 +19,10 @@ struct EcranSeance: View {
     @State private var passee: SeancePassee?
     /// La séance en cours, en plein écran.
     @State private var enGrand = false
+    /// La séance en grand couvre encore l'écran (elle met un instant à se refermer) : une question attend qu'elle soit partie.
+    @State private var couverte = false
+    /// Ce qui suit une feuille, une fois refermée : iOS n'ouvre rien tant qu'elle se referme.
+    @State private var suite: (() -> Void)?
     @State private var bibliotheque = false
     @State private var fiche: ExerciceOuvert?
     @State private var perso: ModeleSeance.ExercicePerso?
@@ -76,11 +80,20 @@ struct EcranSeance: View {
     private func ouvrirDemande(_ ecran: ModeleSeance) {
         guard let demande = application.seanceDemandee else { return }
         application.seanceDemandee = nil
+        // La demande vient souvent d'une feuille qui se referme (invitation, Gymbro) : ce qu'elle ouvre attend qu'elle soit partie.
+        Task { @MainActor in
+            await attendreLesFeuillesRefermees()
+            ouvrir(demande, ecran)
+        }
+    }
+
+    private func ouvrir(_ demande: String, _ ecran: ModeleSeance) {
         if demande == "cardio" {
             mode = "cardio"
             saisieCardio = ecran.saisieCardio()
         } else if demande == "encours" {
             mode = "muscu"
+            ecran.rafraichir()
             if ecran.enCours { enGrand = true }
         } else if demande == "muscu" || demande == "cardio-onglet" {
             mode = demande == "muscu" ? "muscu" : "cardio"
@@ -233,19 +246,19 @@ struct EcranSeance: View {
         .sheet(item: $saisieCardio) { saisie in
             FeuilleCardio(modele: modele, saisie: saisie)
         }
-        .sheet(item: $apercu) { programme in
+        .sheet(item: $apercu, onDismiss: passerALaSuite) { programme in
             FeuilleProgramme(modele: modele, apercu: programme) {
+                suite = { demarrer(programme.id, modele) }
                 apercu = nil
-                demarrer(programme.id, modele)
             } modifier: {
+                suite = { modele.modifierProgramme(programme.id) }
                 apercu = nil
-                modele.modifierProgramme(programme.id)
             }
         }
-        .sheet(item: $passee) { seance in
+        .sheet(item: $passee, onDismiss: passerALaSuite) { seance in
             FeuilleSeancePassee(detail: seance.detail) {
+                suite = { if let id = seance.detail.id { modele.demanderSuppression(seance: id) } }
                 passee = nil
-                if let id = seance.detail.id { modele.demanderSuppression(seance: id) }
             }
         }
         .sheet(isPresented: Binding(get: { modele.edition != nil && !enGrand }, set: { ouvert in if !ouvert { modele.fermerEdition() } })) {
@@ -258,11 +271,12 @@ struct EcranSeance: View {
         .sheet(item: $perso) { exercice in
             FeuilleExercicePerso(modele: modele, exercice: exercice)
         }
-        .fullScreenCover(isPresented: $enGrand) {
+        .fullScreenCover(isPresented: $enGrand, onDismiss: { couverte = false }) {
             EcranSeanceEnCours(modele: modele) { enGrand = false }
+                .onAppear { couverte = true }
         }
-        .questionDeSeance(modele, active: !enGrand) {
-            if modele.enCours { enGrand = true }
+        .questionDeSeance(modele, active: !enGrand && !couverte) { montrer in
+            if montrer { enGrand = true }
         }
     }
 
@@ -409,6 +423,13 @@ struct EcranSeance: View {
         }
     }
 
+    /// Ce qui attend qu'une feuille se referme.
+    private func passerALaSuite() {
+        let faire = suite
+        suite = nil
+        faire?()
+    }
+
     private func demarrer(_ programme: String?, _ modele: ModeleSeance) {
         modele.demarrer(programme: programme)
         if modele.question == nil && modele.enCours { enGrand = true }
@@ -417,15 +438,13 @@ struct EcranSeance: View {
 
 extension View {
     /// La question que la séance pose (« une séance est déjà en cours », « aucune série cochée »…), et sa réponse.
-    func questionDeSeance(_ modele: ModeleSeance, active: Bool, apres: @escaping () -> Void = {}) -> some View {
+    func questionDeSeance(_ modele: ModeleSeance, active: Bool, apres: @escaping (Bool) -> Void = { _ in }) -> some View {
         alert("Séance", isPresented: Binding(get: { active && modele.question != nil }, set: { _ in }), presenting: modele.question) { question in
             Button(question.ok, role: question.danger ? .destructive : nil) {
-                modele.repondre(true)
-                apres()
+                apres(modele.repondre(true))
             }
             Button(question.refus, role: .cancel) {
-                modele.repondre(false)
-                apres()
+                apres(modele.repondre(false))
             }
         } message: { question in
             Text(question.texte)

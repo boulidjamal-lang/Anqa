@@ -94,7 +94,7 @@ struct EcranSeanceEnCours: View {
         }
     }
 
-    private func appliquer(_ saisie: ValeurASaisir, _ texte: String) {
+    private func appliquer(_ saisie: ValeurASaisir, _ texte: String) -> String? {
         switch saisie.cible {
         case .serie(let ei, let si, let champ): modele.saisir(ei, si, champ, texte)
         case .palier(let ei, let si, let pi, let champ): modele.modifierPalier(ei, si, pi, champ, texte)
@@ -104,6 +104,7 @@ struct EcranSeanceEnCours: View {
         case .notesSeance: modele.noterSeance(texte)
         case .serieProgramme, .plageProgramme, .tempoProgramme: break
         }
+        return modele.prendreMessage()
     }
 
     private func groupes(_ vue: Entrainement.Vue) -> [GroupeDExercices] {
@@ -348,9 +349,11 @@ struct EnTeteSeance: View {
 /// Une valeur à taper : un champ, « OK ».
 struct FeuilleValeur: View {
     let valeur: ValeurASaisir
-    let valider: (String) -> Void
+    /// Applique la valeur ; rend ce qu'il faut dire quand elle ne se lit pas (la feuille reste ouverte pour la corriger).
+    let valider: (String) -> String?
     @Environment(\.dismiss) private var fermer
     @State private var texte = ""
+    @State private var refus: String?
     @FocusState private var actif: Bool
 
     var body: some View {
@@ -370,7 +373,11 @@ struct FeuilleValeur: View {
                             .onSubmit(terminer)
                     }
                 } footer: {
-                    if !valeur.longue { Text(valeur.aide) }
+                    if let refus {
+                        Text(refus).foregroundStyle(Theme.alerte)
+                    } else if !valeur.longue {
+                        Text(valeur.aide)
+                    }
                 }
             }
             .navigationTitle(valeur.titre)
@@ -384,7 +391,8 @@ struct FeuilleValeur: View {
                 }
             }
         }
-        .presentationDetents(valeur.longue ? [.medium] : [.height(230)])
+        // Plus haute quand elle a quelque chose à dire : la phrase tient sous le champ.
+        .presentationDetents(valeur.longue ? [.medium] : [.height(refus == nil ? 230 : 290)])
         .onAppear {
             texte = valeur.depart
             actif = true
@@ -392,8 +400,8 @@ struct FeuilleValeur: View {
     }
 
     private func terminer() {
-        valider(texte)
-        fermer()
+        refus = valider(texte)
+        if refus == nil { fermer() }
     }
 }
 

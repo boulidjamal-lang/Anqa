@@ -359,6 +359,8 @@ struct FeuilleExercicesAdmin: View {
     @State private var modele: ModeleExercicesAdmin
     @State private var confirmation: DemandeConfirmation?
     @State private var message: String?
+    /// Le résultat d'une fusion, dit une fois sa feuille refermée.
+    @State private var aDire: String?
     @State private var edition: ExerciceAdmin?
     @State private var fusion: ExerciceAdmin?
 
@@ -405,7 +407,11 @@ struct FeuilleExercicesAdmin: View {
             .confirmationAdmin($confirmation)
             .messageAdmin($message)
             .sheet(item: $edition) { e in EditeurExerciceAdmin(modele: modele, exercice: e) }
-            .sheet(item: $fusion) { e in FusionExerciceAdmin(modele: modele, source: e) { message = $0 } }
+            // Le résultat de la fusion se dit une fois la feuille refermée.
+            .sheet(item: $fusion, onDismiss: {
+                if let aDire { message = aDire }
+                aDire = nil
+            }) { e in FusionExerciceAdmin(modele: modele, source: e) { aDire = $0 } }
         }
     }
 }
@@ -603,8 +609,8 @@ private struct FusionExerciceAdmin: View {
                     Button {
                         confirmation = DemandeConfirmation(question: modele.questionFusion(source, vers: e), bouton: "Fusionner") {
                             let r = await modele.fusionner(source, vers: e)
-                            fermer()
                             message(r)
+                            fermer()
                         }
                     } label: {
                         HStack(spacing: 10) {

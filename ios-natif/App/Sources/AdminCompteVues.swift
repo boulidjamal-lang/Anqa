@@ -16,6 +16,9 @@ struct FicheCompteAdmin: View {
     @State private var motif: DemandeMotif?
     @State private var confirmation: DemandeConfirmation?
     @State private var message: String?
+    /// Le résultat d'une feuille, dit une fois qu'elle est refermée.
+    @State private var aDire: String?
+    @State private var efface = false
     @State private var effacement = false
     @State private var rattachement = false
     @State private var journal = false
@@ -27,6 +30,11 @@ struct FicheCompteAdmin: View {
     @Environment(\.dismiss) private var fermer
 
     init(modele: ModeleCompteAdmin) { _modele = State(initialValue: modele) }
+
+    private func direLeResultat() {
+        if let aDire { message = aDire }
+        aDire = nil
+    }
 
     var body: some View {
         List {
@@ -52,16 +60,18 @@ struct FicheCompteAdmin: View {
         .demandeMotif($motif)
         .confirmationAdmin($confirmation)
         .messageAdmin($message)
-        .sheet(isPresented: $effacement) {
+        // Le résultat se dit une fois la feuille refermée ; un compte effacé n'a plus de fiche : on en sort après l'avoir lu.
+        .sheet(isPresented: $effacement, onDismiss: direLeResultat) {
             FeuilleEffacementAdmin(modele: modele) { ok in
-                effacement = false
                 if ok {
-                    message = ModeleAdmin.compteEfface
-                    fermer()
+                    aDire = ModeleAdmin.compteEfface
+                    efface = true
                 }
+                effacement = false
             }
         }
-        .sheet(isPresented: $rattachement) { FeuilleRattachementAdmin(modele: modele) { message = $0 } }
+        .onChange(of: message) { _, m in if m == nil && efface { fermer() } }
+        .sheet(isPresented: $rattachement, onDismiss: direLeResultat) { FeuilleRattachementAdmin(modele: modele) { aDire = $0 } }
         .sheet(isPresented: $journal) { FeuilleJournalAdmin(modele: ModeleJournalAdmin(admin: modele.admin, cible: modele.id)) }
         .sheet(isPresented: $erreurs) { FeuilleErreursAdmin(modele: ModeleErreursAdmin(admin: modele.admin, compte: modele.id)) }
         .sheet(isPresented: $aliments) {
@@ -312,8 +322,8 @@ private struct FeuilleRattachementAdmin: View {
                     Button {
                         motif = DemandeMotif(question: modele.admin.questionRattacher(modele.id, vers: c)) { m in
                             let r = await modele.admin.rattacher(modele.id, vers: c, motif: m)
-                            fermer()
                             message(r)
+                            fermer()
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {

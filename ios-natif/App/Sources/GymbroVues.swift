@@ -126,7 +126,7 @@ struct EcranGymbro: View {
             }
         }
         .background(Theme.fond.ignoresSafeArea())
-        .alert("Gymbro", isPresented: Binding(get: { modele.message != nil }, set: { if !$0 { modele.message = nil } })) {
+        .alert("Gymbro", isPresented: Binding(get: { modele.message != nil && modele.brouillon == nil }, set: { if !$0 { modele.message = nil } })) {
             Button("OK", role: .cancel) { modele.message = nil }
         } message: { Text(modele.message ?? "") }
         .sheet(isPresented: Binding(get: { modele.brouillon != nil }, set: { if !$0 { modele.brouillon = nil } })) { FeuilleNouveauDefi(modele: modele) }

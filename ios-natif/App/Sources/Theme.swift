@@ -94,3 +94,20 @@ extension View {
             .carteOlive(18, fond: Theme.champ)
     }
 }
+
+/// Ferme le clavier, quel que soit le champ qui l'a ouvert.
+@MainActor
+func fermerLeClavier() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
+/// Attend que les feuilles ouvertes par-dessus l'app aient fini de se refermer : iOS n'en montre pas une nouvelle avant, et
+/// l'action semblerait sans effet. Rend la main tout de suite quand rien n'est ouvert ; jamais plus de trois secondes.
+@MainActor
+func attendreLesFeuillesRefermees() async {
+    for _ in 0..<30 {
+        let racines = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }
+        guard racines.contains(where: { $0.presentedViewController != nil }) else { return }
+        try? await Task.sleep(for: .milliseconds(100))
+    }
+}

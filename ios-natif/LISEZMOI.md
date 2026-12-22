@@ -67,6 +67,18 @@ jour fixé au mardi 8 décembre 2026 — et photographie chaque écran en clair 
 Avec « ecrans: gestes », elle lance à la place un test de gestes (`App/Gestes`, `App/project-gestes.yml`,
 `App/scripts/gestes.sh`) : un doigt simulé retire, remet et déplace les exercices de la séance en cours.
 Rien n'est envoyé nulle part.
+Le même test vérifie les boutons qui ferment une fenêtre pour en ouvrir une autre, et ceux qui doivent garder ce qu'on
+vient de taper (`EnchainementsTests`). « ecrans: robot » touche chaque bouton de chaque écran de démonstration
+(`RobotBoutonsTests`, cinq Mac à la fois) et écrit dans `robot.txt` ce que chacun a changé à l'écran, ou rien.
+
+Règles tirées de ces tests, à garder pour tout nouvel écran :
+
+- une ligne qu'on peut retirer ou déplacer porte l'identité de ce qu'elle montre, jamais son rang ;
+- une feuille qui en ouvre une autre (ou une question) attend d'être refermée : `onDismiss`, ou
+  `attendreLesFeuillesRefermees()` ; un message né dans une feuille se montre dans cette feuille ;
+- une valeur tapée compte à mesure : aucun bouton ne suppose que le clavier a été fermé, et tout clavier de chiffres a
+  son « OK » (`fermerLeClavier()`) ;
+- un écran qui montre « aujourd'hui » suit le jour (`Application.suivreLeJour`, à minuit et au retour dans l'app).
 
 ### L'activité en direct de la séance (`App/Activite/`)
 

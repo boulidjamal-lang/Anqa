@@ -1,0 +1,182 @@
+import XCTest
+
+/// Les boutons qui ferment une fenêtre et en ouvrent une autre, et ceux qui gardent ce qu'on vient de taper, touchés par un
+/// doigt simulé sur le compte de démonstration : chacun a déjà été fautif.
+final class EnchainementsTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+    }
+
+    private func ouvrir(_ ecran: String, _ repere: String) {
+        app = XCUIApplication()
+        app.launchArguments = ["-demo", ecran]
+        app.launch()
+        XCTAssertTrue(contenant(repere).waitForExistence(timeout: 90), "l'écran « \(ecran) » ne s'ouvre pas")
+        attendre(2)
+    }
+
+    private func attendre(_ secondes: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(secondes)) }
+
+    private func contenant(_ texte: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", texte)).firstMatch
+    }
+
+    private func bouton(_ texte: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", texte)).firstMatch
+    }
+
+    private func photo(_ nom: String) {
+        let piece = XCTAttachment(screenshot: app.screenshot())
+        piece.name = nom
+        piece.lifetime = .keepAlways
+        add(piece)
+    }
+
+    /// Fait défiler jusqu'à pouvoir toucher.
+    private func amener(_ e: XCUIElement) {
+        for _ in 0..<10 where !e.exists || !e.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(e.exists, "introuvable : \(e)")
+    }
+
+    private func vider(_ champ: XCUIElement, puis texte: String) {
+        champ.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        attendre(0.8)
+        champ.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + texte)
+        attendre(0.5)
+    }
+
+    /// Une séance en cours, réduite : l'onglet Séance dessous.
+    private func seanceReduite() {
+        ouvrir("encours", "Développé couché avec barre")
+        app.buttons["Réduire la séance"].tap()
+        XCTAssertTrue(contenant("Reprendre").waitForExistence(timeout: 5))
+        attendre(1)
+    }
+
+    private var enGrand: Bool { app.buttons["Réduire la séance"].exists }
+
+    /// Supprimer une séance passée pose sa question, et ne rouvre pas celle en cours.
+    func testSupprimerUneSeancePassee() {
+        seanceReduite()
+        // La liste des séances passées est repliée au départ.
+        let passees = bouton("Séances passées")
+        amener(passees)
+        passees.tap()
+        attendre(1)
+        let ligne = bouton("5 exercices · 15 séries · 62 min")
+        amener(ligne)
+        ligne.tap()
+        attendre(1)
+        let supprimer = app.buttons["Supprimer cette séance"]
+        amener(supprimer)
+        supprimer.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5), "la question ne vient pas")
+        photo("supprimer-question")
+        XCTAssertTrue(app.alerts.firstMatch.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Supprimer définitivement'")).firstMatch.exists)
+        app.alerts.buttons["Supprimer"].tap()
+        attendre(2)
+        photo("supprimer-apres")
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        XCTAssertFalse(enGrand, "la séance en cours ne s'ouvre pas")
+    }
+
+    /// Un programme lancé pendant une séance : la question d'abord ; « Annuler » ne change rien, « Démarrer » ouvre la nouvelle.
+    func testCommencerPendantUneSeance() {
+        seanceReduite()
+        for reponse in ["Annuler", "Démarrer la nouvelle"] {
+            let programme = bouton("Dernière : jeu. 3 déc.")
+            amener(programme)
+            programme.tap()
+            let commencer = app.buttons["Commencer la séance"]
+            XCTAssertTrue(commencer.waitForExistence(timeout: 5))
+            attendre(0.7)
+            commencer.tap()
+            XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5), "la question ne vient pas")
+            photo("commencer-question")
+            app.alerts.buttons[reponse].tap()
+            attendre(2)
+            photo("commencer-" + (reponse == "Annuler" ? "annuler" : "nouvelle"))
+            XCTAssertEqual(enGrand, reponse != "Annuler")
+        }
+        XCTAssertFalse(contenant("Développé couché avec barre").exists, "c'est la nouvelle séance")
+    }
+
+    /// Un tempo illisible : la feuille le dit et reste ouverte ; corrigé, il est pris.
+    func testUnTempoIllisible() {
+        ouvrir("edition", "Développé couché avec barre")
+        let tempo = app.buttons["Tempo"].firstMatch
+        amener(tempo)
+        tempo.tap()
+        let champ = app.textFields.matching(NSPredicate(format: "placeholderValue CONTAINS '3010'")).firstMatch
+        XCTAssertTrue(champ.waitForExistence(timeout: 5))
+        attendre(1)
+        champ.typeText("3")
+        app.buttons["OK"].firstMatch.tap()
+        attendre(1)
+        photo("tempo-refus")
+        XCTAssertTrue(contenant("Le tempo s'écrit avec 4 caractères").exists, "pourquoi il est refusé")
+        XCTAssertTrue(champ.exists, "la feuille reste ouverte")
+        champ.typeText("010")
+        app.buttons["OK"].firstMatch.tap()
+        attendre(1.5)
+        photo("tempo-pris")
+        XCTAssertFalse(champ.exists)
+        XCTAssertTrue(app.buttons["3010"].firstMatch.exists)
+    }
+
+    /// Le poids tapé dans l'analyse d'un repas est celui qui s'ajoute, même sans fermer le clavier.
+    func testLePoidsTapeDansLAnalyse() {
+        ouvrir("analyse", "Aliments détectés")
+        let champ = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Quantité de'")).firstMatch
+        amener(champ)
+        vider(champ, puis: "321")
+        XCTAssertEqual(champ.value as? String, "321")
+        photo("analyse-poids")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ajouter' AND label CONTAINS 'kcal'")).firstMatch.tap()
+        attendre(2)
+        let note = contenant("321 g")
+        for _ in 0..<8 where !note.exists { app.swipeUp(velocity: .slow) }
+        photo("analyse-ajoute")
+        XCTAssertTrue(note.exists, "noté avec le poids tapé")
+    }
+
+    /// Un incrément tapé puis « Fermer » : gardé à la réouverture.
+    func testUnReglageTapeEstGarde() {
+        ouvrir("reglages-seance", "Réglages musculation")
+        let champ = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Incrément'")).firstMatch
+        amener(champ)
+        let nom = champ.label
+        vider(champ, puis: "7,5")
+        photo("reglage-tape")
+        app.buttons["Fermer"].tap()
+        attendre(1.5)
+        app.buttons["Réglages musculation"].tap()
+        attendre(1.5)
+        let relu = app.textFields[nom]
+        amener(relu)
+        photo("reglage-relu")
+        XCTAssertEqual(relu.value as? String, "7,5")
+    }
+
+    /// Deux touches rapides sur « + » de l'eau : deux verres, et le total ne clignote pas en arrière.
+    func testDeuxTouchesRapidesSurLEau() {
+        ouvrir("suivi", "Eau bue")
+        let plus = app.buttons["Ajouter 250 ml"]
+        amener(plus)
+        let eau = contenant("Eau bue : ")
+        let avant = litres(eau.label)
+        plus.tap()
+        plus.tap()
+        attendre(1.5)
+        photo("eau-deux-touches")
+        XCTAssertEqual(litres(eau.label), avant + 0.5, accuracy: 0.001, eau.label)
+    }
+
+    private func litres(_ texte: String) -> Double {
+        let t = texte.replacingOccurrences(of: "Eau bue : ", with: "").prefix { $0.isNumber || $0 == "," }
+        return Double(t.replacingOccurrences(of: ",", with: ".")) ?? -1
+    }
+}

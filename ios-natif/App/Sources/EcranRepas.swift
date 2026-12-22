@@ -308,8 +308,14 @@ struct EcranRepas: View {
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
-                if !Task.isCancelled { constats = modele.constatsCoach() }
+                if Task.isCancelled { break }
+                application.suivreLeJour()
+                constats = modele.constatsCoach()
             }
+        }
+        // Une feuille ouverte à minuit garde son jour jusqu'à ce qu'on la ferme.
+        .onChange(of: ajout != nil || quantite != nil || ingredients != nil || saisie != nil || recetteCoach != nil || journee || oliveOuverte) { _, ouverte in
+            modele.feuilleOuverte = ouverte
         }
         .sheet(isPresented: $journee) {
             FeuilleJournee(modele: modele)

@@ -230,11 +230,18 @@ public final class ModeleRepas {
     public private(set) var message: String?
 
     @ObservationIgnored private let application: Application
+    /// Le jour qu'on était à la dernière lecture : après minuit, l'écran qui montrait « aujourd'hui » passe au nouveau jour.
+    @ObservationIgnored private var aujourdHuiVu: String
+    /// Une feuille est ouverte sur le jour affiché : il ne change pas sous elle, même après minuit (`couche-ouverte`).
+    @ObservationIgnored public var feuilleOuverte = false {
+        didSet { if oldValue && !feuilleOuverte && application.aujourdHui() != aujourdHuiVu { rafraichir() } }
+    }
 
     public init(application: Application) {
         self.application = application
         let aujourdHui = application.aujourdHui()
         jour = aujourdHui
+        aujourdHuiVu = aujourdHui
         cibles = Calculs(journees: [:], profil: Coffre.profilDeDepart, aujourdHui: aujourdHui).cibles(jour: aujourdHui)
         rafraichir()
     }
@@ -274,9 +281,17 @@ public final class ModeleRepas {
         return calculs.constatsCoach(contexte)
     }
 
-    /// Relit les données (à appeler quand `application.version` bouge, ou que le jour change).
+    /// Relit les données (à appeler quand `application.version` bouge, ou que le jour change). Après minuit, l'écran qui
+    /// montrait « aujourd'hui » passe au nouveau jour (`suivreHeureCoach`) : sinon le petit-déjeuner irait à la veille.
     public func rafraichir() {
         let aujourdHui = application.aujourdHui()
+        if aujourdHui != aujourdHuiVu && !feuilleOuverte {
+            if jour == aujourdHuiVu {
+                jour = aujourdHui
+                annulation = nil
+            }
+            aujourdHuiVu = aujourdHui
+        }
         let coffre = application.depot?.coffre ?? Coffre()
         let journee = JSONValeur.objet(Coffre.journeeOuverte(coffre.journees[jour]))
         let calculs = Calculs(coffre: coffre, aujourdHui: aujourdHui)
@@ -284,9 +299,7 @@ public final class ModeleRepas {
         totaux = Calculs.totaux(journee)
         sections = Repas.ordre.map { repas in
             let liste = journee["meals"]?[repas]?.liste ?? []
-            return Section(id: repas, titre: Repas.libelles[repas] ?? repas, kcal: Calculs.kcalRepas(journee, repas), photo: application.photoRepas(jour: jour, repas: repas), aliments: liste.enumerated().map { rang, a in
-                ModeleRepas.aliment(a, repas: repas, rang: rang)
-            })
+            return Section(id: repas, titre: Repas.libelles[repas] ?? repas, kcal: Calculs.kcalRepas(journee, repas), photo: application.photoRepas(jour: jour, repas: repas), aliments: ModeleRepas.aliments(liste, repas: repas))
         }
         (titre, sousTitre) = ModeleRepas.titres(jour, aujourdHui: aujourdHui)
         eau = Eau(bu: MathJS.max(0, MathJS.nombre(journee["eauMl"], ou: 0)), besoin: calculs.quotaEau(jour))
@@ -319,9 +332,20 @@ public final class ModeleRepas {
         } else { detailNutri = nil }
     }
 
+    /// Les aliments d'un repas. Leur repère ne dépend pas de leur rang : quand l'un part, les suivants restent les mêmes à
+    /// l'écran (deux aliments identiques se distinguent par leur ordre).
+    nonisolated static func aliments(_ liste: [JSONValeur], repas: String) -> [Aliment] {
+        var vus: [String: Int] = [:]
+        return liste.enumerated().map { rang, a in
+            let cle = a.canonique
+            vus[cle, default: 0] += 1
+            return aliment(a, repas: repas, rang: rang, cle: cle, fois: vus[cle] ?? 1)
+        }
+    }
+
     /// Un aliment noté, tel que l'écran le montre (`renderMeals`).
-    nonisolated static func aliment(_ a: JSONValeur, repas: String, rang: Int) -> Aliment {
-        Aliment(id: "\(repas)-\(rang)-\(a.canonique.hashValue)", repas: repas, rang: rang, nom: a["name"]?.texte.flatMap { $0.isEmpty ? nil : $0 } ?? "Aliment",
+    nonisolated static func aliment(_ a: JSONValeur, repas: String, rang: Int, cle: String, fois: Int) -> Aliment {
+        Aliment(id: "\(repas)-\(cle.hashValue)-\(fois)", repas: repas, rang: rang, nom: a["name"]?.texte.flatMap { $0.isEmpty ? nil : $0 } ?? "Aliment",
                 quantite: ModeleRepas.quantite(a), kcal: MathJS.arrondi(MathJS.nombre(a["kcal"], ou: 0)),
                 proteines: grammes(a["p"]), glucides: grammes(a["c"]), lipides: grammes(a["f"]),
                 ingredients: ModeleRepas.ingredients(a))

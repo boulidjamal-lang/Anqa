@@ -40,7 +40,19 @@ struct FeuilleReglagesMuscu: View {
             }
             .navigationTitle("Réglages musculation")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { fermer() }.fontWeight(.semibold) } }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Fermer") {
+                        fermerLeClavier()
+                        fermer()
+                    }
+                    .fontWeight(.semibold)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("OK") { fermerLeClavier() }.fontWeight(.semibold)
+                }
+            }
             .scrollDismissesKeyboard(.interactively)
         }
         .task { if modele == nil { modele = ModeleReglagesMuscu(application: application) } }
@@ -160,6 +172,7 @@ private struct LigneZoneReglage: View {
             }
         }
         .onChange(of: focus) { ancien, _ in if let ancien { valider(ancien) } }
+        .onDisappear { for zone in textes.keys { valider(zone) } }
         .onChange(of: ligne) { _, _ in textes = [:] }
     }
 
@@ -195,6 +208,7 @@ private struct LigneIncrementReglage: View {
             Text("kg").foregroundStyle(.secondary)
         }
         .onChange(of: focus) { _, actif in if !actif { valider() } }
+        .onDisappear(perform: valider)
         .onChange(of: ligne) { _, _ in texte = nil }
     }
 

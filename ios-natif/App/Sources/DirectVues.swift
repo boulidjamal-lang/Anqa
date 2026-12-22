@@ -148,8 +148,8 @@ struct DirectVue: View {
         .navigationTitle("@" + pseudo)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { if let ami, !ami.fini { PastilleEnDirect() } } }
+        // Des nouvelles rapides : l'écran Gymbro, dessous, les demande déjà et les arrête en se fermant.
         .onAppear { application.directRapide = true; Task { await application.chargerDirect(force: true) } }
-        .onDisappear { application.directRapide = false }
         .refreshable { await application.chargerDirect(force: true) }
     }
 

@@ -148,6 +148,11 @@ struct FeuilleNouveauDefi: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Lancer un défi")
+            .alert("Défi", isPresented: Binding(get: { modele.message != nil }, set: { if !$0 { modele.message = nil } })) {
+                Button("OK", role: .cancel) { modele.message = nil }
+            } message: {
+                Text(modele.message ?? "")
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { fermer() } }

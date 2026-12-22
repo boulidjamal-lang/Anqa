@@ -240,6 +240,9 @@ struct Onglets: View {
         // Les séances en direct de mes gymbros et mes invitations : interrogées tant que l'app est au premier plan.
         .task(id: phase == .active) { if phase == .active { await application.boucleDirect() } }
         .onChange(of: phase) { _, nouvelle in if nouvelle == .active { Task { await application.actualiserGymbro() } } }
+        // Minuit passe, l'app ouverte : les écrans qui montrent « aujourd'hui » suivent.
+        .task { application.suivreLeJour() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in application.suivreLeJour() }
         .onChange(of: application.rappelTouche, initial: true) { _, type in
             // Toucher une notification ouvre ce qu'il faut : la séance (en pause, prévue, avant), sinon Repas du jour.
             guard let type else { return }

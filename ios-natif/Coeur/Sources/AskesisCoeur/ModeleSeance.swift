@@ -136,6 +136,12 @@ public final class ModeleSeance {
         application.suivreLaSeance()
     }
 
+    /// Ce qu'il y avait à dire, une fois : à l'écran qui le montre de s'en charger.
+    public func prendreMessage() -> String? {
+        defer { message = nil }
+        return message
+    }
+
     public func oublierAnnulation() { annulation = nil }
     public func oublierFete() { fete = nil }
     public func oublierAMontrer() { aMontrer = nil }
@@ -203,15 +209,22 @@ public final class ModeleSeance {
         question = Question(texte: "Supprimer définitivement cette séance de ton historique ?", ok: "Supprimer", refus: "Annuler", danger: true, suite: .supprimerSeance(id))
     }
 
-    /// La réponse à la question posée.
-    public func repondre(_ oui: Bool) {
-        guard let q = question, let e = moteur else { return }
+    /// La réponse à la question posée. Vrai quand la séance en cours est à montrer : elle vient de démarrer, ou on la reprend.
+    @discardableResult
+    public func repondre(_ oui: Bool) -> Bool {
+        guard let q = question, let e = moteur else { return false }
         question = nil
+        var montrer = false
         switch q.suite {
         case .inhabituel(let ei, let si, let exercice): if oui { noter(e.confirmerInhabituel(ei, si, exercice: exercice), ei, si) }
         case .terminer: if oui { finir(e.terminer(verifie: true)) }
-        case .demarrer(let id): if oui { lancer(id) }
+        case .demarrer(let id):
+            if oui {
+                lancer(id)
+                montrer = true
+            }
         case .oubli(let termine):
+            montrer = !oui
             if !oui { e.reprendre() } else if termine { finir(e.terminer()) } else { e.abandonner() }
         case .abandonner: if oui { e.abandonner() }
         case .supprimerSeance(let id): if oui { e.depot.supprimer("seances_musculation", id: id) }
@@ -219,6 +232,7 @@ public final class ModeleSeance {
         case .programmeDepuisSeance(let seance): if oui { e.creerProgramme(depuis: seance) }
         }
         rafraichir()
+        return montrer && vue != nil
     }
 
     // MARK: Les séries

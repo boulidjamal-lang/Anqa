@@ -387,6 +387,8 @@ struct BoutonRepete: View {
     @State private var boucle: Task<Void, Never>?
     @State private var presse = false
     @State private var valide = false
+    /// Le numéro de l'appui : la vérification d'un appui fini ne touche pas au suivant (deux touches rapides).
+    @State private var numero = 0
 
     var body: some View {
         Button {
@@ -408,6 +410,7 @@ struct BoutonRepete: View {
             if oui {
                 presse = true
                 valide = false
+                numero += 1
                 tic()
                 boucle?.cancel()
                 boucle = Task { @MainActor in
@@ -422,9 +425,10 @@ struct BoutonRepete: View {
             } else {
                 boucle?.cancel()
                 boucle = nil
+                let appui = numero
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(300))
-                    if presse && !valide {
+                    if appui == numero && presse && !valide {
                         presse = false
                         annuler()
                     }

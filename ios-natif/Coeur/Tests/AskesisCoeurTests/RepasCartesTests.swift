@@ -25,7 +25,7 @@ final class RepasCartesTests: XCTestCase {
                 let ou = "journée \(i), \(repas)"
                 let liste = c["meals"]?[repas]?.liste ?? []
                 let section = ModeleRepas.Section(id: repas, titre: Repas.libelles[repas] ?? repas, kcal: 0, photo: nil,
-                                                  aliments: liste.enumerated().map { ModeleRepas.aliment($0.element, repas: repas, rang: $0.offset) })
+                                                  aliments: ModeleRepas.aliments(liste, repas: repas))
                 let attendu = try XCTUnwrap(c["repas"]?[repas], ou)
                 if attendu["vide"] == true {
                     XCTAssertTrue(section.aliments.isEmpty, ou)

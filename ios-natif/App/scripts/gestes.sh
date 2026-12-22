@@ -9,9 +9,9 @@ QUOI="${2:-gestes}"
 PART="${3:-1}"
 PARTS="${4:-1}"
 mkdir -p "$SORTIE"
-SUITE=GestesSeanceTests
+SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests)
 if [[ "$QUOI" == robot* ]]; then
-  SUITE=RobotBoutonsTests
+  SUITES=(-only-testing:AskesisGestes/RobotBoutonsTests)
   ECRANS="${QUOI#robot}"
   ECRANS="${ECRANS# }"
   # Tous les écrans des captures, sans ceux qui ne sont que le bas d'un autre (le robot défile lui-même).
@@ -38,7 +38,7 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcodebuild -skipMacroValidation -skipPackagePluginValidation -project AskesisNatif.xcodeproj -scheme AskesisGestes -configuration Debug \
   -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build -resultBundlePath "$SORTIE/gestes.xcresult" \
-  -only-testing:"AskesisGestes/$SUITE" -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO test > "$SORTIE/gestes.log" 2>&1
+  "${SUITES[@]}" -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO test > "$SORTIE/gestes.log" 2>&1
 code=$?
 grep -E "error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|Executed" "$SORTIE/gestes.log" | sort -u | cut -c1-400 | head -80
 grep -aoE "ROBOT\|.*" "$SORTIE/gestes.log" > "$SORTIE/robot.txt" || true

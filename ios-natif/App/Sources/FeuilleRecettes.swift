@@ -415,7 +415,10 @@ struct EditeurRecette: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("OK") { champ = false }
+                    Button("OK") {
+                        champ = false
+                        fermerLeClavier()
+                    }
                 }
             }
             .confirmationDialog("Supprimer la recette « \(modele.nom) » ?", isPresented: $suppression, titleVisibility: .visible) {
@@ -464,7 +467,7 @@ private struct LigneIngredientRecette: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 64)
-                .onChange(of: grammes) { _, nouveau in modele.changerGrammes(ligne.rang, nouveau) }
+                .onChange(of: grammes) { _, nouveau in if nouveau != ligne.grammes { modele.changerGrammes(ligne.rang, nouveau) } }
             Text("g").font(.footnote).foregroundStyle(.secondary)
         }
         .onAppear { grammes = ligne.grammes }
@@ -527,7 +530,7 @@ private struct LigneIngredientNote: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 70)
-                .onChange(of: grammes) { _, nouveau in change(nouveau) }
+                .onChange(of: grammes) { _, nouveau in if nouveau != ingredient.grammes { change(nouveau) } }
             Text("g").font(.footnote).foregroundStyle(.secondary)
         }
         .onAppear { grammes = ingredient.grammes }

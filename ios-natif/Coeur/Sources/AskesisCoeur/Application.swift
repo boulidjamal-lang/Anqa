@@ -145,6 +145,9 @@ public final class Application {
     /// L'instant présent, à l'horloge de l'app (celle des captures est fixe).
     public var maintenant: Date { Date(timeIntervalSince1970: horloge()) }
 
+    /// Le jour de la dernière lecture (`suivreLeJour`).
+    @ObservationIgnored private var jourVu: String?
+
     /// Remet la carte « Premiers pas » en haut de Repas (`reafficherPremiersPas`).
     public func reafficherPremiersPas() {
         depot?.enregistrerPremiersPas(masque: false)
@@ -978,6 +981,7 @@ public final class Application {
     /// L'app revient au premier plan : on resynchronise (un autre appareil a pu noter entre-temps).
     public func auPremierPlan() async {
         guard etat == .connectee else { return }
+        suivreLeJour()
         depot?.rouvrir()
         await synchroniser(.auto)
         await lireSante()
@@ -985,6 +989,16 @@ public final class Application {
         majRappels()
         await verifierSuiviIA()
         await actualiserIA()
+    }
+
+    /// Le jour a peut-être changé (minuit, ou l'app rouverte le lendemain) : les écrans se relisent, et ceux qui montraient
+    /// « aujourd'hui » passent au nouveau jour. À appeler au retour dans l'app, à minuit, et de temps en temps.
+    public func suivreLeJour() {
+        let jour = aujourdHui()
+        guard jour != jourVu else { return }
+        let premier = jourVu == nil
+        jourVu = jour
+        if !premier { version += 1 }
     }
 
     /// L'app passe en arrière-plan : ce qui est en mémoire descend sur le disque, et ce qui attend part tout de suite.
