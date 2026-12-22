@@ -57,8 +57,8 @@ public enum Astuces {
               "Un cadran par muscle : tes séries de la semaine, de « trop peu » à « trop ». Touche un muscle pour ce qu'il te reste."),
             a("session-series", "seance", partie: "session", groupe: "muscu", "Tes séries",
               "« Préc. » reprend ta dernière fois. Touche le numéro d'une série pour la marquer (échauffement, dégressif…) ; coche-la quand elle est faite : le repos démarre."),
-            a("session-glisser", "seance", partie: "session", groupe: "muscu", "Retirer ou remplacer",
-              "Le « … » d'un exercice, ou un appui long dessus : le retirer, le remplacer. Ton programme, lui, ne change pas."),
+            a("session-glisser", "seance", partie: "session", groupe: "muscu", "Déplacer, retirer, remplacer",
+              "Appuie longuement sur un exercice puis glisse-le pour changer l'ordre. Son « … » le retire ou le remplace. Ton programme, lui, ne change pas."),
             a("session-terminer", "seance", partie: "session", groupe: "muscu", "Terminer la séance",
               "Ta séance rejoint ton historique, avec tes records : 1RM, charge, volume."),
             // Progrès

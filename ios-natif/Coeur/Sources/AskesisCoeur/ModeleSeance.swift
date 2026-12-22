@@ -252,7 +252,7 @@ public final class ModeleSeance {
     public func annuler() {
         guard let a = annulation else { return }
         annulation = nil
-        geste { $0.annuler(a) }
+        geste { $0.annuler(a, recaler: true) }
     }
     public func reprendrePrecedente(_ ei: Int, _ si: Int) { geste { $0.reprendrePrecedente(ei, si) } }
     public func choisirTechnique(_ ei: Int, _ si: Int, _ technique: String?) { geste { $0.choisirTechnique(ei, si, technique) } }
@@ -288,6 +288,13 @@ public final class ModeleSeance {
     public func remplacerExercice(_ ei: Int, par id: String) { geste { $0.remplacerExercice(ei, par: id) } }
     public func deplacerExercice(_ ei: Int, _ delta: Int) { geste { $0.deplacerExercice(ei, delta) } }
 
+    // Retirer, déplacer : l'exercice est désigné par son repère, pas par sa position. Un bloc encore à l'écran pendant que
+    // la liste bouge ne peut pas agir sur le voisin qui a pris sa place ; un exercice déjà parti : rien.
+    private func rang(exercice id: Int) -> Int? { moteur?.seance?.exercices.firstIndex { $0.id == id } }
+    public func retirer(exercice id: Int) { if let i = rang(exercice: id) { retirerExercice(i) } }
+    /// Déplace un exercice d'autant de places (vers le haut si c'est négatif).
+    public func deplacer(exercice id: Int, de delta: Int) { if let i = rang(exercice: id) { deplacerExercice(i, delta) } }
+
     // MARK: Les programmes
 
     public func creerProgramme() { geste { $0.creerProgramme() } }
@@ -313,6 +320,9 @@ public final class ModeleSeance {
     public func remplacerDansProgramme(_ i: Int, par id: String) { geste { $0.remplacerDansProgramme(i, par: id) } }
     public func retirerDuProgramme(_ i: Int) { geste { if let a = $0.retirerDuProgramme(i) { self.annulationProgramme = a } } }
     public func deplacerDansProgramme(_ i: Int, _ delta: Int) { geste { $0.deplacerDansProgramme(i, delta) } }
+    private func rangAuProgramme(_ id: Int) -> Int? { moteur?.edition?.exercices.firstIndex { $0.id == id } }
+    public func retirerDuProgramme(exercice id: Int) { if let i = rangAuProgramme(id) { retirerDuProgramme(i) } }
+    public func deplacerDansProgramme(exercice id: Int, de delta: Int) { if let i = rangAuProgramme(id) { deplacerDansProgramme(i, delta) } }
     public func basculerSuperset(_ i: Int) { geste { $0.basculerSuperset(i) } }
     public func ajouterLestAuProgramme(_ i: Int) { geste { $0.ajouterLestAuProgramme(i) } }
     public func changerTempoDuProgramme(_ i: Int, _ texte: String) { geste { if let m = $0.changerTempoDuProgramme(i, texte) { self.message = m } } }
@@ -363,6 +373,9 @@ public final class ModeleSeance {
         let carnet = e.carnet, dates = carnet.dernieresDates(), auj = application.aujourdHui()
         return carnet.similaires(exerciceId).map { carnet.ligne($0, dates: dates, aujourdHui: auj) }
     }
+
+    /// La clé du groupe musculaire d'un exercice (pour sa vignette).
+    public func groupe(exercice id: String) -> String? { moteur?.carnet.trouver(.texte(id))?.groupe }
 
     // MARK: La fiche d'un exercice
 

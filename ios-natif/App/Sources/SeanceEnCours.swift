@@ -51,6 +51,7 @@ struct EcranSeanceEnCours: View {
     @State private var choix: ChoixDExercice?
     @State private var fiche: ExerciceOuvert?
     @State private var touches = 0
+    @State private var reordre = Reordre()
     private let horloge = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -124,7 +125,7 @@ struct EcranSeanceEnCours: View {
         ScrollViewReader { defilement in
             let defiler = { defilement.montrerAstuce() }
             ScrollView {
-                LazyVStack(spacing: 14) {
+                VStack(spacing: 14) {
                     EnTeteSeance(vue: vue)
                     ZoneDuo()
                     if let corps = modele.corpsEnCours {
@@ -146,14 +147,14 @@ struct EcranSeanceEnCours: View {
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(Theme.lipides)
                                 ForEach(groupe.exercices) { exercice in
-                                    bloc(exercice, vue)
+                                    bloc(exercice, vue, defilement)
                                 }
                             }
                             .padding(10)
                             .background(Theme.lipides.opacity(0.10), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                         } else {
                             ForEach(groupe.exercices) { exercice in
-                                bloc(exercice, vue)
+                                bloc(exercice, vue, defilement)
                             }
                         }
                     }
@@ -194,13 +195,17 @@ struct EcranSeanceEnCours: View {
                 .padding(.top, 8)
                 .padding(.bottom, 28)
             }
+            .scrollDisabled(reordre.actif)
             .onChange(of: modele.aMontrer) { _, rang in
                 guard let rang else { return }
-                withAnimation { defilement.scrollTo("exercice-\(rang)", anchor: .top) }
+                if let exercice = modele.vue?.exercices.first(where: { $0.rang == rang }) {
+                    withAnimation { defilement.scrollTo("exercice-\(exercice.id)", anchor: .top) }
+                }
                 modele.oublierAMontrer()
             }
             .animation(.snappy, value: astuce?.astuce.id)
         }
+        .overlay { VoileDeplacement(reordre: reordre) }
         .background(Theme.fond.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -256,7 +261,7 @@ struct EcranSeanceEnCours: View {
         .safeAreaInset(edge: .bottom) {
             if let annulation = modele.annulation {
                 HStack(spacing: 12) {
-                    Text(annulation.message).font(.subheadline).lineLimit(1)
+                    Text(annulation.message).font(.subheadline).lineLimit(2)
                     Spacer()
                     Button("Annuler") {
                         withAnimation { modele.annuler() }
@@ -279,8 +284,29 @@ struct EcranSeanceEnCours: View {
         .animation(.default, value: modele.fete)
     }
 
-    private func bloc(_ exercice: Entrainement.VueExercice, _ vue: Entrainement.Vue) -> some View {
-        BlocExercice(modele: modele, exercice: exercice, dernier: exercice.rang == vue.exercices.count - 1, fiche: {
+    /// Les exercices de la séance, réduits à leur nom : ce qui s'affiche pendant qu'on en déplace un.
+    private func lignesADeplacer() -> [LigneADeplacer] {
+        guard let vue = modele.vue else { return [] }
+        return groupes(vue).flatMap { groupe in
+            groupe.exercices.map { x in
+                LigneADeplacer(id: x.id, exerciceId: x.exerciceId, groupe: x.groupe, nom: x.nom, detail: (groupe.exercices.count > 1 ? "Superset · " : "") + x.progression)
+            }
+        }
+    }
+
+    /// Pose un exercice à sa nouvelle place et l'amène à l'écran.
+    private func poser(_ id: Int, _ delta: Int, _ defilement: ScrollViewProxy) {
+        withAnimation { modele.deplacer(exercice: id, de: delta) }
+        let deplie = modele.vue?.exercices.first { $0.id == id }?.replie == false
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(80))
+            withAnimation { defilement.scrollTo("exercice-\(id)", anchor: deplie ? .top : .center) }
+        }
+    }
+
+    private func bloc(_ exercice: Entrainement.VueExercice, _ vue: Entrainement.Vue, _ defilement: ScrollViewProxy) -> some View {
+        BlocExercice(modele: modele, exercice: exercice, dernier: exercice.rang == vue.exercices.count - 1,
+                     reordre: reordre, lignes: lignesADeplacer, poser: { id, delta in poser(id, delta, defilement) }, fiche: {
             if let id = exercice.exerciceId { fiche = ExerciceOuvert(id: id) }
         }) { saisie in
             valeur = saisie
@@ -289,7 +315,11 @@ struct EcranSeanceEnCours: View {
         } touche: {
             touches += 1
         }
-        .id("exercice-\(exercice.rang)")
+        .equatable()
+        // Le repère de l'exercice, jamais son rang : quand un exercice part, le suivant prend son rang, et l'écran gardait
+        // alors le bloc parti en effaçant celui d'après.
+        .id("exercice-\(exercice.id)")
+        .transition(Effacement())
     }
 }
 

@@ -9,6 +9,7 @@ struct EcranProgramme: View {
     @State private var valeur: ValeurASaisir?
     @State private var choix: ChoixDExercice?
     @State private var fiche: ExerciceOuvert?
+    @State private var reordre = Reordre()
 
     var body: some View {
         NavigationStack {
@@ -47,8 +48,29 @@ struct EcranProgramme: View {
         }
     }
 
-    @ViewBuilder
+    /// Les exercices du programme, réduits à leur nom : ce qui s'affiche pendant qu'on en déplace un.
+    private func lignesADeplacer() -> [LigneADeplacer] {
+        (modele.edition?.exercices ?? []).map { x in
+            let n = x.series.count
+            return LigneADeplacer(id: x.id, exerciceId: x.exerciceId, groupe: x.exerciceId.flatMap { modele.groupe(exercice: $0) } ?? "", nom: x.nom,
+                                  detail: "\(n) série\(n > 1 ? "s" : "")" + (x.superset == true ? " · superset avec le suivant" : ""))
+        }
+    }
+
     private func contenu(_ edition: Entrainement.VueEdition) -> some View {
+        ScrollViewReader { defilement in
+            liste(edition) { id, delta in
+                withAnimation { modele.deplacerDansProgramme(exercice: id, de: delta) }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(80))
+                    withAnimation { defilement.scrollTo("programme-\(id)", anchor: .top) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func liste(_ edition: Entrainement.VueEdition, poser: @escaping (Int, Int) -> Void) -> some View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
@@ -77,7 +99,8 @@ struct EcranProgramme: View {
             }
             ForEach(edition.exercices) { exercice in
                 Section {
-                    ExerciceDeProgramme(modele: modele, exercice: exercice, dernier: exercice.rang == edition.exercices.count - 1, fiche: {
+                    ExerciceDeProgramme(modele: modele, exercice: exercice, dernier: exercice.rang == edition.exercices.count - 1,
+                                        reordre: reordre, lignes: lignesADeplacer, poser: poser, fiche: {
                         if let id = exercice.exerciceId { fiche = ExerciceOuvert(id: id) }
                     }) { saisie in
                         valeur = saisie
@@ -95,6 +118,8 @@ struct EcranProgramme: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollDisabled(reordre.actif)
+        .overlay { VoileDeplacement(reordre: reordre) }
         .navigationTitle(edition.nouveau ? "Nouveau" : "Programme")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -109,7 +134,7 @@ struct EcranProgramme: View {
         .safeAreaInset(edge: .bottom) {
             if let annulation = modele.annulationProgramme {
                 HStack(spacing: 12) {
-                    Text(annulation.message).font(.subheadline).lineLimit(1)
+                    Text(annulation.message).font(.subheadline).lineLimit(2)
                     Spacer()
                     Button("Annuler") {
                         withAnimation { modele.annulerDansProgramme() }
@@ -138,6 +163,9 @@ struct ExerciceDeProgramme: View {
     let modele: ModeleSeance
     let exercice: Entrainement.VueEdition.Exercice
     let dernier: Bool
+    let reordre: Reordre
+    let lignes: () -> [LigneADeplacer]
+    let poser: (Int, Int) -> Void
     let fiche: () -> Void
     let saisir: (ValeurASaisir) -> Void
     let remplacer: () -> Void
@@ -147,34 +175,39 @@ struct ExerciceDeProgramme: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Text("\(i + 1)")
-                .font(.footnote.weight(.bold))
-                .frame(width: 26, height: 26)
-                .background(Theme.creux, in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text(exercice.nom).font(.headline)
-                Text([exercice.groupe ?? "", exercice.materiel].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            HStack(alignment: .top, spacing: 10) {
+                Text("\(i + 1)")
+                    .font(.footnote.weight(.bold))
+                    .frame(width: 26, height: 26)
+                    .background(Theme.creux, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(exercice.nom).font(.headline)
+                    Text([exercice.groupe ?? "", exercice.materiel].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
             }
-            Spacer(minLength: 8)
+            // Un appui long prend l'exercice pour le déplacer.
+            .deplacable(reordre, id: exercice.id, lignes: lignes, poser: poser)
             Menu {
                 if exercice.exerciceId != nil {
                     Button(action: fiche) { Label("Voir la fiche", systemImage: "info.circle") }
                 }
                 Button(action: remplacer) { Label("Remplacer", systemImage: "arrow.triangle.2.circlepath") }
                 if i > 0 {
-                    Button { withAnimation { modele.deplacerDansProgramme(i, -1) } } label: { Label("Monter", systemImage: "arrow.up") }
+                    Button { poser(exercice.id, -1) } label: { Label("Monter", systemImage: "arrow.up") }
                 }
                 if !dernier {
-                    Button { withAnimation { modele.deplacerDansProgramme(i, 1) } } label: { Label("Descendre", systemImage: "arrow.down") }
+                    Button { poser(exercice.id, 1) } label: { Label("Descendre", systemImage: "arrow.down") }
                 }
-                Button(role: .destructive) { withAnimation { modele.retirerDuProgramme(i) } } label: { Label("Retirer du programme", systemImage: "trash") }
+                Button(role: .destructive) { withAnimation { modele.retirerDuProgramme(exercice: exercice.id) } } label: { Label("Retirer du programme", systemImage: "trash") }
             } label: {
                 Image(systemName: "ellipsis").frame(width: 30, height: 30)
             }
             .accessibilityLabel("Options de l'exercice")
         }
+        .id("programme-\(exercice.id)")
         HStack(spacing: 8) {
             Button {
                 saisir(ValeurASaisir(titre: exercice.auTemps ? "Durée visée (secondes)" : "Répétitions visées", depart: exercice.objectif, aide: "Par exemple \(exercice.exempleObjectif)", clavier: .numbersAndPunctuation,

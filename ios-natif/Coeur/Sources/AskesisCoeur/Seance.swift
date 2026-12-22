@@ -233,6 +233,8 @@ public final class Entrainement {
             case serie(exercice: Int, rang: Int, serie: [String: JSONValeur])
             case exercice(SeanceEnCours.Exercice, rang: Int, precedent: Int?, lien: JSONValeur?)
         }
+        /// Les minuteurs de repos partis avec ce qu'on a retiré : le rang de la série → l'instant où elle a été cochée.
+        var repos: [Int: Double] = [:]
     }
 
     /// La fin d'une séance.
@@ -608,10 +610,11 @@ public final class Entrainement {
     public func retirerSerie(_ ei: Int, _ si: Int) -> Annulation? {
         rirDemande = nil
         guard let s = seance, let exo = exercice(ei), exo.series.count > 1, exo.series.indices.contains(si) else { return nil }
+        let partis = reposDe(ei).filter { $0.key == si }
         let retiree = seance!.exercices[ei].series.remove(at: si)
         reindexerApresSerie(ei, si)
         garder()
-        return Annulation(message: "Série supprimée", seance: s.id, quoi: .serie(exercice: exo.id, rang: si, serie: retiree))
+        return Annulation(message: "Série supprimée", seance: s.id, quoi: .serie(exercice: exo.id, rang: si, serie: retiree), repos: partis)
     }
 
     /// Retire un exercice de la séance (`retirerExerciceSession`). Rend de quoi le remettre.
@@ -621,6 +624,7 @@ public final class Entrainement {
         let carnet = carnet
         let nom = carnet.trouver(exo.exerciceId)?.nom ?? (exo.champs["nom"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? "")
         rirDemande = nil
+        let partis = reposDe(ei)
         seance!.exercices.remove(at: ei)
         reindexerApresExercice(ei)
         // C'est l'exercice qui précédait celui qu'on retire qui perd son lien de superset.
@@ -631,44 +635,58 @@ public final class Entrainement {
             seance!.exercices[ei - 1].champs["supersetSuivant"] = false
         }
         garder()
-        return Annulation(message: (nom.isEmpty ? "Exercice" : nom) + " retiré de la séance", seance: s.id, quoi: .exercice(exo, rang: ei, precedent: precedent, lien: lien))
+        return Annulation(message: (nom.isEmpty ? "Exercice" : nom) + " retiré de la séance", seance: s.id, quoi: .exercice(exo, rang: ei, precedent: precedent, lien: lien), repos: partis)
     }
 
     /// Remet ce qui vient d'être retiré — si c'est toujours la même séance.
-    public func annuler(_ a: Annulation) {
+    /// - Parameter recaler: les minuteurs de repos, les paliers dépliés et la demande de RIR reculent d'un cran avec leur
+    ///   série, et le repos parti avec elle revient. L'appli web ne le fait pas (le repos d'un exercice passait alors au
+    ///   suivant) : l'app le demande, les tests de comparaison avec le site non.
+    public func annuler(_ a: Annulation, recaler: Bool = false) {
         guard let s = seance, s.id == a.seance else { return }
         switch a.quoi {
         case .serie(let exercice, let rang, let serie):
             if let ei = s.exercices.firstIndex(where: { $0.id == exercice }) {
-                seance!.exercices[ei].series.insert(serie, at: min(rang, seance!.exercices[ei].series.count))
+                let si = min(rang, seance!.exercices[ei].series.count)
+                seance!.exercices[ei].series.insert(serie, at: si)
+                if recaler {
+                    glisserPositions { e, s in e == ei && s >= si ? (e, s + 1) : (e, s) }
+                    for debut in a.repos.values { repos["\(ei)_\(si)"] = debut }
+                }
             }
         case .exercice(let exo, let rang, let precedent, let lien):
-            seance!.exercices.insert(exo, at: min(rang, seance!.exercices.count))
+            let ei = min(rang, seance!.exercices.count)
+            seance!.exercices.insert(exo, at: ei)
+            if recaler {
+                glisserPositions { e, s in e >= ei ? (e + 1, s) : (e, s) }
+                for (si, debut) in a.repos { repos["\(ei)_\(si)"] = debut }
+            }
             if let precedent, let i = seance!.exercices.firstIndex(where: { $0.id == precedent }) { seance!.exercices[i].champs["supersetSuivant"] = lien }
         }
         garder()
     }
 
-    /// Les minuteurs de repos et les paliers dépliés sont rangés par position : quand une série est supprimée, les
-    /// positions d'après glissent d'un cran.
+    /// Les minuteurs de repos, les repos déjà sonnés, les paliers dépliés et la demande de RIR sont rangés par position
+    /// (exercice, série) : quand la séance change, chacun suit sa série. `nil` : la série n'est plus là.
+    private func glisserPositions(_ glisser: (Int, Int) -> (Int, Int)?) {
+        func clef(_ c: String) -> String? { Entrainement.position(c).flatMap { glisser($0.0, $0.1) }.map { "\($0.0)_\($0.1)" } }
+        repos = repos.reduce(into: [:]) { if let c = clef($1.key) { $0[c] = $1.value } }
+        paliersOuverts = Set(paliersOuverts.compactMap(clef))
+        reposSignales = Set(reposSignales.compactMap(clef))
+        if let d = rirDemande { rirDemande = glisser(d.ei, d.si).map { (ei: $0.0, si: $0.1) } }
+    }
+
     private func reindexerApresSerie(_ ei: Int, _ si: Int) {
-        func glisser(_ clef: String) -> String? {
-            guard let (e, s) = Entrainement.position(clef) else { return nil }
-            if e != ei { return clef }
-            if s == si { return nil }
-            return "\(e)_\(s > si ? s - 1 : s)"
-        }
-        repos = repos.reduce(into: [:]) { if let c = glisser($1.key) { $0[c] = $1.value } }
-        paliersOuverts = Set(paliersOuverts.compactMap(glisser))
+        glisserPositions { e, s in e != ei ? (e, s) : s == si ? nil : (e, s > si ? s - 1 : s) }
     }
 
     private func reindexerApresExercice(_ ei: Int) {
-        func glisser(_ clef: String) -> String? {
-            guard let (e, s) = Entrainement.position(clef), e != ei else { return nil }
-            return "\(e > ei ? e - 1 : e)_\(s)"
-        }
-        repos = repos.reduce(into: [:]) { if let c = glisser($1.key) { $0[c] = $1.value } }
-        paliersOuverts = Set(paliersOuverts.compactMap(glisser))
+        glisserPositions { e, s in e == ei ? nil : (e > ei ? e - 1 : e, s) }
+    }
+
+    /// Les minuteurs de repos d'un exercice : le rang de la série → l'instant où elle a été cochée.
+    private func reposDe(_ ei: Int) -> [Int: Double] {
+        repos.reduce(into: [:]) { if let (e, s) = Entrainement.position($1.key), e == ei { $0[s] = $1.value } }
     }
 
     /// Un toucher sur la performance précédente la recopie dans la série (`reprendrePrecedenteSession`).
@@ -943,12 +961,7 @@ public final class Entrainement {
         if j >= 1, liste[j - 1].lie, j + 1 < liste.count { liste[j].champs["supersetSuivant"] = true }
         liste[liste.count - 1].champs["supersetSuivant"] = false
         seance!.exercices = liste
-        func position(_ e: Int) -> Int { e == i ? j : i < j && e > i && e <= j ? e - 1 : j < i && e >= j && e < i ? e + 1 : e }
-        func suivre(_ clef: String) -> String? { Entrainement.position(clef).map { "\(position($0.0))_\($0.1)" } }
-        repos = repos.reduce(into: [:]) { if let c = suivre($1.key) { $0[c] = $1.value } }
-        paliersOuverts = Set(paliersOuverts.compactMap(suivre))
-        reposSignales = Set(reposSignales.compactMap(suivre))
-        if let d = rirDemande { rirDemande = (position(d.ei), d.si) }
+        glisserPositions { e, s in (e == i ? j : i < j && e > i && e <= j ? e - 1 : j < i && e >= j && e < i ? e + 1 : e, s) }
         garder()
     }
 

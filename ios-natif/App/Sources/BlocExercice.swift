@@ -2,15 +2,23 @@ import SwiftUI
 import AskesisCoeur
 
 /// Un exercice de la séance en cours : replié sur une ligne, ou déplié avec ses séries.
-struct BlocExercice: View {
+struct BlocExercice: View, Equatable {
     let modele: ModeleSeance
     let exercice: Entrainement.VueExercice
     /// Le dernier de la séance : il ne se descend pas.
     let dernier: Bool
+    /// Le déplacement par appui long : qui le suit, les exercices de la séance, et poser celui-ci à sa nouvelle place.
+    let reordre: Reordre
+    let lignes: () -> [LigneADeplacer]
+    let poser: (Int, Int) -> Void
     let fiche: () -> Void
     let saisir: (ValeurASaisir) -> Void
     let remplacer: () -> Void
     let touche: () -> Void
+
+    /// Le chrono de la séance redessine l'écran chaque seconde : un bloc dont rien n'a changé n'est pas refait (un menu
+    /// ouvert dessus ne bouge pas).
+    nonisolated static func == (a: BlocExercice, b: BlocExercice) -> Bool { a.exercice == b.exercice && a.dernier == b.dernier }
 
     private var ei: Int { exercice.rang }
     /// La vidéo de démonstration ouverte en grand (toucher la vignette).
@@ -22,7 +30,7 @@ struct BlocExercice: View {
     private var vignette: some View {
         let video = exercice.exerciceId.flatMap { VideosSW.video($0) }
         return Button {
-            if video != nil { zoom = true }
+            if video != nil, !reordre.occupe { zoom = true }
         } label: {
             VignetteExercice(exerciceId: exercice.exerciceId, groupe: exercice.groupe, taille: 46)
         }
@@ -44,33 +52,65 @@ struct BlocExercice: View {
         .carteOlive(22)
     }
 
+    /// Replié : un toucher le déplie, un appui long le déplace, « … » le retire ou le remplace.
     private var replie: some View {
-        Button {
-            withAnimation { modele.basculerRepli(ei) }
-        } label: {
+        HStack(spacing: 10) {
             HStack(spacing: 10) {
                 vignette
-                Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
-                Spacer(minLength: 8)
-                if exercice.fini {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                Button {
+                    if !reordre.occupe { withAnimation { modele.basculerRepli(ei) } }
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
+                        HStack(spacing: 5) {
+                            if exercice.fini {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                            }
+                            Text(exercice.progression).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                        .font(.subheadline)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                Text(exercice.progression).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+                .accessibilityHint("Déplie l'exercice")
             }
-            .contentShape(Rectangle())
+            .deplacable(reordre, id: exercice.id, lignes: lignes, poser: poser)
+            boutonMenu
+            Button {
+                withAnimation { modele.basculerRepli(ei) }
+            } label: {
+                Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    .frame(width: 28, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Déplier cet exercice")
         }
-        .buttonStyle(.plain)
-        .contextMenu { menuExercice }
-        .accessibilityHint("Déplie l'exercice")
+        .foregroundStyle(Theme.encre)
+    }
+
+    private var boutonMenu: some View {
+        Menu {
+            menuExercice
+        } label: {
+            Image(systemName: "ellipsis")
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Options de l'exercice")
     }
 
     @ViewBuilder
     private var deplie: some View {
         HStack(alignment: .top, spacing: 10) {
-            vignette
-            Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
-            Spacer(minLength: 8)
+            HStack(alignment: .top, spacing: 10) {
+                vignette
+                Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+            }
+            .deplacable(reordre, id: exercice.id, lignes: lignes, poser: poser)
             Button {
                 if exercice.note == nil { modele.basculerNote(ei) }
                 saisir(ValeurASaisir(titre: "Note sur l'exercice", depart: exercice.note?.valeur ?? "", aide: exercice.note?.exemple ?? "Réglage machine, sensations, douleur…", clavier: .default, longue: true, cible: .note(ei: ei)))
@@ -78,13 +118,7 @@ struct BlocExercice: View {
                 Image(systemName: (exercice.note?.valeur ?? "").isEmpty ? "note.text" : "note.text.badge.plus")
             }
             .accessibilityLabel("Note sur cet exercice")
-            Menu {
-                menuExercice
-            } label: {
-                Image(systemName: "ellipsis")
-                    .frame(width: 28, height: 28)
-            }
-            .accessibilityLabel("Options de l'exercice")
+            boutonMenu
             Button {
                 withAnimation { modele.basculerRepli(ei) }
             } label: {
@@ -179,12 +213,12 @@ struct BlocExercice: View {
         }
         Button(action: remplacer) { Label("Remplacer", systemImage: "arrow.triangle.2.circlepath") }
         if ei > 0 {
-            Button { withAnimation { modele.deplacerExercice(ei, -1) } } label: { Label("Monter", systemImage: "arrow.up") }
+            Button { poser(exercice.id, -1) } label: { Label("Monter", systemImage: "arrow.up") }
         }
         if !dernier {
-            Button { withAnimation { modele.deplacerExercice(ei, 1) } } label: { Label("Descendre", systemImage: "arrow.down") }
+            Button { poser(exercice.id, 1) } label: { Label("Descendre", systemImage: "arrow.down") }
         }
-        Button(role: .destructive) { withAnimation { modele.retirerExercice(ei) } } label: { Label("Retirer de la séance", systemImage: "trash") }
+        Button(role: .destructive) { withAnimation { modele.retirer(exercice: exercice.id) } } label: { Label("Retirer de la séance", systemImage: "trash") }
     }
 }
 

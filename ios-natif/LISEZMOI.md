@@ -64,6 +64,8 @@ gestes, rien d'autre. Le projet Xcode n'est pas gardé dans le dépôt : `xcodeg
 Pour voir les écrans sans Mac : Actions → « App iOS » → cocher « Seulement l'app iPhone pure ». La chaîne compile
 l'app pour le simulateur (sans signature), la lance sur son compte de démonstration — sans réseau ni vrai compte, le
 jour fixé au mardi 8 décembre 2026 — et photographie chaque écran en clair et en sombre (`App/scripts/captures.sh`).
+Avec « ecrans: gestes », elle lance à la place un test de gestes (`App/Gestes`, `App/project-gestes.yml`,
+`App/scripts/gestes.sh`) : un doigt simulé retire, remet et déplace les exercices de la séance en cours.
 Rien n'est envoyé nulle part.
 
 ### L'activité en direct de la séance (`App/Activite/`)
@@ -191,7 +193,8 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
 - `Seance.swift` — la séance en cours (`Entrainement`), geste pour geste comme l'appli web, gardée sur l'appareil
   à chaque geste et reprise après fermeture de l'app ; la fin de séance (historique, sport du jour, bilan) ; les
   exercices fusionnés de la bibliothèque réécrits dans les données du compte. `VueSeance.swift` — ce que son
-  écran montre. `ModeleSeance.swift` — l'onglet Séance sans son dessin.
+  écran montre. `ModeleSeance.swift` — l'onglet Séance sans son dessin. `Reordonnancement.swift` —
+  un exercice déplacé au doigt : la place où il tombe, les voisins qui s'écartent, le défilement au bord de l'écran.
 - `Cardio.swift` — le cardio : les séances hors musculation notées dans les journées (intensité, minutes qui
   comptent, allure dans l'unité de chaque sport, garde-fous), la semaine face à l'objectif, l'écran Séance › Cardio
   et la fenêtre « Séance cardio » (ouvrir, enregistrer, déplacer d'un jour à l'autre, supprimer, annuler).
@@ -408,7 +411,11 @@ Les différences voulues avec l'appli web :
   suivante : elle peut s'afficher sur une série de la nouvelle séance) ;
 - les valeurs d'une série se tapent dans une petite feuille (un champ, « OK »), y compris hors du pavé : les mêmes
   règles de lecture que le pavé de l'appli web (virgule ou point, « 1:30 » pour une tenue) ;
-- un exercice se retire, se remplace ou se déplace par son menu « ⋯ » (l'appli web : glisser l'en-tête, appui long) ;
+- un exercice se retire ou se remplace par son menu « ⋯ » (l'appli web : glisser l'en-tête sur le côté) ; il se déplace par
+  un appui long sur son en-tête, comme l'appli web, en séance et dans l'éditeur de programme (iOS 18 ; avant, « Monter » et
+  « Descendre » du menu) ;
+- « Annuler » après avoir retiré un exercice ou une série remet aussi les minuteurs de repos sur leur série (l'appli web les
+  laisse décalés d'un cran, et un repos déjà sonné peut y sonner deux fois) ;
   une série se supprime par le menu de son numéro (l'appli web : glisser la ligne) ;
 - les corrections de la bibliothèque repartent toujours de la bibliothèque de l'app (l'appli web, elle, les empile
   sur ce qu'elle a déjà corrigé depuis l'ouverture de la page : une correction retirée du serveur n'y disparaît
