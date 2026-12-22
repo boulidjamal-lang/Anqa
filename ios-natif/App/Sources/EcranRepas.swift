@@ -25,6 +25,8 @@ struct EcranRepas: View {
     @State private var touches = 0
     /// Ce que dit le coach du jour, et le dernier message écrit à l'écran.
     @State private var constats: [ConstatCoach] = []
+    /// Le jour dont parle le coach.
+    @State private var jourDuCoach = ""
     @State private var coachEcrit = ""
     /// La fiche d'une recette ouverte depuis le coach.
     @State private var recetteCoach: RecetteDuCoach?
@@ -51,6 +53,9 @@ struct EcranRepas: View {
         .task {
             if modele == nil {
                 let ecran = ModeleRepas(application: application)
+                // Le coach est prêt avant le premier affichage : sa carte ne vient pas pousser le reste après coup.
+                constats = ecran.constatsCoach()
+                jourDuCoach = ecran.jour
                 modele = ecran
                 // Pour les captures : la feuille d'ajout ouverte sur le dîner.
                 if ["ajout", "portion", "manuel", "recherche", "trouve", "code", "recherche-code", "recettes", "idees", "fiche-recette", "editeur-recette", "analyse", "analyse-apple", "analyse-saisie"].contains(demonstration ?? "") {
@@ -304,7 +309,15 @@ struct EcranRepas: View {
             FicheRecette(modele: r.modele) { recetteCoach = nil }
         }
         // Le conseil se recalcule quand les données bougent, et chaque minute (il dépend de l'heure : petit-déjeuner avant 11 h, eau dès 16 h…).
-        .task(id: modele.donnees) { constats = modele.constatsCoach() }
+        .task(id: modele.donnees) {
+            // Un chiffre vient de changer : le coach attend qu'on ait fini de toucher (« + » plusieurs fois de suite).
+            if !constats.isEmpty && jourDuCoach == modele.jour {
+                try? await Task.sleep(for: .milliseconds(1500))
+                if Task.isCancelled { return }
+            }
+            jourDuCoach = modele.jour
+            constats = modele.constatsCoach()
+        }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))

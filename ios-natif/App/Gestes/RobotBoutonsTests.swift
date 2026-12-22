@@ -31,6 +31,8 @@ final class RobotBoutonsTests: XCTestCase {
                 d[t, default: 0] += 1
             }
         }
+        /// Un menu ou une question est ouvert par-dessus.
+        var menu: Bool { elements.contains { $0.type == .alert || $0.type == .menu || $0.texte == "fermer le pop-up" || $0.texte == "dismiss popup" } }
         var boutons: [Element] {
             elements.filter { [.button, .switch, .toggle, .menuItem, .link, .slider, .stepper].contains($0.type) && $0.cadre.width > 4 && $0.cadre.height > 4 }
         }
@@ -86,20 +88,35 @@ final class RobotBoutonsTests: XCTestCase {
         return (plus, moins)
     }
 
+    /// Ce qui n'appartient pas à l'app (le clavier, la poignée d'une feuille) ou se juge une fois pour toutes.
+    private static let systeme: Set<String> = ["Poignée de feuille", "Clavier suivant", "Dicter", "Effacer le texte", "fermer le pop-up", "Sheet Grabber", "Next keyboard", "Dictate", "Clear text", "dismiss popup"]
+    /// Les boutons déjà touchés, tous écrans confondus : la barre d'onglets ou « Fermer » se jugent deux fois, pas quarante.
+    private var dejaVus: [String: Int] = [:]
+    /// Un bouton, sans ses chiffres : les lignes d'une même liste se ressemblent.
+    private func famille(_ e: Element) -> String { "\(e.type.rawValue)|" + e.texte.replacingOccurrences(of: #"\d+"#, with: "#", options: .regularExpression) }
+
     /// Les boutons à toucher sur ce qui se voit : loin des bords pour ce qui défile, partout pour les barres (première page).
-    private func aToucher(_ e: Ecran, page: Int, vus: inout [String: Int]) -> [Element] {
+    private func aToucher(_ e: Ecran, page: Int, vus: inout Set<String>) -> [Element] {
         let haut: CGFloat = 116, bas = e.taille.height - 116
         return e.boutons.filter { b in
             guard b.cadre.midX > 2, b.cadre.midX < e.taille.width - 2, b.cadre.midY > 50, b.cadre.midY < e.taille.height - 12 else { return false }
             let dansLaPage = b.cadre.midY > haut && b.cadre.midY < bas
             guard dansLaPage || page == 0 else { return false }
-            guard !b.etat.contains("éteint") else { return false }
-            let n = (vus[b.cle] ?? 0) + 1
-            // Le même libellé répété (chaque ligne d'une liste) : deux suffisent.
+            guard !b.etat.contains("éteint"), !Self.systeme.contains(b.texte) else { return false }
+            guard vus.insert(famille(b)).inserted else { return false }
+            let n = (dejaVus[famille(b)] ?? 0) + 1
             guard n <= 2 else { return false }
-            vus[b.cle] = n
+            dejaVus[famille(b)] = n
             return true
         }
+    }
+
+    /// Le même bouton sur l'écran rouvert : c'est là qu'il faut toucher. S'il a changé de place, l'écran bouge tout seul.
+    private func retrouver(_ b: Element, _ e: Ecran, _ nom: String) -> Element? {
+        let memes = e.boutons.filter { $0.cle == b.cle }
+        guard let la = memes.min(by: { abs($0.cadre.midY - b.cadre.midY) < abs($1.cadre.midY - b.cadre.midY) }) else { return nil }
+        if abs(la.cadre.midY - b.cadre.midY) > 6 { dire("BOUGE", nom, [b.texte], "\(Int(la.cadre.midY - b.cadre.midY)) points") }
+        return la
     }
 
     private func planter(_ nom: String, _ chemin: [String]) {
@@ -114,54 +131,53 @@ final class RobotBoutonsTests: XCTestCase {
     }
 
     private func explorer(_ nom: String) {
-        var vus: [String: Int] = [:]
+        var vus: Set<String> = []
+        var precedente: [String: Int]?
         for page in 0..<6 {
-            guard var courant = ouvrir(nom, pages: page) else { planter(nom, ["ouverture"]); return }
-            if page > 0, let avant = precedente, avant == courant.lecture { break }   // le bas est atteint
-            precedente = courant.lecture
-            let boutons = aToucher(courant, page: page, vus: &vus)
-            if page == 0 { dire("ECRAN", nom, [], "\(courant.boutons.count) boutons") }
+            guard let premier = ouvrir(nom, pages: page) else { planter(nom, ["ouverture"]); return }
+            if page > 0, precedente == premier.lecture { break }   // le bas est atteint
+            precedente = premier.lecture
+            let boutons = aToucher(premier, page: page, vus: &vus)
+            if page == 0 { dire("ECRAN", nom, [], "\(premier.boutons.count) boutons") }
             for b in boutons where min(b.cadre.width, b.cadre.height) < 28 {
                 dire("PETIT", nom, [b.texte], "\(Int(b.cadre.width)) × \(Int(b.cadre.height))")
             }
+            var courant = premier, neuf = true
             for b in boutons {
                 if Date().timeIntervalSince(debut) > limite { dire("ARRET", nom, [b.texte], "plus de temps"); return }
                 // L'écran a changé depuis : on repart à neuf.
-                if courant.lecture != precedente { 
-                    guard let neuf = ouvrir(nom, pages: page) else { planter(nom, [b.texte, "réouverture"]); return }
-                    courant = neuf
+                if !neuf {
+                    guard let e = ouvrir(nom, pages: page) else { planter(nom, [b.texte, "réouverture"]); return }
+                    courant = e
                 }
-                toucher(b)
-                guard let apres = lire() else { planter(nom, [b.texte]); courant = ouvrir(nom, pages: page) ?? courant; continue }
-                let d = difference(courant, apres)
-                dire(d.plus.isEmpty && d.moins.isEmpty ? "AUCUN EFFET" : "EFFET", nom, [b.texte], detail(d))
-                // Un petit menu, une question : chacun de ses choix.
+                neuf = false
+                guard let ici = retrouver(b, courant, nom) else { dire("INTROUVABLE", nom, [b.texte]); continue }
+                toucher(ici)
+                guard let apres = lire() else { planter(nom, [b.texte]); continue }
+                let d = difference(courant, apres), rien = d.plus.isEmpty && d.moins.isEmpty
+                dire(rien ? "AUCUN EFFET" : "EFFET", nom, [b.texte], detail(d))
+                if rien { neuf = true; continue }
+                // Un petit menu ou une question par-dessus l'écran : chacun de ses choix.
                 var connus = Set(courant.boutons.map(\.cle))
-                let choix = apres.boutons.filter { !connus.contains($0.cle) && !$0.etat.contains("éteint") && $0.cadre.midY > 40 && $0.cadre.midY < apres.taille.height - 12 }
+                let choix = apres.boutons.filter { !connus.contains($0.cle) && !$0.etat.contains("éteint") && !Self.systeme.contains($0.texte) && $0.cadre.midY > 40 && $0.cadre.midY < apres.taille.height - 12 }
                     .filter { connus.insert($0.cle).inserted }
-                if !choix.isEmpty && choix.count <= 9 {
-                    for (i, c) in choix.enumerated() {
-                        if Date().timeIntervalSince(debut) > limite { return }
-                        if i > 0 {
-                            guard ouvrir(nom, pages: page) != nil else { planter(nom, [b.texte, c.texte, "réouverture"]); return }
-                            toucher(b)
-                        }
-                        guard let menu = i == 0 ? apres : lire(), let cible = menu.boutons.first(where: { $0.cle == c.cle }) else { dire("INTROUVABLE", nom, [b.texte, c.texte]); continue }
-                        toucher(cible)
-                        guard let fin = lire() else { planter(nom, [b.texte, c.texte]); continue }
-                        // Comparé à l'écran d'avant le menu : ce que le choix a vraiment fait.
-                        let e = difference(courant, fin), rien = e.plus.isEmpty && e.moins.isEmpty
-                        dire(rien ? "SANS TRACE" : "EFFET", nom, [b.texte, c.texte], detail(e))
+                guard !choix.isEmpty && choix.count <= 9 && (apres.menu || d.moins.count <= 4) else { continue }
+                for (i, c) in choix.enumerated() {
+                    if Date().timeIntervalSince(debut) > limite { return }
+                    if i > 0 {
+                        guard let e = ouvrir(nom, pages: page), let encore = retrouver(b, e, nom) else { dire("INTROUVABLE", nom, [b.texte, c.texte]); continue }
+                        toucher(encore)
                     }
-                    guard let neuf = ouvrir(nom, pages: page) else { planter(nom, ["réouverture"]); return }
-                    courant = neuf
-                } else {
-                    courant = apres
+                    guard let menu = i == 0 ? apres : lire(), let cible = menu.boutons.first(where: { $0.cle == c.cle }) else { dire("INTROUVABLE", nom, [b.texte, c.texte]); continue }
+                    toucher(cible)
+                    guard let fin = lire() else { planter(nom, [b.texte, c.texte]); continue }
+                    // Comparé à l'écran d'avant le menu : ce que le choix a vraiment fait.
+                    let e = difference(courant, fin)
+                    dire(e.plus.isEmpty && e.moins.isEmpty ? "SANS TRACE" : "EFFET", nom, [b.texte, c.texte], detail(e))
                 }
             }
         }
     }
-    private var precedente: [String: Int]?
 
     private func detail(_ d: (plus: [String], moins: [String])) -> String {
         func liste(_ l: [String], _ signe: String) -> String { l.isEmpty ? "" : signe + "(\(l.count)) " + l.prefix(7).map(court).joined(separator: " ¦ ") }
@@ -171,7 +187,6 @@ final class RobotBoutonsTests: XCTestCase {
     func testChaqueBouton() {
         continueAfterFailure = true
         for nom in (ProcessInfo.processInfo.environment["ECRANS"] ?? "encours").split(separator: " ").map(String.init) {
-            precedente = nil
             if Date().timeIntervalSince(debut) > limite { dire("ARRET", nom, [], "plus de temps"); continue }
             explorer(nom)
         }

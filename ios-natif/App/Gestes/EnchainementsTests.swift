@@ -186,13 +186,31 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertTrue(contenant("Corps vu de dos").exists, "de côté, il tourne")
     }
 
+    /// Le coach réécrit son message quand un chiffre change : les boutons du dessous ne bougent pas.
+    func testLeCoachNeFaitRienBouger() {
+        ouvrir("repas", "Olive")
+        let plus = app.buttons["Ajouter 250 ml"]
+        amener(plus)
+        attendre(1.5)
+        let avant = plus.frame.minY
+        for _ in 0..<4 {
+            plus.tap()
+            attendre(0.6)
+            XCTAssertEqual(plus.frame.minY, avant, accuracy: 3)
+        }
+        attendre(4)
+        photo("coach-eau")
+        XCTAssertEqual(plus.frame.minY, avant, accuracy: 3, "le bouton est resté sous le doigt")
+        XCTAssertEqual(litres(contenant("Eau bue : ").label), 1, accuracy: 0.001)
+    }
+
     /// Une petite croix répond même quand le doigt tombe à côté du dessin.
     func testUnePetiteCroixSeToucheSansViser() {
         ouvrir("encours", "Développé couché avec barre")
         let croix = app.buttons["Ne pas noter le RIR"]
         for _ in 0..<4 where !croix.exists || croix.frame.maxY > app.frame.height - 120 { app.swipeUp(velocity: .slow) }
-        XCTAssertGreaterThanOrEqual(min(croix.frame.width, croix.frame.height), 32, "assez grande pour le doigt : \(croix.frame)")
-        croix.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.15)).tap()
+        // Quatorze points à côté du centre de la croix, qui en fait treize de large.
+        croix.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -12, dy: 7)).tap()
         attendre(1)
         photo("croix-rir")
         XCTAssertFalse(croix.exists)

@@ -19,6 +19,8 @@ struct CarteCoach: View {
     /// Les mots du message principal déjà écrits (`Int.max` : tout).
     @State private var mots: Int
     @State private var penseEncore = false
+    /// La plus grande hauteur prise depuis qu'elle est là : la carte ne rétrécit plus.
+    @State private var hauteur: CGFloat = 0
 
     init(constats: [ConstatCoach], dejaEcrit: Binding<String>, agir: @escaping (ActionCoach) -> Void, discuter: (() -> Void)? = nil) {
         self.constats = constats
@@ -52,6 +54,10 @@ struct CarteCoach: View {
                     if !autres.isEmpty { boutonDeplier.padding(.top, 9) }
                 }
             }
+            // Le message change à chaque verre d'eau, à chaque aliment : la carte garde sa hauteur, sinon les boutons du dessous
+            // bougent sous le doigt et on en touche un autre.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteur = max(hauteur, $0) }
+            .frame(minHeight: hauteur, alignment: .top)
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .tuilePastel(.beurre, rayon: 26)
@@ -124,20 +130,29 @@ struct CarteCoach: View {
             .accessibilityHidden(true)
     }
 
-    @ViewBuilder
     private func messagePrincipal(_ c: ConstatCoach) -> some View {
-        if penseEncore {
-            Text("• • •")
-                .font(.system(size: 15, weight: .heavy))
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(c.texteBrut)
-        } else {
-            Text(CarteCoach.attribue(c, jusqu: mots))
-                .font(.system(size: 16, weight: .bold, design: .rounded))
-                .foregroundStyle(Theme.encre)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityLabel(c.texteBrut)
+        ZStack(alignment: .topLeading) {
+            // Le message entier, invisible, prend tout de suite sa place : rien ne bouge pendant qu'il s'écrit.
+            texte(c, jusqu: .max)
+                .opacity(0)
+                .accessibilityHidden(true)
+            if penseEncore {
+                Text("• • •")
+                    .font(.system(size: 15, weight: .heavy))
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(c.texteBrut)
+            } else {
+                texte(c, jusqu: mots)
+                    .accessibilityLabel(c.texteBrut)
+            }
         }
+    }
+
+    private func texte(_ c: ConstatCoach, jusqu n: Int) -> some View {
+        Text(CarteCoach.attribue(c, jusqu: n))
+            .font(.system(size: 16, weight: .bold, design: .rounded))
+            .foregroundStyle(Theme.encre)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func ligne(_ c: ConstatCoach, depuisFeuille: Bool = false) -> some View {

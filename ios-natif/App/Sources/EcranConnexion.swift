@@ -27,6 +27,9 @@ struct EcranConnexion: View {
     /// Les pages des conditions et de la confidentialité sont celles du site.
     private var site: String { application.reglages.retourEmail }
 
+    /// Un texte avec ses liens : l'adresse contient une valeur, un simple `Text` ne la suivait pas.
+    private static func avecLiens(_ texte: String) -> AttributedString { (try? AttributedString(markdown: texte)) ?? AttributedString(texte) }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
@@ -93,7 +96,7 @@ struct EcranConnexion: View {
                         }
                         VStack(alignment: .leading, spacing: 12) {
                             Accord(coche: $conditions) {
-                                Text("J'accepte les [conditions d'utilisation](\(site)cgv.html) (aucun contenu choquant toléré dans Gymbro) et la [politique de confidentialité](\(site)confidentialite.html).")
+                                Text(Self.avecLiens("J'accepte les [conditions d'utilisation](\(site)cgv.html) (aucun contenu choquant toléré dans Gymbro) et la [politique de confidentialité](\(site)confidentialite.html)."))
                             }
                             Accord(coche: $sante) {
                                 Text("J'accepte que mes données de santé (poids, mensurations, repas, séances) soient enregistrées sur mon compte pour faire fonctionner l'appli.")
@@ -124,11 +127,11 @@ struct EcranConnexion: View {
 
                 HStack {
                     if creation {
-                        Button("J'ai déjà un compte") { choisir(creation: false) }
+                        Button { choisir(creation: false) } label: { Text("J'ai déjà un compte").toucherLarge() }
                     } else {
-                        Button("Mot de passe oublié ?") { oublie() }
+                        Button { oublie() } label: { Text("Mot de passe oublié ?").toucherLarge() }
                         Spacer()
-                        Button("Créer un compte") { choisir(creation: true) }
+                        Button { choisir(creation: true) } label: { Text("Créer un compte").toucherLarge() }
                     }
                 }
                 .font(.subheadline)

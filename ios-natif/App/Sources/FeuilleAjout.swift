@@ -624,7 +624,7 @@ struct PanneauPortion: View {
                 }
             }
             HStack {
-                Button("Modifier les valeurs", action: modifier)
+                Button(action: modifier) { Text("Modifier les valeurs").toucherLarge() }
                     .buttonStyle(.borderless)
                     .font(.footnote)
                 Spacer()

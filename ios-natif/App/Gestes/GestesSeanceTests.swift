@@ -44,8 +44,12 @@ final class GestesSeanceTests: XCTestCase {
 
     private func toutReplier() {
         app.buttons["Options de la séance"].tap()
-        app.buttons["Tout replier"].tap()
+        // Le menu s'ouvre en grandissant : ses lignes ne se touchent qu'une fois en place.
+        let ligne = app.buttons["Tout replier"]
+        XCTAssertTrue(ligne.waitForExistence(timeout: 5))
         attendre(1)
+        ligne.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap()
+        attendre(1.2)
     }
 
     /// Amène un exercice au milieu de l'écran.
