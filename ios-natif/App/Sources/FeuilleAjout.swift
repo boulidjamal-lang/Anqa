@@ -266,9 +266,11 @@ struct FeuilleAjout: View {
                         Text(titre)
                         Spacer()
                         if !modele.enRecherche {
-                            Button(modele.gestion ? "OK" : "Modifier") {
+                            Button {
                                 portion = nil
                                 withAnimation { modele.gerer(!modele.gestion) }
+                            } label: {
+                                Text(modele.gestion ? "OK" : "Modifier").toucherLarge()
                             }
                             .font(.footnote)
                             // Le titre de section est à l'encre : le bouton garde sa couleur.

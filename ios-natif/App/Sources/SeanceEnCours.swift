@@ -35,6 +35,22 @@ struct ChoixDExercice: Identifiable {
     var ancien: String?
 }
 
+/// Une fenêtre ouverte depuis la page de la séance. Elles se présentent toutes au niveau de l'écran : attachées dans la page
+/// qui défile, elles ne s'ouvraient pas (le bouton semblait sans effet).
+enum FeuilleDeSeance: Identifiable {
+    case video(String, nom: String)
+    case aideTempo(String)
+    case inviter
+
+    var id: String {
+        switch self {
+        case .video(let video, _): return "video-" + video
+        case .aideTempo: return "tempo"
+        case .inviter: return "inviter"
+        }
+    }
+}
+
 /// Des exercices à faire à la suite : un seul, ou plusieurs liés en superset.
 struct GroupeDExercices: Identifiable {
     let exercices: [Entrainement.VueExercice]
@@ -50,6 +66,7 @@ struct EcranSeanceEnCours: View {
     @State private var valeur: ValeurASaisir?
     @State private var choix: ChoixDExercice?
     @State private var fiche: ExerciceOuvert?
+    @State private var feuille: FeuilleDeSeance?
     @State private var touches = 0
     @State private var reordre = Reordre()
     private let horloge = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -86,6 +103,13 @@ struct EcranSeanceEnCours: View {
         .sheet(item: $choix) { demande in
             ChoixExercice(modele: modele, remplace: demande.ancien) { id in
                 if let rang = demande.remplace { modele.remplacerExercice(rang, par: id) } else { modele.ajouterExercice(id) }
+            }
+        }
+        .sheet(item: $feuille) { f in
+            switch f {
+            case .video(let video, let nom): VideoZoom(video: video, nom: nom)
+            case .aideTempo(let tempo): FeuilleAideTempo(tempo: tempo).presentationDetents([.medium, .large])
+            case .inviter: FeuilleInviterDuo()
             }
         }
         .task {
@@ -128,7 +152,7 @@ struct EcranSeanceEnCours: View {
             ScrollView {
                 VStack(spacing: 14) {
                     EnTeteSeance(vue: vue)
-                    ZoneDuo()
+                    ZoneDuo { feuille = .inviter }
                     if let corps = modele.corpsEnCours {
                         EmplacementAstuce(affichee: astuce, id: "session-volume", defiler: defiler)
                         CarteCorpsSeance(corps: corps, femme: modele.femme)
@@ -307,7 +331,7 @@ struct EcranSeanceEnCours: View {
 
     private func bloc(_ exercice: Entrainement.VueExercice, _ vue: Entrainement.Vue, _ defilement: ScrollViewProxy) -> some View {
         BlocExercice(modele: modele, exercice: exercice, dernier: exercice.rang == vue.exercices.count - 1,
-                     reordre: reordre, lignes: lignesADeplacer, poser: { id, delta in poser(id, delta, defilement) }, fiche: {
+                     reordre: reordre, lignes: lignesADeplacer, poser: { id, delta in poser(id, delta, defilement) }, montrer: { feuille = $0 }, fiche: {
             if let id = exercice.exerciceId { fiche = ExerciceOuvert(id: id) }
         }) { saisie in
             valeur = saisie

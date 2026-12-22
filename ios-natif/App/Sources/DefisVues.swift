@@ -20,7 +20,7 @@ struct SectionDefis: View {
                 HStack {
                     Text("Défis")
                     Spacer()
-                    Button("Lancer un défi") { modele.ouvrirNouveauDefi() }
+                    Button { modele.ouvrirNouveauDefi() } label: { Text("Lancer un défi").toucherLarge() }
                         .font(.subheadline.weight(.semibold)).textCase(nil)
                         .foregroundStyle(Theme.accent)
                 }

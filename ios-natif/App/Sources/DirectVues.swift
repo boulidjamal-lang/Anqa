@@ -243,7 +243,8 @@ private struct FlowLayoutPastilles: Layout {
 /// En séance : inviter un gymbro, ou l'état du duo (`renderDuoSession`).
 struct ZoneDuo: View {
     @Environment(Application.self) private var application
-    @State private var inviter = false
+    /// Choisir le gymbro à inviter : l'écran de la séance ouvre la fenêtre.
+    let inviter: () -> Void
     @State private var quitter = false
 
     var body: some View {
@@ -255,7 +256,7 @@ struct ZoneDuo: View {
             } else if let d = duo {
                 bandeau(d)
             } else {
-                Button { inviter = true } label: {
+                Button(action: inviter) {
                     HStack(spacing: 12) {
                         Image(systemName: "person.badge.plus").font(.system(size: 20)).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 1) {
@@ -271,7 +272,6 @@ struct ZoneDuo: View {
                 .buttonStyle(.plain)
             }
         }
-        .sheet(isPresented: $inviter) { FeuilleInviterDuo() }
         .confirmationDialog("Quitter la séance à deux avec @\(application.duoEnCours?.pseudo ?? "") ?", isPresented: $quitter, titleVisibility: .visible) {
             Button("Quitter", role: .destructive) { application.quitterDuo() }
             Button("Annuler", role: .cancel) {}

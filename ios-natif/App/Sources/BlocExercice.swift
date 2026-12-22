@@ -11,6 +11,8 @@ struct BlocExercice: View, Equatable {
     let reordre: Reordre
     let lignes: () -> [LigneADeplacer]
     let poser: (Int, Int) -> Void
+    /// Ouvre une fenêtre (la vidéo, l'aide du tempo) : c'est l'écran qui la présente.
+    let montrer: (FeuilleDeSeance) -> Void
     let fiche: () -> Void
     let saisir: (ValeurASaisir) -> Void
     let remplacer: () -> Void
@@ -21,12 +23,9 @@ struct BlocExercice: View, Equatable {
     nonisolated static func == (a: BlocExercice, b: BlocExercice) -> Bool { a.exercice == b.exercice && a.dernier == b.dernier }
 
     private var ei: Int { exercice.rang }
-    /// La vidéo de démonstration ouverte en grand (toucher la vignette).
-    @State private var zoom = false
-    /// « Le tempo d'une répétition » : l'aide.
-    @State private var aideTempo = false
-
+    /// La vidéo de démonstration de l'exercice, ouverte en grand quand on touche sa vignette.
     private var video: String? { exercice.exerciceId.flatMap { VideosSW.video($0) } }
+    private func ouvrirLaVideo() { if let video { montrer(.video(video, nom: exercice.nom)) } }
 
     /// La vignette de l'exercice : son aperçu, ou le corps ; elle ouvre la vidéo quand l'exercice en a une (`toucherEnTete`).
     private var vignette: some View {
@@ -34,17 +33,14 @@ struct BlocExercice: View, Equatable {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Voir la démonstration de \(exercice.nom)")
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { zoom = true }
+            .accessibilityAction(.default, ouvrirLaVideo)
             .accessibilityHidden(video == nil)
-            .sheet(isPresented: $zoom) {
-                if let video { VideoZoom(video: video, nom: exercice.nom) }
-            }
     }
 
     /// Un toucher sur l'en-tête : la vignette (46 points, et la moitié de l'écart) ouvre la vidéo, le reste déplie l'exercice.
     private func toucherEnTete(_ point: CGPoint) {
         if point.x < 51 && video != nil {
-            zoom = true
+            ouvrirLaVideo()
         } else if exercice.replie {
             withAnimation { modele.basculerRepli(ei) }
         }
@@ -153,13 +149,12 @@ struct BlocExercice: View, Equatable {
                     Pastille(icone: "metronome", texte: tempo.valeur.isEmpty ? "Tempo" : tempo.valeur, vide: tempo.valeur.isEmpty)
                 }
                 .buttonStyle(.plain)
-                Button { aideTempo = true } label: { Image(systemName: "questionmark.circle").foregroundStyle(.secondary).toucherLarge() }
+                Button { montrer(.aideTempo(exercice.tempo?.valeur ?? "")) } label: { Image(systemName: "questionmark.circle").foregroundStyle(.secondary).toucherLarge() }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Tempo : comment ça marche ?")
             }
             Spacer(minLength: 0)
         }
-        .sheet(isPresented: $aideTempo) { FeuilleAideTempo(tempo: exercice.tempo?.valeur ?? "").presentationDetents([.medium, .large]) }
         if let tempo = exercice.tempo, !tempo.resume.isEmpty {
             Text(tempo.resume).font(.caption).foregroundStyle(.secondary)
         }

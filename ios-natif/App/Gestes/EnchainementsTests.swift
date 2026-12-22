@@ -229,6 +229,45 @@ final class EnchainementsTests: XCTestCase {
         photo("invitation-periode")
     }
 
+    /// En séance, chaque fenêtre s'ouvre : la vidéo de l'exercice, l'aide du tempo, l'invitation d'un gymbro.
+    func testLesFenetresDeLaSeance() {
+        ouvrir("encours", "Développé couché avec barre")
+        // Le bandeau du record passe par-dessus le haut de la page pendant quelques secondes.
+        attendre(4)
+        bouton("S'entraîner avec un gymbro").tap()
+        XCTAssertTrue(contenant("Inviter un gymbro").waitForExistence(timeout: 6), "l'invitation")
+        photo("fenetre-gymbro")
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        let aide = app.buttons["Tempo : comment ça marche ?"].firstMatch
+        amener(aide)
+        aide.tap()
+        XCTAssertTrue(contenant("Freinage de la charge").waitForExistence(timeout: 6), "l'aide du tempo")
+        photo("fenetre-tempo")
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        let vignette = bouton("Voir la démonstration de Développé couché")
+        vignette.tap()
+        XCTAssertTrue(contenant("Vidéo : SmartWorkout").waitForExistence(timeout: 6), "la vidéo")
+        photo("fenetre-video")
+    }
+
+    /// Le repos par défaut se choisit d'un toucher, et reste choisi.
+    func testLeReposParDefautSeChoisit() {
+        ouvrir("reglages-seance", "Réglages musculation")
+        photo("repos-avant")
+        for nom in ["1 min", "3 min"] {
+            let choix = app.buttons[nom].firstMatch
+            amener(choix)
+            choix.tap()
+            attendre(1)
+            photo("repos-" + nom)
+            XCTAssertTrue(choix.isSelected, nom)
+        }
+        attendre(3)
+        XCTAssertTrue(app.buttons["3 min"].firstMatch.isSelected, "toujours choisi après l'envoi")
+    }
+
     /// Une petite croix répond même quand le doigt tombe à côté du dessin.
     func testUnePetiteCroixSeToucheSansViser() {
         ouvrir("encours", "Développé couché avec barre")
