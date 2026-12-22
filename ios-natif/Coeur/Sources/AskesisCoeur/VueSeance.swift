@@ -8,11 +8,19 @@ extension Entrainement {
         public let progression: String
         /// La part des séries faites, de 0 à 1.
         public let avancement: Double
-        public let chrono: String
+        public internal(set) var chrono: String
         public let notes: String
         /// Les exercices liés en superset : la taille de chaque bloc, dans l'ordre.
         public let blocs: [Int]
-        public let exercices: [VueExercice]
+        public internal(set) var exercices: [VueExercice]
+
+        /// La séance sans ce qui avance tout seul chaque seconde : son chrono, celui des repos et des tenues.
+        public var fige: Vue {
+            var v = self
+            v.chrono = ""
+            v.exercices = v.exercices.map(\.fige)
+            return v
+        }
     }
 
     public struct Bandeau: Equatable, Sendable {

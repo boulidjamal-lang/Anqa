@@ -18,8 +18,7 @@ struct BlocExercice: View, Equatable {
     let remplacer: () -> Void
     let touche: () -> Void
 
-    /// Le chrono de la séance redessine l'écran chaque seconde : un bloc dont rien n'a changé n'est pas refait (un menu
-    /// ouvert dessus ne bouge pas).
+    /// Un bloc dont rien n'a changé n'est pas refait quand un autre change (un menu ouvert dessus ne bouge pas).
     nonisolated static func == (a: BlocExercice, b: BlocExercice) -> Bool { a.exercice.fige == b.exercice.fige && a.dernier == b.dernier }
 
     private var ei: Int { exercice.rang }

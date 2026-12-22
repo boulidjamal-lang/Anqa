@@ -100,8 +100,11 @@ final class ReordonnancementTests: XCTestCase {
         let debut = try XCTUnwrap(m.vue).exercices[0]
         let depot = try XCTUnwrap(a.depot), t = depot.maintenant(), cible = try XCTUnwrap(a.entrainement).reposCible(0)
         XCTAssertNotEqual(debut.fige, sans.fige, "le repos paraît")
+        let ecran = m.ecran, chrono = m.vue?.chrono
         depot.maintenant = { t + 7000 }
         m.tic()
+        XCTAssertNotEqual(m.vue?.chrono, chrono, "le chrono avance")
+        XCTAssertEqual(m.ecran, ecran, "l'écran, lui, ne se refait pas")
         let apres = try XCTUnwrap(m.vue).exercices[0]
         XCTAssertNotEqual(apres.series[0].repos, debut.series[0].repos)
         XCTAssertNotEqual(apres, debut)
@@ -111,9 +114,17 @@ final class ReordonnancementTests: XCTestCase {
         XCTAssertNil(m.serie(0, 99))
         depot.maintenant = { t + (cible + 1) * 1000 }
         m.tic()
+        XCTAssertNotEqual(m.ecran, ecran)
         let fini = try XCTUnwrap(m.vue).exercices[0]
         XCTAssertEqual(fini.series[0].repos?.fini, true)
         XCTAssertNotEqual(fini.fige, debut.fige, "« Go ! » change l'écran")
+        // Tout ce qui se fait à l'écran s'y voit : une série cochée, une charge changée, un exercice retiré.
+        for geste in [{ m.valider(0, 1) }, { m.saisir(0, 2, .poids, "70") }, { m.replierTous(true) }, { m.retirer(exercice: debut.id) }] as [() -> Void] {
+            let avant = m.ecran
+            geste()
+            XCTAssertNotEqual(m.ecran, avant)
+            XCTAssertEqual(m.ecran, m.vue?.fige)
+        }
     }
 
     @MainActor

@@ -139,7 +139,19 @@ struct MenuFixe<Lignes: View, Bouton: View>: View {
 
         nonisolated static func == (a: Fige, b: Fige) -> Bool { a.cle == b.cle }
 
-        var body: some View { Menu(content: lignes, label: bouton) }
+        var body: some View {
+            Menu { Morceau(cle: cle, contenu: lignes) } label: { Morceau(cle: cle, contenu: bouton) }
+        }
+    }
+
+    /// Les lignes aussi : iOS redemande parfois le contenu du menu ouvert, et des boutons neufs le feraient pâlir.
+    private struct Morceau<Contenu: View>: View, Equatable {
+        let cle: [String]
+        let contenu: () -> Contenu
+
+        nonisolated static func == (a: Morceau, b: Morceau) -> Bool { a.cle == b.cle }
+
+        var body: some View { contenu() }
     }
 }
 

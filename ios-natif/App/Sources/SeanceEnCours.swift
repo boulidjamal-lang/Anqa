@@ -73,14 +73,14 @@ struct EcranSeanceEnCours: View {
 
     var body: some View {
         NavigationStack {
-            MorceauVivant {
+            Group {
                 if let bilan = modele.bilan {
                     VueBilan(bilan: bilan) {
                         // Pour une séance sans programme, la proposition « en faire un programme » suit le bilan.
                         modele.fermerBilan()
                         fermer()
                     }
-                } else if let vue = modele.vue {
+                } else if let vue = modele.ecran {
                     seance(vue)
                 } else {
                     Color.clear.onAppear(perform: fermer)

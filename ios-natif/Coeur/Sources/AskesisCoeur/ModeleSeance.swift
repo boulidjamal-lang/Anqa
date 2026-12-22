@@ -50,6 +50,9 @@ public final class ModeleSeance {
     public private(set) var semaine = ""
     /// La séance en cours, telle qu'elle s'affiche ; `nil` sans séance.
     public private(set) var vue: Entrainement.Vue?
+    /// La même, sans les chronos : elle ne change que si la séance change. L'écran se dessine d'après elle, et ne lit dans `vue`
+    /// que les chiffres qui avancent ; sinon il se referait en entier chaque seconde, les menus ouverts avec lui.
+    public private(set) var ecran: Entrainement.Vue?
     /// Le corps de la séance en cours : les muscles de la semaine, un cadran par muscle.
     public private(set) var corpsEnCours: Entrainement.CorpsEnCours?
     public var question: Question?
@@ -99,7 +102,7 @@ public final class ModeleSeance {
             programmes = []
             seances = []
             semaine = ""
-            vue = nil
+            montrer(nil)
             corpsEnCours = nil
             edition = nil
             cardio = nil
@@ -120,7 +123,7 @@ public final class ModeleSeance {
         let cetteSemaine = carnet.historique.filter { h in (h["date"]?.texte).map { !MathJS.avant($0, lundi) && !MathJS.avant(auj, $0) } ?? false }
         let series = cetteSemaine.reduce(0) { $0 + Calculs.seriesFaites($1) }
         semaine = series == 0 ? "" : "\(cetteSemaine.count) séance\(cetteSemaine.count > 1 ? "s" : "") · \(series) série\(series > 1 ? "s" : "")"
-        vue = e.vue()
+        montrer(e.vue())
         corpsEnCours = e.corpsEnCours()
         edition = e.vueEdition()
         cardio = calculs.ecranCardio()
@@ -132,8 +135,14 @@ public final class ModeleSeance {
     public func tic() {
         guard let e = moteur, e.seance != nil else { return }
         if !e.tic().isEmpty { sonneries += 1 }
-        vue = e.vue()
+        montrer(e.vue())
         application.suivreLaSeance()
+    }
+
+    private func montrer(_ nouvelle: Entrainement.Vue?) {
+        vue = nouvelle
+        let figee = nouvelle?.fige
+        if figee != ecran { ecran = figee }
     }
 
     /// Une série telle qu'elle est à cet instant : son repos, son chronomètre (le bloc de l'exercice, lui, est figé : `fige`).
