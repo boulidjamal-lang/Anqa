@@ -204,6 +204,31 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertEqual(litres(contenant("Eau bue : ").label), 1, accuracy: 0.001)
     }
 
+    /// Le « + » de la barre ouvre l'ajout d'un repas, de n'importe quel onglet.
+    func testLePlusDepuisUnAutreOnglet() {
+        ouvrir("seance", "Séance du jour")
+        app.buttons["Ajouter un repas"].tap()
+        XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 8), "l'app s'est ouverte sur Séance : Jour n'était pas encore prêt")
+        app.buttons["Terminé"].tap()
+        attendre(1.5)
+        app.buttons["Progrès"].tap()
+        attendre(1.5)
+        app.buttons["Ajouter un repas"].tap()
+        XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 8))
+        photo("plus-depuis-progres")
+    }
+
+    /// L'invitation d'un gymbro ne cache aucun bouton : la période se choisit toujours, et la fin de la page se lit.
+    func testLInvitationNeCouvreRien() {
+        ouvrir("corps", "t'invite à sa séance")
+        photo("invitation")
+        let invitation = contenant("t'invite à sa séance").frame
+        for nom in ["Jour", "Séance", "Ajouter un repas", "Moi"] { XCTAssertFalse(app.buttons[nom].frame.intersects(invitation), nom) }
+        bouton("Période analysée").tap()
+        XCTAssertTrue(app.buttons["3 mois"].waitForExistence(timeout: 5), "le choix de la période s'ouvre")
+        photo("invitation-periode")
+    }
+
     /// Une petite croix répond même quand le doigt tombe à côté du dessin.
     func testUnePetiteCroixSeToucheSansViser() {
         ouvrir("encours", "Développé couché avec barre")

@@ -92,6 +92,7 @@ struct SectionIdeesIA: View {
                             } label: {
                                 Label(idee.boutonIngredients, systemImage: modele.ideeOuverte == idee.id ? "chevron.up" : "chevron.down")
                                     .font(.footnote.weight(.semibold))
+                                    .toucherLarge(8)
                             }
                             .buttonStyle(.borderless)
                             if modele.ideeOuverte == idee.id {

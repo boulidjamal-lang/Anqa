@@ -24,7 +24,7 @@ struct FicheGymbroVue: View {
                     } label: {
                         HStack(spacing: 8) {
                             PointDirect()
-                            Text("**En séance** · " + live.nom + (Direct.resume(live, maintenant: t).minutes.map { " · depuis \($0) min" } ?? "")).font(.subheadline)
+                            (Text("En séance").bold() + Text(" · " + live.nom + (Direct.resume(live, maintenant: t).minutes.map { " · depuis \($0) min" } ?? ""))).font(.subheadline)
                             Spacer()
                             Text("Suivre").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
                         }

@@ -60,7 +60,7 @@ struct EcranCodeBarres: View {
                         .monospacedDigit()
                         .focused($champ, equals: .code)
                         .accessibilityLabel("Code-barres")
-                    Button("Chercher") { chercher() }
+                    Button { chercher() } label: { Text("Chercher").toucherLarge() }
                         .buttonStyle(.borderless)
                         .disabled(codePropre.isEmpty || cherche)
                 }

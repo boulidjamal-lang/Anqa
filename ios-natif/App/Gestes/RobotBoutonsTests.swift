@@ -73,7 +73,7 @@ final class RobotBoutonsTests: XCTestCase {
 
     private func toucher(_ e: Element) {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: e.cadre.midX, dy: e.cadre.midY)).tap()
-        attendre(0.9)
+        attendre(1.2)
     }
 
     private func court(_ s: String) -> String { let t = s.replacingOccurrences(of: "\n", with: " ⏎ "); return t.count > 70 ? String(t.prefix(68)) + "…" : t }
@@ -90,6 +90,7 @@ final class RobotBoutonsTests: XCTestCase {
 
     /// Ce qui n'appartient pas à l'app (le clavier, la poignée d'une feuille) ou se juge une fois pour toutes.
     private static let systeme: Set<String> = ["Poignée de feuille", "Clavier suivant", "Dicter", "Effacer le texte", "fermer le pop-up", "Sheet Grabber", "Next keyboard", "Dictate", "Clear text", "dismiss popup"]
+    private static let onglets: Set<String> = ["Jour", "Séance", "Ajouter un repas", "Progrès", "Moi", "Admin"]
     /// Les boutons déjà touchés, tous écrans confondus : la barre d'onglets ou « Fermer » se jugent deux fois, pas quarante.
     private var dejaVus: [String: Int] = [:]
     /// Un bouton, sans ses chiffres : les lignes d'une même liste se ressemblent.
@@ -98,10 +99,13 @@ final class RobotBoutonsTests: XCTestCase {
     /// Les boutons à toucher sur ce qui se voit : loin des bords pour ce qui défile, partout pour les barres (première page).
     private func aToucher(_ e: Ecran, page: Int, vus: inout Set<String>) -> [Element] {
         let haut: CGFloat = 116, bas = e.taille.height - 116
+        let barre = e.boutons.contains { $0.texte == "Ajouter un repas" }
         return e.boutons.filter { b in
             guard b.cadre.midX > 2, b.cadre.midX < e.taille.width - 2, b.cadre.midY > 50, b.cadre.midY < e.taille.height - 12 else { return false }
             let dansLaPage = b.cadre.midY > haut && b.cadre.midY < bas
             guard dansLaPage || page == 0 else { return false }
+            // Ce qui défile sous la barre d'onglets ne se touche pas là : c'est la barre qui répond.
+            if barre && b.cadre.midY >= bas && !Self.onglets.contains(b.texte) { return false }
             guard !b.etat.contains("éteint"), !Self.systeme.contains(b.texte) else { return false }
             guard vus.insert(famille(b)).inserted else { return false }
             let n = (dejaVus[famille(b)] ?? 0) + 1
@@ -153,9 +157,17 @@ final class RobotBoutonsTests: XCTestCase {
                 neuf = false
                 guard let ici = retrouver(b, courant, nom) else { dire("INTROUVABLE", nom, [b.texte]); continue }
                 toucher(ici)
-                guard let apres = lire() else { planter(nom, [b.texte]); continue }
-                let d = difference(courant, apres), rien = d.plus.isEmpty && d.moins.isEmpty
-                dire(rien ? "AUCUN EFFET" : "EFFET", nom, [b.texte], detail(d))
+                guard var apres = lire() else { planter(nom, [b.texte]); continue }
+                var d = difference(courant, apres), rien = d.plus.isEmpty && d.moins.isEmpty
+                if rien {
+                    // Un lien met un moment à ouvrir une autre app.
+                    attendre(2)
+                    guard let encore = lire() else { planter(nom, [b.texte]); continue }
+                    apres = encore
+                    d = difference(courant, apres)
+                    rien = d.plus.isEmpty && d.moins.isEmpty
+                }
+                dire(rien ? "AUCUN EFFET" : "EFFET", nom, [b.texte], rien ? "à \(Int(ici.cadre.midX)), \(Int(ici.cadre.midY)) \(ici.etat)" : detail(d))
                 if rien { neuf = true; continue }
                 // Un petit menu ou une question par-dessus l'écran : chacun de ses choix.
                 var connus = Set(courant.boutons.map(\.cle))

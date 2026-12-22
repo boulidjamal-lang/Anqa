@@ -729,7 +729,7 @@ struct BandeauAnnonce: View {
             }
             Spacer(minLength: 4)
             if let fermer {
-                Button(action: fermer) { Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(.secondary) }
+                Button(action: fermer) { Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(.secondary).toucherLarge(14) }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Fermer le message")
             }

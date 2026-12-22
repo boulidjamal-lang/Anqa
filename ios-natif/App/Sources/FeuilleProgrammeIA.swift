@@ -347,7 +347,7 @@ struct FeuilleProgrammeIA: View {
                             Text(b.texte).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 8)
-                        Button("Modifier") { m.aller(b.etape) }.font(.subheadline)
+                        Button { m.aller(b.etape) } label: { Text("Modifier").toucherLarge() }.font(.subheadline)
                     }
                     if b.etape != 7 { Divider() }
                 }

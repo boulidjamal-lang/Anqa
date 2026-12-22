@@ -245,6 +245,7 @@ struct Pastille: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(Theme.creux, in: Capsule())
+            .toucherLarge(8, cotes: 3)
     }
 }
 

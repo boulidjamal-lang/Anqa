@@ -505,8 +505,9 @@ struct AnnonceAnalysePrete: View {
             Image(systemName: "sparkles").foregroundStyle(Theme.accent)
             Text("Ton analyse de repas est prête.").font(.subheadline.weight(.medium))
             Spacer()
-            Button("Voir", action: ouvrir).font(.subheadline.weight(.semibold))
-            Button(action: ignorer) { Image(systemName: "xmark").font(.caption.weight(.bold)) }
+            Button(action: ouvrir) { Text("Voir").toucherLarge(12, cotes: 8) }.font(.subheadline.weight(.semibold))
+            Button(action: ignorer) { Image(systemName: "xmark").font(.caption.weight(.bold)).toucherLarge(14, cotes: 10) }
+                .padding(.leading, 6)
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("Ne pas la garder")
         }

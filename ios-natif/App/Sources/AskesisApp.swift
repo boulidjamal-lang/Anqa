@@ -159,6 +159,8 @@ struct Onglets: View {
     @State private var reprise: AnalyseOuverte?
     /// Une invitation à s'entraîner à deux, ouverte pour la rejoindre.
     @State private var invitationOuverte: DuoGymbro?
+    /// La hauteur des bandeaux posés au-dessus de la barre (0 : aucun).
+    @State private var bandeaux: CGFloat = 0
     /// Le + de la barre touché : l'écran du jour ouvre l'ajout du repas du moment.
     @State private var ajoutDemande = 0
 
@@ -270,25 +272,28 @@ struct Onglets: View {
         .sheet(isPresented: interetsOuverts) { FeuilleInterets() }
         .sheet(isPresented: $demandeDuNom, onDismiss: { application.remettreLeChoixDuPseudo() }) { FeuillePseudo() }
         .bilanDeSaisonEnAttente()
-        .overlay(alignment: .top) {
-            if application.analysePrete != nil {
-                AnnonceAnalysePrete {
-                    if let prete = application.prendreAnalysePrete() {
-                        reprise = AnalyseOuverte(modele: ModeleAnalyseIA.reprise(application: application, prete: prete))
+        .environment(\.hauteurBandeaux, bandeaux)
+        // L'analyse prête et l'invitation d'un gymbro, au-dessus de la barre : en haut, elles cachaient les boutons de l'écran.
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 8) {
+                if application.analysePrete != nil {
+                    AnnonceAnalysePrete {
+                        if let prete = application.prendreAnalysePrete() {
+                            reprise = AnalyseOuverte(modele: ModeleAnalyseIA.reprise(application: application, prete: prete))
+                        }
+                    } ignorer: {
+                        application.ignorerAnalysePrete()
                     }
-                } ignorer: {
-                    application.ignorerAnalysePrete()
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                .padding(.top, 6)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                // (Les captures de Repas et du salut s'en passent.)
+                if !["salut", "repas", "repas-liste", "courbe-7j", "regularite", "palier-badges", "profil", "premiers-pas", "astuces", "astuces-seance", "astuces-progres", "astuces-profil", "annonce"].contains(demonstration ?? "") && !(demonstration ?? "").hasPrefix("admin") {
+                    BandeauInvitationDuo { invitationOuverte = $0 }
+                }
             }
-        }
-        .overlay(alignment: .top) {
-            // (Les captures de Repas et du salut s'en passent : l'invitation de démonstration cacherait le haut de l'écran.)
-            if !["salut", "repas", "repas-liste", "courbe-7j", "regularite", "palier-badges", "profil", "premiers-pas", "astuces", "astuces-seance", "astuces-progres", "astuces-profil", "annonce"].contains(demonstration ?? "") && !(demonstration ?? "").hasPrefix("admin") {
-                BandeauInvitationDuo { invitationOuverte = $0 }
-                    .padding(.top, application.analysePrete != nil ? 70 : 6)
-            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bandeaux = $0 > 1 ? $0 + 8 : 0 }
+            .padding(.bottom, BarreOnglets.hauteur)
+            .ignoresSafeArea(.keyboard)
         }
         .sheet(item: $invitationOuverte) { inv in
             FeuilleInvitationDuo(invitation: inv) { application.seanceDemandee = "encours" }

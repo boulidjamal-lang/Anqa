@@ -13,6 +13,8 @@ struct EcranRepas: View {
     @State private var modele: ModeleRepas?
     /// La feuille d'ajout, ouverte sur un repas.
     @State private var ajout: ModeleAjout?
+    /// Le dernier « + » de la barre déjà suivi : touché d'un autre onglet, il attend que cet écran soit prêt.
+    @State private var ajoutServi = 0
     /// La quantité d'un aliment noté, en cours de modification.
     @State private var quantite: EditionQuantite?
     /// Les ingrédients d'un aliment venu d'une recette, à régler.
@@ -57,6 +59,7 @@ struct EcranRepas: View {
                 constats = ecran.constatsCoach()
                 jourDuCoach = ecran.jour
                 modele = ecran
+                ouvrirLAjoutDemande()
                 // Pour les captures : la feuille d'ajout ouverte sur le dîner.
                 if ["ajout", "portion", "manuel", "recherche", "trouve", "code", "recherche-code", "recettes", "idees", "fiche-recette", "editeur-recette", "analyse", "analyse-apple", "analyse-saisie"].contains(demonstration ?? "") {
                     ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
@@ -95,16 +98,21 @@ struct EcranRepas: View {
             modele?.rafraichir()
             if let modele { ResumeWidget.publier(modele) }
         }
-        .onChange(of: ajoutDemande) { _, _ in
-            guard let modele else { return }
-            let heure = Calendar.current.component(.hour, from: application.maintenant)
-            ajout = ModeleAjout(application: application, jour: modele.jour, repas: Calculs.repasDuMoment(heure: heure))
-        }
+        .onChange(of: ajoutDemande) { _, _ in ouvrirLAjoutDemande() }
+        .onAppear(perform: ouvrirLAjoutDemande)
         .onChange(of: phase) { _, nouvelle in
             if nouvelle == .active { modele?.rafraichir() }
             // En quittant l'app : le widget garde les derniers chiffres de la journée.
             if let modele { ResumeWidget.publier(modele) }
         }
+    }
+
+    /// Le « + » de la barre : l'ajout au repas du moment.
+    private func ouvrirLAjoutDemande() {
+        guard let modele, ajoutDemande != ajoutServi else { return }
+        ajoutServi = ajoutDemande
+        let heure = Calendar.current.component(.hour, from: application.maintenant)
+        ajout = ModeleAjout(application: application, jour: modele.jour, repas: Calculs.repasDuMoment(heure: heure))
     }
 
     @ViewBuilder

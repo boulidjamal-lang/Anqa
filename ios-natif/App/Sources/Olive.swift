@@ -271,6 +271,7 @@ struct Form<Contenu: View>: View {
 /// poussés compris, la marge de la barre d'Olive ; celle d'une feuille, aucune (la barre n'est pas par-dessus une feuille).
 struct NavigationStack<Contenu: View>: View {
     @Environment(\.ongletSousBarreOlive) private var onglet
+    @Environment(\.hauteurBandeaux) private var bandeaux
     private let chemin: Binding<[String]>?
     private let contenu: Contenu
 
@@ -292,7 +293,7 @@ struct NavigationStack<Contenu: View>: View {
                 SwiftUI.NavigationStack { contenu }
             }
         }
-        .environment(\.margeBarreOlive, onglet ? BarreOnglets.hauteur : 0)
+        .environment(\.margeBarreOlive, onglet ? BarreOnglets.hauteur + bandeaux : 0)
         .environment(\.ongletSousBarreOlive, false)
     }
 }
@@ -305,11 +306,22 @@ private struct CleOngletSousBarreOlive: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct CleHauteurBandeaux: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
 extension EnvironmentValues {
     /// La place à laisser sous la fin des listes : la hauteur de la barre d'Olive dans un onglet, 0 dans une feuille.
     var margeBarreOlive: CGFloat {
         get { self[CleMargeBarreOlive.self] }
         set { self[CleMargeBarreOlive.self] = newValue }
+    }
+
+    /// La hauteur des bandeaux posés au-dessus de la barre (invitation d'un gymbro, analyse prête) : les listes la laissent libre
+    /// en bas, ils ne cachent donc rien.
+    var hauteurBandeaux: CGFloat {
+        get { self[CleHauteurBandeaux.self] }
+        set { self[CleHauteurBandeaux.self] = newValue }
     }
 
     /// Posé par `avecBarreOlive()` : la prochaine `NavigationStack` est celle d'un onglet (elle le remet à faux pour la suite).
