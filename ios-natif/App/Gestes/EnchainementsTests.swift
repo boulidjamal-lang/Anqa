@@ -252,6 +252,30 @@ final class EnchainementsTests: XCTestCase {
         photo("fenetre-video")
     }
 
+    /// La portion d'un aliment du bas de la liste s'ouvre là où on la voit, et se règle.
+    func testLaPortionSOuvreALaVue() {
+        ouvrir("ajout", "Pâtes complètes cuites")
+        bouton("Pâtes complètes cuites, 220 g").tap()
+        attendre(1.5)
+        photo("portion-ouverte")
+        let ajouter = app.buttons.matching(NSPredicate(format: "label == 'Ajouter'")).firstMatch
+        XCTAssertTrue(ajouter.exists && ajouter.isHittable, "le réglage est entièrement visible")
+        app.buttons["440 g"].firstMatch.tap()
+        attendre(1)
+        XCTAssertTrue(contenant("546 kcal").exists || contenant("545 kcal").exists || contenant("547 kcal").exists, "la quantité suit")
+        photo("portion-reglee")
+    }
+
+    /// Les conditions d'utilisation s'ouvrent dans le navigateur.
+    func testLesLiensDesConditions() {
+        ouvrir("creation", "conditions d'utilisation")
+        let lien = app.links["conditions d'utilisation"].firstMatch
+        amener(lien)
+        lien.tap()
+        let navigateur = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(navigateur.wait(for: .runningForeground, timeout: 20), "le lien n'ouvre rien")
+    }
+
     /// Le repos par défaut se choisit d'un toucher, et reste choisi.
     func testLeReposParDefautSeChoisit() {
         ouvrir("reglages-seance", "Réglages musculation")

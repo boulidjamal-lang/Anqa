@@ -65,7 +65,17 @@ struct FeuilleAjout: View {
 
     var body: some View {
         NavigationStack {
-            liste
+            // Le réglage d'une portion, ouvert en bas de l'écran, remonte à la vue : sinon le toucher semble sans effet.
+            ScrollViewReader { defilement in
+                liste
+                    .onChange(of: portion?.cle) { _, cle in
+                        guard cle != nil else { return }
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(300))
+                            withAnimation { defilement.scrollTo("portion") }
+                        }
+                    }
+            }
                 .navigationTitle("Ajouter")
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: recherche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chercher un aliment")
@@ -259,6 +269,7 @@ struct FeuilleAjout: View {
                                 quantiteActive = false
                                 saisie = SaisieOuverte(saisie: reglage.wrappedValue.saisie)
                             }
+                            .id("portion")
                         }
                     }
                 } header: {
@@ -296,6 +307,7 @@ struct FeuilleAjout: View {
                                 quantiteActive = false
                                 saisie = SaisieOuverte(saisie: reglage.wrappedValue.saisie)
                             }
+                            .id("portion")
                         }
                     }
                 }

@@ -69,7 +69,7 @@ Avec « ecrans: gestes », elle lance à la place un test de gestes (`App/Gestes
 Rien n'est envoyé nulle part.
 Le même test vérifie les boutons qui ferment une fenêtre pour en ouvrir une autre, et ceux qui doivent garder ce qu'on
 vient de taper (`EnchainementsTests`). « ecrans: robot » touche chaque bouton de chaque écran de démonstration
-(`RobotBoutonsTests`, cinq Mac à la fois) et écrit dans `robot.txt` ce que chacun a changé à l'écran, ou rien.
+(`RobotBoutonsTests`, cinq Mac à la fois ; « robot écran1 écran2 » : seulement ceux-là) et écrit dans `robot.txt` ce que chacun a changé à l'écran, ou rien.
 
 Règles tirées de ces tests, à garder pour tout nouvel écran :
 
@@ -78,7 +78,13 @@ Règles tirées de ces tests, à garder pour tout nouvel écran :
   `attendreLesFeuillesRefermees()` ; un message né dans une feuille se montre dans cette feuille ;
 - une valeur tapée compte à mesure : aucun bouton ne suppose que le clavier a été fermé, et tout clavier de chiffres a
   son « OK » (`fermerLeClavier()`) ;
-- un écran qui montre « aujourd'hui » suit le jour (`Application.suivreLeJour`, à minuit et au retour dans l'app).
+- un écran qui montre « aujourd'hui » suit le jour (`Application.suivreLeJour`, à minuit et au retour dans l'app) ;
+- dans la séance en plein écran, une fenêtre se présente au niveau de l'écran (`FeuilleDeSeance`), jamais depuis la page
+  qui défile : iOS ne l'ouvrait pas ;
+- rien ne change de hauteur tout seul au-dessus d'un bouton, et rien ne le recouvre : les bandeaux se posent au-dessus de
+  la barre d'onglets (`hauteurBandeaux`), le message du coach prend sa place d'un coup ;
+- toute la surface d'un bouton répond (`contentShape`), une petite icône un peu plus (`toucherLarge`) ; un glissement ne
+  prend le doigt que de côté (`glisserDeCote`), la page garde le haut et le bas.
 
 ### L'activité en direct de la séance (`App/Activite/`)
 

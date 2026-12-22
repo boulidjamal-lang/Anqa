@@ -274,7 +274,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.ecrans == 'robot' && '[1,2,3,4,5]' || '[1]') }}
+        part: ${{ fromJSON(startsWith(inputs.ecrans, 'robot') && '[1,2,3,4,5]' || '[1]') }}
     # La compilation « comme pour l'envoi » (optimisée, avec MLX) prend à elle seule près d'une demi-heure.
     timeout-minutes: 80
     defaults:
@@ -325,7 +325,7 @@ jobs:
         if: ${{ startsWith(inputs.ecrans, 'gestes') || startsWith(inputs.ecrans, 'robot') }}
         env:
           QUOI: ${{ inputs.ecrans }}
-        run: bash scripts/gestes.sh gestes "$QUOI" ${{ matrix.part }} ${{ inputs.ecrans == 'robot' && '5' || '1' }}
+        run: bash scripts/gestes.sh gestes "$QUOI" ${{ matrix.part }} ${{ startsWith(inputs.ecrans, 'robot') && '5' || '1' }}
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() && (startsWith(inputs.ecrans, 'gestes') || startsWith(inputs.ecrans, 'robot')) }}
