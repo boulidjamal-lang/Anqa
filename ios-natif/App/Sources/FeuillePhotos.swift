@@ -65,7 +65,7 @@ struct FeuillePhotos: View {
                                 ZStack(alignment: .topTrailing) {
                                     vignette(p, legende: modele.dateAffichee(p), alt: "Photo du \(p.date)")
                                     Button { asupprimer = p } label: {
-                                        Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.55)).font(.title3)
+                                        Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.55)).font(.title3).toucherLarge(8)
                                     }
                                     .buttonStyle(.borderless)
                                     .padding(4)

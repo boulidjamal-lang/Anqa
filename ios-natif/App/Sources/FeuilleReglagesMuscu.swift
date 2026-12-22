@@ -163,7 +163,7 @@ private struct LigneZoneReglage: View {
                     .accessibilityLabel("\(ligne.nom) : \(libelle(zone))")
             }
             if ligne.perso {
-                Button { reinitialiser(); textes = [:] } label: { Image(systemName: "arrow.counterclockwise") }
+                Button { reinitialiser(); textes = [:] } label: { Image(systemName: "arrow.counterclockwise").toucherLarge(8) }
                     .buttonStyle(.borderless)
                     .frame(width: 28)
                     .accessibilityLabel("Valeurs par défaut pour \(ligne.nom)")

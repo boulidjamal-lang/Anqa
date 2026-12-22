@@ -161,6 +161,18 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertEqual(relu.value as? String, "7,5")
     }
 
+    /// Une petite croix répond même quand le doigt tombe à côté du dessin.
+    func testUnePetiteCroixSeToucheSansViser() {
+        ouvrir("encours", "Développé couché avec barre")
+        let croix = app.buttons["Ne pas noter le RIR"]
+        for _ in 0..<4 where !croix.exists || croix.frame.maxY > app.frame.height - 120 { app.swipeUp(velocity: .slow) }
+        XCTAssertGreaterThanOrEqual(min(croix.frame.width, croix.frame.height), 32, "assez grande pour le doigt : \(croix.frame)")
+        croix.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.15)).tap()
+        attendre(1)
+        photo("croix-rir")
+        XCTAssertFalse(croix.exists)
+    }
+
     /// Deux touches rapides sur « + » de l'eau : deux verres, et le total ne clignote pas en arrière.
     func testDeuxTouchesRapidesSurLEau() {
         ouvrir("suivi", "Eau bue")

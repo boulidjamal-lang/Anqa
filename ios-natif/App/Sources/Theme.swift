@@ -111,3 +111,16 @@ func attendreLesFeuillesRefermees() async {
         try? await Task.sleep(for: .milliseconds(100))
     }
 }
+
+extension View {
+    /// Une petite icône à toucher : la zone qui répond déborde du dessin (douze points de chaque côté), sans rien déplacer à
+    /// l'écran. Sans elle, une croix de quinze points se rate, et le toucher tombe à côté.
+    /// `cotes` : moins large sur les côtés quand un autre bouton est tout près.
+    func toucherLarge(_ marge: CGFloat = 12, cotes: CGFloat? = nil) -> some View { contentShape(ZoneDeToucher(cotes: cotes ?? marge, hauteur: marge)) }
+}
+
+private struct ZoneDeToucher: Shape {
+    let cotes: CGFloat
+    let hauteur: CGFloat
+    func path(in cadre: CGRect) -> Path { Path(cadre.insetBy(dx: -cotes, dy: -hauteur)) }
+}

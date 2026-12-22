@@ -441,7 +441,7 @@ private struct LigneAlimentAnalyse: View {
                     if !ligne.detail.isEmpty { Text(ligne.detail).font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 4)
-                Button { modele.retirer(rang) } label: { Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary).frame(width: 28, height: 28) }
+                Button { modele.retirer(rang) } label: { Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary).frame(width: 28, height: 28).toucherLarge(6) }
                     .accessibilityLabel("Retirer \(ligne.nom)")
             }
             HStack(spacing: 8) {

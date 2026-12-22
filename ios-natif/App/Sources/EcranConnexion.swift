@@ -248,6 +248,7 @@ private struct Accord<Texte: View>: View {
                 Image(systemName: coche ? "checkmark.square.fill" : "square")
                     .font(.title3)
                     .foregroundStyle(coche ? Theme.accent : .secondary)
+                    .toucherLarge()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(coche ? "Coché" : "Pas coché")

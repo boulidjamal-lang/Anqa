@@ -55,7 +55,7 @@ struct CarteCorpsSeance: View {
                     Text("Touche un muscle pour le détail").font(.caption).foregroundStyle(.secondary)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                    HStack(alignment: .top, spacing: 10) {
                         ForEach(corps.cadrans) { c in
                             Button {
                                 withAnimation(.easeOut(duration: 0.2)) { ouvert = ouvert == c.groupe ? nil : c.groupe }

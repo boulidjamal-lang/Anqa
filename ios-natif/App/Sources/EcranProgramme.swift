@@ -204,7 +204,7 @@ struct ExerciceDeProgramme: View {
                 }
                 Button(role: .destructive) { withAnimation { modele.retirerDuProgramme(exercice: exercice.id) } } label: { Label("Retirer du programme", systemImage: "trash") }
             } label: {
-                Image(systemName: "ellipsis").frame(width: 30, height: 30)
+                Image(systemName: "ellipsis").frame(width: 36, height: 36).contentShape(Rectangle())
             }
             .accessibilityLabel("Options de l'exercice")
         }
@@ -224,7 +224,7 @@ struct ExerciceDeProgramme: View {
                     Pastille(icone: "metronome", texte: tempo.isEmpty ? "Tempo" : tempo, vide: tempo.isEmpty)
                 }
                 .buttonStyle(.plain)
-                Button { aideTempo = true } label: { Image(systemName: "questionmark.circle").foregroundStyle(.secondary) }
+                Button { aideTempo = true } label: { Image(systemName: "questionmark.circle").foregroundStyle(.secondary).toucherLarge() }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Tempo : comment ça marche ?")
             }

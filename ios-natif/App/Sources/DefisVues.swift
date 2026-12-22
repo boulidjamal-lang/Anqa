@@ -45,7 +45,7 @@ struct CarteDefi: View {
                 }
                 Spacer()
                 if defi.moiAccepte && !fini {
-                    Button { quitter = defi } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).font(.system(size: 20)) }
+                    Button { quitter = defi } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).font(.system(size: 20)).toucherLarge() }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Quitter le défi")
                 }

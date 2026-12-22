@@ -82,7 +82,7 @@ struct BlocExercice: View, Equatable {
                 withAnimation { modele.basculerRepli(ei) }
             } label: {
                 Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                    .frame(width: 28, height: 36)
+                    .frame(width: 36, height: 36)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -96,7 +96,7 @@ struct BlocExercice: View, Equatable {
             menuExercice
         } label: {
             Image(systemName: "ellipsis")
-                .frame(width: 28, height: 28)
+                .frame(width: 36, height: 36)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Options de l'exercice")
@@ -111,20 +111,26 @@ struct BlocExercice: View, Equatable {
                 Spacer(minLength: 8)
             }
             .deplacable(reordre, id: exercice.id, lignes: lignes, poser: poser)
-            Button {
-                if exercice.note == nil { modele.basculerNote(ei) }
-                saisir(ValeurASaisir(titre: "Note sur l'exercice", depart: exercice.note?.valeur ?? "", aide: exercice.note?.exemple ?? "Réglage machine, sensations, douleur…", clavier: .default, longue: true, cible: .note(ei: ei)))
-            } label: {
-                Image(systemName: (exercice.note?.valeur ?? "").isEmpty ? "note.text" : "note.text.badge.plus")
+            HStack(spacing: 0) {
+                Button {
+                    if exercice.note == nil { modele.basculerNote(ei) }
+                    saisir(ValeurASaisir(titre: "Note sur l'exercice", depart: exercice.note?.valeur ?? "", aide: exercice.note?.exemple ?? "Réglage machine, sensations, douleur…", clavier: .default, longue: true, cible: .note(ei: ei)))
+                } label: {
+                    Image(systemName: (exercice.note?.valeur ?? "").isEmpty ? "note.text" : "note.text.badge.plus")
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Note sur cet exercice")
+                boutonMenu
+                Button {
+                    withAnimation { modele.basculerRepli(ei) }
+                } label: {
+                    Image(systemName: "chevron.up").font(.footnote.weight(.semibold))
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Replier cet exercice")
             }
-            .accessibilityLabel("Note sur cet exercice")
-            boutonMenu
-            Button {
-                withAnimation { modele.basculerRepli(ei) }
-            } label: {
-                Image(systemName: "chevron.up").font(.footnote.weight(.semibold))
-            }
-            .accessibilityLabel("Replier cet exercice")
         }
         .foregroundStyle(Theme.encre)
 
@@ -142,7 +148,7 @@ struct BlocExercice: View, Equatable {
                     Pastille(icone: "metronome", texte: tempo.valeur.isEmpty ? "Tempo" : tempo.valeur, vide: tempo.valeur.isEmpty)
                 }
                 .buttonStyle(.plain)
-                Button { aideTempo = true } label: { Image(systemName: "questionmark.circle").foregroundStyle(.secondary) }
+                Button { aideTempo = true } label: { Image(systemName: "questionmark.circle").foregroundStyle(.secondary).toucherLarge() }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Tempo : comment ça marche ?")
             }
@@ -162,7 +168,7 @@ struct BlocExercice: View, Equatable {
                         .font(.footnote.weight(.semibold))
                         .buttonStyle(.borderedProminent)
                         .foregroundStyle(Theme.surAccent)
-                    Button { modele.ignorerSuggestion(ei) } label: { Image(systemName: "xmark") }
+                    Button { modele.ignorerSuggestion(ei) } label: { Image(systemName: "xmark").toucherLarge() }
                         .accessibilityLabel("Ignorer la suggestion")
                 }
             }
@@ -545,7 +551,7 @@ struct SuiteSerie: View {
                     .accessibilityLabel("\(c.libelle) en réserve")
                 }
                 Spacer(minLength: 4)
-                Button { modele.fermerRir() } label: { Image(systemName: "xmark").font(.footnote) }
+                Button { modele.fermerRir() } label: { Image(systemName: "xmark").font(.footnote).toucherLarge(14) }
                     .accessibilityLabel("Ne pas noter le RIR")
             }
         }
@@ -560,7 +566,7 @@ struct SuiteSerie: View {
             HStack(spacing: 10) {
                 // Olive se repose avec toi ; elle se réveille quand le repos est fini.
                 Olive(humeur: repos.fini ? .joyeuse : .contente, salue: repos.fini, taille: 34)
-                Button("−15") { modele.ajusterRepos(ei, -15) }
+                Button { modele.ajusterRepos(ei, -15) } label: { Text("−15").toucherLarge(cotes: 5) }
                     .accessibilityLabel("Repos 15 secondes de moins")
                 ZStack {
                     Circle().stroke(Theme.carte.opacity(0.8), lineWidth: 4)
@@ -572,9 +578,9 @@ struct SuiteSerie: View {
                 Text(repos.libelle).fontWeight(.semibold)
                 Text(repos.chrono).monospacedDigit()
                 Spacer(minLength: 0)
-                Button("+15") { modele.ajusterRepos(ei, 15) }
+                Button { modele.ajusterRepos(ei, 15) } label: { Text("+15").toucherLarge(cotes: 5) }
                     .accessibilityLabel("Repos 15 secondes de plus")
-                Button { modele.arreterRepos(ei, si) } label: { Image(systemName: "xmark") }
+                Button { modele.arreterRepos(ei, si) } label: { Image(systemName: "xmark").toucherLarge(12, cotes: 8).padding(.leading, 6) }
                     .accessibilityLabel("Arrêter le minuteur de repos")
             }
             .font(.subheadline)
@@ -588,6 +594,7 @@ struct SuiteSerie: View {
             } label: {
                 Label(paliers, systemImage: serie.paliersOuverts == nil ? "chevron.right" : "chevron.down")
                     .font(.footnote.weight(.medium))
+                    .toucherLarge(8)
             }
             if let ouverts = serie.paliersOuverts {
                 ForEach(Array(ouverts.enumerated()), id: \.offset) { pi, palier in
@@ -608,11 +615,11 @@ struct SuiteSerie: View {
                         }
                         .buttonStyle(.plain)
                         Spacer(minLength: 0)
-                        Button { withAnimation { modele.retirerPalier(ei, si, pi) } } label: { Image(systemName: "xmark") }
+                        Button { withAnimation { modele.retirerPalier(ei, si, pi) } } label: { Image(systemName: "xmark").toucherLarge() }
                             .accessibilityLabel("Supprimer ce palier")
                     }
                 }
-                Button("+ Ajouter un palier") { withAnimation { modele.ajouterPalier(ei, si) } }
+                Button { withAnimation { modele.ajouterPalier(ei, si) } } label: { Text("+ Ajouter un palier").toucherLarge(8) }
                     .font(.footnote.weight(.medium))
             }
         }

@@ -2,7 +2,7 @@ import XCTest
 
 /// Le robot : il ouvre chaque écran de démonstration, touche chaque bouton visible — et, quand un petit menu ou une question
 /// s'ouvre, chacun de ses choix — et écrit ce que l'écran a gagné et perdu. Il ne juge pas les effets (« EFFET », « AUCUN
-/// EFFET », à relire) ; il n'échoue que si l'app se ferme toute seule.
+/// EFFET », à relire), signale les boutons trop petits pour le doigt (« PETIT ») ; il n'échoue que si l'app se ferme toute seule.
 /// Les écrans : la variable ECRANS, noms séparés par des espaces.
 final class RobotBoutonsTests: XCTestCase {
     private var app = XCUIApplication()
@@ -121,6 +121,9 @@ final class RobotBoutonsTests: XCTestCase {
             precedente = courant.lecture
             let boutons = aToucher(courant, page: page, vus: &vus)
             if page == 0 { dire("ECRAN", nom, [], "\(courant.boutons.count) boutons") }
+            for b in boutons where min(b.cadre.width, b.cadre.height) < 28 {
+                dire("PETIT", nom, [b.texte], "\(Int(b.cadre.width)) × \(Int(b.cadre.height))")
+            }
             for b in boutons {
                 if Date().timeIntervalSince(debut) > limite { dire("ARRET", nom, [b.texte], "plus de temps"); return }
                 // L'écran a changé depuis : on repart à neuf.
