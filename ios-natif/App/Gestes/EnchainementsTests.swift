@@ -39,6 +39,8 @@ final class EnchainementsTests: XCTestCase {
     private func amener(_ e: XCUIElement) {
         for _ in 0..<10 where !e.exists || !e.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(e.exists, "introuvable : \(e)")
+        // Juste un coin qui dépasse de la barre d'onglets ou d'un bandeau : personne ne toucherait là, un cran de plus.
+        if e.frame.midY > app.frame.height - 190 { app.swipeUp(velocity: .slow) }
     }
 
     private func vider(_ champ: XCUIElement, puis texte: String) {

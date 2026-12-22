@@ -80,11 +80,10 @@ final class GestesSeanceTests: XCTestCase {
         bloc(militaire).tap()
         attendre(1)
         photo("retirer-1-avant")
-        retirer(militaire)
-        photo("retirer-2-apres")
-        XCTAssertFalse(bloc(militaire).exists, "le développé militaire est retiré")
-        XCTAssertTrue(bloc(corde).exists)
-        // Tout de suite : « Annuler » ne reste que quelques secondes.
+        menu(militaire)
+        app.buttons["Retirer de la séance"].tap()
+        // Tout de suite : « Annuler » ne reste que six secondes, et chaque lecture de l'écran en prend une ou deux sur un Mac
+        // chargé. Que le bon exercice parte est vérifié par `testRetirerDeuxExercicesDeSuite`.
         app.buttons["Annuler"].firstMatch.tap()
         attendre(1.5)
         photo("retirer-3-annule")
