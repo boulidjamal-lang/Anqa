@@ -85,7 +85,7 @@ struct TuilePas: View {
                         .scaleEffect(rebond ? 1.12 : 1)
                         .overlay {
                             if couronne {
-                                Olive(humeur: .joyeuse, accessoire: .couronne, salue: true, taille: 70)
+                                Olive(humeur: .joyeuse, pose: .couronne, salue: true, taille: 84)
                                     .transition(.scale(scale: 0.3).combined(with: .opacity))
                                     .accessibilityHidden(true)
                             }

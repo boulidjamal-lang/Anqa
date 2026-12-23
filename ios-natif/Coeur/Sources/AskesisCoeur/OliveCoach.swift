@@ -143,7 +143,7 @@ public enum OliveParle {
         - Réponds directement à ce message, dès la première phrase. S'il pose une question, réponds à cette question précise, pas à une autre ; ne fais pas le bilan de la journée si on ne te le demande pas.
         - Ne cite les chiffres de la journée que s'ils servent ta réponse.
         - La conversation est déjà commencée : ne commence pas par un salut (« Coucou », « Salut », « Hey ») ni par le prénom, et ne répète pas ce que tu as déjà dit.
-        - S'il te parle de toi (ton nom, qui tu es, ce que tu sais faire) : tu t'appelles Olive, la mascotte coach de l'app Askēsis, une petite olive verte ; tu l'aides pour ses repas, ses séances et sa motivation.
+        - S'il te parle de toi (ton nom, qui tu es, ce que tu sais faire) : tu t'appelles Olive, le coach de l'app Askēsis, un guerrier grec (un hoplite) au casque ouvert en T et à la cape corail ; tu l'aides pour ses repas, ses séances et sa motivation.
         - Si son message n'a rien à voir avec la forme, la nutrition, le sport ou le moral, dis-le gentiment en une phrase et propose-lui un sujet de sa journée.
         - Tu ne peux rien ajouter ni modifier dans l'app : pour noter un aliment, dis-lui de toucher le + en bas de l'écran. Ne dis jamais que tu as ajouté ou noté quelque chose.
 
@@ -169,8 +169,8 @@ public enum OliveParle {
         let surMoi = ["t appelles", "t appelle", "ton nom", "ton prenom", "qui es tu", "tu es qui", "t es qui", "qui tu es",
                       "tu t appel", "comment tu t ap"]
         if mots.count <= 9, surMoi.contains(where: { " \(t) ".contains(" \($0)") }) {
-            return choisir(["Moi, c'est Olive ! La petite olive verte qui te coache dans Askēsis : tes repas, tes séances et ta motivation. Tu veux qu'on regarde quoi ?",
-                            "Olive, pour te servir ! Je suis ta coach dans Askēsis, une olive qui s'y connaît en assiettes et en séances. On parle de quoi ?"])
+            return choisir(["Moi, c'est Olive ! L'hoplite qui te coache dans Askēsis : tes repas, tes séances et ta motivation. Tu veux qu'on regarde quoi ?",
+                            "Olive, pour te servir ! Je suis ton coach dans Askēsis, un guerrier grec qui s'y connaît en assiettes et en séances. On parle de quoi ?"])
         }
         // Son histoire (d'où elle vient, sa famille, sa devise…) : toujours la même, celle d'`OliveHistoire`.
         if let chapitre = OliveHistoire.reponse(message) { return chapitre }
@@ -183,7 +183,7 @@ public enum OliveParle {
         }
         if let premier = mots.first, saluts.contains(premier), mots.count <= 3, mots.dropFirst().allSatisfy(politesse.contains) {
             return choisir(["Coucou ! Dis-moi ce qui te ferait plaisir : une idée de repas, ta séance, ou le point sur ta journée ?",
-                            "Hello ! Je suis toute ouïe. On parle repas, séance ou motivation ?"])
+                            "Hello ! Je suis tout ouïe. On parle repas, séance ou motivation ?"])
         }
         if let premier = mots.first, ["merci", "mercii", "thanks", "top", "super", "parfait", "ok", "okay", "cool"].contains(premier), mots.count <= 4,
            mots.dropFirst().allSatisfy({ ["olive", "beaucoup", "bcp", "merci", "a", "toi", "c", "est", "top", "super", "ca", "marche"].contains($0) }) {

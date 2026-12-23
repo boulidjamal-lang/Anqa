@@ -1,7 +1,7 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Discuter avec Olive : ses bulles à gauche (avec elle), les tiennes à droite en corail, des questions toutes prêtes au
+/// Discuter avec Olive : ses bulles à gauche (avec sa tête casquée), les tiennes à droite en corail, des questions toutes prêtes au
 /// début, et le champ pour lui écrire en bas. Elle répond par l'IA choisie dans Profil, en connaissant ta journée.
 struct FeuilleOlive: View {
     let modele: ModeleOlive
@@ -64,10 +64,10 @@ struct FeuilleOlive: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {
-                        Olive(humeur: .contente, taille: 30, immobile: true)
+                        Olive(humeur: .contente, taille: 34, immobile: true)
                         VStack(alignment: .leading, spacing: 0) {
                             Text("Olive").font(.system(size: 16, weight: .heavy, design: .rounded))
-                            Text(modele.reflechit ? "écrit…" : "ta coach").font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(Theme.gris)
+                            Text(modele.reflechit ? "écrit…" : "ton coach").font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(Theme.gris)
                         }
                     }
                     .accessibilityElement(children: .combine)

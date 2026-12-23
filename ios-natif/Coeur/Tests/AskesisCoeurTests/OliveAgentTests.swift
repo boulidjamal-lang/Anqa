@@ -26,7 +26,7 @@ final class OliveAgentTests: XCTestCase {
 
     func testLesInstructionsFontDOliveUnePote() {
         let i = OliveAgent.instructions(contexte())
-        XCTAssertTrue(i.contains("Avec Alex, tu es une vraie pote"), i)
+        XCTAssertTrue(i.contains("Avec Alex, tu es un vrai pote"), i)
         XCTAssertTrue(i.contains("au tutoiement"))
         XCTAssertTrue(i.contains("regarde ses données avec tes outils"))
         XCTAssertTrue(i.contains("N'invente jamais un chiffre"))
@@ -73,17 +73,18 @@ final class OliveAgentTests: XCTestCase {
         XCTAssertTrue(OliveParle.reponseLocale("Tu viens d'où ?")?.contains("près d'Olympie") == true)
         XCTAssertTrue(OliveParle.reponseLocale("Raconte-moi ton histoire")?.contains("près d'Olympie") == true)
         XCTAssertTrue(OliveParle.reponseLocale("C'est quoi ta devise ?")?.contains("Petit à petit, l'olive fait son huile") == true)
-        XCTAssertTrue(OliveParle.reponseLocale("Tu as quel âge ?")?.contains("je me bonifie") == true)
+        XCTAssertTrue(OliveParle.reponseLocale("Tu as quel âge ?")?.contains("la récolte des olives") == true)
         XCTAssertTrue(OliveParle.reponseLocale("Parle-moi de ta famille")?.contains("tapenade") == true)
-        XCTAssertTrue(OliveParle.reponseLocale("Pourquoi tu as un bandeau ?")?.contains("coureuse de fond") == true)
+        XCTAssertTrue(OliveParle.reponseLocale("Pourquoi tu as une cape ?")?.contains("coureuse de fond") == true)
+        XCTAssertTrue(OliveParle.reponseLocale("C'est quoi ton casque ?")?.contains("le T de l'icône") == true)
         XCTAssertTrue(OliveParle.reponseLocale("Ça veut dire quoi Askesis ?")?.contains("l'entraînement") == true)
-        // Ce qui ne parle pas d'elle part à l'IA.
+        // Ce qui ne parle pas de lui part à l'IA.
         for m in ["Ma famille vient dîner ce soir, je mange quoi ?", "Je préfère le riz ou les pâtes ?", "Ma séance de jambes était dure"] {
             XCTAssertNil(OliveHistoire.reponse(m), m)
         }
         // L'IA de l'iPhone la connaît : le résumé dans ses instructions, le récit complet par un outil.
-        XCTAssertTrue(OliveAgent.instructions(contexte()).contains("Née sur un vieil olivier près d'Olympie"))
-        XCTAssertTrue(OliveHistoire.recit.hasPrefix("D'où je viens : Je suis née"))
+        XCTAssertTrue(OliveAgent.instructions(contexte()).contains("Né près d'Olympie, en Grèce, à l'ombre d'un vieil olivier"))
+        XCTAssertTrue(OliveHistoire.recit.hasPrefix("D'où je viens : Je suis né"))
         XCTAssertEqual(OliveHistoire.recit.split(separator: "\n").count, OliveHistoire.chapitres.count)
     }
 

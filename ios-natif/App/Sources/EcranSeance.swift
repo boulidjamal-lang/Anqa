@@ -505,7 +505,7 @@ struct CarteSeanceDuJour: View {
     let demarrer: () -> Void
 
     var body: some View {
-        // Le style Olive : une grande tuile lavande, Olive en bandeau à droite, le gros bouton corail en bas.
+        // Le style Olive : une grande tuile lavande, Olive et son haltère à droite, le gros bouton corail en bas.
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -524,7 +524,7 @@ struct CarteSeanceDuJour: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Olive(humeur: .contente, accessoire: .bandeau, taille: 96)
+                Olive(humeur: .concentree, pose: .haltere, taille: 112)
             }
             Flux(espace: 8) {
                 Puce(texte: seance.programme.exercices, pastel: .lavande)
@@ -567,7 +567,7 @@ struct CartePremiereSeance: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                Olive(humeur: .joyeuse, accessoire: .bandeau, salue: true, taille: 92)
+                Olive(humeur: .joyeuse, pose: .haltere, salue: true, taille: 108)
             }
             Button(action: demarrer) {
                 Label("C'est parti !", systemImage: "play.fill")

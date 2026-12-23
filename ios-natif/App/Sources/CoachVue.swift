@@ -37,14 +37,14 @@ struct CarteCoach: View {
     var body: some View {
         if let principal {
             HStack(alignment: .top, spacing: 10) {
-                // Olive parle : c'est elle, le coach du jour.
-                Olive(humeur: .contente, salue: true, taille: 66)
+                // Olive parle : c'est lui, le coach du jour.
+                Olive(humeur: .contente, salue: true, taille: 80)
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Olive")
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .foregroundStyle(Pastel.beurre.texte)
-                        .accessibilityLabel("Olive, ta coach du jour")
+                        .accessibilityLabel("Olive, ton coach du jour")
                     messagePrincipal(principal)
                         .padding(.top, 4)
                     if let action = principal.action { bouton(action, petit: false).padding(.top, 9) }
@@ -95,7 +95,7 @@ struct CarteCoach: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .center, spacing: 12) {
-                        Olive(humeur: .contente, salue: false, taille: 52)
+                        Olive(humeur: .contente, taille: 62)
                         Text("Ce que je vois aujourd'hui")
                             .font(.system(size: 20, weight: .heavy, design: .rounded))
                             .foregroundStyle(Theme.encre)

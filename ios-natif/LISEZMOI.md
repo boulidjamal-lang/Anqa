@@ -121,8 +121,10 @@ Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppr
 
 L'identité de l'app (`App/Sources/Olive.swift`, `Theme.swift`) : fond crème, encre violette, corail pour l'action, cinq
 pastels (`Pastel.peche`, `.lavande`, `.menthe`, `.ciel`, `.beurre`) avec leur ombre pleine en bas, police arrondie
-partout (`.fontDesign(.rounded)` à la racine), et Olive, la mascotte dessinée en `Canvas` (humeurs, bandeau, haltère,
-couronne ; elle cligne des yeux et respire, sauf mouvement réduit).
+partout (`.fontDesign(.rounded)` à la racine), et Olive, le coach : un hoplite dessiné à l'encre, au casque ouvert en T
+comme l'icône (images `olive-cape`, `-haltere`, `-couronne`, `-tete`, chacune en clair et en sombre ; les yeux sont tracés par
+l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réduit). Les dessins viennent de
+`Dessins/olive/` : `node export.js` les refabrique.
 
 - `List` et `Form` de l'app sont ceux de SwiftUI posés sur le fond crème : les deux noms sont redéfinis dans
   `Olive.swift` (ils cachent ceux de SwiftUI dans le module), aucun écran n'a à y penser. `Section` aussi : ses titres

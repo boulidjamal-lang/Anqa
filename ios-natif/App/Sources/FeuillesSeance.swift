@@ -217,9 +217,9 @@ struct VueBilan: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
-                // Olive fête la séance, l'haltère au-dessus de la tête.
+                // Olive fête la séance, l'haltère à la main.
                 HStack(spacing: 12) {
-                    Olive(humeur: .joyeuse, accessoire: .haltere, taille: 104)
+                    Olive(humeur: .joyeuse, pose: .haltere, salue: true, taille: 118)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Séance bouclée !")
                             .font(.system(size: 28, weight: .black, design: .rounded))

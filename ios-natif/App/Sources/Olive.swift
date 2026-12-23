@@ -1,18 +1,20 @@
 import SwiftUI
 import UIKit
 
-// Le style « Olive » : la mascotte, le gros bouton corail en relief, les cartes à ombre pleine, la barre d'onglets
+// Le style « Olive » : le personnage, le gros bouton corail en relief, les cartes à ombre pleine, la barre d'onglets
 // Jour · Séance · + · Progrès, et le fond crème de toutes les listes.
 
-/// Olive, la mascotte : une olive verte avec sa feuille, qui cligne des yeux et respire doucement.
-/// Dessinée dans un repère de 124 × 128 points (celui des maquettes), à la hauteur demandée.
+/// Olive, le coach : un hoplite dessiné à l'encre, au casque ouvert en T comme l'icône de l'app. Il cligne des yeux et respire
+/// doucement. Le dessin est une image (`Ressources/Assets.xcassets/olive-…`, une pour le clair, une pour le sombre) ; les yeux,
+/// eux, sont tracés ici : ce sont eux qui donnent l'humeur.
 struct Olive: View {
     enum Humeur { case contente, joyeuse, concentree }
-    enum Accessoire { case aucun, bandeau, haltere, couronne }
+    /// La cape de tous les jours, l'haltère des séances, la couronne d'olivier des réussites.
+    enum Pose: String { case cape, haltere, couronne }
 
     var humeur: Humeur = .contente
-    var accessoire: Accessoire = .aucun
-    /// Le bras droit levé (un salut, un encouragement).
+    var pose: Pose = .cape
+    /// Un salut de la tête à l'arrivée.
     var salue = false
     var taille: CGFloat = 80
     /// Immobile (les petites vignettes, les listes) : ni clignement, ni respiration.
@@ -22,147 +24,97 @@ struct Olive: View {
     @Environment(\.colorScheme) private var schema
     @State private var yeuxFermes = false
     @State private var inspire = false
+    @State private var incline = false
 
-    private static let corps = Color(uiColor: UIColor(hexa: 0x9BC46A))
-    private static let reflet = Color(uiColor: UIColor(hexa: 0xB9DA8A))
-    private static let feuille = Color(uiColor: UIColor(hexa: 0x5FA05A))
-    private static let bras = Color(uiColor: UIColor(hexa: 0x86B356))
-    private static let encre = Color(uiColor: UIColor(hexa: 0x2B2340))
-    private static let joues = Color(uiColor: UIColor(hexa: 0xFF9C8A))
-    private static let laurier = Color(uiColor: UIColor(hexa: 0x4E8B47))
+    /// En petit, les hachures se brouillent : la tête seule, au trait plus gras.
+    private var tete: Bool { taille < 50 }
+    private var nom: String { "olive-" + (tete ? "tete" : pose.rawValue) + (schema == .dark ? "-sombre" : "") }
+    /// Le cadre de l'image dans le repère du dessin (512 de haut) : où elle commence, sa largeur.
+    private var cadre: (x: CGFloat, largeur: CGFloat) { tete ? (72, 370) : pose == .haltere ? (46, 464) : (46, 424) }
 
     var body: some View {
-        Canvas { ctx, taille in
-            let echelle = taille.height / 128
-            ctx.scaleBy(x: echelle, y: echelle)
-            // Le repère des maquettes commence 6 points plus à gauche (le bras gauche dépasse un peu).
-            ctx.translateBy(x: 6, y: 0)
-            dessiner(&ctx)
-        }
-        .frame(width: taille * 124 / 128, height: taille)
-        .scaleEffect(x: 1, y: inspire ? 1.025 : 1, anchor: .bottom)
-        .accessibilityHidden(true)
-        .task(id: immobile || reduireMouvements) {
-            guard !immobile, !reduireMouvements else { return }
-            withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { inspire = true }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(Double.random(in: 2.8...5.2)))
-                if Task.isCancelled { break }
-                yeuxFermes = true
-                try? await Task.sleep(for: .milliseconds(130))
-                yeuxFermes = false
+        Image(nom)
+            .resizable()
+            .interpolation(.high)
+            .overlay {
+                Yeux(humeur: humeur, ouverture: yeuxFermes && humeur != .joyeuse ? 0.12 : 1, tete: tete, origine: cadre.x)
+                    .fill(Color(uiColor: UIColor(hexa: schema == .dark ? 0x17121F : 0xFFFDF8)))
             }
-        }
-    }
-
-    private func ellipse(_ cx: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> Path {
-        Path(ellipseIn: CGRect(x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2))
-    }
-
-    private func dessiner(_ ctx: inout GraphicsContext) {
-        let trait = StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round)
-        // L'ombre au sol.
-        ctx.fill(ellipse(56, 122, 34, 5), with: .color(schema == .dark ? .black.opacity(0.45) : Color(uiColor: UIColor(hexa: 0xE8D9C8))))
-        // Le bras droit : levé pour saluer, ou tenant l'haltère au-dessus de la tête.
-        if salue || accessoire == .haltere {
-            var b = Path()
-            b.move(to: CGPoint(x: 94, y: 76))
-            b.addCurve(to: CGPoint(x: 100, y: 42), control1: CGPoint(x: 106, y: 66), control2: CGPoint(x: 108, y: 52))
-            ctx.stroke(b, with: .color(Self.bras), style: StrokeStyle(lineWidth: 7, lineCap: .round))
-        }
-        if accessoire == .haltere {
-            var g = Path()
-            g.move(to: CGPoint(x: 18, y: 76))
-            g.addCurve(to: CGPoint(x: 12, y: 42), control1: CGPoint(x: 6, y: 66), control2: CGPoint(x: 4, y: 52))
-            ctx.stroke(g, with: .color(Self.bras), style: StrokeStyle(lineWidth: 7, lineCap: .round))
-            ctx.fill(Path(roundedRect: CGRect(x: 6, y: 34, width: 100, height: 6), cornerRadius: 3), with: .color(Self.encre))
-            for x in [0.0, 100.0] {
-                ctx.fill(Path(roundedRect: CGRect(x: x - 2, y: 26, width: 10, height: 22), cornerRadius: 3), with: .color(Self.encre))
-            }
-        }
-        // Le corps, son reflet et la feuille.
-        ctx.fill(ellipse(56, 72, 40, 48), with: .color(Self.corps))
-        var reflet = ctx
-        reflet.translateBy(x: 44, y: 50)
-        reflet.rotate(by: .degrees(-25))
-        reflet.fill(ellipse(0, 0, 12, 8), with: .color(Self.reflet))
-        var f = Path()
-        f.move(to: CGPoint(x: 58, y: 24))
-        f.addCurve(to: CGPoint(x: 96, y: 16), control1: CGPoint(x: 70, y: 10), control2: CGPoint(x: 88, y: 10))
-        f.addCurve(to: CGPoint(x: 58, y: 26), control1: CGPoint(x: 86, y: 22), control2: CGPoint(x: 74, y: 28))
-        f.closeSubpath()
-        ctx.fill(f, with: .color(Self.feuille))
-        // Le bandeau de sport.
-        if accessoire == .bandeau {
-            var t = Path()
-            t.move(to: CGPoint(x: 19, y: 48))
-            t.addQuadCurve(to: CGPoint(x: 93, y: 48), control: CGPoint(x: 56, y: 36))
-            ctx.stroke(t, with: .color(Theme.corail), style: StrokeStyle(lineWidth: 8, lineCap: .round))
-        }
-        // La couronne de laurier.
-        if accessoire == .couronne {
-            let feuilles: [(CGFloat, CGFloat, Double)] = [(22, 34, -50), (28, 26, -35), (36, 20, -20), (46, 17, -5),
-                                                          (90, 34, 50), (84, 26, 35), (76, 20, 20), (66, 17, 5)]
-            for (x, y, angle) in feuilles {
-                var l = ctx
-                l.translateBy(x: x, y: y)
-                l.rotate(by: .degrees(angle))
-                l.fill(ellipse(0, 0, 6, 3.2), with: .color(Self.laurier))
-            }
-        }
-        // Les yeux.
-        if yeuxFermes || humeur == .joyeuse {
-            for x in [CGFloat(42), 70] {
-                var o = Path()
-                if yeuxFermes && humeur != .joyeuse {
-                    o.move(to: CGPoint(x: x - 6, y: 68))
-                    o.addLine(to: CGPoint(x: x + 6, y: 68))
-                } else {
-                    o.move(to: CGPoint(x: x - 6, y: 68))
-                    o.addQuadCurve(to: CGPoint(x: x + 6, y: 68), control: CGPoint(x: x, y: 62))
+            .frame(width: taille * cadre.largeur / 512, height: taille)
+            .scaleEffect(x: 1, y: inspire ? 1.018 : 1, anchor: .bottom)
+            .rotationEffect(.degrees(incline ? -5 : 0), anchor: .bottom)
+            .accessibilityHidden(true)
+            .task(id: immobile || reduireMouvements) {
+                guard !immobile, !reduireMouvements else { return }
+                withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { inspire = true }
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(Double.random(in: 2.8...5.2)))
+                    if Task.isCancelled { break }
+                    yeuxFermes = true
+                    try? await Task.sleep(for: .milliseconds(130))
+                    yeuxFermes = false
                 }
-                ctx.stroke(o, with: .color(Self.encre), style: trait)
             }
-        } else {
-            for x in [CGFloat(42), 70] {
-                ctx.fill(ellipse(x, 68, 6.5, humeur == .concentree ? 5 : 6.5), with: .color(Self.encre))
-                ctx.fill(ellipse(x + 2, 66, 2, 2), with: .color(.white))
+            .task(id: salue) {
+                guard salue, !immobile, !reduireMouvements else { return }
+                try? await Task.sleep(for: .milliseconds(350))
+                withAnimation(.easeOut(duration: 0.22)) { incline = true }
+                try? await Task.sleep(for: .milliseconds(260))
+                withAnimation(.spring(duration: 0.5, bounce: 0.45)) { incline = false }
             }
-        }
-        // Les joues.
-        ctx.fill(ellipse(30, 84, 7, 4.5), with: .color(Self.joues))
-        ctx.fill(ellipse(82, 84, 7, 4.5), with: .color(Self.joues))
-        // La bouche.
-        var b = Path()
-        switch humeur {
-        case .joyeuse:
-            b.move(to: CGPoint(x: 44, y: 84))
-            b.addQuadCurve(to: CGPoint(x: 68, y: 84), control: CGPoint(x: 56, y: 100))
-            b.closeSubpath()
-            ctx.fill(b, with: .color(Self.encre))
-        case .contente:
-            b.move(to: CGPoint(x: 46, y: 84))
-            b.addQuadCurve(to: CGPoint(x: 66, y: 84), control: CGPoint(x: 56, y: 94))
-            ctx.stroke(b, with: .color(Self.encre), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-        case .concentree:
-            b.move(to: CGPoint(x: 50, y: 88))
-            b.addLine(to: CGPoint(x: 62, y: 88))
-            ctx.stroke(b, with: .color(Self.encre), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+    }
+
+    /// Les deux yeux, dans les bras du T. Tracés dans le repère du casque, puis posés là où l'image le montre.
+    private struct Yeux: Shape {
+        let humeur: Humeur
+        /// 1 : ouverts ; presque 0 : le clignement.
+        let ouverture: CGFloat
+        let tete: Bool
+        let origine: CGFloat
+
+        func path(in rect: CGRect) -> Path {
+            var o = Path()
+            switch humeur {
+            case .contente:
+                o.move(to: CGPoint(x: 173, y: 233))
+                o.addLine(to: CGPoint(x: 231, y: 239))
+                o.addLine(to: CGPoint(x: 223, y: 256))
+                o.addCurve(to: CGPoint(x: 173, y: 233), control1: CGPoint(x: 205, y: 258), control2: CGPoint(x: 184, y: 249))
+            case .concentree:
+                o.move(to: CGPoint(x: 172, y: 235))
+                o.addLine(to: CGPoint(x: 231, y: 246))
+                o.addLine(to: CGPoint(x: 224, y: 256))
+                o.addCurve(to: CGPoint(x: 172, y: 235), control1: CGPoint(x: 205, y: 256), control2: CGPoint(x: 187, y: 248))
+            case .joyeuse:
+                o.move(to: CGPoint(x: 171, y: 252))
+                o.addCurve(to: CGPoint(x: 226, y: 258), control1: CGPoint(x: 180, y: 230), control2: CGPoint(x: 214, y: 230))
+                o.addCurve(to: CGPoint(x: 171, y: 252), control1: CGPoint(x: 212, y: 246), control2: CGPoint(x: 188, y: 243))
+            }
+            o.closeSubpath()
+            // Le clignement écrase l'œil sur sa ligne du milieu.
+            o = o.applying(CGAffineTransform(translationX: 0, y: 246 * (1 - ouverture)).scaledBy(x: 1, y: ouverture))
+            var deux = o
+            deux.addPath(o.applying(CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: 512, ty: 0)))
+            // Du casque à l'image : le buste est réduit à 83 %, la tête seule à 94 %.
+            let k: CGFloat = tete ? 0.94 : 0.83
+            let haut: CGFloat = tete ? 256 - 252 * k : 8 + 8 * k
+            let e = rect.height / 512
+            return deux.applying(CGAffineTransform(a: k * e, b: 0, c: 0, d: k * e, tx: (256 - 256 * k - origine) * e, ty: haut * e))
         }
     }
 }
 
-/// Une bulle où Olive parle : la mascotte à gauche, son nom et son message à droite, sur une tuile pastel.
+/// Une bulle où Olive parle : son portrait à gauche, son nom et son message à droite, sur une tuile pastel.
 struct BulleOlive<Contenu: View>: View {
     var pastel: Pastel = .beurre
     var humeur: Olive.Humeur = .contente
-    var accessoire: Olive.Accessoire = .aucun
-    var taille: CGFloat = 74
+    var pose: Olive.Pose = .cape
+    var taille: CGFloat = 80
     @ViewBuilder var contenu: Contenu
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            Olive(humeur: humeur, accessoire: accessoire, salue: humeur == .joyeuse, taille: taille)
+            Olive(humeur: humeur, pose: pose, salue: humeur == .joyeuse, taille: taille)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Olive").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(pastel.texte)
                 contenu

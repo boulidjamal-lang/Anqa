@@ -34,9 +34,10 @@ struct EcranConnexion: View {
         ScrollView {
             VStack(spacing: 22) {
                 VStack(spacing: 10) {
-                    // Olive accueille : la mascotte sur son rond menthe.
+                    // Olive accueille, sur son rond menthe : l'épaule et la cape s'arrêtent au bord du rond.
                     Olive(humeur: .joyeuse, salue: true, taille: 130)
-                        .padding(22)
+                        .padding(.top, 14)
+                        .frame(width: 174, height: 174, alignment: .bottom)
                         .background(Pastel.menthe.fond, in: Circle())
                         .padding(.bottom, 6)
                     Text(creation ? "Salut, moi c'est Olive." : "Askēsis")

@@ -198,7 +198,7 @@ struct EcranRepas: View {
             // Sans conseil du jour, Olive est quand même là pour discuter.
             if constats.isEmpty && application.iaPourTexte {
                 Section {
-                    BulleOlive(pastel: .beurre, humeur: .contente, taille: 66) {
+                    BulleOlive(pastel: .beurre, humeur: .contente, taille: 80) {
                         Text(OliveParle.accueil(contexteOlive(modele), graine: graineDuJour))
                             .font(.system(size: 16, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.encre)

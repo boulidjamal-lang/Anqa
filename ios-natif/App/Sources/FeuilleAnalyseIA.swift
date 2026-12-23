@@ -251,7 +251,7 @@ struct FeuilleAnalyseIA: View {
             }
             // Olive regarde l'assiette pendant l'analyse.
             HStack(spacing: 12) {
-                Olive(humeur: .concentree, taille: 56)
+                Olive(humeur: .concentree, taille: 64)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Olive regarde ton assiette…")
                         .font(.system(size: 15, weight: .heavy, design: .rounded))
