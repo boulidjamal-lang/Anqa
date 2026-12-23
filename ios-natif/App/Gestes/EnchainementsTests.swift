@@ -426,16 +426,16 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertLessThan(vus.dropFirst().max() ?? 255, 12, "l'eau coule encore : \(vus)")
     }
 
-    /// Les 7 500 pas franchis : Hector passe avec sa couronne à la place de la chaussure, puis s'en va ; le total ne dépasse jamais.
-    func testLaCouronneDesPas() {
+    /// Les 7 500 pas franchis : la chaussure reste à sa place (elle rebondit), et le total ne dépasse jamais.
+    func testLesPasFranchissentLeRepere() {
         ouvrir("suivi", "Eau bue")
-        let plus = app.buttons.matching(NSPredicate(format: "label == 'Ajouter 500 pas'")).firstMatch
+        let plus = app.buttons["Ajouter 500 pas"].firstMatch
         amener(plus)
         for i in 1...3 {
             plus.tap()
             photo("pas-\(i)")
         }
-        for i in 1...4 { photo("couronne-\(i)") }
+        photo("pas-calme")
         let pas = contenant("Pas du jour : ").label
         XCTAssertTrue(pas.filter(\.isNumber).hasPrefix("7700"), "les pas n'ont pas franchi 7 500 : \(pas)")
     }

@@ -122,7 +122,7 @@ Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppr
 L'identité de l'app (`App/Sources/Olive.swift`, `Theme.swift`) : fond crème, encre violette, corail pour l'action, cinq
 pastels (`Pastel.peche`, `.lavande`, `.menthe`, `.ciel`, `.beurre`) avec leur ombre pleine en bas, police arrondie
 partout (`.fontDesign(.rounded)` à la racine), et Hector, le coach : un hoplite dessiné à l'encre, au casque ouvert en T
-comme l'icône (images `olive-cape`, `-haltere`, `-couronne`, `-tete`, chacune en clair et en sombre ; les yeux sont tracés par
+comme l'icône (images `olive-cape`, `-haltere`, `-tete`, chacune en clair et en sombre ; les yeux sont tracés par
 l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réduit). Les dessins viennent de
 `Dessins/olive/` : `node export.js` les refabrique.
 

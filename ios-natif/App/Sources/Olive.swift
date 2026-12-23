@@ -9,8 +9,8 @@ import UIKit
 /// eux, sont tracés ici : ce sont eux qui donnent l'humeur.
 struct Olive: View {
     enum Humeur { case contente, joyeuse, concentree }
-    /// La cape de tous les jours, l'haltère des séances, la couronne d'olivier des réussites.
-    enum Pose: String { case cape, haltere, couronne }
+    /// La cape de tous les jours, l'haltère des séances.
+    enum Pose: String { case cape, haltere }
 
     var humeur: Humeur = .contente
     var pose: Pose = .cape
