@@ -1,40 +1,23 @@
 import SwiftUI
 import UIKit
 import CoreMotion
+import AskesisCoeur
 
 /// La gourde de l'hydratation : une bouteille de sport en verre, dessinée image par image comme dans l'appli web. Le verre a de
 /// l'épaisseur (bords qui accrochent la lumière, reflets, fond épais), l'eau monte avec ce qui a été bu, sa surface est une vraie
 /// simulation (une rangée de ressorts qui se tirent : une éclaboussure fait des ondes qui rebondissent sur les parois), elle penche avec
 /// le téléphone et clapote quand on le secoue. Quand on ajoute de l'eau, le bouchon se dévisse, un filet tombe en accélérant et frappe
-/// la surface (ondes, gouttes, bulles), le niveau monte, puis le bouchon revient.
+/// la surface (ondes, gouttes, bulles), le niveau monte, puis le bouchon revient (le versement lui-même : `VersementEau`, dans le
+/// cœur, où plusieurs appuis de suite font une seule montée sans arrêt).
 /// Repère : le coin haut gauche de la gourde (60 × 86), la toile déborde au-dessus (le filet) et autour (l'ombre).
 final class MoteurGourde {
-    static let plein = 37.4, vide = 80.8, x0 = 30.0, source = -22.0, gravite = 0.0016
+    static let vide = VersementEau.vide, x0 = 30.0, source = VersementEau.source
     static let n = 36, xg = 11.6, xd = 48.4
     static let marges = (haut: 24.0, cote: 8.0, bas: 8.0)
     static let largeur = 60 + 2 * marges.cote, hauteur = 86 + marges.haut + marges.bas
 
     struct Goutte { var x, y, vx, vy, r: Double }
     struct Bulle { var x, y, r, vy, phase: Double }
-
-    /// Un versement (ou un retrait) en cours (`gourdeAnim`).
-    struct Versement {
-        var ajout: Bool
-        var t0: Double
-        var quota: Double
-        var atteintAvant: Bool
-        var depuis, vers, part: Double
-        var mlDepuis, mlVers, mlAffiche, cumul: Double
-        var impact: Double?
-        var debutMontee: Double?
-        var finVersement: Double?
-        var tete = MoteurGourde.source
-        var queue: Double?
-        var debutQueue = 0.0
-        var finQueue: Double?
-        var chocSuivant = 0.0, goutteSuivante = 0.0, bulleSuivante = 0.0
-        var recompense = false
-    }
 
     var part = 0.04, cible = 0.04, vPart = 0.0
     var h = [Double](repeating: 0, count: n + 1), v = [Double](repeating: 0, count: n + 1)
@@ -44,9 +27,9 @@ final class MoteurGourde {
     var bouchon = 0.0, eclat = 0.0, ok = 0.0, vOk = 0.0
     var t = 0.0
     var atteint = false
-    var anim: Versement?
-    /// Le total qui défile pendant le versement, en litres (« 0,75 »), ou `nil` hors versement.
-    var texteAffiche: String?
+    /// Le versement (ou le retrait) en cours.
+    var anim: VersementEau?
+    private var chocSuivant = 0.0, goutteSuivante = 0.0, bulleSuivante = 0.0
     private var dernier = 0.0, reste = 0.0
 
     // MARK: Géométrie
@@ -68,17 +51,7 @@ final class MoteurGourde {
     static let interieur: Path = { var p = MoteurGourde.forme(1.6); p.closeSubpath(); return p }()
     static let bordInterieur: Path = MoteurGourde.forme(1.6)
 
-    static func ySurface(_ part: Double) -> Double { vide - part * (vide - plein) }
-    static func partGourde(_ ml: Double, _ quota: Double) -> Double { max(0.04, min(1, (quota > 0 ? max(0, min(100, ml / quota * 100)) : 0) / 100)) }
-    static func litres(_ ml: Double) -> String {
-        let v = (ml / 10).rounded() / 100
-        return JSONFormat.fr(v)
-    }
-    private static func adoucir(_ x: Double) -> Double {
-        let x = max(0, min(1, x))
-        return x < 0.5 ? 2 * x * x : 1 - pow(2 - 2 * x, 2) / 2
-    }
-    private static func duree(_ ml: Double) -> Double { min(1400, 380 + 0.75 * abs(ml)) }
+    static func ySurface(_ part: Double) -> Double { VersementEau.surface(part) }
 
     // MARK: Simulation
 
@@ -136,6 +109,8 @@ final class MoteurGourde {
         let cibleOk = atteint ? 1.0 : 0.0
         vOk += (cibleOk - ok) * 0.09 - vOk * 0.28; ok += vOk
         if abs(cibleOk - ok) < 0.003 && abs(vOk) < 0.003 { ok = cibleOk; vOk = 0 }
+        // Le bouchon : dévissé tant que de l'eau tombe, puis il revient.
+        bouchon = anim?.ouvert == true ? min(1, bouchon + 0.09) : max(0, bouchon - 0.07)
         let pts = surface(Self.ySurface(part))
         gouttes = gouttes.compactMap { d in
             var d = d
@@ -180,89 +155,60 @@ final class MoteurGourde {
     /// Verse ou retire de l'eau : `avantMl` → `apresMl` (`verserGourde`).
     func verser(avantMl: Double, apresMl: Double, quota: Double, now: Double) {
         guard avantMl != apresMl else { return }
-        let ajout = apresMl > avantMl
-        if var a = anim, a.ajout, ajout, a.queue == nil {
-            // Appui pendant que l'eau coule : même filet, jusqu'au nouveau total.
-            a.cumul += apresMl - avantMl
-            a.vers = Self.partGourde(apresMl, quota); a.mlVers = apresMl
-            if a.impact != nil {
-                a.depuis = a.part; a.mlDepuis = a.mlAffiche; a.debutMontee = now
-                a.finVersement = max(a.finVersement ?? now, now) + Self.duree(apresMl - avantMl) * 0.8
-            }
-            anim = a
+        var a = anim ?? VersementEau(part: part, ml: avantMl, quota: quota)
+        a.viser(ml: apresMl, quota: quota, now: now, bouchon: bouchon)
+        anim = a
+    }
+
+    /// Le total noté a changé ailleurs que sur + et − : le niveau suit, sans filet.
+    func suivre(ml: Double, quota: Double, atteint nouveau: Bool, now: Double) {
+        guard var a = anim else {
+            atteint = nouveau
+            niveau(VersementEau.part(ml, quota), immediat: false)
             return
         }
-        let depuis = anim?.part ?? part, mlDepuis = anim?.mlAffiche ?? avantMl
-        if anim != nil { arreter() }
-        anim = Versement(ajout: ajout, t0: now, quota: quota, atteintAvant: avantMl >= quota, depuis: depuis, vers: Self.partGourde(apresMl, quota), part: depuis,
-                         mlDepuis: mlDepuis, mlVers: apresMl, mlAffiche: mlDepuis, cumul: apresMl - avantMl, impact: ajout ? nil : now, debutMontee: ajout ? nil : now,
-                         finVersement: ajout ? nil : now + 560)
+        guard a.ml != ml || a.quota != quota else { return }
+        a.viser(ml: ml, quota: quota, now: now, bouchon: bouchon, filet: false)
+        anim = a
+    }
+
+    /// Sans animation : le niveau du total noté, rien qui coule.
+    func poser(_ nouvelle: Double, atteint nouveau: Bool) {
+        anim = nil
+        t = 0; part = nouvelle; cible = nouvelle; vPart = 0; bouchon = 0
+        atteint = nouveau; ok = nouveau ? 1 : 0; vOk = 0
     }
 
     func arreter() {
-        guard let a = anim else { return }
         anim = nil
-        part = a.part; vPart = 0; bouchon = 0
-        texteAffiche = nil
+        vPart = 0
     }
 
     private func etapeVersement(_ now: Double) {
         guard var a = anim else { return }
-        var ySurf = Self.ySurface(a.part)
-        if a.ajout {
-            if a.finQueue == nil { bouchon = min(1, bouchon + 0.09) }
-            if a.impact == nil {
-                let tt = max(0, now - a.t0 - 140)
-                a.tete = Self.source + 0.5 * Self.gravite * tt * tt
-                if a.tete >= ySurf {
-                    a.impact = now; a.debutMontee = now
-                    a.finVersement = now + Self.duree(a.cumul)
-                    impulsion(Self.x0, 2.4)
-                    lancerGouttes(ySurf, 5)
-                }
-            }
-            if let fin = a.finVersement, now >= fin, a.queue == nil { a.queue = Self.source; a.debutQueue = now }
-            if a.queue != nil, a.finQueue == nil {
-                let tt = now - a.debutQueue
-                let nouvelle = Self.source + 0.5 * Self.gravite * tt * tt
-                a.queue = nouvelle
-                if nouvelle >= ySurf { a.finQueue = now; recompense(&a) }
-            }
-        } else if now - a.t0 < 80 {
-            vIncl += 0.004
-        }
-        if a.finQueue != nil || !a.ajout { bouchon = max(0, bouchon - 0.07) }
-        if let debut = a.debutMontee, let fin = a.finVersement {
-            let k = Self.adoucir((now - debut) / max(1, fin - debut))
-            a.part = a.depuis + (a.vers - a.depuis) * k
-            a.mlAffiche = a.mlDepuis + (a.mlVers - a.mlDepuis) * k
-        }
-        if !a.ajout, let fin = a.finVersement, now >= fin { recompense(&a) }
+        let impacts = a.avancer(now)
         part = a.part; vPart = 0; cible = a.vers
-        ySurf = Self.ySurface(a.part)
-        texteAffiche = Self.litres(a.mlAffiche)
+        let ySurf = Self.ySurface(part)
+        if let debut = a.retrait, now - debut < 80 { vIncl += 0.004 }
+        for _ in 0..<impacts {
+            impulsion(Self.x0, 2.4)
+            lancerGouttes(ySurf, 5)
+        }
         // Sous le filet : la surface frappée, des gouttes, des bulles qui plongent puis remontent.
-        if a.ajout, a.impact != nil, a.finQueue == nil {
-            if now >= a.chocSuivant { impulsion(Self.x0 + (Double.random(in: 0..<1) - 0.5) * 2, 0.7); a.chocSuivant = now + 90 }
-            if now >= a.goutteSuivante { lancerGouttes(ySurf, 1); a.goutteSuivante = now + 110 }
-            if now >= a.bulleSuivante {
+        if a.filets.contains(where: \.arrive) {
+            if now >= chocSuivant { impulsion(Self.x0 + (Double.random(in: 0..<1) - 0.5) * 2, 0.7); chocSuivant = now + 90 }
+            if now >= goutteSuivante { lancerGouttes(ySurf, 1); goutteSuivante = now + 110 }
+            if now >= bulleSuivante {
                 bulles.append(Bulle(x: Self.x0 + (Double.random(in: 0..<1) - 0.5) * 5, y: ySurf + 2, r: 0.5 + Double.random(in: 0..<1) * 0.8, vy: 0.5 + Double.random(in: 0..<1) * 0.5, phase: Double.random(in: 0..<6)))
-                a.bulleSuivante = now + 70
+                bulleSuivante = now + 70
             }
         }
-        // Fin : l'eau ne coule plus et le bouchon est revenu.
-        let fini = (!a.ajout || a.finQueue != nil) && bouchon == 0 && now - (a.finQueue ?? a.finVersement ?? now) > 900
-        anim = a
-        if fini { arreter() }
-    }
-
-    /// Dès que l'eau a fini de couler : un éclat traverse la gourde si l'objectif vient d'être atteint.
-    private func recompense(_ a: inout Versement) {
-        if a.recompense { return }
-        a.recompense = true
-        let atteintMaintenant = a.mlVers >= a.quota
-        atteint = atteintMaintenant
-        if atteintMaintenant && !a.atteintAvant { eclat = t }
+        guard a.calme else { anim = a; return }
+        // L'eau a fini de couler : un éclat traverse la gourde si l'objectif vient d'être atteint.
+        let nouveau = a.quota > 0 && a.ml >= a.quota
+        if nouveau && !atteint { eclat = t }
+        atteint = nouveau
+        anim = nil
     }
 
     // MARK: Les capteurs
@@ -279,19 +225,6 @@ final class MoteurGourde {
         if abs(ax) > 0.8 { vIncl += max(-0.012, min(0.012, ax * 0.0012)) }
         if abs(ay) > 1.2 { impulsion(Self.xg + Double.random(in: 0..<1) * (Self.xd - Self.xg), max(-1, min(1, ay * 0.12))) }
     }
-}
-
-/// Les nombres écrits à la française (« 0,25 », « 2 »).
-enum JSONFormat {
-    private static let formateur: NumberFormatter = {
-        let f = NumberFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.maximumFractionDigits = 2
-        f.minimumFractionDigits = 0
-        return f
-    }()
-
-    static func fr(_ v: Double) -> String { formateur.string(from: NSNumber(value: v)) ?? String(v) }
 }
 
 /// Les capteurs de mouvement, écoutés seulement pendant que la gourde est à l'écran.
@@ -439,10 +372,10 @@ extension MoteurGourde {
             }
         }
 
-        // 4. Le filet qui coule, du haut jusqu'à la surface.
-        if let a = anim, a.ajout, now - a.t0 >= 140, a.finQueue == nil {
-            let hauteP = a.queue ?? Self.source
-            let basse = min(a.impact != nil ? Double.infinity : a.tete, ySurf + 1.2)
+        // 4. Les filets qui coulent, du haut jusqu'à la surface (le nouveau suit la fin du précédent).
+        for filet in anim?.filets ?? [] where now >= filet.depart {
+            let hauteP = filet.queue ?? Self.source
+            let basse = min(filet.arrive ? Double.infinity : filet.tete, ySurf + 1.2)
             if basse - hauteP > 0.6 {
                 func larg(_ y: Double) -> Double { 3.3 - 1.1 * min(1, max(0, (y - Self.source) / 95)) }
                 func centre(_ y: Double) -> Double { Self.x0 + 0.32 * sin(now / 60 + y * 0.4) * min(1, max(0, (y - Self.source) / 30)) }
@@ -471,7 +404,7 @@ extension MoteurGourde {
                     ctx.stroke(reflet, with: lineaire([(0, Color.white.opacity(0)), (0.25, Color.white.opacity(0.55 + 0.25 * sin(now / 90))), (1, Color.white.opacity(0.35))], de: pt(0, hauteP), a: pt(0, basse)),
                                style: trait(0.6))
                     // À l'impact : une couronne d'écume qui palpite.
-                    if a.impact != nil && basse >= ySurf {
+                    if filet.arrive && basse >= ySurf {
                         let r = 2.6 + 0.9 * sin(now / 55)
                         var c = ctx
                         c.translateBy(x: centre(ySurf), y: ySurf + 0.4); c.scaleBy(x: 1, y: 0.32)
@@ -493,7 +426,7 @@ extension MoteurGourde {
             let dEclat = now - eclat
             if eclat > 0 && dEclat < 1100 {
                 var e = v
-                e.translateBy(x: -20 + 100 * Self.adoucir(dEclat / 1100), y: 0)
+                e.translateBy(x: -20 + 100 * VersementEau.adoucir(dEclat / 1100), y: 0)
                 e.concatenate(CGAffineTransform(a: 1, b: 0, c: -0.35, d: 1, tx: 0, ty: 0))
                 e.fill(Path(CGRect(x: -8, y: 0, width: 16, height: 100)),
                        with: lineaire([(0, Color.white.opacity(0)), (0.5, Color.white.opacity(0.75)), (1, Color.white.opacity(0))], de: pt(-8, 0), a: pt(8, 0)))
@@ -535,7 +468,7 @@ extension MoteurGourde {
         bague.addQuadCurve(to: pt(37.7, 19.9), control: pt(38.5, 19.9)); bague.addLine(to: pt(22.3, 19.9)); bague.addQuadCurve(to: pt(21.5, 19.1), control: pt(21.5, 19.9)); bague.addLine(to: pt(21.5, 18.3))
         bague.addQuadCurve(to: pt(22.3, 17.5), control: pt(21.5, 17.5))
         ctx.fill(bague, with: cylindre(21.5, 38.5, C.bague))
-        let e = Self.adoucir(bouchon)
+        let e = VersementEau.adoucir(bouchon)
         do {
             var b = ctx
             b.translateBy(x: 30 + 15 * e, y: 10.75 - 12 * e)
@@ -591,6 +524,9 @@ extension MoteurGourde {
 /// La gourde à l'écran : elle s'anime tant qu'elle est visible (hors mouvement réduit, où elle reste une image fixe).
 struct VueGourde: View {
     let moteur: MoteurGourde
+    /// Le total noté, dessiné tel quel quand les animations sont réduites.
+    let part: Double
+    let atteint: Bool
     @Environment(\.colorScheme) private var schema
     @Environment(\.accessibilityReduceMotion) private var sansMouvement
     @Environment(\.scenePhase) private var phase
@@ -603,7 +539,7 @@ struct VueGourde: View {
                 c.translateBy(x: (Double(taille.width) - MoteurGourde.largeur * echelle) / 2, y: (Double(taille.height) - MoteurGourde.hauteur * echelle) / 2)
                 c.scaleBy(x: echelle, y: echelle)
                 let now = ligne.date.timeIntervalSinceReferenceDate * 1000
-                if sansMouvement { moteur.t = 0 } else { moteur.avancer(now) }
+                if sansMouvement { moteur.poser(part, atteint: atteint) } else { moteur.avancer(now) }
                 moteur.dessiner(c, now: now, sombre: schema == .dark)
             }
         }

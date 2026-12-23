@@ -381,6 +381,54 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertEqual(litres(eau.label), avant + 0.5, accuracy: 0.001, eau.label)
     }
 
+    /// Des appuis de suite : l'eau continue de couler (photos à l'œil, le calcul est vérifié dans `VersementEauTests`), et tout est compté.
+    func testAppuyerEncorePendantQueLEauCoule() {
+        ouvrir("suivi", "Eau bue")
+        let plus = app.buttons["Ajouter 250 ml"]
+        amener(plus)
+        let eau = contenant("Eau bue : ")
+        let avant = litres(eau.label)
+        for i in 1...4 {
+            plus.tap()
+            photo("eau-coule-\(i)")
+        }
+        attendre(3)
+        photo("eau-calme")
+        XCTAssertEqual(litres(eau.label), avant + 1, accuracy: 0.001, eau.label)
+    }
+
+    /// Le halo de la photo de profil tient dans l'en-tête, sans être coupé.
+    func testLeHaloDeLaPhotoEstEntier() {
+        ouvrir("repas", "Mon profil")
+        let photoProfil = app.buttons["Mon profil"]
+        XCTAssertTrue(photoProfil.waitForExistence(timeout: 10))
+        photo("en-tete-photo")
+        // Le trait du halo passe entre 25,5 et 28,5 points du centre : la même teinte tout autour, jusqu'à son bord.
+        let r = photoProfil.frame
+        let gauche = couleur(r.midX - 28, r.midY)
+        for (nom, dx, dy) in [("haut", 0.0, -28.0), ("bas", 0, 28), ("droite", 28, 0)] {
+            let c = couleur(r.midX + dx, r.midY + dy)
+            let ecart = zip(c, gauche).map { abs($0 - $1) }.max() ?? 255
+            XCTAssertLessThan(ecart, 40, "halo coupé (\(nom)) : \(c) au lieu de \(gauche)")
+        }
+        // … et ce n'est pas la couleur du fond.
+        let fond = couleur(r.midX, r.midY - 60)
+        XCTAssertGreaterThan(zip(fond, gauche).map { abs($0 - $1) }.max() ?? 0, 40, "pas de halo : \(gauche), fond \(fond)")
+    }
+
+    /// La couleur (rouge, vert, bleu) d'un point de l'écran.
+    private func couleur(_ x: CGFloat, _ y: CGFloat) -> [Int] {
+        guard let entiere = XCUIScreen.main.screenshot().image.cgImage else { return [0, 0, 0] }
+        let echelle = CGFloat(entiere.width) / app.frame.width
+        guard let point = entiere.cropping(to: CGRect(x: (x * echelle).rounded(), y: (y * echelle).rounded(), width: 1, height: 1)) else { return [0, 0, 0] }
+        var octets = [UInt8](repeating: 0, count: 4)
+        octets.withUnsafeMutableBytes { place in
+            let toile = CGContext(data: place.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            toile?.draw(point, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        return octets.prefix(3).map(Int.init)
+    }
+
     private func litres(_ texte: String) -> Double {
         let t = texte.replacingOccurrences(of: "Eau bue : ", with: "").prefix { $0.isNumber || $0 == "," }
         return Double(t.replacingOccurrences(of: ",", with: ".")) ?? -1

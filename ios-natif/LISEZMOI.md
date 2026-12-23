@@ -491,7 +491,8 @@ Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester 
   bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Les pas et l'eau sont côte à côte (`CartesRepasVues.swift`) : une chaussure au trait
   qui verdit du talon vers la pointe à mesure qu'on approche des 7 500 pas, et la gourde, chacune avec + au-dessus de − (500 pas ou 250 ml par touche ; tenu, le
   bouton continue de plus en plus vite et le total s'écrit une seule fois au lâcher ; un appui annulé par le défilement n'écrit rien) et la valeur en petit
-  dessous ; toucher le dessin ouvre la saisie exacte. Le poids se suit dans Progrès › Corps.
+  dessous ; toucher le dessin ouvre la saisie exacte. Le poids se suit dans Progrès › Corps. Le versement lui-même est calculé dans le cœur (`VersementEau.swift`) : chaque
+  appui ajoute sa montée à celles en route, l'eau ne s'arrête donc pas quand on appuie encore, et un appui à la fin d'un filet en lance un autre derrière lui (`VersementEauTests`).
 
 ## Séances prévues, corps de la séance en cours, première connexion
 

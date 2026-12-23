@@ -16,6 +16,9 @@ struct SalutDemarrage: View {
     /// La fenêtre du palier et des badges.
     @State private var palierOuvert = false
 
+    /// La marge au-dessus et au-dessous de la photo : son halo dépasse de 7,5 points, sa lueur de 8 de plus.
+    static let margeHalo: CGFloat = 16
+
     struct Niveau: Equatable {
         var palier = 0
         var part = 0.0
@@ -90,7 +93,8 @@ struct SalutDemarrage: View {
             .accessibilityValue(HaloSynchro.texte(application.synchro))
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 6)
+        // La rangée de la liste coupe ce qui dépasse : de la place pour le halo de la photo et sa lueur.
+        .padding(.vertical, Self.margeHalo)
         .accessibilityElement(children: .contain)
         .task(id: application.version) { niveau = calculer() }
         .task { if demonstration == "palier-badges" { palierOuvert = true } }

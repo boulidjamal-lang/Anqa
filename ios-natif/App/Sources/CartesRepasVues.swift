@@ -281,7 +281,7 @@ struct TuileEau: View {
                 VStack(spacing: 5) {
                     // La toile garde de la place au-dessus du bouchon pour le filet d'eau, et un peu dessous pour l'ombre :
                     // elle mord sur les marges.
-                    VueGourde(moteur: moteur)
+                    VueGourde(moteur: moteur, part: VersementEau.part(bu, modele.eau.besoin), atteint: atteint)
                         .frame(height: 112)
                         .padding(.top, -23)
                         .padding(.bottom, -7)
@@ -309,26 +309,23 @@ struct TuileEau: View {
         .sensoryFeedback(.success, trigger: bravo)
         .onAppear {
             moteur.atteint = modele.eau.atteint
-            moteur.niveau(MoteurGourde.partGourde(modele.eau.bu, modele.eau.besoin), immediat: true)
+            moteur.niveau(VersementEau.part(modele.eau.bu, modele.eau.besoin), immediat: true)
             capteurs.demarrer(moteur)
         }
         .onDisappear { capteurs.arreter() }
         .onChange(of: phase) { _, nouvelle in
             if nouvelle == .active { capteurs.demarrer(moteur) } else { capteurs.arreter() }
         }
-        // Une saisie ailleurs : le niveau suit (hors appui et versement, qui s'en chargent eux-mêmes).
+        // Une saisie ailleurs : le niveau suit (hors appui, qui s'en charge lui-même).
         .onChange(of: modele.eau) { _, eau in
-            if moteur.anim == nil && attente == 0 {
-                moteur.atteint = eau.atteint
-                moteur.niveau(MoteurGourde.partGourde(eau.bu, eau.besoin), immediat: false)
-            }
+            if attente == 0 { moteur.suivre(ml: eau.bu, quota: eau.besoin, atteint: eau.atteint, now: maintenant) }
         }
         .onChange(of: modele.jour) { _, _ in
             attente = 0
             etiquette = nil
             moteur.arreter()
             moteur.atteint = modele.eau.atteint
-            moteur.niveau(MoteurGourde.partGourde(modele.eau.bu, modele.eau.besoin), immediat: true)
+            moteur.niveau(VersementEau.part(modele.eau.bu, modele.eau.besoin), immediat: true)
         }
     }
 

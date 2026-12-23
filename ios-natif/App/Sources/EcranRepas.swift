@@ -154,6 +154,8 @@ struct EcranRepas: View {
                         withAnimation(.easeInOut(duration: 0.45)) { application.salutAffiche = false }
                     }
             }
+            // L'en-tête a ses propres marges (la place du halo de la photo) : l'écart avec la suite reste le même.
+            .listSectionSpacing(4)
             // Le message de l'administrateur à tous (`annonce`), jusqu'à ce que la personne le ferme.
             if let annonce = application.annonce {
                 Section {
@@ -266,7 +268,7 @@ struct EcranRepas: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(14)
-        .contentMargins(.top, 8, for: .scrollContent)
+        .contentMargins(.top, 0, for: .scrollContent)
         // Pas de barre du haut : la roulette des jours (mois, « Aujourd'hui », jours) fait déjà ce travail ; le témoin de synchro est dans son en-tête.
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom) {
