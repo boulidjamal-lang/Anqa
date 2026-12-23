@@ -403,6 +403,9 @@ final class EnchainementsTests: XCTestCase {
         let plus = app.buttons["Ajouter 250 ml"], moins = app.buttons["Retirer 250 ml"]
         amener(plus)
         let eau = contenant("Eau bue : ")
+        // La démo part de zéro, où − est éteint : un verre d'abord, puis le calme.
+        plus.tap()
+        attendre(4)
         // Au-dessus du goulot, là où passe le filet.
         let filet = CGPoint(x: eau.frame.midX, y: eau.frame.minY - 10)
         let calme = couleur(filet.x, filet.y), avant = litres(eau.label)
@@ -485,7 +488,7 @@ final class EnchainementsTests: XCTestCase {
         amener(sortir)
         sortir.tap()
         attendre(1)
-        app.buttons.matching(NSPredicate(format: "label == 'Se déconnecter'")).allElementsBoundByIndex.last?.tap()
+        app.sheets.buttons["Se déconnecter"].firstMatch.tap()
         attendre(3)
         photo("profil-deconnecte")
         let champ = app.textFields.firstMatch
