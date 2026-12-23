@@ -69,7 +69,7 @@ struct TuilePas: View {
     @State private var tics = 0
     @State private var bravo = 0
     @State private var rebond = false
-    /// Les 7 500 pas franchis : Hector passe sa couronne de laurier au-dessus de la chaussure, quelques secondes.
+    /// Les 7 500 pas franchis : Hector passe avec sa couronne d'olivier à la place de la chaussure, quelques secondes.
     @State private var couronne = false
 
     private static let repere = 7500.0
@@ -83,6 +83,8 @@ struct TuilePas: View {
                     VueChaussure(part: min(1, pas / Self.repere))
                         .frame(height: 86)
                         .scaleEffect(rebond ? 1.12 : 1)
+                        // Hector prend sa place : elle dépassait de chaque côté du casque.
+                        .opacity(couronne ? 0 : 1)
                         .overlay {
                             if couronne {
                                 Olive(humeur: .joyeuse, pose: .couronne, salue: true, taille: 84)
@@ -384,6 +386,9 @@ struct BoutonRepete: View {
     @State private var boucle: Task<Void, Never>?
     @State private var presse = false
     @State private var valide = false
+    /// La touche a été plus rapide que l'annonce de l'appui : elle est déjà comptée, l'annonce qui suit n'en refait pas une
+    /// (le total montait d'un pas de trop, puis revenait).
+    @State private var devance = false
     /// Le numéro de l'appui : la vérification d'un appui fini ne touche pas au suivant (deux touches rapides).
     @State private var numero = 0
 
@@ -391,7 +396,14 @@ struct BoutonRepete: View {
         Button {
             boucle?.cancel()
             boucle = nil
-            if !presse { tic() }
+            if !presse {
+                tic()
+                devance = true
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(250))
+                    devance = false
+                }
+            }
             presse = false
             valide = true
             valider()
@@ -405,6 +417,10 @@ struct BoutonRepete: View {
         }
         .buttonStyle(StyleRepete { oui in
             if oui {
+                if devance {
+                    devance = false
+                    return
+                }
                 presse = true
                 valide = false
                 numero += 1
