@@ -90,7 +90,7 @@ final class RobotBoutonsTests: XCTestCase {
 
     /// Ce qui n'appartient pas à l'app (le clavier, la poignée d'une feuille) ou se juge une fois pour toutes.
     private static let systeme: Set<String> = ["Poignée de feuille", "Clavier suivant", "Dicter", "Effacer le texte", "fermer le pop-up", "Sheet Grabber", "Next keyboard", "Dictate", "Clear text", "dismiss popup"]
-    private static let onglets: Set<String> = ["Jour", "Séance", "Ajouter un repas", "Progrès", "Moi", "Admin"]
+    private static let onglets: Set<String> = ["Jour", "Séance", "Ajouter un repas", "Progrès", "Admin"]
     /// Les boutons déjà touchés, tous écrans confondus : la barre d'onglets ou « Fermer » se jugent deux fois, pas quarante.
     private var dejaVus: [String: Int] = [:]
     /// Un bouton, sans ses chiffres : les lignes d'une même liste se ressemblent.

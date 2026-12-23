@@ -179,7 +179,7 @@ public final class ClientIA {
     /// L'IA en ligne (Gemini, par le serveur) répond ; coupée, rien ne part au serveur et tout passe par l'IA de l'iPhone.
     public var enLigne = true
     /// Ce qu'on dit quand une demande aurait dû partir en ligne.
-    public static let iaEnLigneCoupee = "L'IA en ligne est coupée pour l'instant : seule l'IA de ton iPhone répond (Moi › Réglages › Intelligence artificielle)."
+    public static let iaEnLigneCoupee = "L'IA en ligne est coupée pour l'instant : seule l'IA de ton iPhone répond (ton profil › Intelligence artificielle)."
 
     /// Ce que donne la lecture d'une analyse suivie.
     enum Lecture { case erreur, absente, ligne(LigneAnalyseIA) }

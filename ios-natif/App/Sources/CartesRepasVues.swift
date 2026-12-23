@@ -350,13 +350,13 @@ struct TuileEau: View {
         effacerEtiquette()
     }
 
-    /// Le doigt est parti faire défiler l'écran : rien n'est noté, la gourde revient où elle était.
+    /// Le doigt est parti faire défiler l'écran : rien n'est noté, la gourde revient où elle était (sans rien verser : un − oublié
+    /// n'est pas de l'eau bue).
     private func annuler() {
         guard attente != 0 else { return }
-        let avant = modele.eau.bu + attente
         attente = 0
         etiquette = nil
-        moteur.verser(avantMl: avant, apresMl: modele.eau.bu, quota: modele.eau.besoin, now: maintenant)
+        moteur.suivre(ml: modele.eau.bu, quota: modele.eau.besoin, atteint: modele.eau.atteint, now: maintenant)
     }
 
     private func effacerEtiquette() {

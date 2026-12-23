@@ -111,7 +111,7 @@ struct SectionsResume: View {
                     Text(resume.serieSuite).font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            // La grille de 20 semaines (celle qui était dans Moi).
+            // La grille de 20 semaines (celle qui était dans le profil).
             Group {
                 if let regularite {
                     GrilleRegularite(regularite: regularite, titre: false)

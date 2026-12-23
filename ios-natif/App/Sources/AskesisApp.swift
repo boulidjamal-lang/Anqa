@@ -161,6 +161,10 @@ struct Onglets: View {
     @State private var invitationOuverte: DuoGymbro?
     /// La hauteur des bandeaux posés au-dessus de la barre (0 : aucun).
     @State private var bandeaux: CGFloat = 0
+    /// « Mon profil », ouvert par le rond en haut des onglets.
+    @State private var profilOuvert = false
+    /// Gymbro, ouvert par une alerte de défi.
+    @State private var gymbroOuvert = false
     /// Le + de la barre touché : l'écran du jour ouvre l'ajout du repas du moment.
     @State private var ajoutDemande = 0
 
@@ -189,7 +193,7 @@ struct Onglets: View {
     /// Les onglets, sous la barre d'Olive.
     private var ongletsEtBarre: some View {
         TabView(selection: $onglet) {
-            // La barre du système est cachée : celle d'Olive (Jour · Séance · + · Progrès · Moi) est posée par-dessus.
+            // La barre du système est cachée : celle d'Olive (Jour · Séance · + · Progrès) est posée par-dessus.
             EcranRepas(ajoutDemande: ajoutDemande)
                 .avecBarreOlive()
                 .tag("repas")
@@ -199,9 +203,6 @@ struct Onglets: View {
             EcranProgres()
                 .avecBarreOlive()
                 .tag("progres")
-            EcranProfil()
-                .avecBarreOlive()
-                .tag("profil")
             // L'Administration : seulement pour le compte que le serveur reconnaît comme administrateur.
             if afficherAdmin {
                 EcranAdmin()
@@ -246,14 +247,16 @@ struct Onglets: View {
         .task { application.suivreLeJour() }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in application.suivreLeJour() }
         .onChange(of: application.rappelTouche, initial: true) { _, type in
-            // Toucher une notification ouvre ce qu'il faut : la séance (en pause, prévue, avant), sinon Repas du jour.
+            // Toucher une notification ouvre ce qu'il faut : la séance (en pause, prévue, avant), sinon Repas du jour ; le rond du
+            // haut des onglets, le profil, par-dessus l'onglet où l'on est.
             guard let type else { return }
-            onglet = ["pause", "seance", "avant", "defi"].contains(type) ? "seance" : (type == "profil" ? "profil" : "repas")
+            profilOuvert = type == "profil"
+            if type != "profil" { onglet = ["pause", "seance", "avant", "defi"].contains(type) ? "seance" : "repas" }
             application.rappelTouche = nil
         }
         .onChange(of: application.seanceDemandee) { _, demande in
-            // Le coach de Repas ouvre un programme ou la saisie du cardio dans Séance.
-            if demande != nil { onglet = "seance" }
+            // Le coach de Repas ouvre un programme ou la saisie du cardio dans Séance (Gymbro, sous le profil, une séance à deux).
+            if demande != nil { profilOuvert = false; onglet = "seance" }
         }
         .onChange(of: application.progresDemande) { _, demande in
             // Un autre écran (la carte « Ta semaine », une macro) ouvre le détail dans Progrès.
@@ -264,6 +267,8 @@ struct Onglets: View {
     /// Les feuilles, bandeaux et alertes posés par-dessus les onglets.
     private func avecFeuilles<V: View>(_ base: V) -> some View {
         base
+        .sheet(isPresented: $profilOuvert) { EcranProfil() }
+        .sheet(isPresented: $gymbroOuvert) { EcranGymbro() }
         // La première connexion : le questionnaire (sexe, âge, taille, poids, activité, objectif), une fois le profil relu au serveur et le nom choisi.
         .fullScreenCover(isPresented: questionnaireOuvert) {
             FeuilleBilanInitial()
@@ -321,7 +326,12 @@ struct Onglets: View {
             Button("Super !") { application.defiGagne = nil }
         } message: { Text("\(application.defiGagne?.exercice ?? "") · badge Vainqueur et +\(Defis.xpVictoire) XP de saison") }
         .alert("Tu t'es fait dépasser", isPresented: Binding(get: { application.defiDepasse != nil && application.defiGagne == nil }, set: { if !$0 { application.defiDepasse = nil } })) {
-            Button("Voir") { application.defiDepasse = nil; onglet = "profil"; application.ouvrirGymbro = "classement" }
+            Button("Voir") {
+                application.defiDepasse = nil
+                application.ouvrirGymbro = "classement"
+                // L'alerte se referme d'abord : iOS n'ouvre rien avant.
+                Task { await attendreLesFeuillesRefermees(); gymbroOuvert = true }
+            }
             Button("Plus tard", role: .cancel) { application.defiDepasse = nil }
         } message: { Text("@\(application.defiDepasse?.devant ?? "") t'a dépassé : \(application.defiDepasse?.exercice ?? "")") }
         .alert("Analyse de ton repas", isPresented: Binding(get: { application.infoIA != nil }, set: { _ in application.infoIA = nil })) {
@@ -333,7 +343,7 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { onglet = "profil" }
+            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
             if ["corps", "compo", "mesures", "photos", "courbe-7j", "regularite", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou"].contains(demonstration ?? "") { onglet = "seance" }
         }

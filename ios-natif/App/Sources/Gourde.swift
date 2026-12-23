@@ -8,7 +8,7 @@ import AskesisCoeur
 /// simulation (une rangée de ressorts qui se tirent : une éclaboussure fait des ondes qui rebondissent sur les parois), elle penche avec
 /// le téléphone et clapote quand on le secoue. Quand on ajoute de l'eau, le bouchon se dévisse, un filet tombe en accélérant et frappe
 /// la surface (ondes, gouttes, bulles), le niveau monte, puis le bouchon revient (le versement lui-même : `VersementEau`, dans le
-/// cœur, où plusieurs appuis de suite font une seule montée sans arrêt).
+/// cœur, où plusieurs appuis de suite font une seule montée sans arrêt). Retirer de l'eau coupe le filet : le niveau descend, c'est tout.
 /// Repère : le coin haut gauche de la gourde (60 × 86), la toile déborde au-dessus (le filet) et autour (l'ombre).
 final class MoteurGourde {
     static let vide = VersementEau.vide, x0 = 30.0, source = VersementEau.source
@@ -195,7 +195,7 @@ final class MoteurGourde {
             lancerGouttes(ySurf, 5)
         }
         // Sous le filet : la surface frappée, des gouttes, des bulles qui plongent puis remontent.
-        if a.filets.contains(where: \.arrive) {
+        if a.filets.contains(where: \.verse) {
             if now >= chocSuivant { impulsion(Self.x0 + (Double.random(in: 0..<1) - 0.5) * 2, 0.7); chocSuivant = now + 90 }
             if now >= goutteSuivante { lancerGouttes(ySurf, 1); goutteSuivante = now + 110 }
             if now >= bulleSuivante {
@@ -374,6 +374,9 @@ extension MoteurGourde {
 
         // 4. Les filets qui coulent, du haut jusqu'à la surface (le nouveau suit la fin du précédent).
         for filet in anim?.filets ?? [] where now >= filet.depart {
+            // Coupé par un retrait, il s'efface.
+            var ctx = ctx
+            ctx.opacity = filet.opacite(now)
             let hauteP = filet.queue ?? Self.source
             let basse = min(filet.arrive ? Double.infinity : filet.tete, ySurf + 1.2)
             if basse - hauteP > 0.6 {

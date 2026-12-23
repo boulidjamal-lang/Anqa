@@ -192,7 +192,7 @@ final class ConversationGemma: ConversationIA {
     }
 }
 
-/// Le téléchargement de Gemma (Moi › Réglages › Intelligence artificielle) : sa progression, son erreur. Un seul à la fois,
+/// Le téléchargement de Gemma (Mon profil › Intelligence artificielle) : sa progression, son erreur. Un seul à la fois,
 /// gardé même si on quitte la page.
 @MainActor
 @Observable

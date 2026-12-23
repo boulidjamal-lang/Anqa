@@ -159,6 +159,7 @@ struct EcranProgres: View {
                 }
                 .accessibilityLabel("Période analysée : \(modele.periode.libelle)")
             }
+            RondProfilEnBarre()
         }
         .sheet(item: $poidsVise) { saisie in
             FeuilleSaisieRapide(saisie: saisie) { saisie, verifie in modele.valider(saisie, verifie: verifie) }

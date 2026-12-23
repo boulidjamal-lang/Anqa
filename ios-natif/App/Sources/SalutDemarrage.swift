@@ -9,7 +9,6 @@ struct SalutDemarrage: View {
     @Environment(\.ecranDeDemonstration) private var demonstration
     /// Le salut est encore affiché (quelques secondes après le démarrage).
     let bonjour: Bool
-    let profil: () -> Void
 
     /// Le palier de la saison en cours, sa part déjà faite (0…1), le nom de la saison, et les jours suivis d'affilée.
     @State private var niveau = Niveau()
@@ -83,14 +82,7 @@ struct SalutDemarrage: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(niveau.serie) jours suivis d'affilée")
             }
-            Button(action: profil) {
-                BulleGymbro(pseudo: application.pseudo ?? "?", taille: 42, avatar: application.profilSocial?.avatar, cadre: application.cadreChoisi())
-                    // Le halo autour de la photo : le voyant de synchronisation.
-                    .overlay { HaloSynchro(synchro: application.synchro).padding(-6) }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Mon profil")
-            .accessibilityValue(HaloSynchro.texte(application.synchro))
+            RondProfil(taille: 42)
         }
         .padding(.horizontal, 16)
         // La rangée de la liste coupe ce qui dépasse : de la place pour le halo de la photo et sa lueur.
@@ -107,6 +99,40 @@ struct SalutDemarrage: View {
         let passe = calculs.passeSaison()
         return Niveau(palier: passe.palier, part: Double(passe.pourcentage) / 100, saison: passe.saison.nom, serie: calculs.chiffresVitrine().dAffilee)
     }
+}
+
+/// Le rond du profil, en haut à droite de Jour, Séance et Progrès : ma photo et, en halo autour, le voyant de synchronisation.
+/// Il ouvre « Mon profil ».
+struct RondProfil: View {
+    @Environment(Application.self) private var application
+    let taille: CGFloat
+    /// La place prise, plus large que la photo : toute entière, elle répond au doigt.
+    var zone: CGFloat?
+
+    var body: some View {
+        Button { application.rappelTouche = "profil" } label: {
+            BulleGymbro(pseudo: application.pseudo ?? "?", taille: taille, avatar: application.profilSocial?.avatar, cadre: application.cadreChoisi())
+                .overlay { HaloSynchro(synchro: application.synchro).padding(-taille / 7) }
+                .frame(width: zone, height: zone)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Mon profil")
+        .accessibilityValue(HaloSynchro.texte(application.synchro))
+    }
+}
+
+/// Le rond du profil dans la barre du haut d'un onglet (Séance, Progrès), à la taille de ses voisins et sans leur bulle de verre.
+struct RondProfilEnBarre: ToolbarContent {
+    var body: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: .topBarTrailing) { rond }.sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarTrailing) { rond }
+        }
+    }
+
+    private var rond: some View { RondProfil(taille: 32, zone: 44) }
 }
 
 /// Le voyant de synchronisation, en halo autour de la photo : menthe quand tout est enregistré, un anneau corail qui tourne

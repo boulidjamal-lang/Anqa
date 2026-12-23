@@ -143,8 +143,7 @@ struct EcranRepas: View {
             // L'en-tête : le logo, la date et la photo, toujours là ; « Bonjour » ou « Bonsoir » seulement au démarrage, effacé
             // au bout de quelques secondes.
             Section {
-                SalutDemarrage(bonjour: application.salutAffiche && (demonstration == nil || demonstration == "salut"),
-                               profil: { application.rappelTouche = "profil" })
+                SalutDemarrage(bonjour: application.salutAffiche && (demonstration == nil || demonstration == "salut"))
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .task {

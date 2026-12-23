@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // Le style « Olive » : la mascotte, le gros bouton corail en relief, les cartes à ombre pleine, la barre d'onglets
-// Jour · Séance · + · Progrès · Moi, et le fond crème de toutes les listes.
+// Jour · Séance · + · Progrès, et le fond crème de toutes les listes.
 
 /// Olive, la mascotte : une olive verte avec sa feuille, qui cligne des yeux et respire doucement.
 /// Dessinée dans un repère de 124 × 128 points (celui des maquettes), à la hauteur demandée.
@@ -409,7 +409,8 @@ extension Section where Entete == Text, Pied == EmptyView {
     }
 }
 
-/// La barre d'onglets d'Olive : Jour · Séance · + · Progrès · Moi (et Admin pour l'administrateur), posée en bas de l'écran.
+/// La barre d'onglets d'Olive : Jour · Séance · + · Progrès (et Admin pour l'administrateur), posée en bas de l'écran, le + toujours au
+/// milieu. Le profil n'a pas d'onglet : il s'ouvre par le rond en haut à droite (`RondProfil`).
 struct BarreOnglets: View {
     /// La place à garder sous le contenu de chaque onglet pour que la barre ne cache rien.
     // La barre (62) et son pied (6), plus le + qui dépasse au-dessus (16) et un peu d'air : la fin d'une liste reste lisible.
@@ -421,8 +422,10 @@ struct BarreOnglets: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            element("repas", "Jour", "house.fill")
-            element("seance", "Séance", "dumbbell.fill")
+            HStack(spacing: 0) {
+                element("repas", "Jour", "house.fill")
+                element("seance", "Séance", "dumbbell.fill")
+            }
             Button(action: ajouter) {
                 Image(systemName: "plus")
                     .font(.system(size: 26, weight: .heavy))
@@ -433,11 +436,12 @@ struct BarreOnglets: View {
             }
             .buttonStyle(BoutonRond())
             .offset(y: -16)
-            .frame(maxWidth: .infinity)
+            .frame(width: 74)
             .accessibilityLabel("Ajouter un repas")
-            element("progres", "Progrès", "chart.line.uptrend.xyaxis")
-            element("profil", "Moi", "person.fill")
-            if admin { element("admin", "Admin", "crown.fill") }
+            HStack(spacing: 0) {
+                element("progres", "Progrès", "chart.line.uptrend.xyaxis")
+                if admin { element("admin", "Admin", "crown.fill") }
+            }
         }
         .frame(height: 62)
         .carteOlive(26)

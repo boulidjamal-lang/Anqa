@@ -2,7 +2,7 @@ import SwiftUI
 import AskesisCoeur
 import UniformTypeIdentifiers
 
-/// L'onglet Moi : toi d'abord (vitrine, Gymbro, objectif, corps ; les badges sont sous le palier de l'écran du jour), puis une seule
+/// « Mon profil », ouvert par le rond en haut à droite des onglets : toi d'abord (vitrine, Gymbro, objectif, corps ; les badges sont sous le palier de l'écran du jour), puis une seule
 /// section de réglages qui ouvre une page par sujet (rappels, santé, IA, affichage, compte).
 struct EcranProfil: View {
     private enum Champ: Hashable {
@@ -11,6 +11,7 @@ struct EcranProfil: View {
 
     @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
+    @Environment(\.dismiss) private var fermer
     @State private var modele: ModeleProfil?
     @State private var gymbro = false
     /// La page de réglages ouverte (« rappels », « sante », « ia », « affichage », « compte »).
@@ -41,9 +42,10 @@ struct EcranProfil: View {
             }
             .haloOnglet(Theme.profil)
             .navigationDestination(for: String.self) { page in PageReglages(page: page) }
-            .navigationTitle("Moi")
+            .navigationTitle("Mon profil")
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { fermer() }.fontWeight(.semibold) }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("OK") { champ = nil }.fontWeight(.semibold)
@@ -59,7 +61,7 @@ struct EcranProfil: View {
             }
             // Les captures de l'écran : la liste défilée jusqu'à la section de l'IA.
             .task {
-                // Le bas de la liste, pour vérifier que la barre d'onglets ne cache plus rien.
+                // Le bas de la liste.
                 if demonstration == "profil-bas" {
                     // En plusieurs fois : au premier saut, la liste estime mal la hauteur des lignes qu'elle n'a pas encore vues.
                     for _ in 0..<4 {
@@ -76,11 +78,8 @@ struct EcranProfil: View {
             }
         }
         .sheet(isPresented: $gymbro) { EcranGymbro() }
-        // Une alerte de défi (dépassé…) demande d'ouvrir Gymbro.
-        .onChange(of: application.ouvrirGymbro) { _, o in if o != nil { gymbro = true } }
-        .onAppear { if application.ouvrirGymbro != nil { gymbro = true } }
         // Pour les captures : l'écran Gymbro ouvert.
-        .task { if (demonstration ?? "").hasPrefix("gymbro") { try? await Task.sleep(for: .milliseconds(500)); gymbro = true } }
+        .task { if (demonstration ?? "").hasPrefix("gymbro") { try? await Task.sleep(for: .milliseconds(900)); gymbro = true } }
         .task {
             if modele == nil { modele = ModeleProfil(application: application) }
         }
@@ -338,7 +337,7 @@ private struct FeuilleSignalement: View {
     }
 }
 
-/// Une page de réglages de l'onglet Moi.
+/// Une page de réglages du profil.
 private struct PageReglages: View {
     let page: String
 

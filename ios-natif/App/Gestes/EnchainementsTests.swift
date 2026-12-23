@@ -225,7 +225,7 @@ final class EnchainementsTests: XCTestCase {
         ouvrir("corps", "t'invite à sa séance")
         photo("invitation")
         let invitation = contenant("t'invite à sa séance").frame
-        for nom in ["Jour", "Séance", "Ajouter un repas", "Moi"] { XCTAssertFalse(app.buttons[nom].frame.intersects(invitation), nom) }
+        for nom in ["Jour", "Séance", "Ajouter un repas", "Progrès"] { XCTAssertFalse(app.buttons[nom].frame.intersects(invitation), nom) }
         bouton("Période analysée").tap()
         XCTAssertTrue(app.buttons["3 mois"].waitForExistence(timeout: 5), "le choix de la période s'ouvre")
         photo("invitation-periode")
@@ -395,6 +395,101 @@ final class EnchainementsTests: XCTestCase {
         attendre(3)
         photo("eau-calme")
         XCTAssertEqual(litres(eau.label), avant + 1, accuracy: 0.001, eau.label)
+    }
+
+    /// − pendant que l'eau coule : le filet disparaît aussitôt, le total compte tout ; − tout seul ne verse rien.
+    func testRetirerCoupeLEau() {
+        ouvrir("suivi", "Eau bue")
+        let plus = app.buttons["Ajouter 250 ml"], moins = app.buttons["Retirer 250 ml"]
+        amener(plus)
+        let eau = contenant("Eau bue : ")
+        // Au-dessus du goulot, là où passe le filet.
+        let filet = CGPoint(x: eau.frame.midX, y: eau.frame.minY - 10)
+        let calme = couleur(filet.x, filet.y), avant = litres(eau.label)
+        func ecart(_ c: [Int]) -> Int { zip(c, calme).map { abs($0 - $1) }.max() ?? 255 }
+        moins.tap()
+        var vus = (0..<4).map { _ in ecart(couleur(filet.x, filet.y)) }
+        photo("moins-seul")
+        XCTAssertLessThan(vus.max() ?? 255, 12, "− a versé de l'eau : \(vus)")
+        attendre(1)
+        XCTAssertEqual(litres(eau.label), avant - 0.25, accuracy: 0.001, eau.label)
+        plus.press(forDuration: 1.4)
+        let coule = ecart(couleur(filet.x, filet.y))
+        moins.tap()
+        vus = (0..<4).map { _ in ecart(couleur(filet.x, filet.y)) }
+        photo("moins-apres-plus")
+        print("EAU|coule \(coule)|après le − \(vus)")
+        XCTAssertGreaterThan(coule, 12, "l'eau devait couler avant le −")
+        XCTAssertLessThan(vus.dropFirst().max() ?? 255, 12, "l'eau coule encore : \(vus)")
+    }
+
+    /// Le profil s'ouvre par le rond, le même sur les trois onglets, et rend l'onglet d'où l'on vient. Il n'y a plus d'onglet Moi.
+    func testLeRondDuProfilSurChaqueOnglet() {
+        ouvrir("seance", "Séance du jour")
+        XCTAssertFalse(app.buttons["Moi"].exists)
+        for (nom, repere) in [("Séance", "Séance du jour"), ("Progrès", "Période analysée"), ("Jour", "Palier")] {
+            app.buttons[nom].firstMatch.tap()
+            attendre(1.5)
+            let rond = app.buttons["Mon profil"]
+            XCTAssertTrue(rond.waitForExistence(timeout: 5) && rond.isHittable, "pas de rond sur \(nom)")
+            XCTAssertGreaterThan(rond.frame.minX, app.frame.width * 0.75, "en haut à droite : \(nom)")
+            XCTAssertLessThan(rond.frame.maxY, 140, "en haut à droite : \(nom)")
+            XCTAssertGreaterThanOrEqual(min(rond.frame.width, rond.frame.height), 42, "assez grand pour le doigt : \(nom)")
+            photo("rond-\(nom)")
+            rond.tap()
+            XCTAssertTrue(contenant("Ma vitrine").waitForExistence(timeout: 5), "le profil ne s'ouvre pas depuis \(nom)")
+            attendre(1)
+            if nom == "Séance" { photo("profil-ouvert") }
+            app.buttons["Fermer"].firstMatch.tap()
+            attendre(1.5)
+            XCTAssertFalse(contenant("Ma vitrine").exists, "refermé : \(nom)")
+            XCTAssertTrue(app.buttons[nom].firstMatch.isSelected && contenant(repere).exists, "retour sur \(nom)")
+        }
+        // Le + est au milieu de la barre, qu'il y ait un onglet Admin ou non.
+        XCTAssertEqual(app.buttons["Ajouter un repas"].frame.midX, app.frame.midX, accuracy: 1)
+        ouvrir("admin", "Administration")
+        XCTAssertEqual(app.buttons["Ajouter un repas"].frame.midX, app.frame.midX, accuracy: 1)
+        photo("barre-admin")
+    }
+
+    /// Ce qui part du profil : Gymbro s'ouvre par-dessus, « Revoir les premiers pas » mène à Jour, se déconnecter à la connexion.
+    func testDepuisLeProfil() {
+        ouvrir("corps", "Période analysée")
+        app.buttons["Mon profil"].tap()
+        let gymbro = bouton("Tes amis, leur activité, le classement")
+        XCTAssertTrue(gymbro.waitForExistence(timeout: 5))
+        attendre(1)
+        gymbro.tap()
+        XCTAssertTrue(app.navigationBars["Gymbro"].waitForExistence(timeout: 6), "Gymbro ne s'ouvre pas")
+        attendre(1)
+        photo("profil-gymbro")
+        app.navigationBars["Gymbro"].buttons["Fermer"].tap()
+        attendre(1.5)
+        let affichage = bouton("Affichage et aide")
+        amener(affichage)
+        affichage.tap()
+        let premiers = bouton("Revoir les premiers pas")
+        XCTAssertTrue(premiers.waitForExistence(timeout: 5))
+        attendre(0.7)
+        premiers.tap()
+        attendre(2)
+        photo("profil-premiers-pas")
+        XCTAssertTrue(app.buttons["Jour"].firstMatch.isSelected && app.buttons["Jour"].firstMatch.isHittable, "le profil s'est refermé sur Jour")
+        app.buttons["Mon profil"].tap()
+        let compte = bouton("synchronisation, déconnexion")
+        attendre(1)
+        amener(compte)
+        compte.tap()
+        let sortir = app.buttons["Se déconnecter"].firstMatch
+        attendre(1)
+        amener(sortir)
+        sortir.tap()
+        attendre(1)
+        app.buttons.matching(NSPredicate(format: "label == 'Se déconnecter'")).allElementsBoundByIndex.last?.tap()
+        attendre(3)
+        photo("profil-deconnecte")
+        let champ = app.textFields.firstMatch
+        XCTAssertTrue(champ.waitForExistence(timeout: 8) && champ.isHittable, "l'écran de connexion, sans rien par-dessus")
     }
 
     /// Le halo de la photo de profil tient dans l'en-tête, sans être coupé.

@@ -2,7 +2,8 @@ import Foundation
 
 /// Ce qui coule dans la gourde de l'écran du jour : le niveau, les filets d'eau, le moment où tout est calme. Chaque appui sur +
 /// ajoute sa propre montée à celles déjà en route : l'eau ne ralentit jamais parce qu'on appuie encore, et le niveau finit
-/// exactement au total noté. Un appui après la fin d'un filet en lance un autre derrière lui, sans couper le premier.
+/// exactement au total noté. Un appui après la fin d'un filet en lance un autre derrière lui, sans couper le premier. Un appui
+/// sur − coupe l'eau aussitôt : rien ne coule quand on retire.
 /// Les hauteurs sont celles du dessin (60 × 86, y vers le bas), les instants des millisecondes.
 public struct VersementEau: Sendable {
     public static let plein = 37.4, vide = 80.8, source = -22.0
@@ -11,6 +12,8 @@ public struct VersementEau: Sendable {
     static let duree = 1000.0
     /// Le temps de dévisser le bouchon avant que l'eau parte.
     static let ouverture = 140.0
+    /// Le temps que met un filet coupé à s'effacer.
+    static let effacement = 120.0
 
     /// Un filet d'eau : sa tête tombe du haut jusqu'à la surface, puis sa queue quand plus rien ne coule.
     public struct Filet: Sendable, Equatable {
@@ -25,6 +28,15 @@ public struct VersementEau: Sendable {
         var attend: Double
         /// Quand le robinet se ferme.
         var fin: Double?
+        /// Coupé net par un retrait : il s'efface sur place, sans plus rien verser.
+        var coupe: Double?
+
+        /// Il frappe la surface.
+        public var verse: Bool { arrive && coupe == nil }
+        /// 1, puis moins à mesure qu'un filet coupé s'efface.
+        public func opacite(_ now: Double) -> Double {
+            coupe.map { max(0, min(1, 1 - (now - $0) / VersementEau.effacement)) } ?? 1
+        }
     }
 
     private struct Montee: Sendable { let debut, part: Double }
@@ -64,22 +76,21 @@ public struct VersementEau: Sendable {
     private static func chute(_ duree: Double) -> Double { source + 0.5 * gravite * duree * duree }
 
     /// Le bouchon est dévissé : de l'eau tombe, ou va tomber.
-    public var ouvert: Bool { !filets.isEmpty }
+    public var ouvert: Bool { filets.contains { $0.coupe == nil } }
     /// Plus rien ne tombe ni ne monte.
     public var calme: Bool { filets.isEmpty && montees.isEmpty }
 
     /// Un nouveau total. Plus d'eau : elle passe par le filet qui coule, ou par un nouveau (`filet` ; sans lui, le niveau monte
-    /// seul). Moins : le filet se ferme et le niveau descend. `bouchon` : 0 vissé, 1 ouvert.
+    /// seul). Moins : l'eau est coupée, et le niveau va droit au nouveau total. `bouchon` : 0 vissé, 1 ouvert.
     public mutating func viser(ml: Double, quota: Double, now: Double, bouchon: Double, filet: Bool = true) {
         let nouveau = Self.part(ml, quota)
-        var ecart = nouveau - vers
+        let ecart = nouveau - vers
         let ajout = ml >= self.ml
         vers = nouveau
         self.ml = ml
         self.quota = quota
-        let courant = filets.indices.last { filets[$0].queue == nil }
         if ajout {
-            if let i = courant {
+            if let i = filets.indices.last(where: { filets[$0].queue == nil && filets[$0].coupe == nil }) {
                 if filets[i].arrive {
                     montees.append(Montee(debut: now, part: ecart))
                     filets[i].fin = now + Self.duree
@@ -93,15 +104,20 @@ public struct VersementEau: Sendable {
             }
             return
         }
-        if let i = courant {
-            // Ce que le filet n'a pas encore versé ne le sera pas.
-            ecart += filets[i].attend
-            filets[i].attend = 0
-            filets[i].fin = now
-            if now < filets[i].depart { filets.remove(at: i) }
-        }
-        montees.append(Montee(debut: now, part: ecart))
         retrait = now
+        // Rien ne montait : les retraits de suite font une seule descente.
+        guard ouvert || montees.contains(where: { $0.part > 0 }) else {
+            montees.append(Montee(debut: now, part: ecart))
+            return
+        }
+        // Le filet pas encore parti ne part pas, les autres s'effacent ; ce qui restait à monter est repris dans le trajet.
+        filets.removeAll { now <= $0.depart }
+        for i in filets.indices where filets[i].coupe == nil {
+            filets[i].coupe = now
+            filets[i].attend = 0
+        }
+        base = niveau(now)
+        montees = [Montee(debut: now, part: nouveau - base)]
     }
 
     /// Avance jusqu'à `now` ; rend le nombre de filets qui viennent de frapper la surface.
@@ -113,7 +129,7 @@ public struct VersementEau: Sendable {
         for i in filets.indices where now > filets[i].depart {
             if !filets[i].arrive {
                 filets[i].tete = Self.chute(now - filets[i].depart)
-                if filets[i].tete >= y {
+                if filets[i].tete >= y && filets[i].coupe == nil {
                     filets[i].arrive = true
                     impacts += 1
                     if filets[i].attend != 0 { montees.append(Montee(debut: now, part: filets[i].attend)); filets[i].attend = 0 }
@@ -122,7 +138,7 @@ public struct VersementEau: Sendable {
             }
             if let fin = filets[i].fin, now >= fin { filets[i].queue = Self.chute(now - fin) }
         }
-        filets.removeAll { ($0.queue ?? Self.source) >= y }
+        filets.removeAll { ($0.queue ?? Self.source) >= y || $0.opacite(now) == 0 }
         for m in montees where now >= m.debut + Self.duree { base += m.part }
         montees.removeAll { now >= $0.debut + Self.duree }
         // À l'arrivée, le niveau exact (sans les arrondis des additions).

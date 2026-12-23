@@ -353,7 +353,7 @@ extension Application {
             throw ErreurIA.lisible("Je ne peux pas te répondre hors connexion. Reviens quand tu as du réseau !")
         }
         guard await client.pretPour(tache: "journee") else {
-            throw ErreurIA.lisible("Pour discuter avec moi, active Apple Intelligence ou l'IA en ligne dans Moi › IA.")
+            throw ErreurIA.lisible("Pour discuter avec moi, active Apple Intelligence ou l'IA en ligne dans ton profil › Intelligence artificielle.")
         }
         return try await client.generer(consigne, tache: "journee")
     }
