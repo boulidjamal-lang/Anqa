@@ -44,7 +44,7 @@ struct FeuilleBilanInitial: View {
         .background(Theme.fond)
     }
 
-    /// L'en-tête d'une étape : Olive à gauche, qui pose la question.
+    /// L'en-tête d'une étape : Hector à gauche, qui pose la question.
     private func entete(_ titre: String, _ symbole: String, _ aide: String) -> some View {
         HStack(alignment: .center, spacing: 12) {
             Olive(humeur: symbole == "sparkles" ? .joyeuse : .contente, salue: symbole == "sparkles", taille: 96)

@@ -7,7 +7,7 @@ public protocol ConversationIA: AnyObject {
     func repondre(_ message: String) async throws -> String
 }
 
-/// Ce qu'Olive peut aller voir pendant la discussion (un « outil » de l'IA) : son nom, à quoi il sert, et ce qu'il rend
+/// Ce qu'Hector peut aller voir pendant la discussion (un « outil » de l'IA) : son nom, à quoi il sert, et ce qu'il rend
 /// pour « il y a `jours` jours » (0 : aujourd'hui ; les outils qui ne parlent pas d'un jour l'ignorent).
 public struct OutilOlive: Sendable {
     public let nom: String
@@ -21,12 +21,12 @@ public struct OutilOlive: Sendable {
     }
 }
 
-/// Olive en vrai pote : qui il est et comment il parle (les instructions de la conversation), et ce que ses outils
+/// Hector en vrai pote : qui il est et comment il parle (les instructions de la conversation), et ce que ses outils
 /// lui racontent des données (repas, semaine, séances, objectif), en phrases simples.
 public enum OliveAgent {
     private static func nombre(_ x: Double, decimales: Int = 0) -> String { ModeleRepas.nombre(x, decimales: decimales) }
 
-    /// Qui est Olive, comment il parle, et ce qu'il sait déjà en ouvrant la conversation.
+    /// Qui est Hector, comment il parle, et ce qu'il sait déjà en ouvrant la conversation.
     public static func instructions(_ c: OliveParle.Contexte) -> String {
         let nom = OliveParle.prenom(c.pseudo)
         let qui = nom ?? "la personne avec qui tu parles"
@@ -35,7 +35,7 @@ public enum OliveAgent {
         let repas = c.repasNotes.isEmpty ? "aucun repas noté" : "repas notés : " + c.repasNotes.joined(separator: ", ")
         let seance = c.seancePrevue.map { "séance de musculation prévue \($0)" } ?? "pas de séance prévue"
         return """
-        Tu es Olive, le coach de l'app Askēsis : un guerrier grec (un hoplite) au casque ouvert en T et à la cape corail. Avec \(qui), tu es un vrai pote : vous discutez comme deux amis, au tutoiement, en français.
+        Tu es Hector, le coach de l'app Askēsis : un guerrier grec (un hoplite) au casque ouvert en T et à la cape corail. Avec \(qui), tu es un vrai pote : vous discutez comme deux amis, au tutoiement, en français.
 
         Ta personnalité : drôle, chaleureux, un peu taquin, jamais moralisateur ni culpabilisant. Tu t'y connais en nutrition, en musculation, en cardio, en sommeil et en motivation, et tu adores en parler.
 
@@ -173,7 +173,7 @@ public enum OliveAgent {
 }
 
 extension Application {
-    /// Les outils d'Olive, branchés sur les données de cette personne (lues au moment où elle les demande).
+    /// Les outils d'Hector, branchés sur les données de cette personne (lues au moment où il les demande).
     public func outilsOlive() -> [OutilOlive] {
         func outil(_ nom: String, _ description: String, _ lire: @escaping @MainActor (Coffre, String, Int) -> String) -> OutilOlive {
             // L'application vit autant que l'app : la garder ici ne retient rien de plus.
@@ -195,7 +195,7 @@ extension Application {
             outil("voirSeances", "Ses séances de musculation : celle prévue aujourd'hui et les dernières faites (exercices, meilleures séries).") { coffre, jour, _ in
                 OliveAgent.seances(coffre, aujourdHui: jour)
             },
-            outil("monHistoire", "Ton histoire à toi, Olive : d'où tu viens, ta famille, ton âge, tes accessoires, tes goûts, ta devise. À lire quand on te pose une question sur toi.") { _, _, _ in
+            outil("monHistoire", "Ton histoire à toi, Hector : d'où tu viens, ta famille, ton âge, ton équipement, tes goûts, ta devise. À lire quand on te pose une question sur toi.") { _, _, _ in
                 OliveHistoire.recit
             },
             outil("voirObjectif", "Son objectif (sèche, maintien, masse, recomposition), son poids actuel et visé, ses cibles caloriques et de macros.") { coffre, jour, _ in
@@ -204,7 +204,7 @@ extension Application {
         ]
     }
 
-    /// Une vraie conversation avec Olive dès qu'Apple Intelligence est prête sur l'iPhone, même quand l'IA en ligne est le
+    /// Une vraie conversation avec Hector dès qu'Apple Intelligence est prête sur l'iPhone, même quand l'IA en ligne est le
     /// moteur choisi pour les analyses : le serveur n'accepte que ses tâches (pas de discussion libre), l'iPhone si. `nil`
     /// sinon : chaque message part alors à l'IA en ligne avec la journée (`OliveParle.consigne`).
     public func conversationOlive(_ c: OliveParle.Contexte, salut: String = "",
@@ -232,8 +232,8 @@ extension Application {
     }
 }
 
-/// Ce qu'Olive propose d'ajouter à un repas d'aujourd'hui, en attente du toucher « Ajouter » : elle ne note jamais rien
-/// elle-même.
+/// Ce qu'Hector propose d'ajouter à un repas d'aujourd'hui, en attente du toucher « Ajouter » : il ne note jamais rien
+/// lui-même.
 public struct PropositionAjout: Equatable, Sendable, Identifiable {
     public let id: Int
     public let nom: String

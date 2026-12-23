@@ -505,7 +505,7 @@ struct CarteSeanceDuJour: View {
     let demarrer: () -> Void
 
     var body: some View {
-        // Le style Olive : une grande tuile lavande, Olive et son haltère à droite, le gros bouton corail en bas.
+        // Le style Olive : une grande tuile lavande, Hector et son haltère à droite, le gros bouton corail en bas.
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 6) {

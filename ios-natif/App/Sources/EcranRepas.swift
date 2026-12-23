@@ -32,7 +32,7 @@ struct EcranRepas: View {
     @State private var coachEcrit = ""
     /// La fiche d'une recette ouverte depuis le coach.
     @State private var recetteCoach: RecetteDuCoach?
-    /// La conversation avec Olive (gardée tant que l'app est ouverte), et sa feuille.
+    /// La conversation avec Hector (gardée tant que l'app est ouverte), et sa feuille.
     @State private var olive: ModeleOlive?
     @State private var oliveOuverte = false
     /// Les repas repliés, gardés sur cet appareil d'un jour à l'autre (`mc_repas_replies`).
@@ -69,7 +69,7 @@ struct EcranRepas: View {
                 // … ou la pesée du jour.
                 if demonstration == "pesee" { saisie = ecran.saisie(.poids) }
                 if demonstration == "journee" || demonstration == "analyse-journee" { journee = true }
-                // … ou la conversation avec Olive, une question déjà posée.
+                // … ou la conversation avec Hector, une question déjà posée.
                 if demonstration == "olive" || demonstration == "olive-ajout" {
                     ouvrirOlive(ecran)
                     let question = demonstration == "olive" ? "Qu'est-ce que je mange ce soir ?" : "Ajoute les frites que j'ai mangées ce midi"
@@ -195,7 +195,7 @@ struct EcranRepas: View {
                         .id("coach")
                 }
             }
-            // Sans conseil du jour, Olive est quand même là pour discuter.
+            // Sans conseil du jour, Hector est quand même là pour discuter.
             if constats.isEmpty && application.iaPourTexte {
                 Section {
                     BulleOlive(pastel: .beurre, humeur: .contente, taille: 80) {
@@ -350,7 +350,7 @@ struct EcranRepas: View {
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
     }
 
-    /// Ce qu'Olive sait de la journée affichée : calories, protéines, repas notés, pas, eau, séance prévue, série de jours.
+    /// Ce qu'Hector sait de la journée affichée : calories, protéines, repas notés, pas, eau, séance prévue, série de jours.
     private func contexteOlive(_ modele: ModeleRepas) -> OliveParle.Contexte {
         let heure = Calendar.current.component(.hour, from: application.maintenant)
         let serie = application.depot.map { Calculs(coffre: $0.coffre, aujourdHui: application.aujourdHui()).chiffresVitrine().dAffilee } ?? 0
@@ -362,10 +362,10 @@ struct EcranRepas: View {
                                    seancePrevue: modele.seancePrevueHeros?.moment, serie: serie)
     }
 
-    /// La tournure du salut d'Olive : le jour de l'année (elle change d'un jour à l'autre, pas à chaque ouverture).
+    /// La tournure du salut d'Hector : le jour de l'année (elle change d'un jour à l'autre, pas à chaque ouverture).
     private var graineDuJour: Int { Calendar.current.ordinality(of: .day, in: .year, for: application.maintenant) ?? 0 }
 
-    /// Ouvre la conversation avec Olive ; elle connaît la journée telle qu'elle est maintenant.
+    /// Ouvre la conversation avec Hector ; il connaît la journée telle qu'elle est maintenant.
     private func ouvrirOlive(_ modele: ModeleRepas) {
         let contexte = contexteOlive(modele)
         if let olive {
@@ -375,7 +375,7 @@ struct EcranRepas: View {
             olive = ModeleOlive(contexte: contexte, graine: graineDuJour,
                                 ouvrirConversation: { salut, proposer in await app.conversationOlive(contexte, salut: salut, proposer: proposer) },
                                 noter: { p in
-                                    // Ce qu'Olive a proposé, noté au repas d'aujourd'hui quand on touche « Ajouter ».
+                                    // Ce qu'Hector a proposé, noté au repas d'aujourd'hui quand on touche « Ajouter ».
                                     guard let depot = app.depot else { return false }
                                     depot.ajouterAliment(p.aliment, jour: app.aujourdHui(), repas: p.repas)
                                     return true

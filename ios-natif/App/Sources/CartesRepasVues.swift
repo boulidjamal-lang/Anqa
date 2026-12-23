@@ -69,7 +69,7 @@ struct TuilePas: View {
     @State private var tics = 0
     @State private var bravo = 0
     @State private var rebond = false
-    /// Les 7 500 pas franchis : Olive passe sa couronne de laurier au-dessus de la chaussure, quelques secondes.
+    /// Les 7 500 pas franchis : Hector passe sa couronne de laurier au-dessus de la chaussure, quelques secondes.
     @State private var couronne = false
 
     private static let repere = 7500.0

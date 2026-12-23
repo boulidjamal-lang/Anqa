@@ -9,7 +9,7 @@ struct CarteCoach: View {
     /// Le dernier message écrit à l'écran : le même ne se réécrit pas à chaque retour sur Repas.
     @Binding var dejaEcrit: String
     let agir: (ActionCoach) -> Void
-    /// Ouvre la conversation avec Olive (`nil` : pas de bouton).
+    /// Ouvre la conversation avec Hector (`nil` : pas de bouton).
     var discuter: (() -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var mouvementReduit
@@ -37,14 +37,14 @@ struct CarteCoach: View {
     var body: some View {
         if let principal {
             HStack(alignment: .top, spacing: 10) {
-                // Olive parle : c'est lui, le coach du jour.
+                // Hector parle : c'est lui, le coach du jour.
                 Olive(humeur: .contente, salue: true, taille: 80)
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Olive")
+                    Text("Hector")
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .foregroundStyle(Pastel.beurre.texte)
-                        .accessibilityLabel("Olive, ton coach du jour")
+                        .accessibilityLabel("Hector, ton coach du jour")
                     messagePrincipal(principal)
                         .padding(.top, 4)
                     if let action = principal.action { bouton(action, petit: false).padding(.top, 9) }
@@ -85,7 +85,7 @@ struct CarteCoach: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Ouvre tous les conseils d'Olive")
+        .accessibilityHint("Ouvre tous les conseils d'Hector")
     }
 
     /// Le volet de l'analyse complète : le conseil principal, puis les autres, un trait entre chacun. Une action ferme le
@@ -116,7 +116,7 @@ struct CarteCoach: View {
                     Button("Fermer") { ouverte = false }.foregroundStyle(Theme.accent)
                 }
             }
-            .navigationTitle("L'analyse d'Olive")
+            .navigationTitle("L'analyse d'Hector")
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])

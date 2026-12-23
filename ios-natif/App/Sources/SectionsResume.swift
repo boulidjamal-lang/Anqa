@@ -18,7 +18,7 @@ struct SectionsResume: View {
     var body: some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
-                // Olive résume la période (la phrase reste celle de l'appli web, mot pour mot).
+                // Hector résume la période (la phrase reste celle de l'appli web, mot pour mot).
                 HStack(alignment: .center, spacing: 10) {
                     Olive(humeur: .joyeuse, taille: 40, immobile: true)
                     Text(resume.titre)

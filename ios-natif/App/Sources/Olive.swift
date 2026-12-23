@@ -1,10 +1,10 @@
 import SwiftUI
 import UIKit
 
-// Le style « Olive » : le personnage, le gros bouton corail en relief, les cartes à ombre pleine, la barre d'onglets
+// Le style « Olive » (son nom de code, resté quand le personnage est devenu Hector) : le personnage, le gros bouton corail en relief, les cartes à ombre pleine, la barre d'onglets
 // Jour · Séance · + · Progrès, et le fond crème de toutes les listes.
 
-/// Olive, le coach : un hoplite dessiné à l'encre, au casque ouvert en T comme l'icône de l'app. Il cligne des yeux et respire
+/// Hector, le coach : un hoplite dessiné à l'encre, au casque ouvert en T comme l'icône de l'app. Il cligne des yeux et respire
 /// doucement. Le dessin est une image (`Ressources/Assets.xcassets/olive-…`, une pour le clair, une pour le sombre) ; les yeux,
 /// eux, sont tracés ici : ce sont eux qui donnent l'humeur.
 struct Olive: View {
@@ -104,7 +104,7 @@ struct Olive: View {
     }
 }
 
-/// Une bulle où Olive parle : son portrait à gauche, son nom et son message à droite, sur une tuile pastel.
+/// Une bulle où Hector parle : son portrait à gauche, son nom et son message à droite, sur une tuile pastel.
 struct BulleOlive<Contenu: View>: View {
     var pastel: Pastel = .beurre
     var humeur: Olive.Humeur = .contente
@@ -116,7 +116,7 @@ struct BulleOlive<Contenu: View>: View {
         HStack(alignment: .center, spacing: 12) {
             Olive(humeur: humeur, pose: pose, salue: humeur == .joyeuse, taille: taille)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Olive").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(pastel.texte)
+                Text("Hector").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(pastel.texte)
                 contenu
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -361,7 +361,7 @@ extension Section where Entete == Text, Pied == EmptyView {
     }
 }
 
-/// La barre d'onglets d'Olive : Jour · Séance · + · Progrès (et Admin pour l'administrateur), posée en bas de l'écran, le + toujours au
+/// La barre d'onglets d'Hector : Jour · Séance · + · Progrès (et Admin pour l'administrateur), posée en bas de l'écran, le + toujours au
 /// milieu. Le profil n'a pas d'onglet : il s'ouvre par le rond en haut à droite (`RondProfil`).
 struct BarreOnglets: View {
     /// La place à garder sous le contenu de chaque onglet pour que la barre ne cache rien.

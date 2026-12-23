@@ -546,7 +546,7 @@ private struct LigneRepos: View {
     var body: some View {
         if let repos = modele.serie(ei, si)?.repos {
             HStack(spacing: 10) {
-                // Olive se repose avec toi ; elle se réveille quand le repos est fini.
+                // Hector se repose avec toi ; il se réveille quand le repos est fini.
                 Olive(humeur: repos.fini ? .joyeuse : .contente, salue: repos.fini, taille: 34)
                 Button { modele.ajusterRepos(ei, -15) } label: { Text("−15").toucherLarge(cotes: 5) }
                     .accessibilityLabel("Repos 15 secondes de moins")

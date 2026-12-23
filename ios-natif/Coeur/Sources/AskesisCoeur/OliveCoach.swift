@@ -1,11 +1,11 @@
 import Foundation
 import Observation
 
-/// Olive, la coach qui discute : une conversation au tutoiement, comme avec une amie qui s'y connaît en nutrition et en
+/// Hector, le coach qui discute : une conversation au tutoiement, comme avec un ami qui s'y connaît en nutrition et en
 /// musculation. Elle sait où en est la journée (calories, protéines, repas, pas, eau, séance, série de jours) et répond par
 /// l'IA choisie (Apple Intelligence sur l'iPhone, ou l'IA en ligne).
 public enum OliveParle {
-    /// Ce qu'Olive sait de la journée, au moment où l'on ouvre la conversation.
+    /// Ce qu'Hector sait de la journée, au moment où l'on ouvre la conversation.
     public struct Contexte: Equatable, Sendable {
         public var pseudo: String?
         /// L'heure qu'il est (0 à 23).
@@ -43,7 +43,7 @@ public enum OliveParle {
         }
     }
 
-    /// Le prénom d'Olive pour toi : le nom d'utilisateur jusqu'au premier signe qui n'est pas une lettre (« alex.fit » → « Alex »).
+    /// Le prénom d'Hector pour toi : le nom d'utilisateur jusqu'au premier signe qui n'est pas une lettre (« alex.fit » → « Alex »).
     public static func prenom(_ pseudo: String?) -> String? {
         guard let p = pseudo?.trimmingCharacters(in: .whitespaces), !p.isEmpty else { return nil }
         let lettres = p.prefix { $0.isLetter }
@@ -54,7 +54,7 @@ public enum OliveParle {
     private static func nombre(_ x: Double) -> String { JSONValeur.nombreFr(MathJS.arrondi(x), decimales: 0) }
     private static func litres(_ ml: Double) -> String { Repas.texteLitres(ml) }
 
-    /// Le premier mot d'Olive quand on ouvre la conversation : un salut selon l'heure et la journée, sans appel à l'IA.
+    /// Le premier mot d'Hector quand on ouvre la conversation : un salut selon l'heure et la journée, sans appel à l'IA.
     /// `graine` choisit la tournure (le jour, pour qu'elle ne change pas à chaque ouverture).
     public static func accueil(_ c: Contexte, graine: Int = 0) -> String {
         let nom = prenom(c.pseudo)
@@ -120,18 +120,18 @@ public enum OliveParle {
         """
     }
 
-    /// La consigne envoyée à l'IA : le message auquel répondre (en tête et en rappel), comment y répondre, qui est Olive, la
+    /// La consigne envoyée à l'IA : le message auquel répondre (en tête et en rappel), comment y répondre, qui est Hector, la
     /// conversation, puis la journée pour s'y appuyer au besoin.
     public static func consigne(_ c: Contexte, conversation: [ModeleOlive.Message]) -> String {
         let nom = prenom(c.pseudo)
         let qui = nom ?? "la personne"
-        // Le salut d'ouverture d'Olive n'est pas envoyé : l'IA le recopiait (« Coucou… ») à chaque réponse.
+        // Le salut d'ouverture d'Hector n'est pas envoyé : l'IA le recopiait (« Coucou… ») à chaque réponse.
         let utiles = Array(conversation.drop { !$0.deMoi })
         let question = utiles.last { $0.deMoi }?.texte ?? ""
         // Les derniers échanges seulement, sans le message auquel répondre (il a sa place à part) : la consigne reste courte
         // (Apple Intelligence a une petite fenêtre).
         let avant = utiles.last?.deMoi == true ? Array(utiles.dropLast()) : utiles
-        let echanges = avant.suffix(7).map { ($0.deMoi ? (nom ?? "Moi") : "Olive") + " : " + $0.texte }.joined(separator: "\n")
+        let echanges = avant.suffix(7).map { ($0.deMoi ? (nom ?? "Moi") : "Hector") + " : " + $0.texte }.joined(separator: "\n")
         // Rédigée comme l'analyse de la journée (la tâche « journee » de l'IA en ligne) : le serveur n'accepte que ses tâches
         // et répond « Hors sujet » à une conversation libre. Mais c'est le message de la personne qui commande la réponse.
         return """
@@ -143,11 +143,11 @@ public enum OliveParle {
         - Réponds directement à ce message, dès la première phrase. S'il pose une question, réponds à cette question précise, pas à une autre ; ne fais pas le bilan de la journée si on ne te le demande pas.
         - Ne cite les chiffres de la journée que s'ils servent ta réponse.
         - La conversation est déjà commencée : ne commence pas par un salut (« Coucou », « Salut », « Hey ») ni par le prénom, et ne répète pas ce que tu as déjà dit.
-        - S'il te parle de toi (ton nom, qui tu es, ce que tu sais faire) : tu t'appelles Olive, le coach de l'app Askēsis, un guerrier grec (un hoplite) au casque ouvert en T et à la cape corail ; tu l'aides pour ses repas, ses séances et sa motivation.
+        - S'il te parle de toi (ton nom, qui tu es, ce que tu sais faire) : tu t'appelles Hector, le coach de l'app Askēsis, un guerrier grec (un hoplite) au casque ouvert en T et à la cape corail ; tu l'aides pour ses repas, ses séances et sa motivation.
         - Si son message n'a rien à voir avec la forme, la nutrition, le sport ou le moral, dis-le gentiment en une phrase et propose-lui un sujet de sa journée.
         - Tu ne peux rien ajouter ni modifier dans l'app : pour noter un aliment, dis-lui de toucher le + en bas de l'écran. Ne dis jamais que tu as ajouté ou noté quelque chose.
 
-        Format demandé : tu parles en tant qu'Olive, drôle et bienveillante, comme une amie proche qui s'y connaît en nutrition, en musculation et en motivation. Tutoiement ; une à trois phrases courtes, 60 mots au plus ; chaleureuse, avec une pointe d'humour ; jamais de jugement ni de culpabilisation ; sans markdown, sans liste, sans emoji. Des conseils concrets et chiffrés quand c'est utile. Pas de diagnostic médical : en cas de douleur, de malaise, de blessure ou de trouble alimentaire, conseille gentiment d'en parler à un professionnel de santé.
+        Format demandé : tu parles en tant qu'Hector, drôle et bienveillant, comme un ami proche qui s'y connaît en nutrition, en musculation et en motivation. Tutoiement ; une à trois phrases courtes, 60 mots au plus ; chaleureux, avec une pointe d'humour ; jamais de jugement ni de culpabilisation ; sans markdown, sans liste, sans emoji. Des conseils concrets et chiffrés quand c'est utile. Pas de diagnostic médical : en cas de douleur, de malaise, de blessure ou de trouble alimentaire, conseille gentiment d'en parler à un professionnel de santé.
 
         La conversation jusqu'ici (la plus récente en dernier) :
         \(echanges.isEmpty ? "(c'est son premier message)" : echanges)
@@ -155,11 +155,11 @@ public enum OliveParle {
         Sa journée (il est \(c.heure) h), pour t'appuyer dessus si besoin :
         \(journee(c))
 
-        Rappel, le message auquel répondre : « \(question) ». Écris seulement la réponse d'Olive, sans « Olive : » devant.
+        Rappel, le message auquel répondre : « \(question) ». Écris seulement la réponse d'Hector, sans « Hector : » devant.
         """
     }
 
-    /// Les messages qui n'ont pas besoin de l'IA (son nom, un salut, un merci, « ça va ? ») : Olive y répond tout de suite,
+    /// Les messages qui n'ont pas besoin de l'IA (son nom, un salut, un merci, « ça va ? ») : Hector y répond tout de suite,
     /// sans dépenser d'essai IA, et sans risquer qu'on lui réponde à côté. `nil` : la question part à l'IA.
     public static func reponseLocale(_ message: String, graine: Int = 0) -> String? {
         let t = normaliser(message)
@@ -169,16 +169,16 @@ public enum OliveParle {
         let surMoi = ["t appelles", "t appelle", "ton nom", "ton prenom", "qui es tu", "tu es qui", "t es qui", "qui tu es",
                       "tu t appel", "comment tu t ap"]
         if mots.count <= 9, surMoi.contains(where: { " \(t) ".contains(" \($0)") }) {
-            return choisir(["Moi, c'est Olive ! L'hoplite qui te coache dans Askēsis : tes repas, tes séances et ta motivation. Tu veux qu'on regarde quoi ?",
-                            "Olive, pour te servir ! Je suis ton coach dans Askēsis, un guerrier grec qui s'y connaît en assiettes et en séances. On parle de quoi ?"])
+            return choisir(["Moi, c'est Hector ! L'hoplite qui te coache dans Askēsis : tes repas, tes séances et ta motivation. Tu veux qu'on regarde quoi ?",
+                            "Hector, pour te servir ! Je suis ton coach dans Askēsis, un guerrier grec qui s'y connaît en assiettes et en séances. On parle de quoi ?"])
         }
-        // Son histoire (d'où elle vient, sa famille, sa devise…) : toujours la même, celle d'`OliveHistoire`.
+        // Son histoire (d'où il vient, sa famille, sa devise…) : toujours la même, celle d'`OliveHistoire`.
         if let chapitre = OliveHistoire.reponse(message) { return chapitre }
         let saluts: Set<String> = ["salut", "coucou", "bonjour", "bonsoir", "hello", "hey", "yo", "slt", "cc", "re", "hi", "wesh"]
-        let politesse: Set<String> = ["olive", "toi", "ma", "belle", "la", "ca", "va", "cava"]
-        let commeVa: Set<String> = ["ca va", "cava", "ca va toi", "et toi", "comment ca va", "comment vas tu", "tu vas bien", "ca va olive"]
+        let politesse: Set<String> = ["hector", "olive", "toi", "ma", "belle", "la", "ca", "va", "cava"]
+        let commeVa: Set<String> = ["ca va", "cava", "ca va toi", "et toi", "comment ca va", "comment vas tu", "tu vas bien", "ca va hector", "ca va olive"]
         if commeVa.contains(t) || (mots.first.map(saluts.contains) == true && mots.count <= 4 && t.hasSuffix("ca va")) {
-            return choisir(["Toujours en forme, je suis une olive ! Et toi, comment tu te sens aujourd'hui ?",
+            return choisir(["Toujours en forme, un hoplite ne rouille pas ! Et toi, comment tu te sens aujourd'hui ?",
                             "Super bien, merci ! Et toi, ta journée se passe comment ?"])
         }
         if let premier = mots.first, saluts.contains(premier), mots.count <= 3, mots.dropFirst().allSatisfy(politesse.contains) {
@@ -186,9 +186,9 @@ public enum OliveParle {
                             "Hello ! Je suis tout ouïe. On parle repas, séance ou motivation ?"])
         }
         if let premier = mots.first, ["merci", "mercii", "thanks", "top", "super", "parfait", "ok", "okay", "cool"].contains(premier), mots.count <= 4,
-           mots.dropFirst().allSatisfy({ ["olive", "beaucoup", "bcp", "merci", "a", "toi", "c", "est", "top", "super", "ca", "marche"].contains($0) }) {
+           mots.dropFirst().allSatisfy({ ["hector", "olive", "beaucoup", "bcp", "merci", "a", "toi", "c", "est", "top", "super", "ca", "marche"].contains($0) }) {
             return choisir(["Avec plaisir ! Je suis là dès que tu as besoin.",
-                            "De rien, c'est mon job d'olive ! Reviens quand tu veux."])
+                            "De rien, c'est mon job de coach ! Reviens quand tu veux."])
         }
         return nil
     }
@@ -200,15 +200,15 @@ public enum OliveParle {
         return String(lettres).split(separator: " ").joined(separator: " ")
     }
 
-    /// La réponse de l'IA, propre à afficher : sans « Olive : » devant, sans gras ni puces de markdown, sans guillemets autour.
-    /// Ce que dit Olive quand l'IA en ligne a jugé la question hors de son domaine (elle répond alors « Hors sujet »).
+    /// La réponse de l'IA, propre à afficher : sans « Hector : » devant, sans gras ni puces de markdown, sans guillemets autour.
+    /// Ce que dit Hector quand l'IA en ligne a jugé la question hors de son domaine (elle répond alors « Hors sujet »).
     public static let horsSujet = "Ça, ça sort un peu de mon rayon ! Moi, je suis là pour tes repas, tes séances et ta motivation. Pose-moi une question sur ta journée."
 
     public static func nettoyer(_ reponse: String) -> String {
         var t = reponse.trimmingCharacters(in: .whitespacesAndNewlines)
         let brut = t.trimmingCharacters(in: CharacterSet(charactersIn: "«»\"'. ").union(.whitespacesAndNewlines)).lowercased()
         if brut == "hors sujet" || brut == "hors-sujet" { return horsSujet }
-        for debut in ["Olive :", "Olive:", "**Olive :**", "**Olive:**"] where t.hasPrefix(debut) {
+        for debut in ["Hector :", "Hector:", "**Hector :**", "**Hector:**"] where t.hasPrefix(debut) {
             t = String(t.dropFirst(debut.count)).trimmingCharacters(in: .whitespacesAndNewlines)
         }
         t = t.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "__", with: "")
@@ -225,13 +225,13 @@ public enum OliveParle {
     }
 }
 
-/// La conversation avec Olive.
+/// La conversation avec Hector.
 @MainActor
 @Observable
 public final class ModeleOlive {
     public struct Message: Identifiable, Equatable, Sendable {
         public let id: Int
-        /// Écrit par la personne (sinon, par Olive).
+        /// Écrit par la personne (sinon, par Hector).
         public let deMoi: Bool
         public let texte: String
         /// Une réponse qui n'a pas pu venir (réseau, IA indisponible) : affichée à part, jamais renvoyée à l'IA.
@@ -246,14 +246,14 @@ public final class ModeleOlive {
     }
 
     public private(set) var messages: [Message]
-    /// Olive écrit sa réponse.
+    /// Hector écrit sa réponse.
     public private(set) var reflechit = false
     public private(set) var contexte: OliveParle.Contexte
     /// Les questions toutes prêtes, tant que la conversation n'a pas commencé.
     public var suggestions: [String] { messages.contains { $0.deMoi } ? [] : OliveParle.suggestions(contexte) }
 
     @ObservationIgnored private let repondre: @MainActor (String) async throws -> String
-    /// Ce qu'Olive propose d'ajouter, en attente du toucher « Ajouter » (une carte sous la conversation).
+    /// Ce qu'Hector propose d'ajouter, en attente du toucher « Ajouter » (une carte sous la conversation).
     public private(set) var proposition: PropositionAjout?
     @ObservationIgnored private let ouvrirConversation: (@MainActor (String, @escaping @MainActor (PropositionAjout) -> Void) async -> ConversationIA?)?
     @ObservationIgnored private let noter: (@MainActor (PropositionAjout) -> Bool)?
@@ -262,9 +262,9 @@ public final class ModeleOlive {
     @ObservationIgnored private var suivant = 1
 
     /// `repondre` envoie la consigne à l'IA et rend sa réponse (l'app la branche sur le moteur choisi ; les tests, sur un faux).
-    /// `ouvrirConversation` (avec le salut d'Olive) ouvre une vraie conversation quand l'IA de l'iPhone sait la tenir : chaque
+    /// `ouvrirConversation` (avec le salut d'Hector) ouvre une vraie conversation quand l'IA de l'iPhone sait la tenir : chaque
     /// message y part alors tel quel, elle garde le fil et lit les données elle-même.
-    /// `noter` ajoute au repas ce qu'Olive a proposé, quand on touche « Ajouter » (faux : rien n'a pu être noté).
+    /// `noter` ajoute au repas ce qu'Hector a proposé, quand on touche « Ajouter » (faux : rien n'a pu être noté).
     public init(contexte: OliveParle.Contexte, graine: Int = 0,
                 ouvrirConversation: (@MainActor (String, @escaping @MainActor (PropositionAjout) -> Void) async -> ConversationIA?)? = nil,
                 noter: (@MainActor (PropositionAjout) -> Bool)? = nil,
@@ -276,7 +276,7 @@ public final class ModeleOlive {
         messages = [Message(id: 0, deMoi: false, texte: OliveParle.accueil(contexte, graine: graine))]
     }
 
-    /// « Ajouter » sur la carte : l'aliment est noté au repas, Olive le confirme.
+    /// « Ajouter » sur la carte : l'aliment est noté au repas, Hector le confirme.
     public func confirmerProposition() {
         guard let p = proposition else { return }
         proposition = nil
@@ -294,10 +294,10 @@ public final class ModeleOlive {
         ajouter(deMoi: false, "Ok, je n'ajoute rien.")
     }
 
-    /// La journée a bougé (un repas noté pendant la conversation) : Olive le saura à la prochaine réponse.
+    /// La journée a bougé (un repas noté pendant la conversation) : Hector le saura à la prochaine réponse.
     public func mettreAJour(_ c: OliveParle.Contexte) { contexte = c }
 
-    /// Envoie un message à Olive et attend sa réponse.
+    /// Envoie un message à Hector et attend sa réponse.
     public func envoyer(_ texte: String) async {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, !reflechit else { return }
@@ -321,7 +321,7 @@ public final class ModeleOlive {
                 reflechit = false
             }
         }
-        // Son nom, un salut, un merci : Olive répond elle-même, sans IA.
+        // Son nom, un salut, un merci : Hector répond lui-même, sans IA.
         if let locale = OliveParle.reponseLocale(t, graine: suivant) {
             ajouter(deMoi: false, locale)
             return
@@ -346,7 +346,7 @@ public final class ModeleOlive {
 }
 
 extension Application {
-    /// Une réponse d'Olive, par l'IA choisie dans Profil : Apple Intelligence sur l'iPhone quand c'est elle, sinon l'IA en
+    /// Une réponse d'Hector, par l'IA choisie dans Profil : Apple Intelligence sur l'iPhone quand c'est elle, sinon l'IA en
     /// ligne (avec l'accord de la personne, comme pour l'analyse de la journée).
     public func reponseOlive(_ consigne: String) async throws -> String {
         guard let client = clientIA else {

@@ -190,7 +190,7 @@ final class EnchainementsTests: XCTestCase {
 
     /// Le coach réécrit son message quand un chiffre change : les boutons du dessous ne bougent pas.
     func testLeCoachNeFaitRienBouger() {
-        ouvrir("repas", "Olive")
+        ouvrir("repas", "Hector")
         let plus = app.buttons["Ajouter 250 ml"]
         amener(plus)
         attendre(1.5)
@@ -426,7 +426,7 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertLessThan(vus.dropFirst().max() ?? 255, 12, "l'eau coule encore : \(vus)")
     }
 
-    /// Les 7 500 pas franchis : Olive passe avec sa couronne au-dessus de la chaussure, puis s'en va.
+    /// Les 7 500 pas franchis : Hector passe avec sa couronne au-dessus de la chaussure, puis s'en va.
     func testLaCouronneDesPas() {
         ouvrir("suivi", "Eau bue")
         let plus = app.buttons.matching(NSPredicate(format: "label == 'Ajouter 500 pas'")).firstMatch

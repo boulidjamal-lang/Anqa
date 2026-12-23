@@ -526,7 +526,7 @@ private struct PageIA: View {
                 }
             } else if TelechargementGemma.telecharge {
                 LibelleReglage(symbole: "cpu.fill", couleurs: Degrade.teal, titre: "Gemma 4 E2B",
-                               precision: "Téléchargé : répond sans réseau, lit les photos et discute avec Olive.")
+                               precision: "Téléchargé : répond sans réseau, lit les photos et discute avec Hector.")
                 Button(role: .destructive) { supprimerGemma = true } label: {
                     Text("Supprimer le modèle (\(TelechargementGemma.taille))")
                 }

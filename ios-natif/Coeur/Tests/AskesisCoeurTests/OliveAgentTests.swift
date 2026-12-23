@@ -69,7 +69,7 @@ final class OliveAgentTests: XCTestCase {
     }
 
     func testLHistoireDOliveEstToujoursLaMeme() {
-        // Sans IA de l'iPhone, Olive répond elle-même avec le bon chapitre.
+        // Sans IA de l'iPhone, Hector répond elle-même avec le bon chapitre.
         XCTAssertTrue(OliveParle.reponseLocale("Tu viens d'où ?")?.contains("près d'Olympie") == true)
         XCTAssertTrue(OliveParle.reponseLocale("Raconte-moi ton histoire")?.contains("près d'Olympie") == true)
         XCTAssertTrue(OliveParle.reponseLocale("C'est quoi ta devise ?")?.contains("Petit à petit, l'olive fait son huile") == true)
@@ -148,7 +148,7 @@ final class OliveAgentTests: XCTestCase {
         func repondre(_ message: String) async throws -> String {
             recus.append(message)
             if echoue { throw ErreurIA.lisible("refus") }
-            return "Olive : réponse \(recus.count)"
+            return "Hector : réponse \(recus.count)"
         }
     }
 

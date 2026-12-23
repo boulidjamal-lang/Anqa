@@ -193,7 +193,7 @@ struct Onglets: View {
     /// Les onglets, sous la barre d'Olive.
     private var ongletsEtBarre: some View {
         TabView(selection: $onglet) {
-            // La barre du système est cachée : celle d'Olive (Jour · Séance · + · Progrès) est posée par-dessus.
+            // La barre du système est cachée : celle d'Hector (Jour · Séance · + · Progrès) est posée par-dessus.
             EcranRepas(ajoutDemande: ajoutDemande)
                 .avecBarreOlive()
                 .tag("repas")

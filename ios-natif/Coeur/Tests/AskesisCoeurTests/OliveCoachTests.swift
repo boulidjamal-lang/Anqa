@@ -39,7 +39,7 @@ final class OliveCoachTests: XCTestCase {
         let c = OliveParle.consigne(contexte(), conversation: conversation)
         // Rédigée comme l'analyse de la journée : l'IA en ligne n'accepte que ses tâches.
         XCTAssertTrue(c.hasPrefix("Tâche : en t'appuyant sur la journée alimentaire et sportive de Alex"), c)
-        XCTAssertTrue(c.contains("tu parles en tant qu'Olive"))
+        XCTAssertTrue(c.contains("tu parles en tant qu'Hector"))
         XCTAssertTrue(c.contains("Tutoiement"))
         let mille = JSONValeur.nombreFr(1068, decimales: 0), cible = JSONValeur.nombreFr(1941, decimales: 0)
         XCTAssertTrue(c.contains("\(mille) kcal mangées sur un objectif de \(cible) kcal (873 kcal restantes)"), c)
@@ -53,7 +53,7 @@ final class OliveCoachTests: XCTestCase {
         XCTAssertTrue(c.contains("(c'est son premier message)"), c)
         XCTAssertFalse(c.contains("Coucou Alex"), c)
         XCTAssertTrue(c.contains("ne commence pas par un salut"))
-        XCTAssertTrue(c.contains("tu t'appelles Olive"))
+        XCTAssertTrue(c.contains("tu t'appelles Hector"))
     }
 
     func testLaConsigneMetLaConversationAvantLaJournee() {
@@ -62,16 +62,16 @@ final class OliveCoachTests: XCTestCase {
                             ModeleOlive.Message(id: 2, deMoi: false, texte: "Du riz et du poulet."),
                             ModeleOlive.Message(id: 3, deMoi: true, texte: "Et si je n'aime pas le poulet ?")]
         let c = OliveParle.consigne(contexte(), conversation: conversation)
-        XCTAssertTrue(c.contains("Alex : Je mange quoi ce soir ?\nOlive : Du riz et du poulet.\n\nSa journée"), c)
+        XCTAssertTrue(c.contains("Alex : Je mange quoi ce soir ?\nHector : Du riz et du poulet.\n\nSa journée"), c)
         XCTAssertTrue(c.contains("auquel répondre : « Et si je n'aime pas le poulet ? »"), c)
         XCTAssertFalse(c.contains("Alex : Et si je n'aime pas le poulet ?"), c)
     }
 
     func testOliveRepondElleMemeASonNomAuxSalutsEtAuxMercis() {
         for m in ["Tu t’appelles comment", "comment tu t'appelles ?", "C'est quoi ton nom ?", "t'es qui ?", "Tu es qui toi"] {
-            XCTAssertTrue(OliveParle.reponseLocale(m)?.contains("Olive") == true, m)
+            XCTAssertTrue(OliveParle.reponseLocale(m)?.contains("Hector") == true, m)
         }
-        for m in ["Salut !", "Coucou Olive", "bonsoir", "Merci beaucoup !", "ok merci", "ça va ?", "Salut, ça va ?"] {
+        for m in ["Salut !", "Coucou Hector", "bonsoir", "Merci beaucoup !", "ok merci", "ça va ?", "Salut, ça va ?"] {
             XCTAssertNotNil(OliveParle.reponseLocale(m), m)
         }
         for m in ["Je mange quoi ce soir ?", "Comment s'appelle cet exercice ?", "Salut, je mange quoi ce soir ?", "ok mais je mange quoi ?",
@@ -86,7 +86,7 @@ final class OliveCoachTests: XCTestCase {
         let modele = ModeleOlive(contexte: contexte()) { _ in appels += 1; return "…" }
         await modele.envoyer("Tu t'appelles comment")
         XCTAssertEqual(appels, 0)
-        XCTAssertTrue(modele.messages.last?.texte.hasPrefix("Moi, c'est Olive") == true || modele.messages.last?.texte.hasPrefix("Olive, pour te servir") == true,
+        XCTAssertTrue(modele.messages.last?.texte.hasPrefix("Moi, c'est Hector") == true || modele.messages.last?.texte.hasPrefix("Hector, pour te servir") == true,
                       modele.messages.last?.texte ?? "")
         XCTAssertFalse(modele.messages.last?.deMoi ?? true)
     }
@@ -100,10 +100,10 @@ final class OliveCoachTests: XCTestCase {
     }
 
     func testLaReponseEstNettoyee() {
-        XCTAssertEqual(OliveParle.nettoyer("  Olive : **Super** idée !  "), "Super idée !")
+        XCTAssertEqual(OliveParle.nettoyer("  Hector : **Super** idée !  "), "Super idée !")
         XCTAssertEqual(OliveParle.nettoyer("« Bois un grand verre d'eau. »"), "Bois un grand verre d'eau.")
         XCTAssertEqual(OliveParle.nettoyer("- un skyr\n- deux œufs"), "un skyr\ndeux œufs")
-        // L'IA en ligne qui refuse : Olive relance gentiment au lieu d'afficher « Hors sujet ».
+        // L'IA en ligne qui refuse : Hector relance gentiment au lieu d'afficher « Hors sujet ».
         XCTAssertEqual(OliveParle.nettoyer("Hors sujet"), OliveParle.horsSujet)
         XCTAssertEqual(OliveParle.nettoyer("« Hors sujet. »"), OliveParle.horsSujet)
     }
@@ -118,7 +118,7 @@ final class OliveCoachTests: XCTestCase {
         var consignes: [String] = []
         let modele = ModeleOlive(contexte: contexte(), graine: 0) { consigne in
             consignes.append(consigne)
-            return "Olive : Un bon plat de riz et du poulet, et tu es au top !"
+            return "Hector : Un bon plat de riz et du poulet, et tu es au top !"
         }
         XCTAssertEqual(modele.messages.count, 1)
         XCTAssertFalse(modele.suggestions.isEmpty)

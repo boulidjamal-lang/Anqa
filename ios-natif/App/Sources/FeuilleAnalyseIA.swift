@@ -249,11 +249,11 @@ struct FeuilleAnalyseIA: View {
             if !modele.citation.isEmpty {
                 Text(modele.citation).font(.callout.italic()).foregroundStyle(.secondary)
             }
-            // Olive regarde l'assiette pendant l'analyse.
+            // Hector regarde l'assiette pendant l'analyse.
             HStack(spacing: 12) {
                 Olive(humeur: .concentree, taille: 64)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Olive regarde ton assiette…")
+                    Text("Hector regarde ton assiette…")
                         .font(.system(size: 15, weight: .heavy, design: .rounded))
                         .foregroundStyle(Pastel.menthe.texte)
                     HStack(spacing: 8) {

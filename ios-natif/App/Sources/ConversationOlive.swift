@@ -1,7 +1,7 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Discuter avec Olive : ses bulles à gauche (avec sa tête casquée), les tiennes à droite en corail, des questions toutes prêtes au
+/// Discuter avec Hector : ses bulles à gauche (avec sa tête casquée), les tiennes à droite en corail, des questions toutes prêtes au
 /// début, et le champ pour lui écrire en bas. Elle répond par l'IA choisie dans Profil, en connaissant ta journée.
 struct FeuilleOlive: View {
     let modele: ModeleOlive
@@ -59,14 +59,14 @@ struct FeuilleOlive: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { saisie }
-            .navigationTitle("Olive")
+            .navigationTitle("Hector")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {
                         Olive(humeur: .contente, taille: 34, immobile: true)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text("Olive").font(.system(size: 16, weight: .heavy, design: .rounded))
+                            Text("Hector").font(.system(size: 16, weight: .heavy, design: .rounded))
                             Text(modele.reflechit ? "écrit…" : "ton coach").font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(Theme.gris)
                         }
                     }
@@ -83,7 +83,7 @@ struct FeuilleOlive: View {
 
     private var saisie: some View {
         HStack(alignment: .bottom, spacing: 10) {
-            TextField("Écris à Olive…", text: $texte, axis: .vertical)
+            TextField("Écris à Hector…", text: $texte, axis: .vertical)
                 .lineLimit(1...5)
                 .font(.system(size: 16, weight: .medium, design: .rounded))
                 .focused($champActif)
@@ -103,7 +103,7 @@ struct FeuilleOlive: View {
             .buttonStyle(.plain)
             .disabled(texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || modele.reflechit)
             .opacity(texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || modele.reflechit ? 0.45 : 1)
-            .accessibilityLabel("Envoyer à Olive")
+            .accessibilityLabel("Envoyer à Hector")
         }
         .padding(.horizontal, 14)
         .padding(.top, 8)
@@ -119,7 +119,7 @@ struct FeuilleOlive: View {
     }
 }
 
-/// Ce qu'Olive propose d'ajouter : l'aliment, la quantité, le repas, les calories et les macros, et deux boutons. Rien
+/// Ce qu'Hector propose d'ajouter : l'aliment, la quantité, le repas, les calories et les macros, et deux boutons. Rien
 /// n'est noté sans « Ajouter ».
 private struct CarteAjoutOlive: View {
     let proposition: PropositionAjout
@@ -140,7 +140,7 @@ private struct CarteAjoutOlive: View {
             Text(proposition.quantite)
                 .font(.system(size: 16, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.encre)
-            Text(proposition.macros + (proposition.depuisHistorique ? " · comme d'habitude" : " · estimé par Olive"))
+            Text(proposition.macros + (proposition.depuisHistorique ? " · comme d'habitude" : " · estimé par Hector"))
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.gris)
             HStack(spacing: 10) {
@@ -166,7 +166,7 @@ private struct CarteAjoutOlive: View {
     }
 }
 
-/// Une bulle de la conversation : Olive à gauche sur fond beurre, toi à droite en corail.
+/// Une bulle de la conversation : Hector à gauche sur fond beurre, toi à droite en corail.
 private struct BulleMessage: View {
     let message: ModeleOlive.Message
 
@@ -196,12 +196,12 @@ private struct BulleMessage: View {
                 Spacer(minLength: 32)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Olive : " + message.texte)
+            .accessibilityLabel("Hector : " + message.texte)
         }
     }
 }
 
-/// Olive écrit : trois points qui sautillent à côté d'elle.
+/// Hector écrit : trois points qui sautillent à côté de lui.
 private struct OliveEcrit: View {
     @State private var phase = 0
     @Environment(\.accessibilityReduceMotion) private var reduire
@@ -222,7 +222,7 @@ private struct OliveEcrit: View {
             .tuilePastel(.beurre, rayon: 22)
             Spacer()
         }
-        .accessibilityLabel("Olive écrit")
+        .accessibilityLabel("Hector écrit")
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(260))
@@ -232,13 +232,13 @@ private struct OliveEcrit: View {
     }
 }
 
-/// Le bouton qui ouvre la conversation, dans la carte d'Olive.
+/// Le bouton qui ouvre la conversation, dans la carte d'Hector.
 struct BoutonDiscuterOlive: View {
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label("Discuter avec Olive", systemImage: "bubble.left.and.bubble.right.fill")
+            Label("Discuter avec Hector", systemImage: "bubble.left.and.bubble.right.fill")
                 .font(.system(size: 15, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)

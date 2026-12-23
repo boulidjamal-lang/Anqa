@@ -65,7 +65,7 @@ extension MoteurApple {
     }
 }
 
-/// Gemma 4 E2B sur l'iPhone (MLX, paquet `IALocale` de l'ancienne app) : le texte, la photo, Olive. Les réponses ont la
+/// Gemma 4 E2B sur l'iPhone (MLX, paquet `IALocale` de l'ancienne app) : le texte, la photo, Hector. Les réponses ont la
 /// forme imposée (schéma JSON) de celles d'Apple Intelligence, lues ensuite par les mêmes règles.
 struct MoteurGemma: MoteurLocalIA {
     static let nom = "Gemma"
@@ -164,7 +164,7 @@ struct MoteurGemma: MoteurLocalIA {
     """
 }
 
-/// Olive avec Gemma : pas d'outils, alors les chiffres du jour sont lus avant chaque réponse et donnés avec le fil des
+/// Hector avec Gemma : pas d'outils, alors les chiffres du jour sont lus avant chaque réponse et donnés avec le fil des
 /// derniers échanges. Gemma ne peut rien ajouter : le « + » de l'app s'en charge.
 @MainActor
 final class ConversationGemma: ConversationIA {
@@ -180,12 +180,12 @@ final class ConversationGemma: ConversationIA {
     func repondre(_ message: String) async throws -> String {
         var donnees: [String] = []
         for o in outils where ["voirJournee", "voirObjectif"].contains(o.nom) { donnees.append(await o.lire(0)) }
-        let fil = echanges.suffix(4).map { "Moi : \($0.moi)\nOlive : \($0.olive)" }.joined(separator: "\n")
+        let fil = echanges.suffix(4).map { "Moi : \($0.moi)\nHector : \($0.olive)" }.joined(separator: "\n")
         let consigne = instructions
             + "\n\nIci, tu n'as pas d'outils : voici ce que tu sais de sa journée.\n" + donnees.joined(separator: "\n")
             + "\nTu ne peux rien ajouter : pour noter un aliment, dis-lui de toucher le « + »."
             + (fil.isEmpty ? "" : "\n\nVos derniers échanges :\n" + fil)
-            + "\n\nMoi : " + message + "\nOlive (une à trois phrases) :"
+            + "\n\nMoi : " + message + "\nHector (une à trois phrases) :"
         let reponse = try await MoteurGemma.texte(consigne, maxTokens: 300).trimmingCharacters(in: .whitespacesAndNewlines)
         echanges.append((message, reponse))
         return reponse

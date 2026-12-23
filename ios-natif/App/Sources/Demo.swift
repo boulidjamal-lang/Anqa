@@ -52,14 +52,14 @@ struct MoteurDemo: MoteurLocalIA {
     }
     func choisir(consigne: String) async throws -> String { "{\"choix\": []}" }
     func repondre(consigne: String) async throws -> String {
-        // La conversation avec Olive : une réponse d'amie coach, appuyée sur la journée.
-        if consigne.contains("tu parles en tant qu'Olive") {
-            return "Olive : Ce soir, vise environ 40 g de protéines : un pavé de saumon, une belle portion de riz et des légumes, et tu boucles ta journée pile dans ta cible. Après ta séance, un grand verre d'eau et tu es au top !"
+        // La conversation avec Hector : une réponse d'ami coach, appuyée sur la journée.
+        if consigne.contains("tu parles en tant qu'Hector") {
+            return "Hector : Ce soir, vise environ 40 g de protéines : un pavé de saumon, une belle portion de riz et des légumes, et tu boucles ta journée pile dans ta cible. Après ta séance, un grand verre d'eau et tu es au top !"
         }
         return "Journée bien tenue : tu es dans ta cible."
     }
 
-    /// La conversation d'Olive des captures : elle passe par l'outil qui lit la journée, comme le vrai modèle le ferait.
+    /// La conversation d'Hector des captures : elle passe par l'outil qui lit la journée, comme le vrai modèle le ferait.
     @MainActor func converser(instructions: String, outils: [OutilOlive], ajout: AjoutOlive?) -> ConversationIA? { ConversationDemo(outils: outils, ajout: ajout) }
 }
 

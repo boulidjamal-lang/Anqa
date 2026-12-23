@@ -57,7 +57,7 @@ struct MoteurApple: MoteurLocalIA {
         throw ErreurMoteurLocal("Apple Intelligence indisponible (iOS 26 nécessaire)")
     }
 
-    /// Olive en vraie conversation : une séance du modèle de l'iPhone qui garde le fil et lit les données avec ses outils.
+    /// Hector en vraie conversation : une séance du modèle de l'iPhone qui garde le fil et lit les données avec ses outils.
     @MainActor func converser(instructions: String, outils: [OutilOlive], ajout: AjoutOlive?) -> ConversationIA? {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) { return ConversationApple(instructions: instructions, outils: outils, ajout: ajout) }
@@ -310,7 +310,7 @@ enum MoteurAppleVision {
 #endif
 
 #if canImport(FoundationModels)
-/// Un outil d'Olive tel que le modèle d'Apple l'appelle : il dit combien de jours en arrière, l'outil rend ce qu'il a lu.
+/// Un outil d'Hector tel que le modèle d'Apple l'appelle : il dit combien de jours en arrière, l'outil rend ce qu'il a lu.
 @available(iOS 26.0, *)
 struct OutilOliveApple: Tool {
     let name: String
@@ -360,7 +360,7 @@ struct OutilAjoutApple: Tool {
     }
 }
 
-/// La conversation avec Olive : une seule séance du modèle pour toute la discussion (elle se souvient de ce qui a été dit).
+/// La conversation avec Hector : une seule séance du modèle pour toute la discussion (il se souvient de ce qui a été dit).
 /// Le modèle des serveurs privés d'Apple (plus grand) la tient quand il est là (iOS 27, autorisation d'Apple, interrupteur de
 /// Profil allumé) ; s'il ne répond pas (réseau, limite du jour), celui de l'iPhone reprend, avec les derniers échanges. Une
 /// séance qui déborde de la mémoire du modèle repart de même.
