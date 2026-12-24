@@ -328,7 +328,12 @@ final class EnchainementsTests: XCTestCase {
         let accueil = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Bonjour' OR label BEGINSWITH 'Bonsoir'")).firstMatch
         XCTAssertTrue(defis.firstMatch.waitForExistence(timeout: 90), "les défis se montrent au lancement")
         photo("lancement-1")
-        for _ in 0..<20 where defis.count > 0 { attendre(0.4) }
+        for _ in 0..<20 {
+            let mot = accueil.exists
+            if defis.count == 0 { break }
+            XCTAssertFalse(mot, "le mot d'accueil s'écrit par-dessus les défis")
+            attendre(0.2)
+        }
         XCTAssertEqual(defis.count, 0, "ils rentrent tout seuls dans le palier")
         XCTAssertTrue(accueil.waitForExistence(timeout: 4), "le mot d'accueil prend leur place")
         photo("lancement-2")

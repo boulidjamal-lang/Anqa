@@ -16,6 +16,8 @@ struct SalutDemarrage: View {
     @State private var touche = false
     /// Un cran à chaque défi qui entre dans le palier ou en sort : il tressaille.
     @State private var passages = 0
+    /// Le mot d'accueil est à l'écran.
+    @State private var accueil = false
 
     private enum Fenetre: Identifiable {
         case badges
@@ -67,7 +69,7 @@ struct SalutDemarrage: View {
                 if let defis = modele?.passe.semaine, !defis.isEmpty {
                     DefisEnLigne(defis: defis, sortis: sortis) { fenetre = .passe($0.cle) }
                 }
-                if bonjour {
+                if accueil {
                     Text(Salut.bonjour(application.maintenant, pseudo: application.pseudo))
                         .font(.system(size: 18, weight: .heavy, design: .rounded))
                         .foregroundStyle(Theme.encre)
@@ -76,8 +78,13 @@ struct SalutDemarrage: View {
                         .transition(.opacity.combined(with: .move(edge: .leading)))
                 }
             }
-            // Le mot d'accueil attend que le dernier défi soit rentré ; il s'en va tout de suite quand on les ressort.
-            .animation(.easeOut(duration: 0.3).delay(sortis ? 0 : 0.45), value: bonjour)
+            // Le mot d'accueil attend que le dernier défi soit rentré (il s'écrivait par-dessus) ; il s'en va tout de suite quand on
+            // les ressort.
+            .task(id: bonjour) {
+                if bonjour { try? await Task.sleep(for: .seconds(DefisEnLigne.duree(modele?.passe.semaine?.count ?? 0) + 0.04)) }
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.3)) { accueil = bonjour }
+            }
             RondProfil(taille: Self.photo)
         }
         .padding(.horizontal, 16)

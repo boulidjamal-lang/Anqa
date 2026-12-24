@@ -68,6 +68,8 @@ struct DefisEnLigne: View {
     static let palier: CGFloat = -(SalutDemarrage.ecart + RondPalier.taille / 2)
     /// Le temps entre deux défis, et celui que met le premier à rentrer.
     static let cadence = 0.09, trajet = 0.34
+    /// Le temps que le dernier soit rentré.
+    static func duree(_ nombre: Int) -> Double { trajet + cadence * Double(max(0, nombre - 1)) + 0.12 }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -94,8 +96,7 @@ struct DefisEnLigne: View {
         }
         .task(id: sortis) {
             guard !sortis else { return }
-            // Le temps que le dernier soit rentré.
-            try? await Task.sleep(for: .seconds(Self.trajet + Self.cadence * Double(max(0, defis.count - 1)) + 0.12))
+            try? await Task.sleep(for: .seconds(Self.duree(defis.count)))
             if !Task.isCancelled { presents = false }
         }
     }
