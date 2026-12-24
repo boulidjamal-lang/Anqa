@@ -64,9 +64,9 @@ struct BlocExercice: View, Equatable {
                     Text(exercice.nom).font(.headline).multilineTextAlignment(.leading)
                     HStack(spacing: 5) {
                         if exercice.fini {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.olive)
                         }
-                        Text(exercice.progression).foregroundStyle(.secondary).monospacedDigit()
+                        Text(exercice.progression).foregroundStyle(Theme.gris).monospacedDigit()
                     }
                     .font(.subheadline)
                 }
@@ -81,7 +81,7 @@ struct BlocExercice: View, Equatable {
             Button {
                 withAnimation { modele.basculerRepli(ei) }
             } label: {
-                Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.gris)
                     .frame(width: 36, height: 36)
                     .contentShape(Rectangle())
             }
@@ -148,18 +148,18 @@ struct BlocExercice: View, Equatable {
                     Pastille(icone: "metronome", texte: tempo.valeur.isEmpty ? "Tempo" : tempo.valeur, vide: tempo.valeur.isEmpty)
                 }
                 .buttonStyle(.plain)
-                Button { montrer(.aideTempo(exercice.tempo?.valeur ?? "")) } label: { Image(systemName: "questionmark.circle").foregroundStyle(.secondary).toucherLarge() }
+                Button { montrer(.aideTempo(exercice.tempo?.valeur ?? "")) } label: { Image(systemName: "questionmark.circle").foregroundStyle(Theme.gris).toucherLarge() }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Tempo : comment ça marche ?")
             }
             Spacer(minLength: 0)
         }
         if let tempo = exercice.tempo, !tempo.resume.isEmpty {
-            Text(tempo.resume).font(.caption).foregroundStyle(.secondary)
+            Text(tempo.resume).font(.caption).foregroundStyle(Theme.gris)
         }
         if let bandeau = exercice.bandeau {
             HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Theme.accent)
+                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Theme.oliveTexte)
                 Text(bandeau.texte).font(.footnote).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if bandeau.proposition {
@@ -172,12 +172,12 @@ struct BlocExercice: View, Equatable {
                 }
             }
             .padding(12)
-            .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Pastel.olive.fond, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         if let note = exercice.note, !note.valeur.isEmpty {
             Text(note.valeur)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
 
@@ -189,7 +189,7 @@ struct BlocExercice: View, Equatable {
             Image(systemName: "checkmark").frame(width: 40)
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.gris)
 
         ForEach(exercice.series) { serie in
             VStack(alignment: .leading, spacing: 8) {
@@ -289,9 +289,9 @@ struct LigneSerie: View {
                     Text(serie.numero)
                         .font(.subheadline.weight(.bold))
                         .frame(width: 28, height: 28)
-                        .background(serie.technique == nil ? Theme.creux : Theme.lipides.opacity(0.22), in: Circle())
+                        .background(serie.technique == nil ? Theme.creux : Theme.brun.opacity(0.34), in: Circle())
                     if let rir = serie.rir {
-                        Text(rir).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(rir).font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris)
                     }
                 }
                 .frame(width: 46, alignment: .leading)
@@ -304,7 +304,7 @@ struct LigneSerie: View {
             } label: {
                 Text(serie.prec)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .monospacedDigit()
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
@@ -337,9 +337,9 @@ struct LigneSerie: View {
                     if serie.faite {
                         Image(systemName: "checkmark")
                             .font(.system(size: 14, weight: .heavy))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.surOlive)
                             .frame(width: 30, height: 30)
-                            .background(Pastel.menthe.fort, in: Circle())
+                            .background(Theme.olive, in: Circle())
                             .transition(.scale.combined(with: .opacity))
                     } else {
                         Circle().strokeBorder(Theme.gris.opacity(0.45), lineWidth: 2.5).frame(width: 30, height: 30)
@@ -431,7 +431,7 @@ struct PaveSerie: View {
             }
             if let disques = pave.disques {
                 HStack(spacing: 6) {
-                    Text(disques.titre).font(.caption).foregroundStyle(.secondary)
+                    Text(disques.titre).font(.caption).foregroundStyle(Theme.gris)
                     ForEach(Array(disques.disques.enumerated()), id: \.offset) { _, disque in
                         Text(disque)
                             .font(.caption2.weight(.bold))
@@ -441,7 +441,7 @@ struct PaveSerie: View {
                             .background(Theme.creux, in: Capsule())
                     }
                     if !disques.reste.isEmpty {
-                        Text(disques.reste).font(.caption).foregroundStyle(.secondary)
+                        Text(disques.reste).font(.caption).foregroundStyle(Theme.gris)
                     }
                     Spacer(minLength: 0)
                 }
@@ -458,7 +458,7 @@ struct PaveSerie: View {
             .buttonStyle(BoutonOlive())
         }
         .padding(14)
-        .tuilePastel(.peche, rayon: 22)
+        .tuilePastel(.sable, rayon: 22)
     }
 }
 
@@ -473,7 +473,7 @@ struct Reglage: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text(libelle).font(.caption).foregroundStyle(.secondary)
+            Text(libelle).font(.caption).foregroundStyle(Theme.gris)
             HStack(spacing: 12) {
                 Button(action: moins) {
                     Image(systemName: "minus")
@@ -492,7 +492,7 @@ struct Reglage: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                             .contentTransition(.numericText())
-                        Text(sous).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(sous).font(.caption).foregroundStyle(Theme.gris).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
@@ -553,7 +553,7 @@ private struct LigneRepos: View {
                 ZStack {
                     Circle().stroke(Theme.carte.opacity(0.8), lineWidth: 4)
                     Circle().trim(from: 0, to: max(0.001, repos.part))
-                        .stroke(repos.fini ? Pastel.menthe.fort : Pastel.lavande.fort, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .stroke(repos.fini ? Theme.olive : Theme.encre, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
                 .frame(width: 24, height: 24)
@@ -568,7 +568,7 @@ private struct LigneRepos: View {
             .font(.subheadline)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .tuilePastel(repos.fini ? .menthe : .lavande, rayon: 18)
+            .tuilePastel(repos.fini ? .olive : .sable, rayon: 18)
         }
     }
 }
@@ -586,10 +586,10 @@ struct SuiteSerie: View {
         if let record = serie.record {
             Label(record, systemImage: "trophy.fill")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(Theme.glucides)
+                .foregroundStyle(Theme.oliveTexte)
         }
         if let choix = serie.choixRir {
-            Text("Reps en réserve ?").font(.footnote).foregroundStyle(.secondary)
+            Text("Reps en réserve ?").font(.footnote).foregroundStyle(Theme.gris)
             HStack(spacing: 8) {
                 ForEach(choix) { c in
                     Button {
@@ -611,7 +611,7 @@ struct SuiteSerie: View {
         }
         if serie.legere {
             HStack {
-                Text("Trop légère pour compter par muscle.").font(.footnote).foregroundStyle(.secondary)
+                Text("Trop légère pour compter par muscle.").font(.footnote).foregroundStyle(Theme.gris)
                 Spacer(minLength: 4)
                 Button("C'était dur ?") { modele.ouvrirRir(ei, si) }.font(.footnote.weight(.medium))
             }
@@ -629,7 +629,7 @@ struct SuiteSerie: View {
             if let ouverts = serie.paliersOuverts {
                 ForEach(Array(ouverts.enumerated()), id: \.offset) { pi, palier in
                     HStack(spacing: 8) {
-                        Image(systemName: "arrow.turn.down.right").font(.caption).foregroundStyle(.secondary)
+                        Image(systemName: "arrow.turn.down.right").font(.caption).foregroundStyle(Theme.gris)
                         Button {
                             saisir(ValeurASaisir(titre: "Palier \(pi + 1) — charge", depart: (palier.first ?? "").replacingOccurrences(of: ".", with: ","), aide: "kg", clavier: .decimalPad,
                                                  cible: .palier(ei: ei, si: si, pi: pi, champ: .poids)))

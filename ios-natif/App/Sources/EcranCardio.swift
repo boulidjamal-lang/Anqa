@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import AskesisCoeur
 
-/// Le dessin d'un sport : son pictogramme, sa couleur et le dégradé de sa fenêtre (ceux de l'appli web).
+/// Le dessin d'un sport : son pictogramme.
 enum SportsCardio {
     static func symbole(_ type: String) -> String {
         switch type {
@@ -16,36 +16,16 @@ enum SportsCardio {
         default: return "heart"
         }
     }
-
-    /// « #f97316 » → la couleur.
-    static func couleur(_ hexa: String) -> Color {
-        Color(uiColor: UIColor(hexa: UInt32(hexa.dropFirst(), radix: 16) ?? 0x6366F1))
-    }
-
-    private static let degrades: [String: (UInt32, UInt32)] = [
-        "course": (0xEA580C, 0xDB2777), "cyclisme": (0x2563EB, 0x0891B2), "natation": (0x0E7490, 0x2563EB), "marche_rapide": (0x047857, 0x65A30D),
-        "rameur": (0x4338CA, 0x0E7490), "hiit": (0xDC2626, 0xC026D3), "foot": (0x7C3AED, 0x2563EB)
-    ]
-
-    static func degrade(_ type: String) -> LinearGradient {
-        let (a, b) = degrades[type] ?? (0x0F766E, 0x1E3A8A)
-        return LinearGradient(colors: [Color(uiColor: UIColor(hexa: a)), Color(uiColor: UIColor(hexa: b))], startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
 }
 
-/// Les intensités en niveaux de gris : plus c'est intense, plus c'est franc (blanc en sombre, noir en clair).
+/// Les trois intensités en olive, de plus en plus soutenu ; en sombre, l'intense est la plus claire.
 enum TeintesIntensite {
-    private static func couleur(_ clair: UInt32, _ sombre: UInt32) -> Color {
-        Color(uiColor: UIColor { traits in UIColor(hexa: traits.userInterfaceStyle == .dark ? sombre : clair) })
-    }
-
-    /// Les trois intensités en orange, de plus en plus soutenu (la couleur du cardio) ; en sombre, l'intense est la plus claire.
     static func fond(_ n: Double) -> Color {
-        n >= 3 ? couleur(0xC2410C, 0xFDBA74) : n >= 2 ? couleur(0xF97316, 0xF97316) : couleur(0xFED7AA, 0x9A3412)
+        n >= 3 ? Theme.couleur(clair: 0x55682A, sombre: 0xDCE7AE) : n >= 2 ? Theme.couleur(clair: 0x9DB04F, sombre: 0x9DB04F) : Theme.couleur(clair: 0xD9E0B6, sombre: 0x4F5B28)
     }
 
     static func texte(_ n: Double) -> Color {
-        n >= 2 ? couleur(0xFFFFFF, 0x1C0A02) : couleur(0x431407, 0xFFEDD5)
+        n >= 3 ? Theme.couleur(clair: 0xFFFFFF, sombre: 0x1B1F0E) : n >= 2 ? Theme.couleur(clair: 0x1B1F0E, sombre: 0x1B1F0E) : Theme.couleur(clair: 0x2C3513, sombre: 0xEEF3D6)
     }
 }
 
@@ -77,7 +57,7 @@ struct CarteCardio: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ecran.surtitre.uppercased())
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                 Text(Calculs.EcranCardio.titre)
                     .font(.title3.weight(.bold))
             }
@@ -90,7 +70,7 @@ struct CarteCardio: View {
                 ForEach(Array(ecran.puces.enumerated()), id: \.offset) { rang, puce in
                     HStack(spacing: 6) {
                         Circle().fill(TeintesIntensite.fond(Double(rang + 1))).frame(width: 9, height: 9)
-                        Text(puce.nom).foregroundStyle(.secondary)
+                        Text(puce.nom).foregroundStyle(Theme.gris)
                         Text(puce.minutes).fontWeight(.semibold).monospacedDigit()
                     }
                     .font(.caption)
@@ -104,7 +84,7 @@ struct CarteCardio: View {
             }
             Text(ecran.phrase)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -117,7 +97,7 @@ struct CarteCardio: View {
             DemiArc(part: 1)
                 .stroke(Theme.creux, style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
             DemiArc(part: ecran.part)
-                .stroke(LinearGradient(colors: [Pastel.lavande.fort, Pastel.ciel.fort, Pastel.menthe.fort], startPoint: .leading, endPoint: .trailing),
+                .stroke(LinearGradient(colors: Degrade.olive, startPoint: .leading, endPoint: .trailing),
                         style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
                 .opacity(ecran.part > 0 ? 1 : 0)
             // Le repère de l'objectif (150 minutes), posé sur l'arc.
@@ -136,11 +116,11 @@ struct CarteCardio: View {
                         .monospacedDigit()
                     Text("min")
                         .font(.headline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                 }
                 Text(ecran.conseil)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
         }
         .padding(epaisseur / 2)
@@ -158,18 +138,18 @@ struct TuileCardio: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(tuile.titre)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(tuile.valeur)
                     .font(.system(size: 28, weight: .bold, design: .rounded))
                     .monospacedDigit()
                 Text(tuile.unite)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             Text(tuile.detail)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -196,17 +176,17 @@ struct BarresCardio: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(Calculs.EcranCardio.parJour)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach(barres) { barre in
                     VStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(barre.minutes == 0 ? Theme.creux : Theme.accent)
+                            .fill(barre.minutes == 0 ? Theme.creux : Theme.olive)
                             .frame(maxWidth: 22)
                             .frame(height: barre.hauteur)
                         Text(barre.lettre)
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.gris)
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
@@ -227,13 +207,12 @@ struct LigneCardio: View {
     let ligne: Calculs.EcranCardio.Ligne
 
     var body: some View {
-        let couleur = SportsCardio.couleur(ligne.couleur)
         HStack(spacing: 12) {
             Image(systemName: SportsCardio.symbole(ligne.type))
                 .font(.body.weight(.semibold))
-                .foregroundStyle(couleur)
+                .foregroundStyle(Theme.encre)
                 .frame(width: 40, height: 40)
-                .background(couleur.opacity(0.16), in: Circle())
+                .background(Theme.creux, in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(ligne.titre)
@@ -242,11 +221,11 @@ struct LigneCardio: View {
                     .lineLimit(1)
                 Text(ligne.resume)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .monospacedDigit()
                 Text(ligne.date)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 5) {
@@ -296,8 +275,8 @@ struct SectionsCardio: View {
             Section {
                 VStack(spacing: 12) {
                     HStack(spacing: 12) {
-                        TuileCardio(tuile: ecran.tuiles[0], symbole: "trophy.fill", teinte: Pastel.peche.fort)
-                        TuileCardio(tuile: ecran.tuiles[1], symbole: "stopwatch.fill", teinte: Pastel.ciel.fort)
+                        TuileCardio(tuile: ecran.tuiles[0], symbole: "trophy.fill", teinte: Theme.olive)
+                        TuileCardio(tuile: ecran.tuiles[1], symbole: "stopwatch.fill", teinte: Theme.gris)
                     }
                     BarresCardio(barres: ecran.barres)
                 }
@@ -309,7 +288,7 @@ struct SectionsCardio: View {
             if let vide = ecran.vide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             ForEach(ecran.lignes) { ligne in
                 // Le mois que cette séance ouvre, et son total.
@@ -319,7 +298,7 @@ struct SectionsCardio: View {
                             .fontWeight(.semibold)
                         Spacer()
                         Text(ligne.totalMois ?? "")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.gris)
                             .monospacedDigit()
                     }
                     .font(.footnote)
@@ -387,7 +366,7 @@ struct FeuilleCardio: View {
                                 .keyboardType(.numberPad)
                                 .multilineTextAlignment(.trailing)
                                 .focused($champ, equals: .duree)
-                            Text("min").foregroundStyle(.secondary)
+                            Text("min").foregroundStyle(Theme.gris)
                         }
                     }
                     if let unite = saisie.unite {
@@ -397,7 +376,7 @@ struct FeuilleCardio: View {
                                     .keyboardType(.decimalPad)
                                     .multilineTextAlignment(.trailing)
                                     .focused($champ, equals: .distance)
-                                Text(unite).foregroundStyle(.secondary)
+                                Text(unite).foregroundStyle(Theme.gris)
                             }
                         }
                     }
@@ -517,7 +496,7 @@ struct FeuilleCardio: View {
                     .font(.subheadline.weight(.semibold))
                 Text(Cardio.aides[n - 1])
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -585,7 +564,7 @@ struct EnTeteCardio: View {
                 .padding(16)
                 .accessibilityHidden(true)
         }
-        .background(SportsCardio.degrade(type), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(LinearGradient(colors: Degrade.encre, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

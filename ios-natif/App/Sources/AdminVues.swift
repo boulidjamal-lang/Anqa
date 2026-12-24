@@ -159,18 +159,18 @@ private struct AccueilAdmin: View {
             SectionComptesAdmin(modele: modele)
             Section("Contenu") {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    TuileContenuAdmin(titre: "Aliments", sous: "À valider et base commune", symbole: "fork.knife", couleurs: Degrade.vert, badge: modele.alimentsAValider) { feuille = .aliments }
-                    TuileContenuAdmin(titre: "Recettes", sous: "Recettes partagées", symbole: "frying.pan.fill", couleurs: Degrade.orange) { feuille = .recettes }
-                    TuileContenuAdmin(titre: "Exercices", sous: "Vidéos, muscles, faisceaux", symbole: "dumbbell.fill", couleurs: Degrade.teal) { feuille = .exercices }
-                    TuileContenuAdmin(titre: "Message à tous", sous: "Un bandeau chez chacun", symbole: "megaphone.fill", couleurs: Degrade.rose) { feuille = .message }
+                    TuileContenuAdmin(titre: "Aliments", sous: "À valider et base commune", symbole: "fork.knife", badge: modele.alimentsAValider) { feuille = .aliments }
+                    TuileContenuAdmin(titre: "Recettes", sous: "Recettes partagées", symbole: "frying.pan.fill") { feuille = .recettes }
+                    TuileContenuAdmin(titre: "Exercices", sous: "Vidéos, muscles, faisceaux", symbole: "dumbbell.fill") { feuille = .exercices }
+                    TuileContenuAdmin(titre: "Message à tous", sous: "Un bandeau chez chacun", symbole: "megaphone.fill") { feuille = .message }
                 }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
             Section {
-                Button { feuille = .ia } label: { LigneVers(symbole: "sparkles", couleurs: Degrade.violet, titre: "IA", precision: "La fonction serveur et ses limites") }
-                Button { feuille = .journal } label: { LigneVers(symbole: "list.bullet.rectangle", couleurs: Degrade.bleu, titre: "Journal des actions", precision: "Suspensions, archivages, validations") }
-                Button { feuille = .maintenance } label: { LigneVers(symbole: "wrench.and.screwdriver.fill", couleurs: Degrade.gris, titre: "Maintenance", precision: "Unités g/ml, copies d'aliments, doublons") }
+                Button { feuille = .ia } label: { LigneVers(symbole: "sparkles", titre: "IA", precision: "La fonction serveur et ses limites") }
+                Button { feuille = .journal } label: { LigneVers(symbole: "list.bullet.rectangle", titre: "Journal des actions", precision: "Suspensions, archivages, validations") }
+                Button { feuille = .maintenance } label: { LigneVers(symbole: "wrench.and.screwdriver.fill", titre: "Maintenance", precision: "Unités g/ml, copies d'aliments, doublons") }
             } header: {
                 Text("Outils")
             } footer: {
@@ -185,14 +185,14 @@ private struct AccueilAdmin: View {
     }
 }
 
-/// Une tuile « À surveiller » : son titre, le chiffre, la ligne dessous ; rouge pour une alerte, orange à regarder.
+/// Une tuile « À surveiller » : son titre, le chiffre, la ligne dessous ; rouge pour une alerte, ocre à regarder.
 private struct TuileVeilleVue: View {
     let titre: String
     let symbole: String
     let tuile: TuileVeille
     let action: () -> Void
 
-    private var couleur: Color { tuile.sorte == "alerte" ? Theme.alerte : tuile.sorte == "attention" ? .orange : Theme.encre }
+    private var couleur: Color { tuile.sorte == "alerte" ? Theme.alerte : tuile.sorte == "attention" ? Theme.attention : Theme.encre }
 
     var body: some View {
         Button(action: action) {
@@ -217,7 +217,6 @@ private struct TuileContenuAdmin: View {
     let titre: String
     let sous: String
     let symbole: String
-    let couleurs: [Color]
     var badge = 0
     let action: () -> Void
 
@@ -225,11 +224,11 @@ private struct TuileContenuAdmin: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    TuileIcone(symbole: symbole, couleurs: couleurs, taille: 32)
+                    TuileIcone(symbole: symbole, taille: 32)
                     Spacer()
                     if badge > 0 {
                         Text("\(badge)").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white)
-                            .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(Color.red))
+                            .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(Theme.corail))
                     }
                 }
                 Text(titre).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre)
@@ -264,11 +263,11 @@ private struct SectionComptesAdmin: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text(f.nom)
-                                Text(modele.apercu.nombre(f).map { "\($0)" } ?? "—").foregroundStyle(modele.filtre == f ? Color.white.opacity(0.85) : Theme.gris)
+                                Text(modele.apercu.nombre(f).map { "\($0)" } ?? "—").foregroundStyle(modele.filtre == f ? Theme.surAccent.opacity(0.85) : Theme.gris)
                             }
                             .font(.footnote.weight(.semibold))
                             .padding(.horizontal, 12).padding(.vertical, 7)
-                            .foregroundStyle(modele.filtre == f ? Color.white : Theme.encre)
+                            .foregroundStyle(modele.filtre == f ? Theme.surAccent : Theme.encre)
                             .background(Capsule().fill(modele.filtre == f ? Theme.accent : Theme.creux))
                         }
                         .buttonStyle(.plain)
@@ -301,7 +300,7 @@ private struct LigneCompteAdmin: View {
             BulleGymbro(pseudo: compte.pseudo ?? compte.email ?? "?", taille: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(compte.nom).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(modele.sousTitre(compte)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(modele.sousTitre(compte)).font(.caption).foregroundStyle(Theme.gris).lineLimit(1)
             }
             Spacer(minLength: 6)
             EtiquetteCompteVue(etiquette: modele.etiquette(compte))
@@ -318,7 +317,7 @@ struct EtiquetteCompteVue: View {
     var body: some View {
         switch etiquette {
         case .inactif, .depuis:
-            Text(etiquette.texte).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(etiquette.texte).font(.caption).foregroundStyle(Theme.gris).lineLimit(1)
         default:
             PuceAdminVue(puce: PuceAdmin(etiquette.texte, sorte))
         }
@@ -334,22 +333,22 @@ struct EtiquetteCompteVue: View {
     }
 }
 
-/// Une pastille : Actif (vert), Suspendu (orange), Signalé (rouge), En séance (point vert)…
+/// Une pastille : Actif (olive), Suspendu (ocre), Signalé (rouge), En séance (point olive)…
 struct PuceAdminVue: View {
     let puce: PuceAdmin
 
     private var couleur: Color {
         switch puce.sorte {
-        case "ok", "direct": return Theme.accent
-        case "attention": return .orange
+        case "ok", "direct": return Theme.oliveTexte
+        case "attention": return Theme.attention
         case "alerte": return Theme.alerte
-        default: return .secondary
+        default: return Theme.gris
         }
     }
 
     var body: some View {
         HStack(spacing: 4) {
-            if puce.sorte == "direct" { Circle().fill(Theme.accent).frame(width: 6, height: 6) }
+            if puce.sorte == "direct" { Circle().fill(Theme.olive).frame(width: 6, height: 6) }
             if puce.sorte == "alerte" { Image(systemName: "flag.fill").font(.system(size: 9)) }
             Text(puce.texte)
         }
@@ -383,10 +382,10 @@ struct EtatAdminVue: View {
     }
     private var couleur: Color {
         switch sorte {
-        case .ok: return Theme.accent
+        case .ok: return Theme.oliveTexte
         case .ko: return Theme.alerte
-        case .attention: return .orange
-        default: return .secondary
+        case .attention: return Theme.attention
+        default: return Theme.gris
         }
     }
 }

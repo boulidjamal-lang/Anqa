@@ -37,7 +37,7 @@ struct FeuilleProgrammeProgres: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
-                    .background(LinearGradient(colors: [Color(red: 0.39, green: 0.40, blue: 0.95), Color(red: 0.05, green: 0.58, blue: 0.53)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    .background(LinearGradient(colors: Degrade.encre, startPoint: .topLeading, endPoint: .bottomTrailing),
                                 in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -52,7 +52,7 @@ struct FeuilleProgrammeProgres: View {
                     }
                 }
                 if ouvert.derniere.blocs.first?.superset == true {
-                    Section { Text(p.noteDerniere).font(.footnote).foregroundStyle(.secondary) }
+                    Section { Text(p.noteDerniere).font(.footnote).foregroundStyle(Theme.gris) }
                 }
             }
             .listStyle(.insetGrouped)

@@ -171,8 +171,8 @@ struct RondProfilEnBarre: ToolbarContent {
     private var rond: some View { RondProfil(taille: 32, zone: 44) }
 }
 
-/// Le voyant de synchronisation, en halo autour de la photo : menthe quand tout est enregistré, un anneau corail qui tourne
-/// pendant l'envoi, gris hors ligne (en attente d'envoi), rouge quand la synchronisation a échoué.
+/// Le voyant de synchronisation, en halo autour de la photo : olive quand tout est enregistré, entamé et qui tourne pendant
+/// l'envoi, gris hors ligne (en attente d'envoi), rouge quand la synchronisation a échoué.
 struct HaloSynchro: View {
     let synchro: Application.Synchro
     @State private var tourne = false
@@ -189,8 +189,7 @@ struct HaloSynchro: View {
 
     private var couleur: Color {
         switch synchro {
-        case .aJour: return Pastel.menthe.fort
-        case .enCours: return Theme.corail
+        case .aJour, .enCours: return Theme.olive
         case .enAttente: return Theme.gris
         case .erreur: return Theme.alerte
         }

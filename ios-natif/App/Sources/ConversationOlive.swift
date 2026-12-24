@@ -32,10 +32,10 @@ struct FeuilleOlive: View {
                                     Button { envoyer(s) } label: {
                                         Text(s)
                                             .font(.system(size: 15, weight: .bold, design: .rounded))
-                                            .foregroundStyle(Pastel.lavande.texte)
+                                            .foregroundStyle(Theme.accent)
                                             .padding(.horizontal, 14)
                                             .padding(.vertical, 9)
-                                            .background(Pastel.lavande.fond, in: Capsule())
+                                            .background(Theme.carte, in: Capsule())
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -154,7 +154,7 @@ private struct CarteAjoutOlive: View {
                 PlusOlive(taille: 26)
                 Text("À ajouter au \(proposition.libelleRepas.lowercased())")
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Pastel.menthe.texte)
+                    .foregroundStyle(Theme.gris)
             }
             Text(proposition.nom)
                 .font(.system(size: 20, weight: .heavy, design: .rounded))
@@ -184,13 +184,13 @@ private struct CarteAjoutOlive: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tuilePastel(.menthe, rayon: 22)
+        .carteOlive(22)
         .padding(.leading, 46)
         .accessibilityElement(children: .contain)
     }
 }
 
-/// Une bulle de la conversation : Hector à gauche sur fond beurre, toi à droite en corail.
+/// Une bulle de la conversation : Hector à gauche sur son ocre pâle, toi à droite en corail.
 private struct BulleMessage: View {
     let message: ModeleOlive.Message
 
@@ -215,7 +215,7 @@ private struct BulleMessage: View {
                     .foregroundStyle(message.erreur ? Theme.gris : Theme.encre)
                     .padding(.horizontal, 15)
                     .padding(.vertical, 11)
-                    .tuilePastel(message.erreur ? .ciel : .beurre, rayon: 22)
+                    .tuilePastel(message.erreur ? .sable : .hector, rayon: 22)
                     .textSelection(.enabled)
                 Spacer(minLength: 32)
             }
@@ -236,14 +236,14 @@ private struct OliveEcrit: View {
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in
                     Circle()
-                        .fill(Pastel.beurre.texte.opacity(0.7))
+                        .fill(Theme.encre.opacity(0.6))
                         .frame(width: 8, height: 8)
                         .offset(y: !reduire && phase == i ? -4 : 0)
                 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 15)
-            .tuilePastel(.beurre, rayon: 22)
+            .tuilePastel(.hector, rayon: 22)
             Spacer()
         }
         .accessibilityLabel("Hector écrit")

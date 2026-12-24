@@ -28,7 +28,7 @@ struct EcranProfil: View {
                 SectionVitrineProfil()
                 Section {
                     Button { gymbro = true } label: {
-                        LigneVers(symbole: "person.2.fill", couleurs: Degrade.rose, titre: "Gymbro", precision: "Tes amis, leur activité, le classement", badge: application.gymbroDemandes)
+                        LigneVers(symbole: "person.2.fill", titre: "Gymbro", precision: "Tes amis, leur activité, le classement", badge: application.gymbroDemandes)
                     }
                     .accessibilityValue(application.gymbroDemandes > 0 ? "\(application.gymbroDemandes) demande\(application.gymbroDemandes > 1 ? "s" : "") à accepter" : "")
                 }
@@ -40,7 +40,7 @@ struct EcranProfil: View {
                 SectionAstuce(affichee: astuce, id: "profil-reglages", defiler: defiler)
                 reglages
             }
-            .haloOnglet(Theme.profil)
+            .fondOlive()
             .navigationDestination(for: String.self) { page in PageReglages(page: page) }
             .navigationTitle("Mon profil")
             .scrollDismissesKeyboard(.interactively)
@@ -98,24 +98,24 @@ struct EcranProfil: View {
     private var reglages: some View {
         Section {
             NavigationLink(value: "rappels") {
-                LibelleReglage(symbole: "bell.fill", couleurs: Degrade.orange, titre: "Rappels",
+                LibelleReglage(symbole: "bell.fill", titre: "Rappels",
                                precision: application.notificationsCoupees ? "Notifications coupées sur cet iPhone" : "Repas, eau, pesée, séance")
             }
             NavigationLink(value: "sante") {
-                LibelleReglage(symbole: "heart.fill", couleurs: Degrade.rose, titre: "Santé et appareils",
+                LibelleReglage(symbole: "heart.fill", titre: "Santé et appareils",
                                precision: (application.santeConnectee ? "Apple Santé connecté" : "Apple Santé") + (application.withingsVisible ? (application.withingsConnecte ? " · balance reliée" : " · balance") : ""))
             }
             NavigationLink(value: "ia") {
-                LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Intelligence artificielle",
+                LibelleReglage(symbole: "sparkles", titre: "Intelligence artificielle",
                                precision: application.iaEnLigneCoupee
                                    ? (application.etatIAIphone.map { $0.appareil ? $0.nom + ", sur ton iPhone" : nil } ?? nil) ?? "Pas d'IA sur cet iPhone"
                                    : (application.etatIAIphone == nil ? MoteurIA.gemini.nom : application.moteurIAChoisi.nom))
             }
             NavigationLink(value: "affichage") {
-                LibelleReglage(symbole: "circle.lefthalf.filled", couleurs: Degrade.gris, titre: "Affichage et aide", precision: "Thème, astuces, premiers pas")
+                LibelleReglage(symbole: "circle.lefthalf.filled", titre: "Affichage et aide", precision: "Thème, astuces, premiers pas")
             }
             NavigationLink(value: "compte") {
-                LibelleReglage(symbole: "person.crop.circle.fill", couleurs: Degrade.bleu, titre: "Compte",
+                LibelleReglage(symbole: "person.crop.circle.fill", titre: "Compte",
                                precision: (application.pseudo.map { "@" + $0 + " · " } ?? "") + "synchronisation, déconnexion")
             }
             .id("fin-profil")
@@ -132,10 +132,10 @@ struct EcranProfil: View {
                     Text(choix.nom).tag(choix.id)
                 }
             } label: {
-                LibelleReglage(symbole: "target", couleurs: Degrade.vert, titre: "Objectif actuel")
+                LibelleReglage(symbole: "target", titre: "Objectif actuel")
             }
             Toggle(isOn: Binding(get: { modele.fiche.suitLaBalance }, set: { modele.suivreLaBalance($0) })) {
-                LibelleReglage(symbole: "scalemass.fill", couleurs: Degrade.bleu, titre: "Ajuster mon objectif d'après ma balance")
+                LibelleReglage(symbole: "scalemass.fill", titre: "Ajuster mon objectif d'après ma balance")
             }
             .disabled(!modele.fiche.balanceReglable)
         } header: {
@@ -158,10 +158,10 @@ struct EcranProfil: View {
                 Text("Homme").tag("m")
                 Text("Femme").tag("f")
             } label: {
-                LibelleReglage(symbole: "figure.stand", couleurs: Degrade.cyan, titre: "Sexe")
+                LibelleReglage(symbole: "figure.stand", titre: "Sexe")
             }
             HStack {
-                LibelleReglage(symbole: "calendar", couleurs: Degrade.orange, titre: "Âge")
+                LibelleReglage(symbole: "calendar", titre: "Âge")
                 Spacer()
                 TextField("25", text: Binding(get: { modele.age }, set: { modele.age = $0 }))
                     .keyboardType(.numberPad)
@@ -169,10 +169,10 @@ struct EcranProfil: View {
                     .frame(maxWidth: 90)
                     .focused($champ, equals: .age)
                     .accessibilityLabel("Âge")
-                Text("ans").foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
+                Text("ans").foregroundStyle(Theme.gris).frame(width: 34, alignment: .leading)
             }
             HStack {
-                LibelleReglage(symbole: "ruler.fill", couleurs: Degrade.indigo, titre: "Taille")
+                LibelleReglage(symbole: "ruler.fill", titre: "Taille")
                 Spacer()
                 TextField("175", text: Binding(get: { modele.taille }, set: { modele.taille = $0 }))
                     .keyboardType(.decimalPad)
@@ -180,7 +180,7 @@ struct EcranProfil: View {
                     .frame(maxWidth: 90)
                     .focused($champ, equals: .taille)
                     .accessibilityLabel("Taille en centimètres")
-                Text("cm").foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
+                Text("cm").foregroundStyle(Theme.gris).frame(width: 34, alignment: .leading)
             }
         } header: {
             Text("Mon corps")
@@ -199,21 +199,21 @@ private struct LigneRappel: View {
     private var reglage: ReglagesRappels.Reglage { application.reglagesRappels[sorte] }
 
     /// La tuile de chaque rappel.
-    private var icone: (symbole: String, couleurs: [Color]) {
+    private var icone: (symbole: String, ton: TonIcone) {
         switch sorte {
-        case .proteines: return ("fork.knife", Degrade.vert)
-        case .seance: return ("dumbbell.fill", Degrade.teal)
-        case .avant: return ("clock.fill", Degrade.orange)
-        case .pesee: return ("scalemass.fill", Degrade.bleu)
-        case .eau: return ("drop.fill", Degrade.cyan)
-        case .serie: return ("flame.fill", Degrade.rose)
-        case .defi: return ("trophy.fill", Degrade.or)
+        case .proteines: return ("fork.knife", .neutre)
+        case .seance: return ("dumbbell.fill", .neutre)
+        case .avant: return ("clock.fill", .neutre)
+        case .pesee: return ("scalemass.fill", .neutre)
+        case .eau: return ("drop.fill", .eau)
+        case .serie: return ("flame.fill", .neutre)
+        case .defi: return ("trophy.fill", .neutre)
         }
     }
 
     var body: some View {
         HStack(spacing: 10) {
-            LibelleReglage(symbole: icone.symbole, couleurs: icone.couleurs, titre: sorte.titre, precision: sorte.precision)
+            LibelleReglage(symbole: icone.symbole, ton: icone.ton, titre: sorte.titre, precision: sorte.precision)
             Spacer(minLength: 8)
             if sorte.heureParDefaut != nil {
                 DatePicker("Heure du rappel : \(sorte.titre)", selection: Binding(get: { date(reglage.heure ?? sorte.heureParDefaut ?? "18:00") }, set: { choisir(heure: $0) }), displayedComponents: .hourAndMinute)
@@ -394,7 +394,7 @@ private struct PageSante: View {
         List {
             Section {
                 HStack {
-                    LibelleReglage(symbole: "heart.fill", couleurs: Degrade.rose, titre: "Apple Santé",
+                    LibelleReglage(symbole: "heart.fill", titre: "Apple Santé",
                                    precision: application.santeConnectee ? "Connecté — pas, poids et masse grasse" : "Pas et poids")
                     Spacer()
                     if santeEnCours {
@@ -420,7 +420,7 @@ private struct PageSante: View {
             if application.withingsVisible {
                 Section {
                     HStack {
-                        LibelleReglage(symbole: "scalemass.fill", couleurs: Degrade.bleu, titre: "Balance Withings",
+                        LibelleReglage(symbole: "scalemass.fill", titre: "Balance Withings",
                                        precision: application.withingsConnecte ? "Reliée — poids et composition" : "Pas encore reliée")
                         Spacer()
                         if balanceEnCours { ProgressView() }
@@ -496,10 +496,10 @@ private struct PageIA: View {
             .accessibilityLabel("Modèle de l'intelligence artificielle")
             if !gemmaChoisi {
                 if MoteurApple.pret, let iphone, iphone.nom != MoteurGemma.nom {
-                    LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Apple Intelligence", precision: EcranProfil.texteApple(iphone))
+                    LibelleReglage(symbole: "sparkles", titre: "Apple Intelligence", precision: EcranProfil.texteApple(iphone))
                     serveursApple
                 } else {
-                    LibelleReglage(symbole: "sparkles", couleurs: Degrade.gris, titre: "Apple Intelligence",
+                    LibelleReglage(symbole: "sparkles", titre: "Apple Intelligence",
                                    precision: (iphone.map { $0.raison.isEmpty ? EtatMoteurLocal.absent.raison : $0.raison } ?? EtatMoteurLocal.absent.raison)
                                    + (MoteurGemma.pret ? ". Gemma répond à sa place." : ". Choisis Gemma pour avoir une IA sur cet iPhone."))
                 }
@@ -520,22 +520,22 @@ private struct PageIA: View {
         return Section {
             if gemma.enCours {
                 VStack(alignment: .leading, spacing: 8) {
-                    LibelleReglage(symbole: "arrow.down.circle.fill", couleurs: Degrade.teal, titre: "Téléchargement de Gemma…",
+                    LibelleReglage(symbole: "arrow.down.circle.fill", titre: "Téléchargement de Gemma…",
                                    precision: "\(Int(gemma.progression * 100)) % sur \(TelechargementGemma.taille) · garde l'app ouverte")
-                    ProgressView(value: gemma.progression).tint(Theme.accent)
+                    ProgressView(value: gemma.progression).tint(Theme.olive)
                 }
             } else if TelechargementGemma.telecharge {
-                LibelleReglage(symbole: "cpu.fill", couleurs: Degrade.teal, titre: "Gemma 4 E2B",
+                LibelleReglage(symbole: "cpu.fill", titre: "Gemma 4 E2B",
                                precision: "Téléchargé : répond sans réseau, lit les photos et discute avec Hector.")
                 Button(role: .destructive) { supprimerGemma = true } label: {
                     Text("Supprimer le modèle (\(TelechargementGemma.taille))")
                 }
             } else if !TelechargementGemma.possible {
-                LibelleReglage(symbole: "cpu.fill", couleurs: Degrade.gris, titre: "Gemma 4 E2B",
+                LibelleReglage(symbole: "cpu.fill", titre: "Gemma 4 E2B",
                                precision: "Cet iPhone n'a pas assez de mémoire (6 Go nécessaires, iPhone 12 Pro ou plus récent). Sans IA, le reste de l'app marche : recherche, code-barres, ajout à la main.")
             } else {
                 Button { gemma.telecharger(application) } label: {
-                    LigneVers(symbole: "arrow.down.circle.fill", couleurs: Degrade.teal, titre: "Télécharger Gemma (\(TelechargementGemma.taille))",
+                    LigneVers(symbole: "arrow.down.circle.fill", titre: "Télécharger Gemma (\(TelechargementGemma.taille))",
                               precision: "Une fois, en Wi-Fi de préférence. Ensuite tout se fait sans réseau.")
                 }
             }
@@ -565,7 +565,7 @@ private struct PageIA: View {
                 ServeurApple.choisir(oui)
                 Task { await application.majMoteurIA() }
             })) {
-                LibelleReglage(symbole: "lock.icloud.fill", couleurs: Degrade.cyan, titre: "Serveurs privés d'Apple", precision: serveur.texte)
+                LibelleReglage(symbole: "lock.icloud.fill", titre: "Serveurs privés d'Apple", precision: serveur.texte)
             }
         }
     }
@@ -584,7 +584,7 @@ private struct PageIA: View {
                         Text(application.moteurIAChoisi == .apple
                              ? EcranProfil.texteApple(iphone)
                              : "L'IA en ligne (Gemini) lit aussi les photos ; elle te demande ton accord avant le premier envoi.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(Theme.gris)
                     } else {
                         Text(iphone.raison + " : l'IA en ligne répond à sa place.").font(.footnote).foregroundStyle(Theme.alerte)
                     }
@@ -594,10 +594,10 @@ private struct PageIA: View {
                     LabeledContent {
                         Button("Retirer") { application.retirerAccordIA() }
                     } label: {
-                        LibelleReglage(symbole: "hand.raised.fill", couleurs: Degrade.violet, titre: "Partage avec l'IA (Gemini)", precision: "Accepté le \(EcranProfil.dateLongue(accord))")
+                        LibelleReglage(symbole: "hand.raised.fill", titre: "Partage avec l'IA (Gemini)", precision: "Accepté le \(EcranProfil.dateLongue(accord))")
                     }
                 } else {
-                    LibelleReglage(symbole: "hand.raised.fill", couleurs: Degrade.violet, titre: "Partage avec l'IA (Gemini)", precision: "Askēsis te demandera ton accord avant le premier envoi.")
+                    LibelleReglage(symbole: "hand.raised.fill", titre: "Partage avec l'IA (Gemini)", precision: "Askēsis te demandera ton accord avant le premier envoi.")
                 }
             } header: {
                 Text("Moteur")
@@ -627,7 +627,7 @@ private struct PageAffichage: View {
                     .frame(maxWidth: 210)
                     .accessibilityHint("Auto suit le réglage clair ou sombre de l'iPhone")
                 } label: {
-                    LibelleReglage(symbole: "circle.lefthalf.filled", couleurs: Degrade.gris, titre: "Thème")
+                    LibelleReglage(symbole: "circle.lefthalf.filled", titre: "Thème")
                 }
             } header: {
                 Text("Affichage")
@@ -638,16 +638,16 @@ private struct PageAffichage: View {
                 Button {
                     application.relancerAstuces()
                 } label: {
-                    LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Revoir les astuces", precision: "Elles réapparaissent dans chaque écran, musculation comprise")
+                    LigneVers(symbole: "lightbulb.fill", titre: "Revoir les astuces", precision: "Elles réapparaissent dans chaque écran, musculation comprise")
                 }
                 Button {
                     application.reafficherPremiersPas()
                     application.rappelTouche = "repas"
                 } label: {
-                    LigneVers(symbole: "flag.fill", couleurs: Degrade.vert, titre: "Revoir les premiers pas", precision: "Les étapes pour bien démarrer, en haut de Repas")
+                    LigneVers(symbole: "flag.fill", titre: "Revoir les premiers pas", precision: "Les étapes pour bien démarrer, en haut de Repas")
                 }
                 Button { signalement = true } label: {
-                    LigneVers(symbole: "exclamationmark.bubble.fill", couleurs: Degrade.rose, titre: "Signaler un problème", precision: "Un bug, une idée : décris-le, il arrive à l'équipe")
+                    LigneVers(symbole: "exclamationmark.bubble.fill", titre: "Signaler un problème", precision: "Un bug, une idée : décris-le, il arrive à l'équipe")
                 }
             } header: {
                 Text("Aide")
@@ -684,26 +684,26 @@ private struct PageCompte: View {
                 LabeledContent {
                     Text(application.email).lineLimit(1).truncationMode(.middle)
                 } label: {
-                    LibelleReglage(symbole: "envelope.fill", couleurs: Degrade.gris, titre: "Adresse")
+                    LibelleReglage(symbole: "envelope.fill", titre: "Adresse")
                 }
                 if application.pseudoIndisponible {
                     LabeledContent {
                         Text("—")
                     } label: {
-                        LibelleReglage(symbole: "at", couleurs: Degrade.gris, titre: "Nom d'utilisateur")
+                        LibelleReglage(symbole: "at", titre: "Nom d'utilisateur")
                     }
                 } else {
                     Button { feuillePseudo = true } label: {
                         LabeledContent {
                             Text(application.pseudo.map { "@" + $0 } ?? "Pas encore choisi")
                         } label: {
-                            LibelleReglage(symbole: "at", couleurs: Degrade.gris, titre: "Nom d'utilisateur")
+                            LibelleReglage(symbole: "at", titre: "Nom d'utilisateur")
                         }
                     }
                     .foregroundStyle(Theme.encre)
                 }
                 Button { feuilleMotDePasse = true } label: {
-                    LigneVers(symbole: "key.fill", couleurs: Degrade.gris, titre: "Changer mon mot de passe")
+                    LigneVers(symbole: "key.fill", titre: "Changer mon mot de passe")
                 }
             } header: {
                 Text("Identifiants")
@@ -712,12 +712,12 @@ private struct PageCompte: View {
             }
             Section("Synchronisation") {
                 HStack(spacing: 12) {
-                    TuileIcone(symbole: etat.symbole, couleurs: { if case .erreur = application.synchro { return Degrade.rouge } else { return Degrade.cyan } }())
+                    TuileIcone(symbole: etat.symbole, ton: { () -> TonIcone in if case .erreur = application.synchro { return .danger } else { return .neutre } }())
                     Text(etat.texte)
                 }
                 if let erreur = application.erreurStockage {
                     HStack(spacing: 12) {
-                        TuileIcone(symbole: "externaldrive.badge.exclamationmark", couleurs: Degrade.rouge)
+                        TuileIcone(symbole: "externaldrive.badge.exclamationmark", ton: .danger)
                         Text("L'enregistrement sur cet iPhone a échoué : \(erreur)").foregroundStyle(Theme.alerte)
                     }
                 }
@@ -725,7 +725,7 @@ private struct PageCompte: View {
                     Task { await application.synchroniser(.manuel) }
                 } label: {
                     HStack(spacing: 12) {
-                        TuileIcone(symbole: "arrow.triangle.2.circlepath", couleurs: Degrade.cyan)
+                        TuileIcone(symbole: "arrow.triangle.2.circlepath")
                         Text("Synchroniser maintenant")
                     }
                 }
@@ -734,7 +734,7 @@ private struct PageCompte: View {
             Section {
                 Button(role: .destructive) { confirmation = true } label: {
                     HStack(spacing: 12) {
-                        TuileIcone(symbole: "rectangle.portrait.and.arrow.right", couleurs: Degrade.rouge)
+                        TuileIcone(symbole: "rectangle.portrait.and.arrow.right", ton: .danger)
                         Text("Se déconnecter")
                     }
                 }
@@ -744,7 +744,7 @@ private struct PageCompte: View {
             Section {
                 ShareLink(item: ExportAskesis(nom: application.nomExport, application: application),
                           preview: SharePreview(application.nomExport, image: Image(systemName: "doc.text"))) {
-                    LigneVers(symbole: "square.and.arrow.up.fill", couleurs: Degrade.teal, titre: "Exporter mes données",
+                    LigneVers(symbole: "square.and.arrow.up.fill", titre: "Exporter mes données",
                               precision: "Profil, repas, eau, pesées, programmes et séances, en un fichier")
                 }
             } footer: {
@@ -753,7 +753,7 @@ private struct PageCompte: View {
             Section {
                 Button(role: .destructive) { suppression = true } label: {
                     HStack(spacing: 12) {
-                        TuileIcone(symbole: "trash.fill", couleurs: Degrade.rouge)
+                        TuileIcone(symbole: "trash.fill", ton: .danger)
                         Text("Supprimer mon compte")
                     }
                 }
@@ -765,7 +765,7 @@ private struct PageCompte: View {
                 LabeledContent {
                     Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                 } label: {
-                    LibelleReglage(symbole: "info", couleurs: Degrade.gris, titre: "Version")
+                    LibelleReglage(symbole: "info", titre: "Version")
                 }
             } footer: {
                 Text("Tes données sont aussi sur le site d'Askēsis, avec le même compte.")

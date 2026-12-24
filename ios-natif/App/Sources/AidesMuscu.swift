@@ -41,13 +41,13 @@ struct FeuilleAideTempo: View {
                             ForEach(Array(zip(phases, ["Descente", "Pause bas", "Montée", "Pause haut"]).enumerated()), id: \.offset) { _, paire in
                                 VStack(spacing: 2) {
                                     Text(String(paire.0)).font(.system(size: 28, weight: .heavy, design: .rounded)).monospacedDigit()
-                                    Text(paire.1).font(.caption2).foregroundStyle(.secondary)
+                                    Text(paire.1).font(.caption2).foregroundStyle(Theme.gris)
                                 }
                                 .frame(maxWidth: .infinity)
                             }
                         }
                         Text("Environ \(JSONValeur.nombreFr(duree, decimales: 1)) s par répétition, soit \(JSONValeur.nombreFr(duree * 10, decimales: 0)) s pour une série de 10.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(Theme.gris)
                     } header: {
                         Text("Ton tempo \(t)")
                     }
@@ -58,10 +58,10 @@ struct FeuilleAideTempo: View {
                             Text(e.chiffre)
                                 .font(.system(size: 14, weight: .heavy, design: .rounded))
                                 .frame(width: 28, height: 28)
-                                .background(Theme.accent.opacity(0.18), in: Circle())
+                                .background(Theme.creux, in: Circle())
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(e.titre).font(.subheadline.weight(.bold))
-                                Text(e.texte).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                Text(e.texte).font(.footnote).foregroundStyle(Theme.gris).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         .padding(.vertical, 2)
@@ -76,7 +76,7 @@ struct FeuilleAideTempo: View {
                     ForEach(Self.exemples, id: \.tempo) { e in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text(e.tempo).font(.system(size: 17, weight: .heavy, design: .rounded)).monospacedDigit().frame(width: 62, alignment: .leading)
-                            Text(e.texte).font(.footnote).foregroundStyle(.secondary)
+                            Text(e.texte).font(.footnote).foregroundStyle(Theme.gris)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -112,10 +112,10 @@ struct FeuilleAideRoutine: View {
                             Text("\(i + 1)")
                                 .font(.system(size: 14, weight: .heavy, design: .rounded))
                                 .frame(width: 28, height: 28)
-                                .background(Theme.accent.opacity(0.18), in: Circle())
+                                .background(Theme.creux, in: Circle())
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(e.titre).font(.subheadline.weight(.bold))
-                                Text(e.texte).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                Text(e.texte).font(.footnote).foregroundStyle(Theme.gris).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         .padding(.vertical, 3)

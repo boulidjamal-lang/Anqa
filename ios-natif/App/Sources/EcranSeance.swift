@@ -211,7 +211,7 @@ struct EcranSeance: View {
         }
         }
         .listStyle(.insetGrouped)
-        .haloOnglet(Theme.seance)
+        .fondOlive()
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button { reglages = .seance } label: { Image(systemName: "slider.horizontal.3") }
@@ -317,7 +317,7 @@ struct EcranSeance: View {
                 if modele.programmes.isEmpty {
                     Text("Aucun programme pour l’instant. Lance une séance vide : tu pourras en faire un programme à la fin.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
@@ -353,31 +353,31 @@ struct EcranSeance: View {
                 Button {
                     modele.creerProgramme()
                 } label: {
-                    LibelleReglage(symbole: "plus", couleurs: Degrade.teal, titre: "Nouveau programme")
+                    LibelleReglage(symbole: "plus", titre: "Nouveau programme")
                 }
                 if application.iaPourProgramme {
                     Button {
                         programmeIA = true
                     } label: {
-                        LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Programme par IA", precision: "Construit d'après tes objectifs et ton emploi du temps")
+                        LibelleReglage(symbole: "sparkles", titre: "Programme par IA", precision: "Construit d'après tes objectifs et ton emploi du temps")
                     }
                 }
                 Button {
                     demarrer(nil, modele)
                 } label: {
-                    LibelleReglage(symbole: "play.fill", couleurs: Degrade.vert, titre: "Séance vide", precision: "Tu ajoutes les exercices au fil de la séance")
+                    LibelleReglage(symbole: "play.fill", titre: "Séance vide", precision: "Tu ajoutes les exercices au fil de la séance")
                 }
                 Button {
                     aideRoutine = true
                 } label: {
-                    LigneVers(symbole: "lightbulb.fill", couleurs: Degrade.or, titre: "Comment construire une bonne routine ?")
+                    LigneVers(symbole: "lightbulb.fill", titre: "Comment construire une bonne routine ?")
                 }
             }
             Section {
                 Button {
                     bibliotheque = true
                 } label: {
-                    LigneVers(symbole: "books.vertical.fill", couleurs: Degrade.indigo, titre: "Bibliothèque d'exercices")
+                    LigneVers(symbole: "books.vertical.fill", titre: "Bibliothèque d'exercices")
                 }
             } footer: {
                 Text("La fiche de chaque exercice : comment le faire, tes records, ta progression.")
@@ -388,7 +388,7 @@ struct EcranSeance: View {
                     withAnimation(.snappy) { seancesDepliees.toggle() }
                 } label: {
                     HStack(spacing: 8) {
-                        LibelleReglage(symbole: "clock.arrow.circlepath", couleurs: Degrade.teal, titre: "Séances passées",
+                        LibelleReglage(symbole: "clock.arrow.circlepath", titre: "Séances passées",
                                        precision: modele.semaine.isEmpty
                                            ? (modele.seances.isEmpty ? "Aucune pour l'instant" : "\(modele.seances.count) séance\(modele.seances.count > 1 ? "s" : "")")
                                            : "Cette semaine : \(modele.semaine)")
@@ -406,7 +406,7 @@ struct EcranSeance: View {
                     if modele.seances.isEmpty {
                         Text("Tes séances terminées s'afficheront ici.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.gris)
                     }
                     ForEach(modele.seances) { seance in
                         Button {
@@ -458,14 +458,12 @@ extension View {
     }
 }
 
-/// Les dégradés des cartes de programmes, ceux de l'appli web.
+/// Les cartes de programmes : l'encre, le brun et la pierre à tour de rôle, le muscle visé y ressort en corail.
 enum TeintesProgrammes {
-    /// Les teintes vives d'Olive : corail, violet, menthe, ciel, beurre, rose.
-    static let couleurs: [(UInt32, UInt32)] = [(0xFF8A6B, 0xE04F2B), (0xA48BFF, 0x6E4BE0), (0x47C987, 0x1F9460), (0x5BB4F5, 0x2A7CCF), (0xF5B947, 0xD9821A), (0xFF8FB1, 0xD94C76)]
+    private static let encres = [Degrade.encre, Degrade.brun, Degrade.pierre]
 
     static func degrade(_ rang: Int) -> LinearGradient {
-        let (a, b) = couleurs[((rang % couleurs.count) + couleurs.count) % couleurs.count]
-        return LinearGradient(colors: [Color(uiColor: UIColor(hexa: a)), Color(uiColor: UIColor(hexa: b))], startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(colors: encres[((rang % encres.count) + encres.count) % encres.count], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }
 
@@ -480,11 +478,11 @@ struct CarteSeanceEnCours: View {
                 .frame(width: 48, height: 48)
                 .background(Theme.accent, in: Circle())
             VStack(alignment: .leading, spacing: 3) {
-                Text("Séance en cours").font(.caption).foregroundStyle(.secondary)
+                Text("Séance en cours").font(.caption).foregroundStyle(Theme.gris)
                 Text(vue.titre).font(.headline)
                 Text(vue.progression.isEmpty ? vue.chrono : "\(vue.progression) · \(vue.chrono)")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .monospacedDigit()
             }
             Spacer(minLength: 8)
@@ -507,13 +505,13 @@ struct CarteSeanceDuJour: View {
     let demarrer: () -> Void
 
     var body: some View {
-        // Le style Olive : une grande tuile lavande, Hector et son haltère à droite, le gros bouton corail en bas.
+        // Le style Olive : une grande carte, Hector et son haltère à droite, le gros bouton corail en bas.
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(seance.titre)
                         .font(.system(size: 14, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Pastel.lavande.texte)
+                        .foregroundStyle(Theme.gris)
                     Text(seance.programme.nom)
                         .font(.system(size: 30, weight: .black, design: .rounded))
                         .foregroundStyle(Theme.encre)
@@ -529,9 +527,9 @@ struct CarteSeanceDuJour: View {
                 Olive(humeur: .concentree, pose: .haltere, taille: 112)
             }
             Flux(espace: 8) {
-                Puce(texte: seance.programme.exercices, pastel: .lavande)
-                Puce(texte: "\(seance.programme.series) séries", pastel: .lavande)
-                Puce(texte: seance.derniere, pastel: .lavande)
+                Puce(texte: seance.programme.exercices, surCarte: true)
+                Puce(texte: "\(seance.programme.series) séries", surCarte: true)
+                Puce(texte: seance.derniere, surCarte: true)
             }
             Button(action: demarrer) {
                 Label("C'est parti !", systemImage: "play.fill")
@@ -543,7 +541,7 @@ struct CarteSeanceDuJour: View {
         .padding(18)
         .padding(.bottom, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tuilePastel(.lavande, rayon: 28)
+        .carteOlive(28)
         .contentShape(Rectangle())
         .onTapGesture(perform: ouvrir)
         .accessibilityAddTraits(.isButton)
@@ -559,7 +557,7 @@ struct CartePremiereSeance: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Première séance")
                         .font(.system(size: 14, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Pastel.lavande.texte)
+                        .foregroundStyle(Theme.gris)
                     Text("On s'y met ?")
                         .font(.system(size: 30, weight: .black, design: .rounded))
                         .foregroundStyle(Theme.encre)
@@ -580,24 +578,24 @@ struct CartePremiereSeance: View {
         .padding(18)
         .padding(.bottom, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tuilePastel(.lavande, rayon: 28)
+        .carteOlive(28)
     }
 }
 
 struct Puce: View {
     let texte: String
-    /// Sur une tuile pastel : une pastille blanche au texte de la teinte (sinon, un voile blanc sur un fond vif).
-    var pastel: Pastel? = nil
+    /// Sur une carte : une pastille sable (sinon, un voile blanc sur un fond sombre).
+    var surCarte = false
 
     var body: some View {
-        if let pastel {
+        if surCarte {
             Text(texte)
                 .font(.system(size: 13, weight: .heavy, design: .rounded))
-                .foregroundStyle(pastel.texte)
+                .foregroundStyle(Theme.encre)
                 .lineLimit(1)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 6)
-                .background(Theme.carte.opacity(0.85), in: Capsule())
+                .background(Theme.creux, in: Capsule())
         } else {
             Text(texte)
                 .font(.caption.weight(.bold))
@@ -651,9 +649,9 @@ struct LigneSeancePassee: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(seance.nom).font(.body.weight(.medium))
                 Spacer(minLength: 8)
-                Text(seance.date).font(.subheadline).foregroundStyle(.secondary)
+                Text(seance.date).font(.subheadline).foregroundStyle(Theme.gris)
             }
-            Text(seance.meta).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+            Text(seance.meta).font(.footnote).foregroundStyle(Theme.gris).monospacedDigit()
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

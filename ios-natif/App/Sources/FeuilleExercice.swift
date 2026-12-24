@@ -127,7 +127,7 @@ struct FeuilleExercice: View {
             }
             .padding(.vertical, 2)
             if let coiffe = fiche.coiffe {
-                Text("Coiffe des rotateurs : \(coiffe).").font(.footnote).foregroundStyle(.secondary)
+                Text("Coiffe des rotateurs : \(coiffe).").font(.footnote).foregroundStyle(Theme.gris)
             }
             LabeledContent("Matériel", value: fiche.materiel)
         }
@@ -135,7 +135,7 @@ struct FeuilleExercice: View {
             Section {
                 ForEach(fiche.faisceaux) { ligne in
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(ligne.groupe).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(ligne.groupe).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
                         Flux(espace: 6) {
                             ForEach(ligne.puces) { PuceMuscle(nom: $0.nom, principal: $0.principal) }
                         }
@@ -156,7 +156,7 @@ struct FeuilleExercice: View {
                         Text("\(rang + 1)")
                             .font(.footnote.weight(.bold))
                             .monospacedDigit()
-                            .foregroundStyle(Theme.accent)
+                            .foregroundStyle(Theme.gris)
                             .frame(minWidth: 18, alignment: .trailing)
                         Text(etape).font(.subheadline)
                     }
@@ -174,7 +174,7 @@ struct FeuilleExercice: View {
             }
         } else if fiche.dUnAutre {
             Section {
-                Text(Carnet.FicheExercice.creeParUnAutre).font(.footnote).foregroundStyle(.secondary)
+                Text(Carnet.FicheExercice.creeParUnAutre).font(.footnote).foregroundStyle(Theme.gris)
             }
         }
     }
@@ -204,7 +204,7 @@ struct FeuilleExercice: View {
             Section {
                 Label(Carnet.FicheExercice.sansSeance, systemImage: "chart.bar")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
         }
         Section("Mes records") {
@@ -215,7 +215,7 @@ struct FeuilleExercice: View {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(record.valeur).font(.subheadline.weight(.semibold)).monospacedDigit()
                         if let detail = record.detail {
-                            Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit().multilineTextAlignment(.trailing)
+                            Text(detail).font(.caption).foregroundStyle(Theme.gris).monospacedDigit().multilineTextAlignment(.trailing)
                         }
                     }
                 }
@@ -232,7 +232,7 @@ struct FeuilleExercice: View {
             }
         } else if fiche.sansRepere {
             Section("Niveau de force") {
-                Text(Carnet.FicheExercice.sansRepereDeForce).font(.footnote).foregroundStyle(.secondary)
+                Text(Carnet.FicheExercice.sansRepereDeForce).font(.footnote).foregroundStyle(Theme.gris)
             }
         }
     }
@@ -243,7 +243,7 @@ struct FeuilleExercice: View {
     private func historique(_ fiche: Carnet.FicheExercice) -> some View {
         if fiche.passages.isEmpty {
             Section {
-                Text(Carnet.FicheExercice.jamaisPratique).foregroundStyle(.secondary)
+                Text(Carnet.FicheExercice.jamaisPratique).foregroundStyle(Theme.gris)
             }
         }
         ForEach(fiche.passages) { passage in
@@ -254,7 +254,7 @@ struct FeuilleExercice: View {
                     HStack {
                         Text(passage.nom).font(.subheadline.weight(.semibold))
                         Spacer(minLength: 8)
-                        Text(passage.date).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        Text(passage.date).font(.caption).foregroundStyle(Theme.gris).monospacedDigit()
                         Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                     }
                     .contentShape(Rectangle())
@@ -263,7 +263,7 @@ struct FeuilleExercice: View {
                 .accessibilityHint("Ouvre la séance")
                 TableauSeries(colonnes: passage.colonnes, lignes: passage.lignes)
                 if let note = passage.note {
-                    Text("Note : \(note)").font(.footnote).foregroundStyle(.secondary)
+                    Text("Note : \(note)").font(.footnote).foregroundStyle(Theme.gris)
                 }
             }
         }
@@ -288,7 +288,7 @@ struct TableauSeries: View {
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
             GridRow {
                 ForEach(Array(colonnes.enumerated()), id: \.offset) { _, colonne in
-                    Text(colonne).font(.caption).foregroundStyle(.secondary)
+                    Text(colonne).font(.caption).foregroundStyle(Theme.gris)
                 }
             }
             ForEach(lignes) { ligne in
@@ -297,7 +297,7 @@ struct TableauSeries: View {
                         Text(cellule)
                             .font(.subheadline)
                             .fontWeight(ligne.top && rang == 1 ? .bold : .regular)
-                            .foregroundStyle(ligne.top && rang == 1 ? Theme.accent : Theme.encre)
+                            .foregroundStyle(ligne.top && rang == 1 ? Theme.oliveTexte : Theme.encre)
                             .monospacedDigit()
                             .opacity(ligne.fait ? 1 : 0.4)
                     }
@@ -315,7 +315,7 @@ struct TuileFiche: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text(titre).font(.caption).foregroundStyle(.secondary)
+            Text(titre).font(.caption).foregroundStyle(Theme.gris)
             Text(valeur)
                 .font(.system(.title3, design: .rounded).weight(.bold))
                 .monospacedDigit()
@@ -340,8 +340,8 @@ struct PuceMuscle: View {
             .font(.footnote.weight(principal ? .semibold : .regular))
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .foregroundStyle(principal ? Theme.surAccent : Theme.encre)
-            .background(principal ? Theme.accent : Theme.creux, in: Capsule())
+            .foregroundStyle(principal ? Theme.fond : Theme.encre)
+            .background(principal ? Theme.encre : Theme.creux, in: Capsule())
             .accessibilityLabel(principal ? "\(nom), principal" : nom)
     }
 }
@@ -501,12 +501,12 @@ struct CourbeExercice: View {
         return courbe.dates.indices.contains(rang) ? rang : nil
     }
 
-    /// Les couleurs des mesures : celles de l'appli web.
+    /// Les couleurs des mesures : la force en olive, le volume à l'encre, les répétitions en sable foncé.
     static func couleur(_ cle: String) -> Color {
         switch cle {
-        case "1rm": return Pastel.peche.fort
-        case "vol": return Pastel.beurre.fort
-        case "reps": return Pastel.ciel.fort
+        case "1rm": return Theme.olive
+        case "vol": return Theme.encre
+        case "reps": return Theme.lipides
         default: return Theme.gris
         }
     }
@@ -540,7 +540,7 @@ struct CourbeExercice: View {
             ZStack {
                 graphique
                 if courbe.dates.isEmpty {
-                    Text("Pas de données sur cette période").font(.footnote).foregroundStyle(.secondary)
+                    Text("Pas de données sur cette période").font(.footnote).foregroundStyle(Theme.gris)
                 }
             }
             .frame(height: 210)
@@ -619,7 +619,7 @@ struct CourbeExercice: View {
     /// Ce que vaut chaque mesure à la séance touchée.
     private func bulle(_ rang: Int) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(courbe.dates[rang]).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            Text(courbe.dates[rang]).font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris)
             ForEach(tracees) { serie in
                 if let point = serie.points[rang] {
                     HStack(spacing: 6) {
@@ -641,7 +641,13 @@ struct CourbeExercice: View {
 /// La jauge du niveau de force : cinq paliers, de Débutant à Élite, et le repère de la personne.
 struct JaugeForce: View {
     let jauge: Carnet.Jauge
-    static let couleurs: [UInt32] = [0x8E8E93, 0x4F7CFF, 0x34C759, 0xFF9F0A, 0xBF5AF2]
+
+    /// Du sable à l'olive profond, de Débutant à Élite (en sombre, de plus en plus clair) ; un texte `surOlive` se lit dessus.
+    static func couleur(_ rang: Int) -> Color {
+        let teintes: [(UInt32, UInt32)] = [(0x7D7263, 0x978C7D), (0x76733C, 0xABA766), (0x697C30, 0xB4C66A), (0x50632A, 0xCFDD92), (0x333F17, 0xEDF2D0)]
+        let t = teintes[min(max(rang, 0), teintes.count - 1)]
+        return Theme.couleur(clair: t.0, sombre: t.1)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -650,7 +656,7 @@ struct JaugeForce: View {
                     HStack(spacing: 3) {
                         ForEach(0..<5, id: \.self) { rang in
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .fill(Color(uiColor: UIColor(hexa: JaugeForce.couleurs[rang])))
+                                .fill(JaugeForce.couleur(rang))
                         }
                     }
                     .frame(height: 10)
@@ -674,7 +680,7 @@ struct JaugeForce: View {
                             .foregroundStyle(rang == jauge.rang ? Theme.encre : Theme.gris)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
-                        Text(palier.charge).font(.caption2).foregroundStyle(.secondary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                        Text(palier.charge).font(.caption2).foregroundStyle(Theme.gris).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -682,7 +688,7 @@ struct JaugeForce: View {
             if let titre = jauge.titre {
                 Text(titre).font(.subheadline.weight(.semibold))
             }
-            Text(jauge.note).font(.footnote).foregroundStyle(.secondary)
+            Text(jauge.note).font(.footnote).foregroundStyle(Theme.gris)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)

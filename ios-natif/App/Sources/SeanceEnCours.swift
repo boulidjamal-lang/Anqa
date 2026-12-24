@@ -160,7 +160,7 @@ struct EcranSeanceEnCours: View {
                     if vue.exercices.isEmpty {
                         Text("Ajoute un premier exercice pour commencer.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.gris)
                             .padding(.vertical, 24)
                     }
                     EmplacementAstuce(affichee: astuce, id: "session-series", defiler: defiler)
@@ -170,13 +170,13 @@ struct EcranSeanceEnCours: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 Label("Superset — enchaîne les exercices sans repos entre eux", systemImage: "link")
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(Theme.lipides)
+                                    .foregroundStyle(Theme.gris)
                                 ForEach(groupe.exercices) { exercice in
                                     bloc(exercice, vue, defilement)
                                 }
                             }
                             .padding(10)
-                            .background(Theme.lipides.opacity(0.10), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .background(Theme.brun.opacity(0.16), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                         } else {
                             ForEach(groupe.exercices) { exercice in
                                 bloc(exercice, vue, defilement)
@@ -250,10 +250,10 @@ struct EcranSeanceEnCours: View {
         .overlay(alignment: .top) {
             if let fete = modele.fete {
                 HStack(spacing: 12) {
-                    Image(systemName: "trophy.fill").font(.title3).foregroundStyle(Theme.glucides)
+                    Image(systemName: "trophy.fill").font(.title3).foregroundStyle(Theme.oliveTexte)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(fete.titre).font(.subheadline.weight(.bold))
-                        Text(fete.detail).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                        Text(fete.detail).font(.footnote).foregroundStyle(Theme.gris).lineLimit(2)
                     }
                     Spacer(minLength: 0)
                 }
@@ -342,7 +342,7 @@ private struct TitreDeSeance: View {
     var body: some View {
         VStack(spacing: 1) {
             Text(modele.vue?.titre ?? "").font(.headline).lineLimit(1)
-            Text(modele.vue?.chrono ?? "").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            Text(modele.vue?.chrono ?? "").font(.caption).foregroundStyle(Theme.gris).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
     }
@@ -378,7 +378,7 @@ struct EnTeteSeance: View {
                 GeometryReader { geometrie in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Theme.ombreCarte)
-                        Capsule().fill(Theme.corail).frame(width: max(8, geometrie.size.width * vue.avancement))
+                        Capsule().fill(Theme.olive).frame(width: max(8, geometrie.size.width * vue.avancement))
                     }
                 }
                 .frame(height: 10)
@@ -501,7 +501,7 @@ struct ChoixExercice: View {
                 }
                 Section {
                     if let vide = resultats.vide {
-                        Text(vide).foregroundStyle(.secondary)
+                        Text(vide).foregroundStyle(Theme.gris)
                     }
                     ForEach(resultats.principaux) { ligne($0) }
                 } header: {
@@ -589,22 +589,22 @@ struct ChoixExercice: View {
                                 .font(.caption2.weight(.bold))
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
-                                .foregroundStyle(Color.white)
-                                .background(couleurDeNiveau(niveau.rang), in: Capsule())
+                                .foregroundStyle(Theme.surOlive)
+                                .background(JaugeForce.couleur(niveau.rang), in: Capsule())
                                 .accessibilityLabel("Niveau \(niveau.nom)")
                         }
                     }
                     muscles(exercice)
-                    Text(exercice.sousTitre).font(.footnote).foregroundStyle(.secondary)
+                    Text(exercice.sousTitre).font(.footnote).foregroundStyle(Theme.gris)
                     if let jauge = exercice.jauge {
                         HStack(spacing: 8) {
                             if let position = jauge.position {
                                 ProgressView(value: min(max(position, 0), 100), total: 100)
-                                    .tint(couleurDeNiveau(jauge.rang))
+                                    .tint(JaugeForce.couleur(jauge.rang))
                                     .frame(width: 64)
                                     .accessibilityHidden(true)
                             }
-                            Text(jauge.texte).font(.footnote).foregroundStyle(.secondary)
+                            Text(jauge.texte).font(.footnote).foregroundStyle(Theme.gris)
                         }
                         .padding(.top, 2)
                     }
@@ -625,11 +625,6 @@ struct ChoixExercice: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
         }
-    }
-
-    /// La couleur d'un niveau de force, de Débutant à Élite : celles de la jauge.
-    private func couleurDeNiveau(_ rang: Int) -> Color {
-        Color(uiColor: UIColor(hexa: JaugeForce.couleurs[min(max(rang, 0), JaugeForce.couleurs.count - 1)]))
     }
 
     /// Le muscle principal, puis ceux qui travaillent aussi.

@@ -91,7 +91,7 @@ struct EcranProgres: View {
             Section {
                 Text(modele.resume)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
                     .listRowBackground(Color.clear)
                 if case .perso = modele.periode {
@@ -140,7 +140,7 @@ struct EcranProgres: View {
             }
         }
         .listStyle(.insetGrouped)
-        .haloOnglet(Theme.progres)
+        .fondOlive()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -194,7 +194,7 @@ struct PlageChoisie: View {
         DatePicker("au", selection: Binding(get: { JourCivil.date(modele.fin) ?? dernier }, set: { modele.regler(fin: Jours.jour($0)) }), in: premier...dernier, displayedComponents: .date)
         Text(modele.duree)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.gris)
     }
 }
 
@@ -209,7 +209,7 @@ struct SectionsCorps: View {
             if let vide = corps.vide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             } else {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(corps.cles) { cle in
@@ -222,14 +222,14 @@ struct SectionsCorps: View {
         }
         Section(ProgresCorps.titreCourbe) {
             if !corps.sansGraphique {
-                CourbeJours(etiquettes: corps.etiquettes, ligne: corps.tendance, points: corps.pesees, nomLigne: "Tendance 7 j", nomPoints: "Pesée", unite: "kg", couleur: Theme.progres)
+                CourbeJours(etiquettes: corps.etiquettes, ligne: corps.tendance, points: corps.pesees, nomLigne: "Tendance 7 j", nomPoints: "Pesée", unite: "kg", couleur: Theme.olive)
                     .frame(height: 220)
                     .padding(.vertical, 4)
                     .accessibilityLabel("Courbe de poids : les pesées et leur moyenne sur 7 jours")
             }
             Text(corps.note)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .id("suite-corps")
             if let action = corps.actionProjection {
                 VStack(alignment: .leading, spacing: 6) {
@@ -249,20 +249,20 @@ struct SectionsCorps: View {
             if !corps.sansCompo {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(Array(corps.compo.enumerated()), id: \.offset) { rang, compo in
-                        CaseCompo(compo: compo, etiquettes: corps.etiquettes, couleur: rang == 0 ? Theme.lipides : Theme.accent)
+                        CaseCompo(compo: compo, etiquettes: corps.etiquettes, couleur: rang == 0 ? Theme.brun : Theme.olive)
                     }
                 }
                 .padding(.vertical, 4)
             }
             Text(corps.noteCompo)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
         }
         Section {
             if let vide = corps.mensurationsVide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             ForEach(corps.mensurations) { mesure in
                 HStack(spacing: 10) {
@@ -275,7 +275,7 @@ struct SectionsCorps: View {
                         Text(mesure.ecart)
                             .font(.footnote.weight(.semibold))
                             .monospacedDigit()
-                            .foregroundStyle(mesure.sens == "bon" ? Theme.accent : mesure.sens == "mauvais" ? Theme.alerte : Theme.gris)
+                            .foregroundStyle(mesure.sens == "bon" ? Theme.oliveTexte : mesure.sens == "mauvais" ? Theme.alerte : Theme.gris)
                             .frame(minWidth: 62, alignment: .trailing)
                     }
                 }
@@ -319,8 +319,8 @@ struct TuileCle: View {
 
     private var couleur: Color {
         switch ton {
-        case .bon: return Theme.accent
-        case .attention: return Theme.glucides
+        case .bon: return Theme.oliveTexte
+        case .attention: return Theme.attention
         case .mauvais: return Theme.alerte
         case .neutre: return Theme.encre
         }
@@ -330,7 +330,7 @@ struct TuileCle: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(titre)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             Text(valeur)
                 .font(.system(size: 24, weight: .bold, design: .rounded))
                 .monospacedDigit()
@@ -340,13 +340,13 @@ struct TuileCle: View {
             if let evolution {
                 Text(evolution.texte)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(evolution.sens == "hausse" ? Theme.accent : evolution.sens == "baisse" ? Theme.alerte : Theme.gris)
+                    .foregroundStyle(evolution.sens == "hausse" ? Theme.oliveTexte : evolution.sens == "baisse" ? Theme.alerte : Theme.gris)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !sous.isEmpty {
                 Text(sous)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -367,7 +367,7 @@ struct CaseCompo: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(compo.nom)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(compo.texte)
                     .font(.headline)
@@ -375,7 +375,7 @@ struct CaseCompo: View {
                 if let ecart = compo.ecart {
                     Text(ecart)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                         .monospacedDigit()
                 }
             }
@@ -500,7 +500,7 @@ struct CourbeJours: View {
             Text(etiquettes[rang]).font(.caption.weight(.bold)).foregroundStyle(Theme.encre)
             if let l { valeur(nomLigne, ecrit(l), pastille: couleur) }
             if let p { valeur(nomPoints, ecrit(p), pastille: couleur.opacity(0.55)) }
-            if l == nil && p == nil { Text("Pas de valeur ce jour-là").font(.caption2).foregroundStyle(.secondary) }
+            if l == nil && p == nil { Text("Pas de valeur ce jour-là").font(.caption2).foregroundStyle(Theme.gris) }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -512,7 +512,7 @@ struct CourbeJours: View {
     private func valeur(_ nom: String, _ texte: String, pastille: Color) -> some View {
         HStack(spacing: 6) {
             Circle().fill(pastille).frame(width: 8, height: 8)
-            (Text("\(nom) : ").foregroundStyle(.secondary) + Text(texte).fontWeight(.semibold).foregroundStyle(Theme.encre))
+            (Text("\(nom) : ").foregroundStyle(Theme.gris) + Text(texte).fontWeight(.semibold).foregroundStyle(Theme.encre))
                 .font(.caption2)
                 .monospacedDigit()
         }
@@ -587,7 +587,7 @@ struct FeuilleMesures: View {
                     .multilineTextAlignment(.trailing)
                     .focused($champ, equals: cle)
                 Text(unite)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .frame(minWidth: 26, alignment: .leading)
             }
         }
@@ -605,7 +605,7 @@ struct SectionsRepas: View {
         case "c": return Theme.glucides
         case "f": return Theme.lipides
         case "eau": return Theme.eau
-        default: return Theme.progres
+        default: return Theme.olive
         }
     }
 
@@ -614,7 +614,7 @@ struct SectionsRepas: View {
             if let vide = repas.vide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             } else {
                 // Deux par ligne ; « Jours notés » prend toute la largeur.
                 VStack(spacing: 12) {
@@ -643,7 +643,7 @@ struct SectionsRepas: View {
                     Text("🍕").font(.title2).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(constat.titre).font(.subheadline.weight(.semibold))
-                        Text(constat.texte).font(.footnote).foregroundStyle(.secondary)
+                        Text(constat.texte).font(.footnote).foregroundStyle(Theme.gris)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -664,14 +664,14 @@ struct SectionsRepas: View {
             }
             Text(ProgresRepas.legende)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .id("suite-repas")
         }
         Section(ProgresRepas.titreRepartition) {
             if let vide = repas.repartitionVide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             } else {
                 BarreRepartition(parts: repas.repartition.map { (couleur: Self.couleur($0.cle), poids: $0.kcal) })
                     .frame(height: 14)
@@ -690,14 +690,14 @@ struct SectionsRepas: View {
             if let vide = repas.alimentsVide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             ForEach(repas.aliments) { aliment in
                 HStack(spacing: 12) {
                     PuceAliment(nom: aliment.nom)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(aliment.nom) · \(aliment.fois) fois").font(.subheadline.weight(.medium))
-                        Text(aliment.part).font(.footnote).foregroundStyle(.secondary)
+                        Text(aliment.part).font(.footnote).foregroundStyle(Theme.gris)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -801,7 +801,7 @@ struct CourbeObjectif: View {
             ForEach(Self.troncons(objectifs)) { troncon in
                 ForEach(troncon.points, id: \.rang) { point in
                     LineMark(x: .value("Jour", Double(point.rang)), y: .value("Objectif", point.valeur), series: .value("Série", "objectif-\(troncon.id)"))
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Theme.gris)
                         .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 5]))
                         .interpolationMethod(.monotone)
                 }
@@ -844,7 +844,7 @@ struct CourbeObjectif: View {
 
     private func bulle(_ rang: Int) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(etiquettes[rang]).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            Text(etiquettes[rang]).font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris)
             if let v = valeurs.indices.contains(rang) ? valeurs[rang] : nil {
                 Text("\(nom) : \(ecrit(v))").font(.caption2.weight(.semibold)).monospacedDigit()
             } else {

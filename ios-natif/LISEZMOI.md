@@ -119,20 +119,28 @@ Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppr
 
 ### Le style « Olive »
 
-L'identité de l'app (`App/Sources/Olive.swift`, `Theme.swift`) : fond crème, encre violette, corail pour l'action, cinq
-pastels (`Pastel.peche`, `.lavande`, `.menthe`, `.ciel`, `.beurre`) avec leur ombre pleine en bas, police arrondie
+L'identité de l'app (`App/Sources/Olive.swift`, `Theme.swift`) : fond sable, cartes blanches à ombre pleine, police arrondie
 partout (`.fontDesign(.rounded)` à la racine), et Hector, le coach : un hoplite dessiné à l'encre, au casque ouvert en T
 comme l'icône (images `olive-cape`, `-haltere`, `-tete`, chacune en clair et en sombre ; les yeux sont tracés par
 l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réduit). Les dessins viennent de
 `Dessins/olive/` : `node export.js` les refabrique.
 
-- `List` et `Form` de l'app sont ceux de SwiftUI posés sur le fond crème : les deux noms sont redéfinis dans
+- `List` et `Form` de l'app sont ceux de SwiftUI posés sur le fond sable : les deux noms sont redéfinis dans
   `Olive.swift` (ils cachent ceux de SwiftUI dans le module), aucun écran n'a à y penser. `Section` aussi : ses titres
-  sont à l'encre, en gras arrondi (un bouton posé dans un titre se recolore en `Theme.accent`, sinon il prend l'encre).
+  sont à l'encre, en gras arrondi (un bouton posé dans un titre se recolore en `Theme.accent`, sinon il prend l'encre), ses
+  pieds au gris de l'app.
+- Peu de couleurs, un rôle chacune (la maquette « sobre » de décembre 2026) : le corail (`Theme.accent` pour le texte et les
+  commandes, `Theme.corail` pour les gros boutons) est à Hector et à ce qu'on touche ; l'olive (`Theme.olive`, `.oliveTexte`,
+  `Degrade.olive`) dit le progrès : anneaux, barres, courbes, coches, records ; le bleu (`Theme.eau`) est l'eau et rien d'autre.
+  Tout le reste est neutre : encre, gris chaud, brun, sable. Les macros vont de l'encre au sable. Deux signaux rares : l'ocre
+  (`Theme.attention`) et le rouge (`Theme.alerte`). Les icônes des listes sont neutres (`TuileIcone`, `ton:` pour l'eau ou un
+  danger) ; les tuiles teintées ont trois fonds (`Pastel.sable`, `.hector`, `.olive`). Les textes gardent 4,5:1 au moins.
+- Les lignes des listes gardent le fond du système (`Theme.carte` est la même couleur) : un `listRowBackground` posé partout
+  cacherait le gris d'une ligne qu'on appuie.
 - Pas d'encre posée sur toute l'app : un `.foregroundStyle` à la racine éteint la teinte corail des boutons. Les textes
   gardent la couleur du système ; `Color.primary` et `Color.secondary` ne s'emploient plus (`Theme.encre`, `Theme.gris`).
 - Les creux (pastilles, cases, pistes d'anneaux et de barres) sont `Theme.creux`, jamais un gris ; les couleurs vives
-  viennent des pastels (`Pastel.x.fort`) ou de `Degrade`, accordé aux mêmes teintes.
+  viennent de `Theme`, jamais d'un hexadécimal écrit dans un écran.
 - La barre d'onglets du système est cachée : `BarreOnglets` (Jour · Séance · + · Progrès, et Admin pour
   l'administrateur ; le + toujours au milieu) est posée par-dessus ; chaque onglet garde sa place en bas (`avecBarreOlive()`). Le + ouvre l'ajout
   du repas du moment sur l'écran du jour.

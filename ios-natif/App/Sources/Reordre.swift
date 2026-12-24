@@ -127,7 +127,7 @@ private struct LigneCompacte: View {
             VignetteExercice(exerciceId: ligne.exerciceId, groupe: ligne.groupe, taille: 40)
             VStack(alignment: .leading, spacing: 1) {
                 Text(ligne.nom).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre).lineLimit(1)
-                Text(ligne.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(ligne.detail).font(.caption).foregroundStyle(Theme.gris).lineLimit(1)
             }
             Spacer(minLength: 8)
             Image(systemName: "line.3.horizontal").foregroundStyle(tenue ? Theme.accent : Theme.gris)

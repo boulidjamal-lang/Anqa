@@ -34,11 +34,11 @@ struct EcranConnexion: View {
         ScrollView {
             VStack(spacing: 22) {
                 VStack(spacing: 10) {
-                    // Hector accueille, sur son rond menthe : l'épaule et la cape s'arrêtent au bord du rond.
+                    // Hector accueille, sur son rond ocre : l'épaule et la cape s'arrêtent au bord du rond.
                     Olive(humeur: .joyeuse, salue: true, taille: 130)
                         .padding(.top, 14)
                         .frame(width: 174, height: 174, alignment: .bottom)
-                        .background(Pastel.menthe.fond, in: Circle())
+                        .background(Pastel.hector.fond, in: Circle())
                         .padding(.bottom, 6)
                     Text(creation ? "Salut, moi c'est Hector." : "Askēsis")
                         .font(.system(size: creation ? 30 : 42, weight: .black, design: .rounded))
@@ -59,7 +59,7 @@ struct EcranConnexion: View {
                         .font(.footnote)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
-                        .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Pastel.sable.fond, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
 
                 VStack(spacing: 12) {
@@ -92,7 +92,7 @@ struct EcranConnexion: View {
                                 .champDeSaisie()
                             Text("3 à 20 caractères : minuscules, chiffres, point ou tiret bas. Tes gymbros te trouveront avec ce nom.")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.gris)
                                 .padding(.horizontal, 4)
                         }
                         VStack(alignment: .leading, spacing: 12) {
@@ -110,7 +110,7 @@ struct EcranConnexion: View {
                 if let note {
                     Label(note.texte, systemImage: note.erreur ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                         .font(.footnote)
-                        .foregroundStyle(note.erreur ? Theme.alerte : Theme.accent)
+                        .foregroundStyle(note.erreur ? Theme.alerte : Theme.oliveTexte)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityAddTraits(.isStaticText)
                 }
@@ -144,10 +144,10 @@ struct EcranConnexion: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background {
-            // Un halo vert derrière le haut de l'écran.
+            // Un halo clair derrière le haut de l'écran.
             ZStack(alignment: .top) {
                 Theme.fond
-                RadialGradient(colors: [Theme.accent.opacity(0.22), Theme.accent.opacity(0)], center: .top, startRadius: 0, endRadius: 420)
+                RadialGradient(colors: [Theme.carte.opacity(0.8), Theme.carte.opacity(0)], center: .top, startRadius: 0, endRadius: 420)
                     .frame(height: 460)
                     .frame(maxWidth: .infinity)
             }
@@ -251,7 +251,7 @@ private struct Accord<Texte: View>: View {
             Button { coche.toggle() } label: {
                 Image(systemName: coche ? "checkmark.square.fill" : "square")
                     .font(.title3)
-                    .foregroundStyle(coche ? Theme.accent : .secondary)
+                    .foregroundStyle(coche ? Theme.accent : Theme.gris)
                     .toucherLarge()
             }
             .buttonStyle(.plain)
@@ -281,13 +281,13 @@ struct EcranAccord: View {
             Spacer()
             Image(systemName: "hand.raised.fill")
                 .font(.system(size: 44))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.encre)
             Text("Un accord à donner d'abord")
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
             Text("Askēsis garde des données de santé (repas, poids, séances). Pour ce compte, les conditions d'utilisation et ce traitement n'ont pas encore été acceptés.\n\nOuvre le site d'Askēsis, connecte-toi avec \(application.email) et accepte-les, puis reviens ici.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .multilineTextAlignment(.center)
             if let message {
                 Text(message)

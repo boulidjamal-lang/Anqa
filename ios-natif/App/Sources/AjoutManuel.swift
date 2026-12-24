@@ -131,7 +131,7 @@ struct ChampNombre: View {
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 110)
                 .accessibilityLabel(nom)
-            Text(unite).foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
+            Text(unite).foregroundStyle(Theme.gris).frame(width: 34, alignment: .leading)
         }
     }
 }

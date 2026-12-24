@@ -95,7 +95,7 @@ struct EcranProgramme: View {
             }
             if edition.exercices.isEmpty {
                 Section {
-                    Text("Aucun exercice ajouté pour l'instant.").foregroundStyle(.secondary)
+                    Text("Aucun exercice ajouté pour l'instant.").foregroundStyle(Theme.gris)
                 }
             }
             ForEach(edition.exercices) { exercice in
@@ -185,7 +185,7 @@ struct ExerciceDeProgramme: View {
                     Text(exercice.nom).font(.headline)
                     Text([exercice.groupe ?? "", exercice.materiel].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                 }
                 Spacer(minLength: 8)
             }
@@ -224,7 +224,7 @@ struct ExerciceDeProgramme: View {
                     Pastille(icone: "metronome", texte: tempo.isEmpty ? "Tempo" : tempo, vide: tempo.isEmpty)
                 }
                 .buttonStyle(.plain)
-                Button { aideTempo = true } label: { Image(systemName: "questionmark.circle").foregroundStyle(.secondary).toucherLarge() }
+                Button { aideTempo = true } label: { Image(systemName: "questionmark.circle").foregroundStyle(Theme.gris).toucherLarge() }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Tempo : comment ça marche ?")
             }
@@ -232,7 +232,7 @@ struct ExerciceDeProgramme: View {
         }
         .sheet(isPresented: $aideTempo) { FeuilleAideTempo(tempo: exercice.tempo ?? "").presentationDetents([.medium, .large]) }
         if !exercice.resumeTempo.isEmpty {
-            Text(exercice.resumeTempo).font(.caption).foregroundStyle(.secondary)
+            Text(exercice.resumeTempo).font(.caption).foregroundStyle(Theme.gris)
         }
         if let superset = exercice.superset {
             Toggle("Superset avec le suivant", isOn: Binding(get: { superset }, set: { _ in modele.basculerSuperset(i) }))
@@ -245,7 +245,7 @@ struct ExerciceDeProgramme: View {
             Text(exercice.colonnes.last ?? "").frame(width: 96)
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.gris)
         ForEach(exercice.series) { serie in
             HStack(spacing: 8) {
                 Menu {
@@ -263,7 +263,7 @@ struct ExerciceDeProgramme: View {
                     Text(serie.numero)
                         .font(.subheadline.weight(.bold))
                         .frame(width: 28, height: 28)
-                        .background(serie.technique == nil ? Theme.creux : Theme.lipides.opacity(0.22), in: Circle())
+                        .background(serie.technique == nil ? Theme.creux : Theme.brun.opacity(0.34), in: Circle())
                         .frame(width: 46, alignment: .leading)
                 }
                 .foregroundStyle(Theme.encre)

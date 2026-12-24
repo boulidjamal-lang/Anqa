@@ -19,14 +19,14 @@ struct CarteIdentite: View {
         HStack(alignment: .top, spacing: 14) {
             BulleGymbro(pseudo: application.pseudo ?? nom, taille: 64, avatar: application.profilSocial?.avatar, cadre: modele.cadre)
                 .padding(4)
-                // Le palier dans sa pastille violette, au bas de la photo.
+                // Le palier dans sa pastille d'encre, au bas de la photo.
                 .overlay(alignment: .bottomTrailing) {
                     Text("\(modele.palier)")
                         .font(.system(size: 13, weight: .black, design: .rounded))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.fond)
                         .monospacedDigit()
                         .frame(minWidth: 28, minHeight: 28)
-                        .background(Pastel.lavande.fort, in: Circle())
+                        .background(Theme.encre, in: Circle())
                         .overlay(Circle().strokeBorder(Theme.carte, lineWidth: 3))
                         .accessibilityHidden(true)
                 }
@@ -81,7 +81,7 @@ struct FeuilleProfilPerso: View {
                     }
                 }
                 if application.profilSocialIndisponible {
-                    Section { Text(Messages.sqlAbsent).font(.callout).foregroundStyle(.secondary) }
+                    Section { Text(Messages.sqlAbsent).font(.callout).foregroundStyle(Theme.gris) }
                 } else if let enregistre {
                     Section {
                         HStack(spacing: 16) {
@@ -100,7 +100,7 @@ struct FeuilleProfilPerso: View {
                             TextField("Objectif, programme, salle… (facultatif)", text: $bio, axis: .vertical)
                                 .lineLimit(2...5)
                                 .onChange(of: bio) { _, v in if v.count > Application.longueurBio { bio = String(v.prefix(Application.longueurBio)) } }
-                            Text("\(bio.count)/\(Application.longueurBio)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                            Text("\(bio.count)/\(Application.longueurBio)").font(.caption).foregroundStyle(Theme.gris).monospacedDigit()
                         }
                     } header: { Text("Photo et bio") } footer: { Text("Ta photo et ta bio ne sont visibles que par tes gymbros acceptés.") }
                     Section {
@@ -114,9 +114,9 @@ struct FeuilleProfilPerso: View {
                                             ZStack {
                                                 Circle().fill(Theme.gris.opacity(0.15)).frame(width: 44, height: 44)
                                                 if c.cle != "aucun" { Circle().strokeBorder(CadreAvatar.couleur(c.cle), lineWidth: 3).frame(width: 50, height: 50) }
-                                                if !ouvert { Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(.secondary) }
+                                                if !ouvert { Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(Theme.gris) }
                                             }
-                                            Text(c.nom).font(.caption).foregroundStyle(actif ? Theme.accent : .secondary).fontWeight(actif ? .bold : .regular)
+                                            Text(c.nom).font(.caption).foregroundStyle(actif ? Theme.accent : Theme.gris).fontWeight(actif ? .bold : .regular)
                                         }
                                         .opacity(ouvert ? 1 : 0.5)
                                         .contentShape(Rectangle())

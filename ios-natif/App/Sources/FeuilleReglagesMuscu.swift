@@ -65,7 +65,7 @@ struct FeuilleReglagesMuscu: View {
         Section {
             Text("Séries par semaine où commence chaque zone. Les valeurs par défaut conviennent à la plupart : ne change un muscle que s'il progresse avec moins ou récupère mal avec plus.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             HStack(spacing: 6) {
                 Text("Muscle").frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(ZonesVolume.ordre, id: \.self) { zone in
@@ -74,7 +74,7 @@ struct FeuilleReglagesMuscu: View {
                 Color.clear.frame(width: 28, height: 1)
             }
             .font(.caption2.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.gris)
             ForEach(modele.zones) { ligne in
                 LigneZoneReglage(ligne: ligne) { zone, valeur in modele.modifierZone(ligne.groupe, zone, valeur) } reinitialiser: { modele.reinitialiserZones(ligne.groupe) }
             }
@@ -205,7 +205,7 @@ private struct LigneIncrementReglage: View {
                 .focused($focus)
                 .onSubmit(valider)
                 .accessibilityLabel("Incrément \(ligne.nom) en kilos")
-            Text("kg").foregroundStyle(.secondary)
+            Text("kg").foregroundStyle(Theme.gris)
         }
         .onChange(of: focus) { _, actif in if !actif { valider() } }
         .onDisappear(perform: valider)

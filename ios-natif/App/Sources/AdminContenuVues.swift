@@ -67,7 +67,7 @@ struct FeuilleAlimentsAdmin: View {
             Button(t) { confirmation = DemandeConfirmation(question: modele.questionTransfert()) { message = await modele.transfererAnciens() } }
         }
         if let m = modele.message {
-            Text(m).foregroundStyle(.secondary)
+            Text(m).foregroundStyle(Theme.gris)
         } else {
             Section {
                 ForEach(modele.aValider) { a in CarteAlimentAValider(modele: modele, aliment: a, confirmation: $confirmation, message: $message, edition: $edition) }
@@ -78,14 +78,14 @@ struct FeuilleAlimentsAdmin: View {
     @ViewBuilder private var baseCommune: some View {
         Section {
             HStack {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                Image(systemName: "magnifyingglass").foregroundStyle(Theme.gris)
                 TextField("Chercher dans la base (2 lettres au moins)", text: $modele.rechercheBase).autocorrectionDisabled()
             }
         }
-        if let m = modele.messageBase { Text(m).foregroundStyle(.secondary) }
+        if let m = modele.messageBase { Text(m).foregroundStyle(Theme.gris) }
         if modele.rechercheBase.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 && modele.messageBase == nil {
             Section(modele.titreBase) {
-                if modele.base.isEmpty { Text("Aucun aliment trouvé.").foregroundStyle(.secondary) }
+                if modele.base.isEmpty { Text("Aucun aliment trouvé.").foregroundStyle(Theme.gris) }
                 ForEach(modele.base) { a in
                     LigneAlimentBase(aliment: a) {
                         edition = EditionAlimentOuverte(edition: ModeleAlimentsAdmin.Edition(nom: a.nom, code: a.codeBarre, kcal: a.kcal100, p: a.p100, c: a.c100, f: a.f100), base: a, aValider: nil)
@@ -131,8 +131,8 @@ private struct CarteAlimentAValider: View {
         return HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(a.nom.isEmpty ? "Sans nom" : a.nom).font(.subheadline.weight(.semibold))
-                Text(sousTitre).font(.caption).foregroundStyle(.secondary)
-                Text("En attente : visible par son créateur seulement").font(.caption.weight(.bold)).foregroundStyle(.orange)
+                Text(sousTitre).font(.caption).foregroundStyle(Theme.gris)
+                Text("En attente : visible par son créateur seulement").font(.caption.weight(.bold)).foregroundStyle(Theme.attention)
             }
             Spacer()
             Button {
@@ -157,10 +157,10 @@ private struct CarteAlimentAValider: View {
     private var valeurs: some View {
         let a = aliment
         return HStack(spacing: 6) {
-            CaseValeurAliment(libelle: "Kcal", valeur: a.kcal100, couleur: .primary)
-            CaseValeurAliment(libelle: "Prot.", valeur: a.p100, couleur: Theme.proteines)
-            CaseValeurAliment(libelle: "Gluc.", valeur: a.c100, couleur: Theme.glucides)
-            CaseValeurAliment(libelle: "Lip.", valeur: a.f100, couleur: Theme.lipides)
+            CaseValeurAliment(libelle: "Kcal", valeur: a.kcal100)
+            CaseValeurAliment(libelle: "Prot.", valeur: a.p100)
+            CaseValeurAliment(libelle: "Gluc.", valeur: a.c100)
+            CaseValeurAliment(libelle: "Lip.", valeur: a.f100)
         }
     }
 
@@ -184,12 +184,11 @@ private struct CarteAlimentAValider: View {
 private struct CaseValeurAliment: View {
     let libelle: String
     let valeur: Double
-    let couleur: Color
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(libelle).font(.caption2).foregroundStyle(.secondary)
-            Text(JSONValeur.chaineJS(valeur)).font(.footnote.weight(.bold)).foregroundStyle(couleur).monospacedDigit()
+            Text(libelle).font(.caption2).foregroundStyle(Theme.gris)
+            Text(JSONValeur.chaineJS(valeur)).font(.footnote.weight(.bold)).foregroundStyle(Theme.encre).monospacedDigit()
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
@@ -206,8 +205,8 @@ private struct LigneAlimentBase: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(aliment.nom.isEmpty ? "Sans nom" : aliment.nom).font(.subheadline.weight(.semibold))
-                Text(ModeleAlimentsAdmin.metaBase(aliment)).font(.caption).foregroundStyle(.secondary)
-                if aliment.perso { Text("Ajouté par un utilisateur").font(.caption.weight(.bold)).foregroundStyle(Theme.accent) }
+                Text(ModeleAlimentsAdmin.metaBase(aliment)).font(.caption).foregroundStyle(Theme.gris)
+                if aliment.perso { Text("Ajouté par un utilisateur").font(.caption.weight(.bold)).foregroundStyle(Theme.gris) }
             }
             Spacer()
             if let modifier { Button(action: modifier) { Image(systemName: "pencil") }.buttonStyle(.bordered).accessibilityLabel("Modifier") }
@@ -285,9 +284,9 @@ struct FeuilleRecettesAdmin: View {
                     TextField("Créateur (email)", text: $modele.createur).textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
                 if let m = modele.message {
-                    Text(m).foregroundStyle(.secondary)
+                    Text(m).foregroundStyle(Theme.gris)
                 } else if modele.affichees.isEmpty {
-                    Text("Aucune recette ne correspond.").foregroundStyle(.secondary)
+                    Text("Aucune recette ne correspond.").foregroundStyle(Theme.gris)
                 } else {
                     Section(Admin.accord(modele.affichees.count, "recette")) {
                         ForEach(modele.affichees) { r in carte(r) }
@@ -308,9 +307,9 @@ struct FeuilleRecettesAdmin: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
                         Text(r.nom.isEmpty ? "Sans nom" : r.nom).font(.subheadline.weight(.semibold))
-                        if r.partagee { Text("· partagée").font(.caption).foregroundStyle(Theme.accent) }
+                        if r.partagee { Text("· partagée").font(.caption).foregroundStyle(Theme.oliveTexte) }
                     }
-                    Text(modele.meta(r)).font(.caption).foregroundStyle(.secondary)
+                    Text(modele.meta(r)).font(.caption).foregroundStyle(Theme.gris)
                 }
                 Spacer()
                 Button {
@@ -334,7 +333,7 @@ struct FeuilleRecettesAdmin: View {
                 confirmation = DemandeConfirmation(question: modele.questionPartage(r)) { message = await modele.basculerPartage(r) }
             } label: { Text(r.partagee ? "Retirer du partage" : "Rendre accessible à tous").font(.footnote.weight(.semibold)).frame(maxWidth: .infinity) }
                 .buttonStyle(.bordered)
-                .tint(r.partagee ? .secondary : Theme.accent)
+                .tint(r.partagee ? Theme.gris : Theme.accent)
                 .controlSize(.small)
             Button {
                 withAnimation(.snappy) { deroulee = deroulee == r.id ? nil : r.id }
@@ -344,7 +343,7 @@ struct FeuilleRecettesAdmin: View {
             .buttonStyle(.plain)
             if deroulee == r.id {
                 ForEach(Array(r.lignesIngredients.enumerated()), id: \.offset) { _, ligne in
-                    Text(ligne).font(.caption).foregroundStyle(.secondary)
+                    Text(ligne).font(.caption).foregroundStyle(Theme.gris)
                 }
             }
         }
@@ -390,11 +389,11 @@ struct FeuilleExercicesAdmin: View {
                     }
                 }
                 if let m = modele.message {
-                    Text(m).foregroundStyle(.secondary)
+                    Text(m).foregroundStyle(Theme.gris)
                 } else {
                     let a = modele.affiches
                     if a.liste.isEmpty {
-                        Text("Aucun exercice ne correspond.").foregroundStyle(.secondary)
+                        Text("Aucun exercice ne correspond.").foregroundStyle(Theme.gris)
                     } else {
                         Section(modele.compteur(a)) {
                             ForEach(a.liste) { e in LigneExerciceAdmin(modele: modele, exercice: e, confirmation: $confirmation, message: $message, edition: $edition, fusion: $fusion) }
@@ -430,17 +429,17 @@ private struct LigneExerciceAdmin: View {
             VignetteExercice(exerciceId: e.id, groupe: e.exercice.groupe, taille: 46)
             VStack(alignment: .leading, spacing: 2) {
                 Text(e.exercice.nom.isEmpty ? "Sans nom" : e.exercice.nom).font(.subheadline.weight(.semibold))
-                Text(modele.meta(e)).font(.caption).foregroundStyle(.secondary)
-                if e.usages > 0 { Text("Utilisé \(e.usages) fois dans tes programmes et séances").font(.caption).foregroundStyle(Theme.accent) }
+                Text(modele.meta(e)).font(.caption).foregroundStyle(Theme.gris)
+                if e.usages > 0 { Text("Utilisé \(e.usages) fois dans tes programmes et séances").font(.caption).foregroundStyle(Theme.gris) }
                 if !e.estRetire {
                     if let v = e.videoAdmin, ModeleExercicesAdmin.estLienImage(v), modele.lienVideo(e) == nil {
                         Text("Lien d'image, pas de vidéo : remplace-le par le lien de la vidéo (il finit par .mp4)").font(.caption).foregroundStyle(Theme.alerte)
                     } else if let v = modele.lienVideo(e) {
-                        Text("Vidéo : " + v).font(.caption2).foregroundStyle(Theme.accent).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                        Text("Vidéo : " + v).font(.caption2).foregroundStyle(Theme.gris).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                     } else if modele.videoBibliotheque(e) {
-                        Text("Vidéo de démonstration de la bibliothèque").font(.caption).foregroundStyle(Theme.accent)
+                        Text("Vidéo de démonstration de la bibliothèque").font(.caption).foregroundStyle(Theme.gris)
                     } else {
-                        Text("Pas de vidéo").font(.caption).foregroundStyle(.secondary)
+                        Text("Pas de vidéo").font(.caption).foregroundStyle(Theme.gris)
                     }
                 }
             }
@@ -547,7 +546,7 @@ private struct SectionFaisceauxAdmin: View {
                             if n.manuel {
                                 Button("Revenir à l'estimation") { edition.faisceaux[g] = nil }.font(.caption).buttonStyle(.borderless)
                             } else {
-                                Text("Estimation automatique").font(.caption).foregroundStyle(.secondary)
+                                Text("Estimation automatique").font(.caption).foregroundStyle(Theme.gris)
                             }
                         }
                         FlowFaisceaux(faisceaux: Faisceaux.table[g] ?? [], niveaux: n.niveaux) { cle in
@@ -578,7 +577,7 @@ private struct FlowFaisceaux: View {
                         .minimumScaleFactor(0.8)
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .frame(maxWidth: .infinity)
-                        .foregroundStyle(n == 2 ? Color.white : n == 1 ? Theme.accent : Theme.gris)
+                        .foregroundStyle(n == 2 ? Theme.surAccent : n == 1 ? Theme.accent : Theme.gris)
                         .background(Capsule().fill(n == 2 ? Theme.accent : n == 1 ? Theme.accent.opacity(0.15) : Theme.creux))
                 }
                 .buttonStyle(.plain)
@@ -605,7 +604,7 @@ private struct FusionExerciceAdmin: View {
                     TextField("Chercher l'exercice cible", text: $recherche).autocorrectionDisabled()
                 }
                 let cibles = modele.ciblesFusion(source, recherche: recherche)
-                if cibles.isEmpty { Text("Aucun exercice ne correspond : raccourcis la recherche.").foregroundStyle(.secondary) }
+                if cibles.isEmpty { Text("Aucun exercice ne correspond : raccourcis la recherche.").foregroundStyle(Theme.gris) }
                 ForEach(cibles) { e in
                     Button {
                         confirmation = DemandeConfirmation(question: modele.questionFusion(source, vers: e), bouton: "Fusionner") {
@@ -689,11 +688,11 @@ struct FeuilleMessageAdmin: View {
                 }
                 Section("En ce moment") {
                     if let a = modele.actuel {
-                        Text(modele.enLigne).font(.caption).foregroundStyle(.secondary)
+                        Text(modele.enLigne).font(.caption).foregroundStyle(Theme.gris)
                         BandeauAnnonce(annonce: a, fermer: nil)
                         Button("Retirer ce message", role: .destructive) { Task { message = await modele.retirer() } }
                     } else if let m = modele.message {
-                        Text(m).foregroundStyle(.secondary)
+                        Text(m).foregroundStyle(Theme.gris)
                     }
                 }
             }
@@ -718,11 +717,11 @@ struct BandeauAnnonce: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "megaphone.fill")
                 .font(.subheadline)
-                .foregroundStyle(annonce.important ? Theme.alerte : Theme.accent)
+                .foregroundStyle(annonce.important ? Theme.alerte : Theme.encre)
                 .frame(width: 30, height: 30)
-                .background(Circle().fill((annonce.important ? Theme.alerte : Theme.accent).opacity(0.14)))
+                .background(Circle().fill((annonce.important ? Theme.alerte : Theme.encre).opacity(0.14)))
             VStack(alignment: .leading, spacing: 4) {
-                Text((annonce.important ? "Important · " : "") + "Askēsis").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                Text((annonce.important ? "Important · " : "") + "Askēsis").font(.caption2.weight(.bold)).foregroundStyle(Theme.gris)
                 Text(annonce.texte).font(.subheadline)
                 if let l = annonce.lien, let url = URL(string: l) {
                     Button("Ouvrir le lien") { ouvrir(url) }.font(.footnote.weight(.semibold))
@@ -730,13 +729,13 @@ struct BandeauAnnonce: View {
             }
             Spacer(minLength: 4)
             if let fermer {
-                Button(action: fermer) { Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(.secondary).toucherLarge(14) }
+                Button(action: fermer) { Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(Theme.gris).toucherLarge(14) }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Fermer le message")
             }
         }
         .padding(12)
-        .background((annonce.important ? Theme.alerte : Theme.accent).opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder((annonce.important ? Theme.alerte : Theme.accent).opacity(0.3), lineWidth: 1))
+        .background((annonce.important ? Theme.alerte : Theme.encre).opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder((annonce.important ? Theme.alerte : Theme.encre).opacity(0.3), lineWidth: 1))
     }
 }

@@ -59,7 +59,7 @@ struct FeuilleProgrammeIA: View {
             VStack(spacing: 14) {
                 ProgressView().controlSize(.large)
                 Text("L'IA compose ton programme…").font(.headline)
-                Text("Tu peux quitter l'appli : l'analyse continue.").font(.footnote).foregroundStyle(.secondary)
+                Text("Tu peux quitter l'appli : l'analyse continue.").font(.footnote).foregroundStyle(Theme.gris)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .resultats: resultats(m)
@@ -97,7 +97,7 @@ struct FeuilleProgrammeIA: View {
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(LinearGradient(colors: [Color(red: 0.43, green: 0.16, blue: 0.85), Color(red: 0.31, green: 0.27, blue: 0.90), Color(red: 0.03, green: 0.57, blue: 0.70)], startPoint: .topLeading, endPoint: .bottomTrailing),
+        .background(LinearGradient(colors: Degrade.encre, startPoint: .topLeading, endPoint: .bottomTrailing),
                     in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .accessibilityElement(children: .combine)
     }
@@ -110,7 +110,7 @@ struct FeuilleProgrammeIA: View {
     }
 
     private func titre(_ t: String) -> some View { Text(t).font(.headline) }
-    private func facultatif(_ t: String) -> some View { (Text(t).font(.subheadline.weight(.semibold)) + Text("  facultatif").font(.caption).foregroundColor(.secondary)) }
+    private func facultatif(_ t: String) -> some View { (Text(t).font(.subheadline.weight(.semibold)) + Text("  facultatif").font(.caption).foregroundColor(Theme.gris)) }
 
     /// Une réponse parmi plusieurs, en puces.
     private func puces(_ valeurs: [(cle: String, libelle: String)], choix: String?, colonnes: Int = 2, action: @escaping (String) -> Void) -> some View {
@@ -141,7 +141,7 @@ struct FeuilleProgrammeIA: View {
     private func etape1(_ m: ModeleProgrammeIA) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Qu'est-ce que tu vises ?").font(.title3.weight(.bold))
-            Text("7 étapes, 3 minutes. Seuls l'objectif, l'expérience et les jours sont obligatoires. Rien n'est ajouté sans ta validation.").font(.footnote).foregroundStyle(.secondary)
+            Text("7 étapes, 3 minutes. Seuls l'objectif, l'expérience et les jours sont obligatoires. Rien n'est ajouté sans ta validation.").font(.footnote).foregroundStyle(Theme.gris)
             carte {
                 titre("Objectif principal")
                 puces(ProgrammeIA.objectifs.map { ($0.cle, $0.court) }, choix: m.reponses.objectif) { m.choisirObjectif($0) }
@@ -179,16 +179,16 @@ struct FeuilleProgrammeIA: View {
             }
             carte {
                 facultatif("Tes charges actuelles")
-                Text("Ta meilleure série récente (poids × reps), pour proposer tes charges. Tractions : lest en kg, 0 au poids du corps.").font(.caption).foregroundStyle(.secondary)
+                Text("Ta meilleure série récente (poids × reps), pour proposer tes charges. Tractions : lest en kg, 0 au poids du corps.").font(.caption).foregroundStyle(Theme.gris)
                 ForEach(m.reponses.charges.indices, id: \.self) { i in
                     HStack(spacing: 8) {
                         Text(m.reponses.charges[i].nom).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
                         TextField("kg", text: Binding(get: { m.reponses.charges[i].kg }, set: { m.reponses.charges[i].kg = $0 })).keyboardType(.decimalPad).multilineTextAlignment(.center).frame(width: 64, height: 36).background(Theme.champ, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        Text("×").foregroundStyle(.secondary)
+                        Text("×").foregroundStyle(Theme.gris)
                         TextField("rép.", text: Binding(get: { m.reponses.charges[i].reps }, set: { m.reponses.charges[i].reps = $0 })).keyboardType(.numberPad).multilineTextAlignment(.center).frame(width: 56, height: 36).background(Theme.champ, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                 }
-                if m.chargesAuto { Text("Pré-rempli d'après tes séances des 8 dernières semaines : corrige si besoin.").font(.caption).foregroundStyle(.secondary) }
+                if m.chargesAuto { Text("Pré-rempli d'après tes séances des 8 dernières semaines : corrige si besoin.").font(.caption).foregroundStyle(Theme.gris) }
             }
             erreur(m, 2)
             navigation(m, retour: 1, suite: 3)
@@ -260,7 +260,7 @@ struct FeuilleProgrammeIA: View {
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
-                Text("Rien de coché = tout le matériel de la bibliothèque, comme « Salle complète ».").font(.caption).foregroundStyle(.secondary)
+                Text("Rien de coché = tout le matériel de la bibliothèque, comme « Salle complète ».").font(.caption).foregroundStyle(Theme.gris)
             }
             navigation(m, retour: 3, suite: 5)
         }
@@ -269,7 +269,7 @@ struct FeuilleProgrammeIA: View {
     private func etape5(_ m: ModeleProgrammeIA) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Quels muscles mettre en avant ?").font(.title3.weight(.bold))
-            Text("**Priorité** : plus de séries, en début de séance (2 muscles au maximum). **Maintenir** : le minimum pour ne rien perdre. Tout le reste en **Normal**.").font(.footnote).foregroundStyle(.secondary)
+            Text("**Priorité** : plus de séries, en début de séance (2 muscles au maximum). **Maintenir** : le minimum pour ne rien perdre. Tout le reste en **Normal**.").font(.footnote).foregroundStyle(Theme.gris)
             carte {
                 ForEach(ModeleProgrammeIA.muscles, id: \.cle) { g in
                     HStack(spacing: 10) {
@@ -280,7 +280,7 @@ struct FeuilleProgrammeIA: View {
                         .pickerStyle(.segmented).frame(width: 230)
                     }
                 }
-                Text(m.compteurPriorites).font(.caption).foregroundStyle(.secondary)
+                Text(m.compteurPriorites).font(.caption).foregroundStyle(Theme.gris)
             }
             navigation(m, retour: 4, suite: 6)
         }
@@ -309,7 +309,7 @@ struct FeuilleProgrammeIA: View {
             carte {
                 titre("Stress au quotidien")
                 puces((1...5).map { (String($0), String($0)) }, choix: m.reponses.stress, colonnes: 5) { m.choisirStress($0) }
-                HStack { Text("calme"); Spacer(); Text("très stressé") }.font(.caption).foregroundStyle(.secondary)
+                HStack { Text("calme"); Spacer(); Text("très stressé") }.font(.caption).foregroundStyle(Theme.gris)
             }
             carte {
                 titre("Une zone qui te gêne ?")
@@ -330,7 +330,7 @@ struct FeuilleProgrammeIA: View {
                 facultatif("Précisions")
                 TextField("ex. épaule droite qui tire au développé, séances courtes le matin…", text: Binding(get: { m.reponses.notes }, set: { m.reponses.notes = $0 }), axis: .vertical).lineLimit(2...4).champDeSaisie()
             }
-            Text("L'IA écarte les mouvements qui chargent une zone sensible. Ce n'est pas un avis médical : si une douleur persiste, parles-en à un professionnel de santé.").font(.footnote).foregroundStyle(.secondary)
+            Text("L'IA écarte les mouvements qui chargent une zone sensible. Ce n'est pas un avis médical : si une douleur persiste, parles-en à un professionnel de santé.").font(.footnote).foregroundStyle(Theme.gris)
             navigation(m, retour: 6, suite: 8, libelle: "Voir le récapitulatif")
         }
     }
@@ -338,12 +338,12 @@ struct FeuilleProgrammeIA: View {
     private func recapitulatif(_ m: ModeleProgrammeIA) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("On a bien compris ?").font(.title3.weight(.bold))
-            Text("Vérifie avant de lancer l'IA. « Modifier » te ramène à l'étape concernée.").font(.footnote).foregroundStyle(.secondary)
+            Text("Vérifie avant de lancer l'IA. « Modifier » te ramène à l'étape concernée.").font(.footnote).foregroundStyle(Theme.gris)
             carte {
                 ForEach(m.recapitulatif) { b in
                     HStack(alignment: .top, spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(b.titre).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(b.titre).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
                             Text(b.texte).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 8)
@@ -369,26 +369,26 @@ struct FeuilleProgrammeIA: View {
                     carte {
                         titre("Pourquoi ce programme")
                         ForEach(Array(m.explication.enumerated()), id: \.offset) { _, t in
-                            HStack(alignment: .firstTextBaseline, spacing: 8) { Text("•").foregroundStyle(Theme.accent); Text(t).font(.subheadline).fixedSize(horizontal: false, vertical: true) }
+                            HStack(alignment: .firstTextBaseline, spacing: 8) { Text("•").foregroundStyle(Theme.gris); Text(t).font(.subheadline).fixedSize(horizontal: false, vertical: true) }
                         }
                     }
                 }
                 if let v = m.volume {
                     carte {
                         HStack { titre(v.titre); Spacer(); Text(v.total).font(.headline).monospacedDigit() }
-                        Text(v.note).font(.caption).foregroundStyle(.secondary)
+                        Text(v.note).font(.caption).foregroundStyle(Theme.gris)
                         ForEach(v.lignes) { l in
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack { Text(l.nom).font(.subheadline.weight(.semibold)); Spacer(); Text(l.resume).font(.caption).foregroundStyle(TeintesZones.texte(l.zone)) }
                                 BarreZone(ligne: l)
-                                Text(l.phrase).font(.caption2).foregroundStyle(.secondary)
+                                Text(l.phrase).font(.caption2).foregroundStyle(Theme.gris)
                             }
                             .accessibilityElement(children: .combine)
                         }
                     }
                 }
                 Text("Les programmes").font(.headline)
-                Text("Décoche ce que tu ne veux pas ajouter, puis valide. Tout reste modifiable ensuite.").font(.footnote).foregroundStyle(.secondary)
+                Text("Décoche ce que tu ne veux pas ajouter, puis valide. Tout reste modifiable ensuite.").font(.footnote).foregroundStyle(Theme.gris)
                 ForEach(m.propositions) { p in
                     Button { m.basculer(p.id) } label: {
                         VStack(alignment: .leading, spacing: 8) {
@@ -398,7 +398,7 @@ struct FeuilleProgrammeIA: View {
                                 Spacer()
                             }
                             ForEach(Array(m.lignes(p).enumerated()), id: \.offset) { _, l in
-                                Text(l).font(.footnote).foregroundStyle(.secondary).monospacedDigit().padding(.leading, 34)
+                                Text(l).font(.footnote).foregroundStyle(Theme.gris).monospacedDigit().padding(.leading, 34)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(14)

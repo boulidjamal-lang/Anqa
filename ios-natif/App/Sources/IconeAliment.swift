@@ -38,7 +38,7 @@ struct FeuilleIconeAliment: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("**\(ouverte.nom)** — retenue pour cet aliment, partout dans l'appli.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
                         ForEach(IconesAliments.choix, id: \.self) { icone in
                             Button {

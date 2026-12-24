@@ -72,7 +72,7 @@ struct CarteCoach: View {
         HStack(spacing: 8) {
             Text("Hector")
                 .font(.system(size: 12.5, weight: .heavy, design: .rounded))
-                .foregroundStyle(Pastel.beurre.texte)
+                .foregroundStyle(Theme.encre)
             if !autres.isEmpty || principal.court != nil {
                 HStack(spacing: 3) {
                     Text(autres.isEmpty ? "Tout lire" : "\(autres.count + 1) conseils")
@@ -104,7 +104,7 @@ struct CarteCoach: View {
                     }
                 }
                 .padding(18)
-                .tuilePastel(.beurre, rayon: 26)
+                .tuilePastel(.hector, rayon: 26)
                 .padding(16)
             }
             .background(Theme.fond)
@@ -134,7 +134,7 @@ struct CarteCoach: View {
             if penseEncore {
                 Text("• • •")
                     .font(.system(size: 14, weight: .heavy))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             } else {
                 texte(c, jusqu: mots)
             }
@@ -153,9 +153,9 @@ struct CarteCoach: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: CarteCoach.symbole(c.icone))
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.encre)
                 .frame(width: 24, height: 24)
-                .background(Theme.accent.opacity(0.12), in: Circle())
+                .background(Theme.encre.opacity(0.09), in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(CarteCoach.attribue(c, jusqu: .max))

@@ -14,7 +14,7 @@ extension ModeleRepas.Macro {
     }
 }
 
-/// L'icône d'un repas : le moment de la journée, sur un dégradé à sa couleur (`repas-icone--breakfast`…).
+/// L'icône d'un repas : le moment de la journée, à l'encre sur une tuile sable.
 struct IconeRepas: View {
     let repas: String
     var taille: CGFloat = 42
@@ -23,33 +23,13 @@ struct IconeRepas: View {
         ["breakfast": "sunrise.fill", "lunch": "sun.max.fill", "snack": "cup.and.saucer.fill", "dinner": "moon.stars.fill"][repas] ?? "fork.knife"
     }
 
-    static func couleurs(_ repas: String) -> [Color] {
-        switch repas {
-        case "breakfast": return [Color(red: 0.98, green: 0.75, blue: 0.14), Color(red: 0.98, green: 0.57, blue: 0.24)]
-        case "lunch": return [Color(red: 0.20, green: 0.83, blue: 0.60), Color(red: 0.06, green: 0.73, blue: 0.51)]
-        case "snack": return [Color(red: 0.98, green: 0.44, blue: 0.52), Color(red: 0.96, green: 0.25, blue: 0.37)]
-        default: return [Color(red: 0.65, green: 0.55, blue: 0.98), Color(red: 0.39, green: 0.40, blue: 0.95)]
-        }
-    }
-
-    /// Le pastel d'Olive de chaque repas : beurre le matin, pêche à midi, menthe à la collation, lavande le soir.
-    static func pastel(_ repas: String) -> Pastel {
-        switch repas {
-        case "breakfast": return .beurre
-        case "lunch": return .peche
-        case "snack": return .menthe
-        default: return .lavande
-        }
-    }
-
     var body: some View {
-        let p = Self.pastel(repas)
         Image(systemName: Self.symbole(repas))
             .font(.system(size: taille * 0.44, weight: .bold))
-            .foregroundStyle(p.texte)
+            .foregroundStyle(Theme.encre)
             .frame(width: taille, height: taille)
-            .background(p.fond, in: RoundedRectangle(cornerRadius: taille * 0.34, style: .continuous))
-            .background(RoundedRectangle(cornerRadius: taille * 0.34, style: .continuous).fill(p.ombre).offset(y: 3))
+            .background(Pastel.sable.fond, in: RoundedRectangle(cornerRadius: taille * 0.34, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: taille * 0.34, style: .continuous).fill(Pastel.sable.ombre).offset(y: 3))
             .accessibilityHidden(true)
     }
 }
@@ -96,7 +76,7 @@ struct LegendeMacros: View {
             }
         }
         .font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.gris)
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.8)
@@ -129,7 +109,7 @@ struct EnTeteRepas: View {
                                     .rotationEffect(.degrees(replie ? -90 : 0))
                             }
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.gris)
                         }
                         Spacer(minLength: 8)
                         HStack(alignment: .firstTextBaseline, spacing: 3) {
@@ -138,7 +118,7 @@ struct EnTeteRepas: View {
                                 .monospacedDigit()
                                 .contentTransition(.numericText())
                                 .foregroundStyle(.primary)
-                            Text("kcal").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Text("kcal").font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
                         }
                     }
                     .contentShape(Rectangle())
@@ -201,7 +181,7 @@ struct RepasVide: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(section.invitation)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                     if let conseil {
                         Text(conseil + " pour ce repas").font(.caption).foregroundStyle(.tertiary)
                     }
@@ -246,10 +226,10 @@ struct FriseJournee: View {
                 Spacer()
                 Text("\(faits)/\(sections.count) notés")
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Pastel.lavande.texte)
+                    .foregroundStyle(Theme.encre)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(Pastel.lavande.fond, in: Capsule())
+                    .background(Pastel.sable.fond, in: Capsule())
                     .contentTransition(.numericText())
             }
             ZStack(alignment: .topLeading) {
@@ -260,7 +240,7 @@ struct FriseJournee: View {
                     Capsule().fill(Theme.creux)
                         .frame(width: longueur, height: 4)
                         .offset(x: pas / 2, y: 21)
-                    Capsule().fill(LinearGradient(colors: [Theme.accent.opacity(0.55), Theme.accent], startPoint: .leading, endPoint: .trailing))
+                    Capsule().fill(LinearGradient(colors: Degrade.olive, startPoint: .leading, endPoint: .trailing))
                         .frame(width: avance, height: 4)
                         .offset(x: pas / 2, y: 21)
                         .animation(.spring(response: 0.7, dampingFraction: 0.85), value: dernier)
@@ -295,12 +275,11 @@ private struct EtapeFrise: View {
         VStack(spacing: 4) {
             ZStack {
                 if fait {
-                    let pastel = IconeRepas.pastel(section.id)
-                    Circle().fill(pastel.ombre).offset(y: 3)
-                    Circle().fill(pastel.fond)
+                    Circle().fill(Pastel.sable.ombre).offset(y: 3)
+                    Circle().fill(Pastel.sable.fond)
                     Image(systemName: IconeRepas.symbole(section.id))
                         .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(pastel.texte)
+                        .foregroundStyle(Theme.encre)
                         .transition(.scale.combined(with: .opacity))
                 } else if duMoment {
                     // Le repas du moment, encore vide : le + corail d'Olive.
@@ -310,7 +289,7 @@ private struct EtapeFrise: View {
                     Circle().strokeBorder(Theme.encre.opacity(0.22), style: StrokeStyle(lineWidth: 1.6, dash: [4, 3.5]))
                     Image(systemName: "plus")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                 }
             }
             .frame(width: 52, height: 52)
@@ -322,7 +301,7 @@ private struct EtapeFrise: View {
                 .minimumScaleFactor(0.8)
             Text(fait ? "\(ModeleRepas.nombre(section.kcal)) kcal" : conseil)
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

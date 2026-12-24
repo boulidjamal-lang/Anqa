@@ -16,7 +16,7 @@ struct FeuillePseudo: View {
             Form {
                 Section {
                     HStack(spacing: 4) {
-                        Text("@").foregroundStyle(.secondary)
+                        Text("@").foregroundStyle(Theme.gris)
                         TextField("alex.fit", text: $saisie)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -95,7 +95,7 @@ struct FeuilleMotDePasse: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("6 caractères minimum. Tes autres appareils restent connectés.")
                         if let note {
-                            Text(note.texte).foregroundStyle(note.erreur ? Theme.alerte : Theme.accent)
+                            Text(note.texte).foregroundStyle(note.erreur ? Theme.alerte : Theme.oliveTexte)
                         }
                     }
                 }

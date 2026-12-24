@@ -33,7 +33,7 @@ struct FeuilleTableauAdmin: View {
                             Text("\(t.actifsJour)").font(.system(size: 48, weight: .bold, design: .rounded)).monospacedDigit()
                             VStack(alignment: .leading, spacing: 2) {
                                 Text((t.actifsJour > 1 ? "actifs" : "actif") + " aujourd’hui").font(.headline)
-                                Text("\(t.actifs7j) sur 7 jours · " + Admin.accord(t.comptes, "compte")).font(.footnote).foregroundStyle(.secondary)
+                                Text("\(t.actifs7j) sur 7 jours · " + Admin.accord(t.comptes, "compte")).font(.footnote).foregroundStyle(Theme.gris)
                             }
                         }
                     }
@@ -54,7 +54,7 @@ struct FeuilleTableauAdmin: View {
                                 HStack(spacing: 10) {
                                     Text(u.nom).font(.footnote).frame(width: 96, alignment: .leading)
                                     GeometryReader { g in
-                                        Capsule().fill(Theme.accent.opacity(0.85))
+                                        Capsule().fill(Theme.olive)
                                             .frame(width: max(4, g.size.width * 0.78 * CGFloat(u.n) / CGFloat(max(1, t.actifs7j))))
                                     }
                                     .frame(height: 10)
@@ -65,7 +65,7 @@ struct FeuilleTableauAdmin: View {
                     }
                 } else {
                     Text(modele.tableauErreur == "sql" ? "Le tableau de bord arrive avec le SQL « Administration » (Serveur et SQL)."
-                         : modele.tableauErreur != nil ? "Tableau de bord indisponible pour le moment." : "Chargement…").foregroundStyle(.secondary)
+                         : modele.tableauErreur != nil ? "Tableau de bord indisponible pour le moment." : "Chargement…").foregroundStyle(Theme.gris)
                 }
             }
             .listStyle(.insetGrouped)
@@ -80,12 +80,12 @@ private struct TuileTableauAdmin: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(tuile.titre).font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+            Text(tuile.titre).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris).lineLimit(1)
             HStack(spacing: 5) {
-                if tuile.direct { Circle().fill(Theme.accent).frame(width: 8, height: 8) }
+                if tuile.direct { Circle().fill(Theme.olive).frame(width: 8, height: 8) }
                 Text(tuile.valeur).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
             }
-            Text(tuile.sous).font(.caption2).foregroundStyle(tuile.sens > 0 ? Theme.accent : tuile.sens < 0 ? Theme.alerte : Theme.gris).lineLimit(2)
+            Text(tuile.sous).font(.caption2).foregroundStyle(tuile.sens > 0 ? Theme.oliveTexte : tuile.sens < 0 ? Theme.alerte : Theme.gris).lineLimit(2)
         }
         .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
         .padding(12)
@@ -102,10 +102,10 @@ private struct GraphiqueActifs: View {
     var body: some View {
         let selection = jours.first { $0.jour == choisi } ?? jours.last
         VStack(alignment: .leading, spacing: 6) {
-            if let s = selection { Text(Admin.bulleJour(s)).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+            if let s = selection { Text(Admin.bulleJour(s)).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris) }
             Chart(jours) { j in
                 BarMark(x: .value("Jour", j.jour), y: .value("Actifs", j.n), width: .ratio(0.7))
-                    .foregroundStyle(j.jour == selection?.jour ? Theme.accent : Theme.accent.opacity(0.45))
+                    .foregroundStyle(j.jour == selection?.jour ? Theme.olive : Theme.olive.opacity(0.45))
                     .clipShape(UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3))
             }
             .chartXAxis(.hidden)
@@ -147,7 +147,7 @@ struct FeuilleSignalementsAdmin: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 } footer: { Text("L'appli promet à qui signale une vérification sous 24 h.") }
-                if let m = modele.message { Text(m).foregroundStyle(.secondary) }
+                if let m = modele.message { Text(m).foregroundStyle(Theme.gris) }
                 ForEach(modele.liste) { s in
                     Section { CarteSignalementAdmin(modele: modele, signalement: s, voirCompte: voirCompte, motif: $motif, message: $message) }
                 }
@@ -174,18 +174,18 @@ private struct CarteSignalementAdmin: View {
                 BulleGymbro(pseudo: s.ciblePseudo ?? "?", taille: 44, avatar: s.cibleAvatar)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(modele.titre(s)).font(.subheadline.weight(.semibold))
-                    Text(modele.sousTitre(s)).font(.caption).foregroundStyle(.secondary)
+                    Text(modele.sousTitre(s)).font(.caption).foregroundStyle(Theme.gris)
                 }
                 Spacer()
                 if s.cibleNb > 1 { PuceAdminVue(puce: PuceAdmin("\(s.cibleNb)e fois", "alerte")) }
                 if s.cibleStatut == "suspendu" { PuceAdminVue(puce: PuceAdmin("Suspendu", "attention")) }
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Motif").font(.caption2).foregroundStyle(.secondary)
+                Text("Motif").font(.caption2).foregroundStyle(Theme.gris)
                 Text(s.motif ?? "Non précisé").font(.subheadline.weight(.semibold))
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Ce que voient ses gymbros").font(.caption2).foregroundStyle(.secondary)
+                Text("Ce que voient ses gymbros").font(.caption2).foregroundStyle(Theme.gris)
                 Text(modele.profil(s)).font(.footnote)
             }
             HStack(spacing: 8) {
@@ -274,9 +274,9 @@ private struct CarteErreursAdmin: View {
             ForEach(Array(modele.occurrences(g).enumerated()), id: \.offset) { _, o in
                 HStack(alignment: .firstTextBaseline) {
                     Text(o.qui).font(.caption.weight(.semibold))
-                    Text(o.ou.isEmpty ? "" : "· " + o.ou).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(o.ou.isEmpty ? "" : "· " + o.ou).font(.caption).foregroundStyle(Theme.gris).lineLimit(1)
                     Spacer()
-                    Text(o.quand).font(.caption2).foregroundStyle(.secondary)
+                    Text(o.quand).font(.caption2).foregroundStyle(Theme.gris)
                 }
             }
             HStack(spacing: 8) {
@@ -306,23 +306,23 @@ struct FeuilleServeurAdmin: View {
                             let b = e.bilan
                             Image(systemName: b.injoignable ? "wifi.slash" : b.points > 0 ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                                 .font(.title2)
-                                .foregroundStyle(b.injoignable ? Theme.gris : b.points > 0 ? Color.orange : Theme.accent)
+                                .foregroundStyle(b.injoignable ? Theme.gris : b.points > 0 ? Theme.attention : Theme.olive)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(e.titre).font(.headline)
-                                Text(e.sous(maintenant: application.maintenant.timeIntervalSince1970 * 1000)).font(.caption).foregroundStyle(.secondary)
+                                Text(e.sous(maintenant: application.maintenant.timeIntervalSince1970 * 1000)).font(.caption).foregroundStyle(Theme.gris)
                             }
                         }
                     }
                     Section {
                         ForEach(EtatServeurAdmin.scripts) { s in
                             DisclosureGroup {
-                                Text(s.texte).font(.footnote).foregroundStyle(.secondary)
+                                Text(s.texte).font(.footnote).foregroundStyle(Theme.gris)
                             } label: {
                                 HStack(spacing: 10) {
                                     Text("\(s.numero)").font(.caption.weight(.bold)).frame(width: 22, height: 22).background(Circle().fill(Theme.creux))
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(s.titre).font(.subheadline.weight(.semibold))
-                                        Text(s.sous).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                                        Text(s.sous).font(.caption2).foregroundStyle(Theme.gris).lineLimit(2)
                                     }
                                     Spacer(minLength: 6)
                                     let etat = e.etat(s.cle)
@@ -351,7 +351,7 @@ struct FeuilleServeurAdmin: View {
                         LigneEtatServeur(symbole: "wifi.slash", titre: "Hors ligne", sous: "Données gardées sur l’iPhone", sorte: .ok, texte: "Prêt")
                     }
                 } else {
-                    Text("Vérification…").foregroundStyle(.secondary)
+                    Text("Vérification…").foregroundStyle(Theme.gris)
                 }
                 Section { Button("Relancer le bilan") { Task { await modele.verifierServeur(force: true) } } }
             }
@@ -370,7 +370,7 @@ private struct LigneEtatServeur: View {
 
     var body: some View {
         HStack {
-            LibelleReglage(symbole: symbole, couleurs: Degrade.gris, titre: titre, precision: sous)
+            LibelleReglage(symbole: symbole, titre: titre, precision: sous)
             Spacer(minLength: 6)
             EtatAdminVue(sorte: sorte, texte: texte)
         }

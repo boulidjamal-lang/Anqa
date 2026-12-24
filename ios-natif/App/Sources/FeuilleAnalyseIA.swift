@@ -207,10 +207,10 @@ struct FeuilleAnalyseIA: View {
             .padding(14)
             .carteOlive(18)
 
-            Text(ModeleAnalyseIA.astucePhoto).font(.footnote).foregroundStyle(.secondary)
+            Text(ModeleAnalyseIA.astucePhoto).font(.footnote).foregroundStyle(Theme.gris)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Photo, texte ou les deux").font(.caption.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
+                Text("Photo, texte ou les deux").font(.caption.weight(.semibold)).foregroundStyle(Theme.gris).textCase(.uppercase)
                 ForEach(ModeleAnalyseIA.idees, id: \.self) { idee in
                     Button { modele.idee(idee); champActif = true } label: {
                         Text(idee).font(.subheadline).padding(.horizontal, 12).padding(.vertical, 8)
@@ -221,8 +221,8 @@ struct FeuilleAnalyseIA: View {
             }
 
             if let essais = modele.essais {
-                Text(essais).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
-                    .padding(.horizontal, 10).padding(.vertical, 5).background(Theme.accent.opacity(0.12), in: Capsule())
+                Text(essais).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
+                    .padding(.horizontal, 10).padding(.vertical, 5).background(Theme.creux, in: Capsule())
             }
             if let erreur = modele.erreur {
                 Text(erreur).font(.callout).foregroundStyle(Theme.alerte).padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -247,7 +247,7 @@ struct FeuilleAnalyseIA: View {
                 puceMoteur
             }
             if !modele.citation.isEmpty {
-                Text(modele.citation).font(.callout.italic()).foregroundStyle(.secondary)
+                Text(modele.citation).font(.callout.italic()).foregroundStyle(Theme.gris)
             }
             // Hector regarde l'assiette pendant l'analyse.
             HStack(spacing: 12) {
@@ -255,7 +255,7 @@ struct FeuilleAnalyseIA: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Hector regarde ton assiette…")
                         .font(.system(size: 15, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Pastel.menthe.texte)
+                        .foregroundStyle(Theme.gris)
                     HStack(spacing: 8) {
                         ProgressView()
                         Text(modele.texteEtat).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(Theme.encre)
@@ -264,10 +264,10 @@ struct FeuilleAnalyseIA: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(12)
-            .tuilePastel(.menthe, rayon: 22)
+            .tuilePastel(.hector, rayon: 22)
             if let note = modele.noteRelance {
                 HStack {
-                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                    Text(note).font(.footnote).foregroundStyle(Theme.gris)
                     Spacer()
                     Button("Arrêter") { modele.arreter() }.font(.footnote.weight(.semibold))
                 }
@@ -288,7 +288,7 @@ struct FeuilleAnalyseIA: View {
             totalDuRepas
             if modele.detecte.estRecette {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Nom de la recette").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text("Nom de la recette").font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
                     TextField("Nom de la recette", text: $modele.nomRecette).champDeSaisie()
                 }
             }
@@ -304,8 +304,8 @@ struct FeuilleAnalyseIA: View {
                     .accessibilityLabel("Ajouter l'aliment")
             }
             .champDeSaisie()
-            if !modele.messageAjout.isEmpty { Text(modele.messageAjout).font(.footnote).foregroundStyle(.secondary) }
-            if !modele.noteMarge.isEmpty { Text(modele.noteMarge).font(.footnote).foregroundStyle(.secondary) }
+            if !modele.messageAjout.isEmpty { Text(modele.messageAjout).font(.footnote).foregroundStyle(Theme.gris) }
+            if !modele.noteMarge.isEmpty { Text(modele.noteMarge).font(.footnote).foregroundStyle(Theme.gris) }
             if let refus { Text(refus).font(.callout).foregroundStyle(Theme.alerte) }
         }
     }
@@ -323,7 +323,7 @@ struct FeuilleAnalyseIA: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(JSONValeur.nombreFr(t.kcal, decimales: 0)).font(.system(size: 40, weight: .bold, design: .rounded))
-                Text("kcal").font(.headline).foregroundStyle(.secondary)
+                Text("kcal").font(.headline).foregroundStyle(Theme.gris)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     macro("prot.", t.p, Theme.proteines)
@@ -348,7 +348,7 @@ struct FeuilleAnalyseIA: View {
         HStack(spacing: 6) {
             Circle().fill(couleur).frame(width: 8, height: 8)
             Text("\(JSONValeur.nombreFr(v, decimales: 0)) g").font(.subheadline.weight(.semibold))
-            Text(nom).font(.caption).foregroundStyle(.secondary)
+            Text(nom).font(.caption).foregroundStyle(Theme.gris)
         }
     }
 
@@ -386,7 +386,7 @@ struct FeuilleAnalyseIA: View {
                 Text(modele.detecte.estRecette ? modele.bouton : "\(modele.bouton) · \(kcal) kcal")
                     .font(.headline).frame(maxWidth: .infinity).frame(height: 50)
                     .foregroundStyle(Theme.surAccent)
-                    .background(modele.peutAjouter ? Theme.accent : Color.gray, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(modele.peutAjouter ? Theme.accent : Theme.gris, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .disabled(!modele.peutAjouter)
         }
@@ -431,17 +431,17 @@ private struct LigneAlimentAnalyse: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(ligne.nom).font(.body.weight(.semibold))
                     HStack(spacing: 6) {
-                        if ligne.nouveau { Text("Nouvel aliment").font(.caption2.weight(.bold)).foregroundStyle(Theme.accent).padding(.horizontal, 6).padding(.vertical, 2).background(Theme.accent.opacity(0.14), in: Capsule()) }
+                        if ligne.nouveau { Text("Nouvel aliment").font(.caption2.weight(.bold)).foregroundStyle(Theme.encre).padding(.horizontal, 6).padding(.vertical, 2).background(Theme.creux, in: Capsule()) }
                         if !ligne.source.isEmpty {
-                            Label(ligne.source, systemImage: ligne.enLigne ? "globe" : "tray").labelStyle(.titleAndIcon).font(.caption).foregroundStyle(.secondary)
+                            Label(ligne.source, systemImage: ligne.enLigne ? "globe" : "tray").labelStyle(.titleAndIcon).font(.caption).foregroundStyle(Theme.gris)
                         } else if !ligne.verification.isEmpty {
-                            Text(ligne.verification).font(.caption).foregroundStyle(ligne.verification.hasPrefix("À vérifier") ? Theme.glucides : .secondary)
+                            Text(ligne.verification).font(.caption).foregroundStyle(ligne.verification.hasPrefix("À vérifier") ? Theme.attention : Theme.gris)
                         }
                     }
-                    if !ligne.detail.isEmpty { Text(ligne.detail).font(.caption).foregroundStyle(.secondary) }
+                    if !ligne.detail.isEmpty { Text(ligne.detail).font(.caption).foregroundStyle(Theme.gris) }
                 }
                 Spacer(minLength: 4)
-                Button { modele.retirer(rang) } label: { Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary).frame(width: 28, height: 28).toucherLarge(6) }
+                Button { modele.retirer(rang) } label: { Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(Theme.gris).frame(width: 28, height: 28).toucherLarge(6) }
                     .accessibilityLabel("Retirer \(ligne.nom)")
             }
             HStack(spacing: 8) {
@@ -464,12 +464,12 @@ private struct LigneAlimentAnalyse: View {
                         avant = poids
                     }
                     .accessibilityLabel("Quantité de \(ligne.nom), en grammes")
-                Text("g").font(.subheadline).foregroundStyle(.secondary)
+                Text("g").font(.subheadline).foregroundStyle(Theme.gris)
                 Button { modele.pas(rang, sens: 1); texte = nil } label: { Image(systemName: "plus").frame(width: 34, height: 34).background(Theme.fond, in: Circle()) }
                     .accessibilityLabel("Plus")
                 Spacer()
                 Text(JSONValeur.nombreFr(ligne.kcal, decimales: 0)).font(.title3.weight(.semibold)).monospacedDigit()
-                Text("kcal").font(.caption).foregroundStyle(.secondary)
+                Text("kcal").font(.caption).foregroundStyle(Theme.gris)
             }
             .buttonStyle(.plain)
             if !ligne.autres.isEmpty || ligne.creer != nil {
@@ -502,13 +502,13 @@ struct AnnonceAnalysePrete: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "sparkles").foregroundStyle(Theme.accent)
+            Image(systemName: "sparkles").foregroundStyle(Theme.encre)
             Text("Ton analyse de repas est prête.").font(.subheadline.weight(.medium))
             Spacer()
             Button(action: ouvrir) { Text("Voir").toucherLarge(12, cotes: 8) }.font(.subheadline.weight(.semibold))
             Button(action: ignorer) { Image(systemName: "xmark").font(.caption.weight(.bold)).toucherLarge(14, cotes: 10) }
                 .padding(.leading, 6)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .accessibilityLabel("Ne pas la garder")
         }
         .padding(.horizontal, 16).padding(.vertical, 12)

@@ -110,6 +110,6 @@ struct ApercuVerrou: View {
         .padding(.horizontal, 12)
         .padding(.top, 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(LinearGradient(colors: [Color(red: 0.16, green: 0.13, blue: 0.25), Color(red: 0.42, green: 0.25, blue: 0.3)], startPoint: .top, endPoint: .bottom))
+        .background(LinearGradient(colors: [Color(red: 0.17, green: 0.14, blue: 0.12), Color(red: 0.38, green: 0.32, blue: 0.26)], startPoint: .top, endPoint: .bottom))
     }
 }

@@ -34,7 +34,7 @@ struct FicheGymbroVue: View {
             if let f {
                 entete(f)
                 if f.lignes.isEmpty {
-                    Section { Text("@\(pseudo) n'a aucune séance partagée sur les 90 derniers jours (ou a désactivé le partage).").font(.callout).foregroundStyle(.secondary) }
+                    Section { Text("@\(pseudo) n'a aucune séance partagée sur les 90 derniers jours (ou a désactivé le partage).").font(.callout).foregroundStyle(Theme.gris) }
                 } else {
                     semaine(f)
                     regularite(f)
@@ -46,14 +46,14 @@ struct FicheGymbroVue: View {
             } else {
                 Section {
                     if modele.ficheIndisponible(pseudo) {
-                        Text("Les séances de @\(pseudo) ne sont pas disponibles pour l'instant.").font(.callout).foregroundStyle(.secondary)
+                        Text("Les séances de @\(pseudo) ne sont pas disponibles pour l'instant.").font(.callout).foregroundStyle(Theme.gris)
                     } else {
                         ProgressView().frame(maxWidth: .infinity)
                     }
                 }
             }
             Section {
-                Button("Retirer de mes gymbros") { retrait = true }.foregroundStyle(.red)
+                Button("Retirer de mes gymbros") { retrait = true }.foregroundStyle(Theme.alerte)
                 Button("Signaler") { signalement = true }
                 Button("Bloquer", role: .destructive) { blocage = true }
             }
@@ -94,7 +94,7 @@ struct FicheGymbroVue: View {
                         BulleGymbro(pseudo: application.pseudo ?? "toi", taille: 64, avatar: application.profilSocial?.avatar).padding(3)
                         Text("Toi").font(.system(size: 15, weight: .bold))
                     }
-                    Text("VS").font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
+                    Text("VS").font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(Theme.gris)
                     VStack(spacing: 6) {
                         BulleGymbro(pseudo: pseudo, taille: 64, avatar: modele.profils[pseudo.lowercased()]?.avatar, cadre: f.aujourdHui ? "or" : nil).padding(3)
                         Text("@" + pseudo).font(.system(size: 15, weight: .bold))
@@ -108,7 +108,7 @@ struct FicheGymbroVue: View {
                     if !ligne1.isEmpty { Text(ligne1.joined(separator: " · ")) }
                     Text(f.ceMois + " · 🔥 " + f.serie)
                 }
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.caption).foregroundStyle(Theme.gris).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
@@ -123,12 +123,12 @@ struct FicheGymbroVue: View {
                 Text("Toi").frame(maxWidth: .infinity, alignment: .leading)
                 Text("@" + pseudo).frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            .font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
             ForEach(f.lignes, id: \.libelle) { l in
                 HStack {
-                    Text(l.moi).fontWeight(l.moiGagne ? .heavy : .regular).foregroundStyle(l.moiGagne ? Theme.accent : .primary).frame(maxWidth: .infinity, alignment: .leading)
-                    Text(l.libelle).font(.caption).foregroundStyle(.secondary)
-                    Text(l.lui).fontWeight(l.luiGagne ? .heavy : .regular).foregroundStyle(l.luiGagne ? Pastel.peche.fort : .primary).frame(maxWidth: .infinity, alignment: .trailing)
+                    Text(l.moi).fontWeight(l.moiGagne ? .heavy : .regular).foregroundStyle(l.moiGagne ? Theme.oliveTexte : .primary).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(l.libelle).font(.caption).foregroundStyle(Theme.gris)
+                    Text(l.lui).fontWeight(l.luiGagne ? .heavy : .regular).foregroundStyle(l.luiGagne ? Theme.brun : .primary).frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .font(.system(size: 16)).monospacedDigit()
             }
@@ -146,18 +146,18 @@ struct FicheGymbroVue: View {
                 ForEach(Array(f.colonnes.enumerated()), id: \.offset) { _, c in
                     VStack(spacing: 4) {
                         HStack(alignment: .bottom, spacing: 2) {
-                            RoundedRectangle(cornerRadius: 2).fill(Theme.accent).frame(width: 9, height: max(2, 56 * CGFloat(c.moi) / 100))
-                            RoundedRectangle(cornerRadius: 2).fill(Pastel.peche.fort).frame(width: 9, height: max(2, 56 * CGFloat(c.lui) / 100))
+                            RoundedRectangle(cornerRadius: 2).fill(Theme.olive).frame(width: 9, height: max(2, 56 * CGFloat(c.moi) / 100))
+                            RoundedRectangle(cornerRadius: 2).fill(Theme.brun).frame(width: 9, height: max(2, 56 * CGFloat(c.lui) / 100))
                         }
                         .frame(height: 56, alignment: .bottom)
-                        Text("\(c.jour)").font(.system(size: 10.5, weight: c.courante ? .bold : .regular)).foregroundStyle(c.courante ? .primary : .secondary)
+                        Text("\(c.jour)").font(.system(size: 10.5, weight: c.courante ? .bold : .regular)).foregroundStyle(c.courante ? .primary : Theme.gris)
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
             HStack(spacing: 14) {
-                Label("Toi", systemImage: "circle.fill").foregroundStyle(Theme.accent)
-                Label("@" + pseudo, systemImage: "circle.fill").foregroundStyle(Pastel.peche.fort)
+                Label("Toi", systemImage: "circle.fill").foregroundStyle(Theme.oliveTexte)
+                Label("@" + pseudo, systemImage: "circle.fill").foregroundStyle(Theme.brun)
             }
             .labelStyle(LegendeFiche()).font(.caption)
         } header: { Text("Régularité · 8 semaines") }
@@ -166,7 +166,7 @@ struct FicheGymbroVue: View {
     private func chiffre(_ v: String, _ legende: String) -> some View {
         VStack(spacing: 2) {
             Text(v).font(.system(size: 20, weight: .heavy, design: .rounded)).monospacedDigit()
-            Text(legende).font(.system(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(legende).font(.system(size: 11)).foregroundStyle(Theme.gris).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
     }
@@ -178,13 +178,13 @@ struct FicheGymbroVue: View {
                     Text("🏆")
                     VStack(alignment: .leading, spacing: 1) {
                         Text(r.nom).font(.system(size: 15, weight: .semibold))
-                        Text(r.detail).font(.caption).foregroundStyle(.secondary)
+                        Text(r.detail).font(.caption).foregroundStyle(Theme.gris)
                     }
                     Spacer()
                     Text(r.valeur).font(.system(size: 15, weight: .bold)).monospacedDigit()
                 }
             }
-            if !f.recordsPlus.isEmpty { Text(f.recordsPlus).font(.caption).foregroundStyle(.secondary) }
+            if !f.recordsPlus.isEmpty { Text(f.recordsPlus).font(.caption).foregroundStyle(Theme.gris) }
         } header: { Text("Ses records · 30 jours") }
     }
 
@@ -195,19 +195,19 @@ struct FicheGymbroVue: View {
                 Text("Sa part").frame(width: 56, alignment: .trailing)
                 Text("Toi").frame(width: 44, alignment: .trailing)
             }
-            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            .font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
             ForEach(f.muscles, id: \.nom) { m in
                 HStack(spacing: 8) {
                     Text(m.nom).font(.system(size: 14)).frame(width: 96, alignment: .leading).lineLimit(1).minimumScaleFactor(0.8)
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Theme.gris.opacity(0.15))
-                            Capsule().fill(Pastel.peche.fort).frame(width: g.size.width * CGFloat(m.largeur) / 100)
+                            Capsule().fill(Theme.brun).frame(width: g.size.width * CGFloat(m.largeur) / 100)
                         }
                     }
                     .frame(height: 8)
                     Text("\(m.part) %").font(.system(size: 13, weight: .bold)).monospacedDigit().frame(width: 48, alignment: .trailing)
-                    Text("\(m.maPart) %").font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
+                    Text("\(m.maPart) %").font(.system(size: 12)).foregroundStyle(Theme.gris).monospacedDigit().frame(width: 44, alignment: .trailing)
                 }
             }
         } header: { Text("Ce qu'il travaille · 30 jours") }
@@ -222,13 +222,13 @@ struct FicheGymbroVue: View {
                         Text(d.nom).font(.system(size: 15, weight: .semibold))
                         Spacer()
                         if !d.ecart.isEmpty {
-                            Text(d.ecart).font(.system(size: 12, weight: .heavy)).foregroundStyle(d.ecart.hasPrefix("+") ? Pastel.menthe.fort : Theme.alerte)
+                            Text(d.ecart).font(.system(size: 12, weight: .heavy)).foregroundStyle(d.ecart.hasPrefix("+") ? Theme.oliveTexte : Theme.alerte)
                         }
                     }
                     GeometryReader { g in
                         HStack(spacing: 2) {
-                            Capsule().fill(Theme.accent).frame(width: max(0, g.size.width * CGFloat(d.part) / 100 - 1))
-                            Capsule().fill(Pastel.peche.fort)
+                            Capsule().fill(Theme.olive).frame(width: max(0, g.size.width * CGFloat(d.part) / 100 - 1))
+                            Capsule().fill(Theme.brun)
                         }
                     }
                     .frame(height: 8)
@@ -242,7 +242,7 @@ struct FicheGymbroVue: View {
                 .accessibilityElement(children: .combine)
             }
             if f.duels.count > 4 { Button(toutLeDuel ? "Réduire" : "Voir les \(f.duels.count - 4) autres") { toutLeDuel.toggle() } }
-            Text("1RM estimé, meilleure série des 90 derniers jours").font(.caption).foregroundStyle(.secondary)
+            Text("1RM estimé, meilleure série des 90 derniers jours").font(.caption).foregroundStyle(Theme.gris)
         } header: { Text("Vos exercices communs") }
     }
 
@@ -253,18 +253,18 @@ struct FicheGymbroVue: View {
                     HStack {
                         Text(s.titre).font(.system(size: 16, weight: .bold))
                         Spacer()
-                        if s.record { Text("🏆 Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Pastel.peche.fort) }
+                        if s.record { Text("🏆 Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.oliveTexte) }
                     }
-                    Text(s.infos).font(.caption).foregroundStyle(.secondary)
+                    Text(s.infos).font(.caption).foregroundStyle(Theme.gris)
                     ForEach(Array(s.exos.enumerated()), id: \.offset) { _, e in
                         HStack {
                             Text(e.nom).font(.system(size: 14)).lineLimit(1)
                             Spacer(minLength: 8)
                             Text(e.meilleure).font(.system(size: 13, weight: .semibold)).monospacedDigit()
-                            Text(e.series).font(.system(size: 12)).foregroundStyle(.secondary)
+                            Text(e.series).font(.system(size: 12)).foregroundStyle(Theme.gris)
                         }
                     }
-                    if !s.plus.isEmpty { Text(s.plus).font(.caption).foregroundStyle(.secondary) }
+                    if !s.plus.isEmpty { Text(s.plus).font(.caption).foregroundStyle(Theme.gris) }
                 }
                 .padding(.vertical, 3)
             }
@@ -277,7 +277,7 @@ private struct LegendeFiche: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 5) {
             configuration.icon.font(.system(size: 8))
-            configuration.title.foregroundStyle(.secondary)
+            configuration.title.foregroundStyle(Theme.gris)
         }
     }
 }

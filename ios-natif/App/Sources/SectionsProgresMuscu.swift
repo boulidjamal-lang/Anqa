@@ -30,7 +30,7 @@ struct SectionsProgresMuscu: View {
             if let vide = muscu.forceVide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             ForEach(muscu.force) { mouvement in
                 LigneForce(mouvement: mouvement)
@@ -47,7 +47,7 @@ struct SectionsProgresMuscu: View {
             if muscu.exercices.isEmpty {
                 Text(ProgresMuscu.progressionAucun)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             } else {
                 Picker("Exercice", selection: Binding(get: { muscu.exercice ?? "" }, set: { choisir($0) })) {
                     ForEach(muscu.exercices) { exercice in
@@ -57,10 +57,10 @@ struct SectionsProgresMuscu: View {
                 if let vide = muscu.progressionVide {
                     Text(vide)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                 } else {
                     CourbeJours(etiquettes: muscu.progression.map(\.etiquette), ligne: muscu.progression.map { $0.valeur }, points: muscu.progression.map { $0.valeur },
-                                nomLigne: muscu.mesure, nomPoints: muscu.mesure, unite: Self.unite(muscu.mesure), couleur: Theme.progres, compacte: true)
+                                nomLigne: muscu.mesure, nomPoints: muscu.mesure, unite: Self.unite(muscu.mesure), couleur: Theme.olive, compacte: true)
                         .frame(height: 200)
                         .padding(.vertical, 4)
                         .accessibilityLabel("\(muscu.mesure), séance après séance")
@@ -72,7 +72,7 @@ struct SectionsProgresMuscu: View {
             if let vide = muscu.recordsVide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             ForEach(muscu.records) { record in
                 HStack(spacing: 10) {
@@ -81,7 +81,7 @@ struct SectionsProgresMuscu: View {
                     Spacer(minLength: 8)
                     Text(record.valeur)
                         .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Theme.oliveTexte)
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)
                 }
@@ -91,11 +91,11 @@ struct SectionsProgresMuscu: View {
         Section {
             Text(muscu.niveauxIntro)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             if let vide = muscu.niveauxVide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             ForEach(muscu.niveaux) { niveau in
                 VStack(alignment: .leading, spacing: 4) {
@@ -126,7 +126,7 @@ struct SectionsProgresMuscu: View {
             if let vide = muscu.programmesVide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             ForEach(muscu.programmes) { programme in
                 Button { ouvrirProgramme(programme) } label: {
@@ -134,11 +134,11 @@ struct SectionsProgresMuscu: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(programme.nom).font(.subheadline.weight(.semibold))
                         Spacer(minLength: 8)
-                        Text(programme.fois).font(.footnote).foregroundStyle(.secondary)
+                        Text(programme.fois).font(.footnote).foregroundStyle(Theme.gris)
                     }
                     Text(programme.meta)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                 }
                 .padding(.vertical, 2)
                 .contentShape(Rectangle())
@@ -168,7 +168,7 @@ struct LigneForce: View {
                     .lineLimit(2)
                 Text(mouvement.serie)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .lineLimit(2)
             }
             Spacer(minLength: 6)
@@ -199,7 +199,7 @@ struct LigneForce: View {
 /// Une petite courbe sans axes, pour montrer d'un coup d'œil d'où l'on vient.
 struct MiniCourbe: View {
     let valeurs: [Double]
-    var couleur: Color = Theme.progres
+    var couleur: Color = Theme.olive
 
     private var bas: Double { valeurs.min() ?? 0 }
 
@@ -234,14 +234,14 @@ struct BarresComptes: View {
         Chart(comptes) { compte in
             if horizontales {
                 BarMark(x: .value(nom, compte.n), y: .value("Groupe", compte.etiquette))
-                    .foregroundStyle(LinearGradient(colors: Degrade.bleu, startPoint: .leading, endPoint: .trailing))
+                    .foregroundStyle(LinearGradient(colors: Degrade.olive, startPoint: .leading, endPoint: .trailing))
                     .cornerRadius(5)
                     .annotation(position: .trailing, spacing: 4) {
-                        Text("\(compte.n)").font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                        Text("\(compte.n)").font(.caption2).foregroundStyle(Theme.gris).monospacedDigit()
                     }
             } else {
                 BarMark(x: .value("Mois", compte.etiquette), y: .value(nom, compte.n))
-                    .foregroundStyle(LinearGradient(colors: Array(Degrade.bleu.reversed()), startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(LinearGradient(colors: Array(Degrade.olive.reversed()), startPoint: .top, endPoint: .bottom))
                     .cornerRadius(5)
             }
         }

@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // Le style « Olive » (son nom de code, resté quand le personnage est devenu Hector) : le personnage, le gros bouton corail en relief, les cartes à ombre pleine, la barre d'onglets
-// Jour · Séance · + · Progrès, et le fond crème de toutes les listes.
+// Jour · Séance · + · Progrès, et le fond sable de toutes les listes.
 
 /// Hector, le coach : un hoplite dessiné à l'encre, au casque ouvert en T comme l'icône de l'app. Il cligne des yeux et respire
 /// doucement. Le dessin est une image (`Ressources/Assets.xcassets/olive-…`, une pour le clair, une pour le sombre) ; les yeux,
@@ -119,7 +119,7 @@ struct CarteHector<Contenu: View>: View {
         .padding(.vertical, 10)
         .padding(.leading, 10)
         .padding(.trailing, 14)
-        .tuilePastel(.beurre, rayon: 24)
+        .tuilePastel(.hector, rayon: 24)
         // La place de son ombre : la ligne de la liste la couperait.
         .padding(.bottom, 4)
     }
@@ -176,19 +176,19 @@ extension View {
             .background(forme.fill(ombre).offset(y: 4))
     }
 
-    /// Une tuile pastel (calories, protéines, eau, pas…) : son fond et son ombre de la même teinte.
+    /// Une tuile teintée (un chiffre, ce que dit Hector, ce qui est fini) : son fond et son ombre de la même teinte.
     func tuilePastel(_ pastel: Pastel, rayon: CGFloat = 24) -> some View {
         carteOlive(rayon, fond: pastel.fond, ombre: pastel.ombre)
     }
 
-    /// Le fond crème d'Olive derrière une liste ou un formulaire.
+    /// Le fond sable d'Olive derrière une liste ou un formulaire.
     func fondOlive() -> some View {
         self.scrollContentBackground(.hidden)
             .background { Theme.fond.ignoresSafeArea() }
     }
 }
 
-/// Les listes de l'app : celles de SwiftUI, posées sur le fond crème d'Olive (les lignes restent blanches), avec en bas la
+/// Les listes de l'app : celles de SwiftUI, posées sur le fond sable d'Olive (les lignes restent blanches), avec en bas la
 /// place de la barre d'Olive quand elles sont dans un onglet.
 /// Ce nom cache celui de SwiftUI dans ce module : chaque `List { … }` de l'app passe par ici.
 struct List<Contenu: View>: View {
@@ -204,7 +204,7 @@ struct List<Contenu: View>: View {
     }
 }
 
-/// Les formulaires de l'app, sur le même fond crème (même principe que `List`).
+/// Les formulaires de l'app, sur le même fond sable (même principe que `List`).
 struct Form<Contenu: View>: View {
     @Environment(\.margeBarreOlive) private var marge
     private let contenu: Contenu
@@ -306,7 +306,7 @@ extension View {
 }
 
 /// Les sections des listes et formulaires : leur titre à l'encre d'Olive, en gras arrondi, au lieu du petit titre gris du
-/// système (même principe que `List` : ce nom masque celui de SwiftUI dans toute l'app).
+/// système, leur pied au gris de l'app (même principe que `List` : ce nom masque celui de SwiftUI dans toute l'app).
 struct Section<Entete: View, Contenu: View, Pied: View>: View {
     private let entete: Entete
     private let contenu: Contenu
@@ -319,8 +319,13 @@ struct Section<Entete: View, Contenu: View, Pied: View>: View {
     }
 
     var body: some View {
+        // Un pied vide le reste : seul un vrai texte passe au gris de l'app.
+        if Pied.self == EmptyView.self { section(pied) } else { section(pied.foregroundStyle(Theme.gris)) }
+    }
+
+    @ViewBuilder private func section(_ bas: some View) -> some View {
         if Entete.self == EmptyView.self {
-            SwiftUI.Section { contenu } header: { entete } footer: { pied }
+            SwiftUI.Section { contenu } header: { entete } footer: { bas }
         } else {
             SwiftUI.Section {
                 contenu
@@ -330,7 +335,7 @@ struct Section<Entete: View, Contenu: View, Pied: View>: View {
                     .foregroundStyle(Theme.encre, Theme.gris)
                     .textCase(nil)
             } footer: {
-                pied
+                bas
             }
         }
     }
@@ -437,19 +442,14 @@ enum ApparenceOlive {
             guard let descripteur = base.fontDescriptor.withDesign(.rounded) else { return base }
             return UIFont(descriptor: descripteur, size: taille)
         }
-        func dynamique(_ clair: UInt32, _ sombre: UInt32) -> UIColor {
-            UIColor { traits in UIColor(hexa: traits.userInterfaceStyle == .dark ? sombre : clair) }
-        }
-        let encre = dynamique(0x2B2340, 0xF4EFFA)
-        let creme = dynamique(0xFFF6EE, 0x0F0D13)
         let barre = UINavigationBar.appearance()
-        barre.largeTitleTextAttributes = [.font: arrondie(32, .heavy), .foregroundColor: encre]
-        barre.titleTextAttributes = [.font: arrondie(17, .bold), .foregroundColor: encre]
-        // Les segments du système prennent l'allure des pastilles d'Olive : le choix à l'encre, le texte crème dessus.
+        barre.largeTitleTextAttributes = [.font: arrondie(32, .heavy), .foregroundColor: Theme.uiEncre]
+        barre.titleTextAttributes = [.font: arrondie(17, .bold), .foregroundColor: Theme.uiEncre]
+        // Les segments du système prennent l'allure des pastilles d'Olive : le choix à l'encre, le texte clair dessus.
         let segments = UISegmentedControl.appearance()
-        segments.selectedSegmentTintColor = encre
-        segments.setTitleTextAttributes([.font: arrondie(13, .semibold), .foregroundColor: encre], for: .normal)
-        segments.setTitleTextAttributes([.font: arrondie(13, .heavy), .foregroundColor: creme], for: .selected)
+        segments.selectedSegmentTintColor = Theme.uiEncre
+        segments.setTitleTextAttributes([.font: arrondie(13, .semibold), .foregroundColor: Theme.uiEncre], for: .normal)
+        segments.setTitleTextAttributes([.font: arrondie(13, .heavy), .foregroundColor: Theme.uiFond], for: .selected)
     }
 }
 

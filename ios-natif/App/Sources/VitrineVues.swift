@@ -17,9 +17,9 @@ struct SectionVitrineProfil: View {
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     .sheet(isPresented: $modifier) { FeuilleProfilPerso(modele: modele) }
                 HStack(spacing: 8) {
-                    chiffre(modele.chiffres.dAffilee, "d'affilée", .beurre)
-                    chiffre(modele.chiffres.seances, "séances", .menthe)
-                    chiffre(modele.chiffres.joursSuivis, "jours suivis", .ciel)
+                    chiffre(modele.chiffres.dAffilee, "d'affilée")
+                    chiffre(modele.chiffres.seances, "séances")
+                    chiffre(modele.chiffres.joursSuivis, "jours suivis")
                 }
                 .padding(.top, 4)
                 .padding(.bottom, 8)
@@ -37,7 +37,7 @@ struct SectionVitrineProfil: View {
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
     }
 
-    private func chiffre(_ n: Int, _ legende: String, _ pastel: Pastel) -> some View {
+    private func chiffre(_ n: Int, _ legende: String) -> some View {
         VStack(spacing: 2) {
             Text("\(n)")
                 .font(.system(size: 28, weight: .black, design: .rounded))
@@ -48,14 +48,14 @@ struct SectionVitrineProfil: View {
                 .minimumScaleFactor(0.6)
             Text(legende)
                 .font(.system(size: 12, weight: .heavy, design: .rounded))
-                .foregroundStyle(pastel.texte)
+                .foregroundStyle(Theme.gris)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity)
-        .tuilePastel(pastel, rayon: 20)
+        .tuilePastel(.sable, rayon: 20)
     }
 }
 
@@ -71,7 +71,7 @@ struct GrilleRegularite: View {
             HStack {
                 if titre { Text(r.titre).font(.system(size: 15, weight: .bold)) }
                 Spacer()
-                Text(r.resume).font(.system(size: 12.5)).foregroundStyle(.secondary)
+                Text(r.resume).font(.system(size: 12.5)).foregroundStyle(Theme.gris)
             }
             // 20 semaines en colonnes, du lundi au dimanche en lignes.
             HStack(spacing: 3) {
@@ -86,14 +86,14 @@ struct GrilleRegularite: View {
             }
             HStack {
                 ForEach(Array(r.mois.enumerated()), id: \.offset) { _, m in
-                    Text(m).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(m).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Theme.gris).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             HStack(spacing: 4) {
                 Spacer()
-                Text("Moins").font(.system(size: 10.5)).foregroundStyle(.secondary)
+                Text("Moins").font(.system(size: 10.5)).foregroundStyle(Theme.gris)
                 ForEach(1...3, id: \.self) { n in RoundedRectangle(cornerRadius: 2).fill(teinte(n)).frame(width: 10, height: 10) }
-                Text("objectif atteint").font(.system(size: 10.5)).foregroundStyle(.secondary)
+                Text("objectif atteint").font(.system(size: 10.5)).foregroundStyle(Theme.gris)
             }
             .accessibilityHidden(true)
         }
@@ -116,9 +116,9 @@ struct GrilleRegularite: View {
 
     private func teinte(_ niveau: Int) -> Color {
         switch niveau {
-        case 1: return Pastel.menthe.fort.opacity(0.3)
-        case 2: return Pastel.menthe.fort.opacity(0.6)
-        case 3: return Pastel.menthe.fort
+        case 1: return Theme.olive.opacity(0.3)
+        case 2: return Theme.olive.opacity(0.6)
+        case 3: return Theme.olive
         default: return Theme.creux
         }
     }
@@ -133,7 +133,7 @@ struct TuileBadge: View {
         VStack(spacing: 8) {
             Medaillon(badge: badge, taille: 54)
             Text(badge.nom).font(.system(size: 14, weight: .bold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
-            Text(badge.detail).font(.system(size: 11.5)).foregroundStyle(.secondary).multilineTextAlignment(.center).lineLimit(2)
+            Text(badge.detail).font(.system(size: 11.5)).foregroundStyle(Theme.gris).multilineTextAlignment(.center).lineLimit(2)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
@@ -199,35 +199,35 @@ struct FeuillePalierBadges: View {
                     Text("\(p.palier)")
                         .font(.system(size: 28, weight: .black, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.fond)
                         .frame(width: 60, height: 60)
-                        .background(Pastel.lavande.fort, in: Circle())
-                        .background(Circle().fill(Pastel.lavande.texte).offset(y: 3))
+                        .background(Theme.encre, in: Circle())
+                        .background(Circle().fill(Pastel.sable.ombre).offset(y: 3))
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Palier \(p.palier) sur \(PasseSaisonRegles.paliers)")
                             .font(.system(size: 19, weight: .heavy, design: .rounded))
                             .foregroundStyle(Theme.encre)
                         Text("Saison \(p.saison.nom) · \(xp(p.xp)) XP")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Pastel.lavande.texte)
+                            .foregroundStyle(Theme.gris)
                     }
                     Spacer(minLength: 4)
-                    if !depuisLePasse { Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Pastel.lavande.texte) }
+                    if !depuisLePasse { Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Theme.gris) }
                 }
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Pastel.lavande.ombre)
-                        Capsule().fill(Pastel.lavande.fort).frame(width: max(8, g.size.width * Double(p.pourcentage) / 100))
+                        Capsule().fill(Theme.creux)
+                        Capsule().fill(Theme.olive).frame(width: max(8, g.size.width * Double(p.pourcentage) / 100))
                     }
                 }
                 .frame(height: 10)
                 Text(suite).font(.footnote).foregroundStyle(Theme.encre)
                 Text(p.reste > 1 ? "Fin de la saison dans \(p.reste) jours" : "Dernier jour de la saison")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Pastel.lavande.texte)
+                    .foregroundStyle(Theme.gris)
             }
             .padding(18)
-            .tuilePastel(.lavande, rayon: 26)
+            .carteOlive(26)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -244,7 +244,7 @@ struct FeuillePalierBadges: View {
                 Spacer()
                 Text("\(liste.filter(\.ok).count) sur \(liste.count) gagnés")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .monospacedDigit()
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
@@ -257,24 +257,10 @@ struct FeuillePalierBadges: View {
     }
 }
 
-/// Un médaillon : le dégradé de son badge s'il est gagné, gris sinon ; la couleur du métal en liseré.
+/// Un médaillon : à l'encre sur sable s'il est gagné (en olive pour un badge de saison), gris sinon ; la couleur du métal en liseré.
 struct Medaillon: View {
     let badge: Vitrine.Badge
     let taille: CGFloat
-
-    private var degrade: [Color] {
-        if badge.couleurs.count >= 2 { return badge.couleurs.map { Color(hex: $0) } }
-        switch badge.cle {
-        case "serie": return [Color(hex: 0xFBBF24), Color(hex: 0xF97316)]
-        case "seances": return [Color(hex: 0xA78BFA), Color(hex: 0x6366F1)]
-        case "cible": return [Color(hex: 0x34D399), Color(hex: 0x10B981)]
-        case "record": return [Color(hex: 0xFDE68A), Color(hex: 0xF59E0B)]
-        case "eau": return [Color(hex: 0x7DD3FC), Color(hex: 0x0284C7)]
-        case "marathon": return [Color(hex: 0xFB7185), Color(hex: 0xE11D48)]
-        case "gymbro": return [Color(hex: 0x22D3EE), Color(hex: 0x6366F1)]
-        default: return [Color(hex: 0xF472B6), Color(hex: 0xA855F7)]
-        }
-    }
 
     private var symbole: String {
         if !badge.couleurs.isEmpty { return "trophy.fill" }
@@ -290,18 +276,8 @@ struct Medaillon: View {
         }
     }
 
-    static let metaux: [Color] = [Color(hex: 0xC2793A), Color(hex: 0x9AA6B5), Color(hex: 0xE0A32B), Color(hex: 0x5FBDE9), Color(hex: 0xD9468F)]
-
-    /// Le pastel d'Olive de chaque badge (les badges de saison gardent leur dégradé).
-    private var pastel: Pastel {
-        switch badge.cle {
-        case "serie", "marathon": return .peche
-        case "seances", "gymbro": return .lavande
-        case "cible": return .menthe
-        case "eau": return .ciel
-        default: return .beurre
-        }
-    }
+    /// Bronze, argent, or, platine, légende.
+    static let metaux: [Color] = [Color(hex: 0xB4703A), Color(hex: 0x9A9C9C), Color(hex: 0xC99A2E), Color(hex: 0x6F8586), Theme.corail]
 
     var body: some View {
         let saison = badge.couleurs.count >= 2
@@ -311,17 +287,17 @@ struct Medaillon: View {
                 Circle().fill(Theme.carte)
                 Circle().strokeBorder(Theme.gris.opacity(0.45), style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
             } else if saison {
-                Circle().fill(LinearGradient(colors: degrade, startPoint: .topLeading, endPoint: .bottomTrailing))
+                Circle().fill(LinearGradient(colors: Degrade.olive, startPoint: .topLeading, endPoint: .bottomTrailing))
             } else {
-                Circle().fill(pastel.ombre).offset(y: 3)
-                Circle().fill(pastel.fond)
+                Circle().fill(Pastel.sable.ombre).offset(y: 3)
+                Circle().fill(Pastel.sable.fond)
             }
             if badge.ok && !badge.valeur.isEmpty {
                 Text(badge.valeur).font(.system(size: taille * 0.36, weight: .black, design: .rounded))
-                    .foregroundStyle(saison ? Color.white : pastel.texte).minimumScaleFactor(0.5).lineLimit(1)
+                    .foregroundStyle(saison ? Theme.surOlive : Theme.encre).minimumScaleFactor(0.5).lineLimit(1)
             } else {
                 Image(systemName: symbole).font(.system(size: taille * 0.4, weight: .bold))
-                    .foregroundStyle(!badge.ok ? Theme.gris.opacity(0.7) : saison ? Color.white : pastel.fort)
+                    .foregroundStyle(!badge.ok ? Theme.gris.opacity(0.7) : saison ? Theme.surOlive : Theme.encre)
             }
         }
         .frame(width: taille, height: taille)
@@ -343,12 +319,12 @@ struct FeuilleBadge: View {
                     Medaillon(badge: badge, taille: 96)
                         .padding(.top, 8)
                     Text(badge.nom).font(.system(size: 26, weight: .heavy))
-                    Text(badge.detail).font(.system(size: 15, weight: .semibold)).foregroundStyle(badge.ok ? Theme.accent : .secondary)
-                    Text(badge.explication).font(.callout).multilineTextAlignment(.center).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(badge.detail).font(.system(size: 15, weight: .semibold)).foregroundStyle(badge.ok ? Theme.oliveTexte : Theme.gris)
+                    Text(badge.explication).font(.callout).multilineTextAlignment(.center).foregroundStyle(Theme.gris).fixedSize(horizontal: false, vertical: true)
                     if let p = badge.progres {
                         VStack(alignment: .leading, spacing: 6) {
-                            ProgressView(value: min(1, p.v / max(1, p.but))).tint(Theme.accent)
-                            Text("\(JSONValeur.chaineJS(p.v)) / \(JSONValeur.chaineJS(p.but)) \(badge.unite)").font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                            ProgressView(value: min(1, p.v / max(1, p.but))).tint(Theme.olive)
+                            Text("\(JSONValeur.chaineJS(p.v)) / \(JSONValeur.chaineJS(p.but)) \(badge.unite)").font(.footnote).foregroundStyle(Theme.gris).monospacedDigit()
                         }
                     }
                     if !badge.seuils.isEmpty {
@@ -359,12 +335,12 @@ struct FeuilleBadge: View {
                                         .overlay { if i < badge.niveau { Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white) } }
                                     Text(Vitrine.metaux[i]).font(.system(size: 15, weight: .semibold))
                                     Spacer()
-                                    Text("\(seuil) \(badge.unite)").font(.system(size: 14)).foregroundStyle(.secondary).monospacedDigit()
+                                    Text("\(seuil) \(badge.unite)").font(.system(size: 14)).foregroundStyle(Theme.gris).monospacedDigit()
                                 }
                             }
                         }
                         .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(uiColor: .secondarySystemGroupedBackground)))
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.carte))
                     }
                 }
                 .padding(20)

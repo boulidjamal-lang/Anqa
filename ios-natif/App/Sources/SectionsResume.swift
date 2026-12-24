@@ -23,7 +23,7 @@ struct SectionsResume: View {
                     Olive(humeur: .joyeuse, taille: 40, immobile: true)
                     Text(resume.titre)
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Pastel.lavande.texte)
+                        .foregroundStyle(Theme.gris)
                 }
                 Text(resume.phrase)
                     .font(.system(size: 21, weight: .heavy, design: .rounded))
@@ -36,8 +36,8 @@ struct SectionsResume: View {
                         .accessibilityLabel(courbe.description)
                 }
                 HStack(spacing: 10) {
-                    puce(resume.force, "force (1RM est.)", .menthe)
-                    puce(resume.joursDansLaCible, "jours dans la cible", .beurre)
+                    puce(resume.force, "force (1RM est.)")
+                    puce(resume.joursDansLaCible, "jours dans la cible")
                 }
             }
             .padding(.vertical, 6)
@@ -61,13 +61,13 @@ struct SectionsResume: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(resume.maintenance.titre)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                     Text(resume.maintenance.valeur)
                         .font(.system(size: 24, weight: .bold, design: .rounded))
                         .monospacedDigit()
                     Text(resume.maintenance.texte)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
@@ -93,7 +93,7 @@ struct SectionsResume: View {
                                 .font(.subheadline)
                             Text(fait.sous)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.gris)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -108,7 +108,7 @@ struct SectionsResume: View {
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(resume.serie).font(.subheadline.weight(.bold))
-                    Text(resume.serieSuite).font(.footnote).foregroundStyle(.secondary)
+                    Text(resume.serieSuite).font(.footnote).foregroundStyle(Theme.gris)
                 }
             }
             // La grille de 20 semaines (celle qui était dans le profil).
@@ -133,26 +133,26 @@ struct SectionsResume: View {
         if let action = resume.action {
             (Text(resume.texteAction).foregroundColor(Theme.accent).fontWeight(.semibold) + Text(resume.sous))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .fixedSize(horizontal: false, vertical: true)
                 .onTapGesture { agir(action) }
                 .accessibilityAddTraits(.isButton)
         } else {
             Text(resume.sous)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func puce(_ valeur: String, _ nom: String, _ pastel: Pastel) -> some View {
+    private func puce(_ valeur: String, _ nom: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(valeur).font(.system(size: 20, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(Theme.encre)
-            Text(nom).font(.caption.weight(.bold)).foregroundStyle(pastel.texte)
+            Text(nom).font(.caption.weight(.bold)).foregroundStyle(Theme.gris)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .tuilePastel(pastel, rayon: 16)
+        .tuilePastel(.sable, rayon: 16)
         .accessibilityElement(children: .combine)
     }
 }
@@ -161,11 +161,9 @@ struct SectionsResume: View {
 enum TeinteFait {
     static func couleur(_ teinte: String) -> Color {
         switch teinte {
-        case "or": return Theme.glucides
-        case "violet": return Theme.lipides
+        case "or", "vert": return Theme.olive
+        case "orange": return Theme.attention
         case "rouge": return Theme.alerte
-        case "vert": return Theme.accent
-        case "orange": return Theme.glucides
         default: return Theme.gris
         }
     }
@@ -180,10 +178,10 @@ struct CourbeHeros: View {
         Canvas { contexte, taille in
             let k = taille.width / ProgresResume.Courbe.largeur
             func p(_ pt: ProgresResume.Point) -> CGPoint { CGPoint(x: pt.x * k, y: pt.y * k) }
-            // La tendance à la couleur de l'onglet ; la projection reste verte (l'objectif).
-            let encre = Theme.progres
+            // La tendance en olive ; la projection la prolonge en pointillés.
+            let encre = Theme.olive
             for pt in courbe.pesees {
-                contexte.fill(Path(ellipseIn: CGRect(x: p(pt).x - 2.4 * k, y: p(pt).y - 2.4 * k, width: 4.8 * k, height: 4.8 * k)), with: .color(Theme.progres.opacity(0.45)))
+                contexte.fill(Path(ellipseIn: CGRect(x: p(pt).x - 2.4 * k, y: p(pt).y - 2.4 * k, width: 4.8 * k, height: 4.8 * k)), with: .color(Theme.olive.opacity(0.45)))
             }
             var ligne = Path()
             for (rang, pt) in courbe.tendance.enumerated() { if rang == 0 { ligne.move(to: p(pt)) } else { ligne.addLine(to: p(pt)) } }
@@ -192,8 +190,8 @@ struct CourbeHeros: View {
                 var tirets = Path()
                 tirets.move(to: p(courbe.derniere))
                 tirets.addLine(to: p(bout))
-                contexte.stroke(tirets, with: .color(Theme.accent), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [4, 4]))
-                contexte.stroke(Path(ellipseIn: CGRect(x: p(bout).x - 4 * k, y: p(bout).y - 4 * k, width: 8 * k, height: 8 * k)), with: .color(Theme.accent), lineWidth: 2)
+                contexte.stroke(tirets, with: .color(Theme.oliveTexte), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [4, 4]))
+                contexte.stroke(Path(ellipseIn: CGRect(x: p(bout).x - 4 * k, y: p(bout).y - 4 * k, width: 8 * k, height: 8 * k)), with: .color(Theme.oliveTexte), lineWidth: 2)
             }
             contexte.fill(Path(ellipseIn: CGRect(x: p(courbe.derniere).x - 5 * k, y: p(courbe.derniere).y - 5 * k, width: 10 * k, height: 10 * k)), with: .color(encre))
             let hauteurTexte = (ProgresResume.Courbe.hauteur - 3) * k
@@ -217,13 +215,13 @@ struct TuileResume: View {
     let ouvrir: () -> Void
 
     /// L'icône de la tuile, d'après l'onglet qu'elle ouvre.
-    private var icone: (symbole: String, couleurs: [Color]) {
+    private var icone: String {
         switch tuile.onglet {
-        case "poids": return ("scalemass.fill", Degrade.bleu)
-        case "nutrition": return ("fork.knife", Degrade.vert)
-        case "muscu": return ("dumbbell.fill", Degrade.indigo)
-        case "activite": return ("heart.fill", Degrade.orange)
-        default: return ("chart.bar.fill", Degrade.gris)
+        case "poids": return "scalemass.fill"
+        case "nutrition": return "fork.knife"
+        case "muscu": return "dumbbell.fill"
+        case "activite": return "heart.fill"
+        default: return "chart.bar.fill"
         }
     }
 
@@ -231,10 +229,10 @@ struct TuileResume: View {
         Button(action: ouvrir) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 7) {
-                    TuileIcone(symbole: icone.symbole, couleurs: icone.couleurs, taille: 22)
+                    TuileIcone(symbole: icone, taille: 22)
                     Text(tuile.titre)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right")
@@ -248,7 +246,7 @@ struct TuileResume: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     if !tuile.unite.isEmpty {
-                        Text(tuile.unite).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(tuile.unite).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
                     }
                 }
                 Text(tuile.evolution)
@@ -279,7 +277,7 @@ struct TuileResume: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.encre.opacity(0.1))
-                    Capsule().fill(LinearGradient(colors: Degrade.bleu, startPoint: .leading, endPoint: .trailing)).frame(width: g.size.width * CGFloat(part))
+                    Capsule().fill(LinearGradient(colors: Degrade.olive, startPoint: .leading, endPoint: .trailing)).frame(width: g.size.width * CGFloat(part))
                 }
             }
             .frame(height: 6)
@@ -299,7 +297,7 @@ struct MiniBarres: View {
         Chart {
             ForEach(Array(valeurs.enumerated()), id: \.offset) { rang, v in
                 BarMark(x: .value("Semaine", rang), y: .value("Valeur", v), width: .ratio(0.7))
-                    .foregroundStyle(Theme.progres.opacity(rang == valeurs.count - 1 ? 1 : 0.4))
+                    .foregroundStyle(Theme.olive.opacity(rang == valeurs.count - 1 ? 1 : 0.4))
                     .cornerRadius(2.5)
             }
             if let objectif {
@@ -325,7 +323,7 @@ struct SectionAnalysePeriode: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Sur la période choisie en haut : nutrition, poids, activité et séances de musculation.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                 Button {
                     Task { await modele.analyser() }
                 } label: {
@@ -340,7 +338,7 @@ struct SectionAnalysePeriode: View {
                 case .enCours:
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Analyse de la période…").font(.footnote).foregroundStyle(.secondary)
+                        Text("Analyse de la période…").font(.footnote).foregroundStyle(Theme.gris)
                     }
                 case .texte(let t):
                     SortieIA(texte: t)

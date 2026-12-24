@@ -80,13 +80,14 @@ struct PictoGroupe: View {
 /// L'ancien schéma, pour le cardio et les groupes que le mannequin ne connaît pas : une silhouette de traits.
 struct SilhouetteSimple: View {
     let allumee: Bool
+    @Environment(\.colorScheme) private var schema
 
     var body: some View {
         Canvas { contexte, taille in
             let s = min(taille.width / 100, taille.height / 160)
             let dx = (taille.width - 100 * s) / 2, dy = (taille.height - 160 * s) / 2
             func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: dx + x * s, y: dy + y * s) }
-            let couleur: Color = allumee ? Theme.accent : Theme.gris
+            let couleur: Color = allumee ? Color(uiColor: CouleursCorps.cible(schema == .dark)) : Theme.gris
             contexte.fill(Path(ellipseIn: CGRect(x: p(37, 4).x, y: p(37, 4).y, width: 26 * s, height: 26 * s)), with: .color(couleur))
             contexte.fill(Path(roundedRect: CGRect(x: p(33, 32).x, y: p(33, 32).y, width: 34 * s, height: 50 * s), cornerRadius: 15 * s), with: .color(couleur))
             func trait(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, _ largeur: Double) {
@@ -202,11 +203,11 @@ struct CorpsExercice: View {
                 HStack(spacing: 8) {
                     VStack(spacing: 2) {
                         FigureMannequin(femme: femme, vue: .face, couleurs: couleurs)
-                        Text("Face").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("Face").font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris)
                     }
                     VStack(spacing: 2) {
                         FigureMannequin(femme: femme, vue: .dos, couleurs: couleurs)
-                        Text("Dos").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("Dos").font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris)
                     }
                 }
                 .frame(height: 230)
@@ -230,7 +231,7 @@ struct VideoZoom: View {
             VStack(spacing: 12) {
                 DemonstrationExercice(video: video, nom: nom)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                Text("Vidéo : SmartWorkout.").font(.caption).foregroundStyle(.secondary)
+                Text("Vidéo : SmartWorkout.").font(.caption).foregroundStyle(Theme.gris)
                 Spacer(minLength: 0)
             }
             .padding(16)

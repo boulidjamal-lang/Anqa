@@ -183,20 +183,20 @@ struct FeuilleAjout: View {
             if !modele.enRecherche {
                 Section {
                     HStack(spacing: 10) {
-                        TuileAjout(symbole: "barcode.viewfinder", pastel: .lavande, titre: "Scanner") {
+                        TuileAjout(symbole: "barcode.viewfinder", titre: "Scanner") {
                             quantiteActive = false
                             codeDepart = nil
                             codeBarres = true
                         }
                         .accessibilityLabel("Lire un code-barres")
                         if application.iaPourRepas {
-                            TuileAjout(symbole: "camera.fill", pastel: .peche, titre: "Photo IA") {
+                            TuileAjout(symbole: "camera.fill", titre: "Photo IA") {
                                 quantiteActive = false
                                 analyse = AnalyseOuverte(modele: ModeleAnalyseIA(application: application, jour: modele.jour, repas: modele.repas))
                             }
                             .accessibilityLabel("Photo ou description : l'IA reconnaît les aliments")
                         }
-                        TuileAjout(symbole: "book.closed.fill", pastel: .beurre, titre: "Recette") {
+                        TuileAjout(symbole: "book.closed.fill", titre: "Recette") {
                             quantiteActive = false
                             recettes = RecettesOuvertes(modele: ModeleRecettes(application: application, jour: modele.jour, repas: modele.repas))
                         }
@@ -211,7 +211,7 @@ struct FeuilleAjout: View {
             if modele.enRecherche, let chiffres = CodeBarre.ressemble(modele.recherche) {
                 Section {
                     Button { ouvrirCode(chiffres) } label: {
-                        LigneVers(symbole: "barcode", couleurs: Degrade.indigo, titre: "Chercher le code-barres \(chiffres)",
+                        LigneVers(symbole: "barcode", titre: "Chercher le code-barres \(chiffres)",
                                   precision: CodeBarre.complet(chiffres) != nil ? "Produit dans OpenFoodFacts et tes aliments" : "Le code semble incomplet : vérifie-le")
                     }
                 }
@@ -221,7 +221,7 @@ struct FeuilleAjout: View {
                 Section {
                     Text("Ce que tu notes ici revient ensuite en tête de liste, prêt à être ajouté d'un toucher.")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                 }
             }
 
@@ -319,23 +319,23 @@ struct FeuilleAjout: View {
                     Section {
                         HStack(spacing: 12) {
                             ProgressView()
-                            Text("Recherche dans la base d'aliments…").font(.callout).foregroundStyle(.secondary)
+                            Text("Recherche dans la base d'aliments…").font(.callout).foregroundStyle(Theme.gris)
                         }
                     }
                 case .faite:
                     if let probleme = modele.probleme {
                         Section {
-                            Text(probleme).font(.callout).foregroundStyle(.secondary)
+                            Text(probleme).font(.callout).foregroundStyle(Theme.gris)
                         }
                     } else if modele.titre == nil && modele.groupes.isEmpty {
                         Section {
-                            Text("Aucun aliment trouvé. Tu peux le saisir à la main, ci-dessous.").font(.callout).foregroundStyle(.secondary)
+                            Text("Aucun aliment trouvé. Tu peux le saisir à la main, ci-dessous.").font(.callout).foregroundStyle(Theme.gris)
                         }
                     }
                 case .rien:
                     if modele.titre == nil {
                         Section {
-                            Text("Rien de ce nom dans ce que tu as déjà mangé.").font(.callout).foregroundStyle(.secondary)
+                            Text("Rien de ce nom dans ce que tu as déjà mangé.").font(.callout).foregroundStyle(Theme.gris)
                         }
                     }
                 }
@@ -345,7 +345,7 @@ struct FeuilleAjout: View {
             if modele.enRecherche {
                 Section {
                     Button(action: saisirALaMain) {
-                        LigneVers(symbole: "square.and.pencil", couleurs: Degrade.teal, titre: "Saisir « \(modele.recherche.trimmingCharacters(in: .whitespacesAndNewlines)) » à la main")
+                        LigneVers(symbole: "square.and.pencil", titre: "Saisir « \(modele.recherche.trimmingCharacters(in: .whitespacesAndNewlines)) » à la main")
                     }
                 } footer: {
                     Text("Les calories et les macros de l'étiquette, pour 100 g.")
@@ -388,7 +388,7 @@ struct FeuilleAjout: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(modele.pied.titre).font(.subheadline.weight(.semibold)).monospacedDigit()
-                    Text(modele.pied.detail).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    Text(modele.pied.detail).font(.caption).foregroundStyle(Theme.gris).monospacedDigit()
                 }
                 Spacer(minLength: 12)
                 if modele.pied.annulable {
@@ -401,7 +401,7 @@ struct FeuilleAjout: View {
                 }
             }
             ProgressView(value: modele.pied.part)
-                .tint(modele.pied.depasse ? Theme.alerte : Theme.accent)
+                .tint(modele.pied.depasse ? Theme.alerte : Theme.olive)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, 20)
@@ -415,24 +415,16 @@ struct FeuilleAjout: View {
 /// Une façon d'ajouter (scanner, photo IA, recette) : une tuile, son icône et son nom.
 struct TuileAjout: View {
     let symbole: String
-    let pastel: Pastel
     let titre: String
     let action: () -> Void
 
-    init(symbole: String, pastel: Pastel, titre: String, action: @escaping () -> Void) {
-        self.symbole = symbole
-        self.pastel = pastel
-        self.titre = titre
-        self.action = action
-    }
-
     var body: some View {
-        // Une tuile pastel d'Olive : l'icône en haut à gauche, le nom en gras dessous.
+        // Une carte d'Olive : l'icône en haut à gauche, le nom en gras dessous.
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
                 Image(systemName: symbole)
                     .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(pastel.texte)
+                    .foregroundStyle(Theme.encre)
                 Spacer(minLength: 8)
                 Text(titre)
                     .font(.system(size: 16, weight: .heavy, design: .rounded))
@@ -442,7 +434,7 @@ struct TuileAjout: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
-            .tuilePastel(pastel, rayon: 22)
+            .carteOlive(22)
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -457,8 +449,8 @@ struct CarteReprise: View {
         Button(action: reprendre) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(reprise.titre).font(.subheadline.weight(.semibold))
-                Text(reprise.meta).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                Text(reprise.noms).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
+                Text(reprise.meta).font(.caption).foregroundStyle(Theme.gris).monospacedDigit()
+                Text(reprise.noms).font(.caption).foregroundStyle(Theme.gris).lineLimit(2, reservesSpace: true)
                 Label("Reprendre", systemImage: "plus")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.accent)
@@ -486,7 +478,7 @@ struct LigneTrouvee: View {
                 PuceAliment(nom: ligne.nom)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ligne.nom).foregroundStyle(Theme.encre)
-                    Text(ligne.meta).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    Text(ligne.meta).font(.caption).foregroundStyle(Theme.gris).monospacedDigit()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
@@ -519,11 +511,11 @@ struct LigneAjout: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         if ligne.favori && !gestion {
-                            Image(systemName: "star.fill").font(.caption2).foregroundStyle(Pastel.beurre.fort).accessibilityLabel("Favori")
+                            Image(systemName: "star.fill").font(.caption2).foregroundStyle(Theme.accent).accessibilityLabel("Favori")
                         }
                         Text(ligne.nom).foregroundStyle(Theme.encre)
                     }
-                    Text(ligne.meta).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    Text(ligne.meta).font(.caption).foregroundStyle(Theme.gris).monospacedDigit()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -534,12 +526,12 @@ struct LigneAjout: View {
 
             if gestion {
                 Button(action: favori) {
-                    Image(systemName: ligne.favori ? "star.fill" : "star").font(.title3).foregroundStyle(ligne.favori ? Pastel.beurre.fort : Theme.gris)
+                    Image(systemName: ligne.favori ? "star.fill" : "star").font(.title3).foregroundStyle(ligne.favori ? Theme.accent : Theme.gris)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(ligne.favori ? "Retirer « \(ligne.nom) » des favoris" : "Favori, en tête de liste : « \(ligne.nom) »")
                 Button(action: masquer) {
-                    Image(systemName: "xmark.circle").font(.title3).foregroundStyle(.secondary)
+                    Image(systemName: "xmark.circle").font(.title3).foregroundStyle(Theme.gris)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Retirer « \(ligne.nom) » de la liste (il revient s'il est remangé)")
@@ -549,9 +541,9 @@ struct LigneAjout: View {
                         if ligne.ajoute {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 15, weight: .heavy))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.surOlive)
                                 .frame(width: 36, height: 36)
-                                .background(Pastel.menthe.fort, in: Circle())
+                                .background(Theme.olive, in: Circle())
                                 .transition(.scale.combined(with: .opacity))
                         } else {
                             PlusOlive(taille: 36)
@@ -600,7 +592,7 @@ struct PanneauPortion: View {
                         .frame(width: 76)
                         .focused(actif)
                         .accessibilityLabel("Quantité")
-                    Text(portion.unite).foregroundStyle(.secondary)
+                    Text(portion.unite).foregroundStyle(Theme.gris)
                 }
                 Button { portion.pas(1) } label: {
                     Image(systemName: "plus.circle.fill").font(.title).symbolRenderingMode(.hierarchical)
@@ -624,11 +616,11 @@ struct PanneauPortion: View {
                     }
                 }
             }
-            Text(portion.macros).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+            Text(portion.macros).font(.footnote).foregroundStyle(Theme.gris).monospacedDigit()
             // Les valeurs des tables valent le plus souvent pour l'aliment cru : l'aide propose, la personne choisit.
             if let note = portion.noteCuit {
                 HStack(alignment: .center, spacing: 8) {
-                    Text(note.texte).font(.footnote).foregroundStyle(.secondary)
+                    Text(note.texte).font(.footnote).foregroundStyle(Theme.gris)
                     Spacer(minLength: 4)
                     Button(note.bouton) { portion.basculerCuit() }
                         .buttonStyle(.bordered)

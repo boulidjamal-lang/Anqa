@@ -12,7 +12,7 @@ struct FeuilleMaintenance: View {
     let explication: ExplicationMaintenance
     @Environment(\.dismiss) private var fermer
 
-    private static let couleursZones: [Color] = [Theme.alerte, Theme.glucides, Theme.accent, Theme.lipides]
+    private static let couleursZones: [Color] = [Theme.alerte, Theme.attention, Theme.olive, Theme.brun]
 
     var body: some View {
         NavigationStack {
@@ -21,9 +21,9 @@ struct FeuilleMaintenance: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(explication.valeur)
                             .font(.system(size: 34, weight: .heavy, design: .rounded))
-                            .foregroundStyle(Theme.accent)
+                            .foregroundStyle(Theme.encre)
                             .monospacedDigit()
-                        Text(explication.intro).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text(explication.intro).font(.subheadline).foregroundStyle(Theme.gris).fixedSize(horizontal: false, vertical: true)
                     }
                     ForEach(explication.sections) { section in
                         VStack(alignment: .leading, spacing: 10) {
@@ -34,11 +34,11 @@ struct FeuilleMaintenance: View {
                             }
                             if let e = section.echelle { echelle(e) }
                             ForEach(Array(section.paragraphes.enumerated()), id: \.offset) { _, p in
-                                Text(p).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                Text(p).font(.footnote).foregroundStyle(Theme.gris).fixedSize(horizontal: false, vertical: true)
                             }
                             ForEach(Array(section.conseils.enumerated()), id: \.offset) { _, c in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text("•").foregroundStyle(Theme.accent)
+                                    Text("•").foregroundStyle(Theme.gris)
                                     Text(c).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -62,13 +62,13 @@ struct FeuilleMaintenance: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(l.libelle).font(.subheadline.weight(l.total ? .bold : .semibold)).fixedSize(horizontal: false, vertical: true)
-                if !l.detail.isEmpty { Text(l.detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                if !l.detail.isEmpty { Text(l.detail).font(.caption).foregroundStyle(Theme.gris).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 8)
             Text(l.valeur)
                 .font(.subheadline.weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(etape ? (l.fait ? Theme.accent : Theme.gris) : (l.total ? Theme.accent : Theme.encre))
+                .foregroundStyle(etape ? (l.fait ? Theme.oliveTexte : Theme.gris) : Theme.encre)
         }
         .accessibilityElement(children: .combine)
     }
@@ -97,7 +97,7 @@ struct FeuilleMaintenance: View {
                 ForEach(0..<4, id: \.self) { i in
                     VStack(spacing: 1) {
                         Text(e.zones[i].nom).font(.caption2.weight(i == e.zone ? .bold : .regular))
-                        Text(e.zones[i].plage).font(.system(size: 9)).foregroundStyle(.secondary)
+                        Text(e.zones[i].plage).font(.system(size: 9)).foregroundStyle(Theme.gris)
                     }
                     .frame(maxWidth: .infinity)
                 }

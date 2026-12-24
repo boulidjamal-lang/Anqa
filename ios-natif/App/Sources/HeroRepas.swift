@@ -2,28 +2,28 @@ import SwiftUI
 import UIKit
 import AskesisCoeur
 
-/// Les dégradés des anneaux et des jours de la semaine (ceux de l'appli web : `grad-kcal`, `grad-p`…).
+/// Les dégradés des anneaux et des jours de la semaine : l'olive pour les calories, les trois neutres pour les macros, le rouge
+/// au-delà de l'objectif.
 enum DegradesRepas {
-    private static func couleur(_ hex: UInt32) -> Color { Color(uiColor: UIColor(hexa: hex)) }
-
-    static func de(_ a: UInt32, _ b: UInt32) -> LinearGradient {
-        LinearGradient(colors: [couleur(a), couleur(b)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    static func de(_ couleurs: [Color]) -> LinearGradient {
+        LinearGradient(colors: couleurs, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
-    /// Les jours dans la cible : le vert menthe d'Olive.
-    static let kcal = de(0x5FD99A, 0x2FA36B)
-    static let kcalTrop = de(0xFB923C, 0xEF4444)
-    /// Les jours au-delà de leur objectif, dans la roulette : rouge.
-    static let kcalDepasse = de(0xFF6B6B, 0xDC2626)
-    /// Les pastels d'Olive : corail, beurre, lavande.
-    static let proteines = de(0xFFB4A0, 0xFF7A59)
-    static let glucides = de(0xFFE08A, 0xF4B63F)
-    static let lipides = de(0xC9BAFF, 0x8D6CF5)
-    static let eau = LinearGradient(colors: [couleur(0x7DD3FC), couleur(0x0284C7)], startPoint: .top, endPoint: .bottom)
+    /// Chaque nuance : (en clair, en sombre).
+    private static func de(_ a: (UInt32, UInt32), _ b: (UInt32, UInt32)) -> LinearGradient {
+        de([Theme.couleur(clair: a.0, sombre: a.1), Theme.couleur(clair: b.0, sombre: b.1)])
+    }
+
+    static let kcal = de(Degrade.olive)
+    /// Les calories au-delà de leur objectif, sur l'anneau du jour comme dans la roulette.
+    static let kcalDepasse = de((0xDE5B49, 0xFF9187), (0xB42318, 0xE05446))
+    static let proteines = de((0x4A3F40, 0xFFFFFF), (0x211A1D, 0xEFE5D6))
+    static let glucides = de((0x937C5B, 0xC2AE8F), (0x7A6344, 0xA8936F))
+    static let lipides = de((0xCDB588, 0x8F806D), (0xB79B69, 0x7B6D5B))
 }
 
 /// Les quatre anneaux du jour, l'un dans l'autre : les calories dehors, puis les protéines, les glucides et les lipides ; chacun se
-/// remplit avec ce qui a été mangé, face à son objectif. Au-delà de l'objectif de calories, l'anneau passe à l'orange-rouge.
+/// remplit avec ce qui a été mangé, face à son objectif. Au-delà de l'objectif de calories, l'anneau passe au rouge.
 struct AnneauxConcentriques: View {
     let kcal: Double
     let proteines: Double
@@ -37,7 +37,7 @@ struct AnneauxConcentriques: View {
         GeometryReader { g in
             let s = min(g.size.width, g.size.height) / 158
             ZStack {
-                anneau(rayon: 72, epaisseur: 12, part: kcal, degrade: depasse ? DegradesRepas.kcalTrop : DegradesRepas.kcal, echelle: s)
+                anneau(rayon: 72, epaisseur: 12, part: kcal, degrade: depasse ? DegradesRepas.kcalDepasse : DegradesRepas.kcal, echelle: s)
                 anneau(rayon: 58, epaisseur: 8, part: proteines, degrade: DegradesRepas.proteines, echelle: s)
                 anneau(rayon: 47, epaisseur: 8, part: glucides, degrade: DegradesRepas.glucides, echelle: s)
                 anneau(rayon: 36, epaisseur: 8, part: lipides, degrade: DegradesRepas.lipides, echelle: s)
@@ -51,7 +51,7 @@ struct AnneauxConcentriques: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .frame(maxWidth: 56 * s)
-                    Text("kcal").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary)
+                    Text("kcal").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.gris)
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
@@ -88,8 +88,8 @@ struct ResumeRepas: View {
     private func fr(_ x: Double) -> String { ModeleRepas.nombre(x).replacingOccurrences(of: "\u{a0}", with: "\u{202f}") }
 
     var body: some View {
-        // Les anneaux et « Il te reste », dans une carte d'Olive : les anneaux aux couleurs des pastels (menthe, corail, beurre,
-        // lavande), les chiffres en police arrondie.
+        // Les anneaux et « Il te reste », dans une carte d'Olive : l'olive pour les calories, trois neutres pour les macros, les
+        // chiffres en police arrondie.
         HStack(alignment: .center, spacing: 14) {
             AnneauxConcentriques(kcal: part(modele.totaux.kcal, modele.cibles.cible), proteines: part(modele.totaux.proteines, modele.cibles.proteines),
                                  glucides: part(modele.totaux.glucides, modele.cibles.glucides), lipides: part(modele.totaux.lipides, modele.cibles.lipides),
@@ -114,7 +114,7 @@ struct ResumeRepas: View {
                     .padding(.top, 2)
                 if let prevue = modele.seancePrevueHeros {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Image(systemName: "dumbbell.fill").font(.system(size: 11)).foregroundStyle(Theme.accent)
+                        Image(systemName: "dumbbell.fill").font(.system(size: 11)).foregroundStyle(Theme.gris)
                         (Text("dont ") + Text(prevue.kcal).fontWeight(.heavy).foregroundStyle(Theme.encre) + Text(" · séance \(prevue.moment)"))
                             .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.gris)
@@ -141,9 +141,9 @@ struct ResumeRepas: View {
                     .padding(.top, 5)
                 }
                 VStack(spacing: 0) {
-                    ligneMacro("Protéines", modele.totaux.proteines, modele.cibles.proteines, Pastel.peche.fort)
-                    ligneMacro("Glucides", modele.totaux.glucides, modele.cibles.glucides, Pastel.beurre.fort)
-                    ligneMacro("Lipides", modele.totaux.lipides, modele.cibles.lipides, Pastel.lavande.fort)
+                    ligneMacro("Protéines", modele.totaux.proteines, modele.cibles.proteines, Theme.proteines)
+                    ligneMacro("Glucides", modele.totaux.glucides, modele.cibles.glucides, Theme.glucides)
+                    ligneMacro("Lipides", modele.totaux.lipides, modele.cibles.lipides, Theme.lipides)
                 }
                 .padding(.top, 8)
                 if let detailNutri = modele.detailNutri {
@@ -189,19 +189,19 @@ struct ResumeRepas: View {
     private func nutri(_ detail: ModeleRepas.DetailNutri) -> some View {
         Flux(espace: 10) {
             ForEach(detail.lignes) { ligne in
-                (Text(ligne.libelle + " ").foregroundStyle(.secondary)
-                    + Text(ligne.valeur).fontWeight(.semibold).foregroundStyle(ligne.etat == "depasse" ? Theme.alerte : ligne.etat == "manque" ? Theme.glucides : Theme.encre))
+                (Text(ligne.libelle + " ").foregroundStyle(Theme.gris)
+                    + Text(ligne.valeur).fontWeight(.semibold).foregroundStyle(ligne.etat == "depasse" ? Theme.alerte : ligne.etat == "manque" ? Theme.attention : Theme.encre))
                     .font(.system(size: 12))
                     .accessibilityLabel("\(ligne.libelle) : \(ligne.valeur), \(ligne.repere)")
             }
-            Text(detail.source).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(detail.source).font(.system(size: 11)).foregroundStyle(Theme.gris)
         }
     }
 }
 
 /// La semaine du jour affiché : un mini-anneau par jour (calories du jour face à l'objectif), en roulette — les jours défilent au-dessus
-/// d'un trait lavande fixe au centre ; le jour au centre est le jour affiché, en grand, les voisins restent droits et s'estompent un
-/// peu vers les bords (`renderSemaine`). Une journée réussie (90 % de l'objectif et plus, sans le dépasser) a son anneau rempli de menthe ; une journée
+/// d'un trait d'encre fixe au centre ; le jour au centre est le jour affiché, en grand, les voisins restent droits et s'estompent un
+/// peu vers les bords (`renderSemaine`). Une journée réussie (90 % de l'objectif et plus, sans le dépasser) a son anneau rempli de blanc ; une journée
 /// au-delà de son objectif a son anneau rouge. Chaque jour passé vibre un peu.
 struct SemaineRepas: View {
     let modele: ModeleRepas
@@ -215,7 +215,7 @@ struct SemaineRepas: View {
             HStack {
                 Text(ModeleRepas.moisEtAnnee(centre ?? modele.jour))
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                 Spacer()
                 if !modele.estAujourdHui {
                     Button {
@@ -239,7 +239,7 @@ struct SemaineRepas: View {
                 ZStack(alignment: .bottom) {
                     // Le trait fixe au centre : le jour au-dessus est le jour affiché.
                     Capsule()
-                        .fill(Pastel.lavande.fort)
+                        .fill(Theme.encre)
                         .frame(width: 18, height: 4)
                         .padding(.bottom, 2)
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -298,7 +298,7 @@ struct SemaineRepas: View {
                     .font(.system(size: actif ? 12.5 : 11.5, weight: actif ? .black : .bold))
                     .foregroundStyle(actif ? Theme.encre : Theme.encre.opacity(0.7))
                 ZStack {
-                    Circle().fill(reussi ? Pastel.menthe.fond : Color.clear)
+                    Circle().fill(reussi ? Theme.carte : Color.clear)
                     Circle().stroke(Theme.encre.opacity(actif ? 0.12 : 0.22), lineWidth: epaisseur)
                     Circle()
                         .trim(from: 0, to: max(0.001, part))

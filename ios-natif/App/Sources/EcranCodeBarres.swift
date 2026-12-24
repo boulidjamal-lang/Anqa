@@ -78,7 +78,7 @@ struct EcranCodeBarres: View {
                 Section {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(p.titre)
-                        Text(p.provenance).font(.caption).foregroundStyle(.secondary)
+                        Text(p.provenance).font(.caption).foregroundStyle(Theme.gris)
                     }
                     .accessibilityElement(children: .combine)
                     HStack {
@@ -90,7 +90,7 @@ struct EcranCodeBarres: View {
                             .frame(maxWidth: 90)
                             .focused($champ, equals: .quantite)
                             .accessibilityLabel("Quantité en \(p.uniteMontree == "ml" ? "millilitres" : "grammes")")
-                        Text(p.uniteMontree).foregroundStyle(.secondary).frame(width: 28, alignment: .leading)
+                        Text(p.uniteMontree).foregroundStyle(Theme.gris).frame(width: 28, alignment: .leading)
                     }
                     Button {
                         ajouterAuRepas(p)

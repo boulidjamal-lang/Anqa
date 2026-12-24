@@ -2,39 +2,40 @@ import SwiftUI
 import UIKit
 import AskesisCoeur
 
-/// Les couleurs des zones de volume, de « pas grand-chose » à « danger » : gris (trop peu), bleu (entretien),
-/// vert-jaune (progression), vert profond (zone idéale), rouge (trop). Une version par thème.
+/// Les couleurs des zones de volume, de « pas grand-chose » à « danger » : sable gris (trop peu), brun (entretien), olive clair
+/// (progression), olive profond (zone idéale), rouge (trop). Une version par thème.
 enum TeintesZones {
-    private static func couleur(_ clair: UInt32, _ sombre: UInt32) -> Color {
-        Color(uiColor: UIColor { traits in UIColor(hexa: traits.userInterfaceStyle == .dark ? sombre : clair) })
+    /// (en clair, en sombre).
+    static func teinte(_ zone: String) -> (clair: UInt32, sombre: UInt32)? {
+        switch zone {
+        // Plus clair qu'un muscle au repos (en sombre), plus foncé (en clair) : « trop peu » se distingue de « rien ».
+        case "sous": return (0xB9AE9C, 0xA0958A)
+        case "mv": return (0x8A6B41, 0xC79C62)
+        case "mev": return (0xB3C266, 0xD3E09A)
+        case "mav": return (0x5F752A, 0x8FA63F)
+        case "mrv": return (0xC8372B, 0xFF5A4D)
+        default: return nil
+        }
     }
 
     static func fond(_ zone: String) -> Color {
-        switch zone {
-        case "sous": return couleur(0x9AA3B2, 0x6B7385)
-        case "mv": return couleur(0x4F7CFF, 0x4F7CFF)
-        case "mev": return couleur(0xA0B81A, 0xC5E34A)
-        case "mav": return couleur(0x0E9F6E, 0x10B981)
-        case "mrv": return couleur(0xFF453A, 0xFF453A)
-        default: return Theme.creux
-        }
+        teinte(zone).map { Theme.couleur(clair: $0.clair, sombre: $0.sombre) } ?? Theme.creux
     }
 
     /// Pour du texte : des teintes plus foncées en thème clair.
     static func texte(_ zone: String) -> Color {
         switch zone {
-        case "sous": return couleur(0x5B6270, 0xA3A9B6)
-        case "mv": return couleur(0x2F55CC, 0x4F7CFF)
-        case "mev": return couleur(0x4D6200, 0xC5E34A)
-        case "mav": return couleur(0x06724E, 0x10B981)
-        case "mrv": return couleur(0xC62A20, 0xFF453A)
+        case "mv": return Theme.couleur(clair: 0x7A5E36, sombre: 0xD3B07E)
+        case "mev": return Theme.couleur(clair: 0x5E6D22, sombre: 0xD3E09A)
+        case "mav": return Theme.couleur(clair: 0x4C5D1E, sombre: 0xA6BA55)
+        case "mrv": return Theme.alerte
         default: return Theme.gris
         }
     }
 
-    /// Le chiffre écrit dans une case : sombre sur les fonds clairs, blanc sur les autres.
+    /// Le chiffre écrit dans une case : à l'encre sur les fonds clairs (tous, en thème sombre), blanc sur les autres.
     static func surCase(_ zone: String) -> Color {
-        zone == "sous" || zone == "mev" ? Color.black.opacity(0.78) : Color.white
+        zone == "sous" || zone == "mev" ? Theme.couleur(clair: 0x211A1D, sombre: 0x1B1712) : Theme.couleur(clair: 0xFFFFFF, sombre: 0x1B1712)
     }
 }
 
@@ -51,7 +52,7 @@ struct SectionsZones: View {
             if let vide = zones.grilleVide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .id("suite-zones")
             } else {
                 GrilleZones(colonnes: zones.colonnes, lignes: tous || zones.principales.isEmpty ? zones.principales + zones.autres : zones.principales)
@@ -73,11 +74,11 @@ struct SectionsZones: View {
                 .font(.subheadline.weight(.semibold))
             Text(ProgresZones.noteSemaine)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             if let vide = zones.semaineVide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             ForEach(zones.actifs) { ligne in
                 LigneZone(ligne: ligne)
@@ -97,7 +98,7 @@ struct SectionsZones: View {
         Section {
             Text(ProgresZones.noteZones)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             ForEach(ZonesVolume.ordre, id: \.self) { cle in
                 if let info = ZonesVolume.infos[cle] {
                     HStack(alignment: .top, spacing: 10) {
@@ -107,9 +108,9 @@ struct SectionsZones: View {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 6) {
                                 Text(info.nom).font(.subheadline.weight(.bold)).foregroundStyle(TeintesZones.texte(cle))
-                                if !info.sigle.isEmpty { Text(info.sigle).font(.caption2).foregroundStyle(.secondary) }
+                                if !info.sigle.isEmpty { Text(info.sigle).font(.caption2).foregroundStyle(Theme.gris) }
                             }
-                            Text(info.desc).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            Text(info.desc).font(.footnote).foregroundStyle(Theme.gris).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -132,7 +133,7 @@ struct GrilleZones: View {
             GridRow {
                 Text("Muscle")
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .gridColumnAlignment(.leading)
                 ForEach(Array(colonnes.enumerated()), id: \.offset) { rang, jour in
                     Text(jour)
@@ -181,7 +182,7 @@ struct LegendeZones: View {
             }
         }
         .font(.caption2)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.gris)
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .accessibilityHidden(true)
@@ -205,7 +206,7 @@ struct LigneZone: View {
             BarreZone(ligne: ligne)
             Text(ligne.phrase)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
                 .fixedSize(horizontal: false, vertical: true)
             if let detail = ligne.faisceaux {
                 DisclosureGroup {
@@ -215,12 +216,12 @@ struct LigneZone: View {
                                 HStack {
                                     Text(f.nom).font(.caption)
                                     Spacer(minLength: 8)
-                                    Text(f.texte).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                                    Text(f.texte).font(.caption).foregroundStyle(Theme.gris).monospacedDigit()
                                 }
                                 GeometryReader { g in
                                     ZStack(alignment: .leading) {
                                         Capsule().fill(Theme.creux)
-                                        Capsule().fill(Theme.accent).frame(width: g.size.width * CGFloat(max(0, min(100, f.part)) / 100))
+                                        Capsule().fill(Theme.olive).frame(width: g.size.width * CGFloat(max(0, min(100, f.part)) / 100))
                                     }
                                 }
                                 .frame(height: 6)
@@ -231,21 +232,21 @@ struct LigneZone: View {
                             HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: "exclamationmark.triangle.fill")
                                     .font(.caption)
-                                    .foregroundStyle(Theme.glucides)
+                                    .foregroundStyle(Theme.attention)
                                     .accessibilityHidden(true)
                                 Text(alerte).font(.caption).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         if let avis = detail.avis {
-                            Text(avis).font(.caption).foregroundStyle(.secondary)
+                            Text(avis).font(.caption).foregroundStyle(Theme.gris)
                         }
-                        Text(detail.note).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text(detail.note).font(.caption2).foregroundStyle(Theme.gris).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.top, 4)
                 } label: {
                     Text(detail.titre)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(detail.alertes.isEmpty ? Theme.gris : Theme.glucides)
+                        .foregroundStyle(detail.alertes.isEmpty ? Theme.gris : Theme.attention)
                 }
             }
         }

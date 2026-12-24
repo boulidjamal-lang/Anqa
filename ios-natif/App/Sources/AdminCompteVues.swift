@@ -93,9 +93,9 @@ struct FicheCompteAdmin: View {
     }
 
     @ViewBuilder private var donnees: some View {
-        Button { stats = true } label: { LigneVers(symbole: "chart.xyaxis.line", couleurs: Degrade.bleu, titre: "Statistiques", precision: "Poids, repas, séances, graphiques") }
-        Button { aliments = true } label: { LigneVers(symbole: "fork.knife", couleurs: Degrade.vert, titre: "Aliments créés", precision: "Voir et gérer ses aliments") }
-        Button { journal = true } label: { LigneVers(symbole: "clock.arrow.circlepath", couleurs: Degrade.indigo, titre: "Historique", precision: "Actions passées sur ce compte") }
+        Button { stats = true } label: { LigneVers(symbole: "chart.xyaxis.line", titre: "Statistiques", precision: "Poids, repas, séances, graphiques") }
+        Button { aliments = true } label: { LigneVers(symbole: "fork.knife", titre: "Aliments créés", precision: "Voir et gérer ses aliments") }
+        Button { journal = true } label: { LigneVers(symbole: "clock.arrow.circlepath", titre: "Historique", precision: "Actions passées sur ce compte") }
         Button {
             Task {
                 switch await modele.exporter() {
@@ -105,20 +105,20 @@ struct FicheCompteAdmin: View {
                     do { try f.donnees.write(to: url); export = FichierExport(url: url) } catch { message = "Erreur export : \(error.localizedDescription)" }
                 }
             }
-        } label: { LigneVers(symbole: "square.and.arrow.up", couleurs: Degrade.cyan, titre: "Exporter les données", precision: "Fichier JSON du compte") }
+        } label: { LigneVers(symbole: "square.and.arrow.up", titre: "Exporter les données", precision: "Fichier JSON du compte") }
         if !modele.moi {
-            Button { importer = true } label: { LigneVers(symbole: "square.and.arrow.down", couleurs: Degrade.orange, titre: "Importer des données", precision: "Remplace ses journées") }
+            Button { importer = true } label: { LigneVers(symbole: "square.and.arrow.down", titre: "Importer des données", precision: "Remplace ses journées") }
         }
     }
 
     @ViewBuilder private var abonnement: some View {
         if let m = modele.proMessage {
-            Text(m).font(.footnote).foregroundStyle(.secondary)
+            Text(m).font(.footnote).foregroundStyle(Theme.gris)
         } else {
             HStack(spacing: 12) {
-                TuileIcone(symbole: "crown.fill", couleurs: Degrade.or)
+                TuileIcone(symbole: "crown.fill")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Askēsis Pro").font(.caption).foregroundStyle(.secondary)
+                    Text("Askēsis Pro").font(.caption).foregroundStyle(Theme.gris)
                     Text(modele.libellePro ?? "…").font(.subheadline.weight(.semibold))
                 }
                 Spacer()
@@ -136,20 +136,20 @@ struct FicheCompteAdmin: View {
         let c = modele.compte
         let suspendu = c.statut == "suspendu", archive = c.statut == "supprime"
         return Section {
-            Button { rattachement = true } label: { LigneVers(symbole: "arrow.left.arrow.right", couleurs: Degrade.indigo, titre: "Rattacher les données", precision: "Les transférer vers un autre compte") }
+            Button { rattachement = true } label: { LigneVers(symbole: "arrow.left.arrow.right", titre: "Rattacher les données", precision: "Les transférer vers un autre compte") }
             Button {
                 motif = DemandeMotif(question: modele.admin.questionSuspendre(modele.id)) { m in message = await modele.admin.suspendre(modele.id, motif: m) }
             } label: {
-                LigneVers(symbole: suspendu ? "play.fill" : "pause.fill", couleurs: Degrade.orange, titre: suspendu ? "Réactiver" : "Suspendre",
+                LigneVers(symbole: suspendu ? "play.fill" : "pause.fill", titre: suspendu ? "Réactiver" : "Suspendre",
                           precision: suspendu ? "Il pourra de nouveau se connecter" : "Bloque la connexion · réversible")
             }
             Button {
                 motif = DemandeMotif(question: modele.admin.questionArchiver(modele.id)) { m in message = await modele.admin.archiver(modele.id, motif: m) }
             } label: {
-                LigneVers(symbole: "archivebox.fill", couleurs: Degrade.gris, titre: archive ? "Désarchiver" : "Archiver",
+                LigneVers(symbole: "archivebox.fill", titre: archive ? "Désarchiver" : "Archiver",
                           precision: archive ? "Rétablit l’accès au compte" : "Bloque et garde les données (ex-« Supprimer »)")
             }
-            Button { effacement = true } label: { LigneVers(symbole: "trash.fill", couleurs: Degrade.rouge, titre: "Effacer définitivement", precision: "Irréversible : compte et données") }
+            Button { effacement = true } label: { LigneVers(symbole: "trash.fill", ton: .danger, titre: "Effacer définitivement", precision: "Irréversible : compte et données") }
         } header: {
             Text("Zone sensible").foregroundStyle(Theme.alerte)
         }
@@ -164,7 +164,7 @@ private struct EnteteCompteAdmin: View {
         VStack(spacing: 8) {
             BulleGymbro(pseudo: c.pseudo ?? c.email ?? "?", taille: 76)
             Text(c.nom).font(.title3.weight(.bold)).multilineTextAlignment(.center)
-            if c.pseudo != nil, let e = c.email { Text(e).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled) }
+            if c.pseudo != nil, let e = c.email { Text(e).font(.footnote).foregroundStyle(Theme.gris).textSelection(.enabled) }
             HStack(spacing: 6) { ForEach(modele.puces) { PuceAdminVue(puce: $0) } }
         }
         .frame(maxWidth: .infinity)
@@ -178,7 +178,7 @@ private struct FaitsCompteAdmin: View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
             ForEach(faits.indices, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(faits[i].titre).font(.caption2).foregroundStyle(.secondary)
+                    Text(faits[i].titre).font(.caption2).foregroundStyle(Theme.gris)
                     Text(faits[i].valeur).font(.footnote.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity, minHeight: 50, alignment: .topLeading)
@@ -195,21 +195,21 @@ private struct DiagnosticCompteAdmin: View {
 
     var body: some View {
         if !modele.diagnostic.isEmpty {
-            Text(modele.diagnostic).font(.footnote).foregroundStyle(.secondary)
+            Text(modele.diagnostic).font(.footnote).foregroundStyle(Theme.gris)
         } else if let d = modele.details {
             if d.appareils.isEmpty {
-                LibelleReglage(symbole: "iphone", couleurs: Degrade.gris, titre: "Aucun appareil connu", precision: "Il apparaît à sa prochaine synchro avec cette version.")
+                LibelleReglage(symbole: "iphone", titre: "Aucun appareil connu", precision: "Il apparaît à sa prochaine synchro avec cette version.")
             }
             ForEach(d.appareils) { a in
                 HStack {
-                    LibelleReglage(symbole: a.mobile ? "iphone" : "desktopcomputer", couleurs: Degrade.bleu, titre: a.plateforme, precision: a.detail)
+                    LibelleReglage(symbole: a.mobile ? "iphone" : "desktopcomputer", titre: a.plateforme, precision: a.detail)
                     Spacer(minLength: 6)
                     if let aJour = a.aJour { EtatAdminVue(sorte: aJour ? .ok : .attention, texte: aJour ? "À jour" : "Ancienne") }
                 }
             }
             Button(action: ouvrirErreurs) {
                 HStack {
-                    LibelleReglage(symbole: "ladybug.fill", couleurs: Degrade.rouge, titre: "Erreurs sur 7 jours", precision: d.erreurs7j > 0 ? d.derniereErreur : "Aucune")
+                    LibelleReglage(symbole: "ladybug.fill", ton: .danger, titre: "Erreurs sur 7 jours", precision: d.erreurs7j > 0 ? d.derniereErreur : "Aucune")
                     Spacer()
                     Text("\(d.erreurs7j)").font(.subheadline.weight(.bold)).foregroundStyle(d.erreurs7j > 0 ? Theme.alerte : Theme.gris)
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
@@ -227,7 +227,7 @@ private struct ObjectifAdapteAdmin: View {
         if let a = modele.ajustements, !a.semaines.isEmpty {
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
                 GridRow {
-                    ForEach(["Semaine du", "Ajust.", "Réelle", "Formule", "Jours · pesées"], id: \.self) { Text($0).font(.caption2.weight(.semibold)).foregroundStyle(.secondary) }
+                    ForEach(["Semaine du", "Ajust.", "Réelle", "Formule", "Jours · pesées"], id: \.self) { Text($0).font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris) }
                 }
                 ForEach(a.semaines) { s in
                     GridRow {
@@ -242,7 +242,7 @@ private struct ObjectifAdapteAdmin: View {
                 }
             }
         } else if modele.ajustements == nil && modele.ajustementMessage == "Chargement…" {
-            Text("Chargement…").font(.footnote).foregroundStyle(.secondary)
+            Text("Chargement…").font(.footnote).foregroundStyle(Theme.gris)
         }
     }
 }
@@ -269,7 +269,7 @@ private struct FeuilleEffacementAdmin: View {
                 Section("Tape l'identifiant affiché ci-dessus pour confirmer") {
                     TextField(attendu, text: $saisie).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.emailAddress)
                     if modele.compte.email == nil {
-                        Text("Ce compte n'a pas d'email associé (identifiant libre) : tape-le tel qu'affiché ci-dessus à la place.").font(.footnote).foregroundStyle(.secondary)
+                        Text("Ce compte n'a pas d'email associé (identifiant libre) : tape-le tel qu'affiché ci-dessus à la place.").font(.footnote).foregroundStyle(Theme.gris)
                     }
                 }
                 Section("Ton mot de passe administrateur") {
@@ -317,7 +317,7 @@ private struct FeuilleRattachementAdmin: View {
                     Text("Toutes les journées de ") + Text(modele.compte.nomCourt).bold() + Text(" seront transférées au compte choisi. Action irréversible.")
                 }
                 let cibles = modele.admin.ciblesRattachement(modele.id)
-                if cibles.isEmpty { Text("Aucun autre compte disponible pour le rattachement.").foregroundStyle(.secondary) }
+                if cibles.isEmpty { Text("Aucun autre compte disponible pour le rattachement.").foregroundStyle(Theme.gris) }
                 ForEach(cibles) { c in
                     Button {
                         motif = DemandeMotif(question: modele.admin.questionRattacher(modele.id, vers: c)) { m in
@@ -381,7 +381,7 @@ private struct ProgresLectureSeule: View {
     var body: some View {
         List {
             Section {
-                Text(modele.resume).font(.footnote).foregroundStyle(.secondary)
+                Text(modele.resume).font(.footnote).foregroundStyle(Theme.gris)
                     .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
                     .listRowBackground(Color.clear)
                 Picker("Période", selection: Binding(get: { modele.periode.cle }, set: { modele.choisir(PeriodeProgres(cle: $0)) })) {

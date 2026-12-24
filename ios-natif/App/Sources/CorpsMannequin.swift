@@ -2,12 +2,13 @@ import SwiftUI
 import UIKit
 import AskesisCoeur
 
-/// Les couleurs du corps : le muscle visé (celle de l'appli web), le muscle au repos, la peau entre les muscles, les cheveux.
+/// Les couleurs du corps : le muscle visé (le corail de la cape d'Hector), puis un marbre chaud : le muscle au repos, la peau entre
+/// les muscles, les cheveux.
 enum CouleursCorps {
-    static func cible(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0xF472B6 : 0xDB2777) }
-    static func neutre(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x596175 : 0xE2E5EC) }
-    static func peau(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x373D4B : 0xB4BAC8) }
-    static func cheveux(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x272B36 : 0x6F768A) }
+    static func cible(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0xFF8A66 : 0xE2603C) }
+    static func neutre(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x6A6056 : 0xEAE2D5) }
+    static func peau(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x453D36 : 0xC2B7A6) }
+    static func cheveux(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x2E2823 : 0x7D7162) }
 
     /// La force du relief : plus douce sur un corps clair (des ombres pleines le saliraient) et sur une vignette, où elles se
     /// mélangent. `finesse` : points de l'écran par unité de la planche.
@@ -288,7 +289,7 @@ struct CorpsFaceEtDos: View {
             }
             .font(.system(size: 11, weight: .bold))
             .tracking(1)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.gris)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Muscles travaillés pendant cette séance")

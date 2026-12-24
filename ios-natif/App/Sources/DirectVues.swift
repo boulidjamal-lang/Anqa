@@ -10,15 +10,15 @@ struct PastilleSerie: View {
         Text(Direct.texteSerie(serie, exo: exo))
             .font(.system(size: 12.5, weight: .semibold)).monospacedDigit()
             .padding(.horizontal, 9).padding(.vertical, 4)
-            .background(Capsule().fill(serie.record ? Pastel.peche.fort.opacity(0.2) : Theme.creux))
+            .background(Capsule().fill(serie.record ? Theme.olive.opacity(0.28) : Theme.creux))
     }
 }
 
-/// Le point vert « en direct ».
+/// Le point olive « en direct ».
 struct PointDirect: View {
     var body: some View {
-        Circle().fill(Pastel.menthe.fort).frame(width: 8, height: 8)
-            .overlay(Circle().stroke(Pastel.menthe.fort.opacity(0.35), lineWidth: 4))
+        Circle().fill(Theme.olive).frame(width: 8, height: 8)
+            .overlay(Circle().stroke(Theme.olive.opacity(0.35), lineWidth: 4))
             .accessibilityHidden(true)
     }
 }
@@ -27,8 +27,8 @@ struct PastilleEnDirect: View {
     var body: some View {
         HStack(spacing: 6) { PointDirect(); Text("En direct").font(.system(size: 12, weight: .heavy)) }
             .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(Capsule().fill(Pastel.menthe.fort.opacity(0.15)))
-            .foregroundStyle(Pastel.menthe.fort)
+            .background(Capsule().fill(Theme.olive.opacity(0.18)))
+            .foregroundStyle(Theme.oliveTexte)
     }
 }
 
@@ -72,7 +72,7 @@ struct CarteDirect: View {
                     BulleGymbro(pseudo: ami.pseudo, taille: 40, avatar: avatar, cadre: "or")
                     VStack(alignment: .leading, spacing: 1) {
                         Text("@" + ami.pseudo).font(.system(size: 16, weight: .bold))
-                        Text(ami.nom + (r.minutes.map { " · depuis \($0) min" } ?? "")).font(.system(size: 12.5)).foregroundStyle(.secondary)
+                        Text(ami.nom + (r.minutes.map { " · depuis \($0) min" } ?? "")).font(.system(size: 12.5)).foregroundStyle(Theme.gris)
                     }
                     Spacer()
                     PastilleEnDirect()
@@ -82,21 +82,21 @@ struct CarteDirect: View {
                         ForEach(Array(ami.ex.enumerated()), id: \.offset) { i, e in
                             let part: Double = i < r.courant || r.courant < 0 ? 1 : i == r.courant ? Double(e.faites) / Double(max(1, e.n)) : 0
                             Capsule().fill(Theme.encre.opacity(0.1)).frame(height: 5)
-                                .overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(i == r.courant ? Theme.accent : Pastel.menthe.fort).frame(width: g.size.width * part) } }
+                                .overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(i == r.courant ? Theme.encre : Theme.olive).frame(width: g.size.width * part) } }
                         }
                     }
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     if ami.ex.isEmpty {
-                        Text("Séance libre").font(.caption).foregroundStyle(.secondary)
+                        Text("Séance libre").font(.caption).foregroundStyle(Theme.gris)
                         Text("Pas encore d’exercice").font(.system(size: 15, weight: .semibold))
                     } else if r.courant >= 0 {
                         let x = ami.ex[r.courant]
-                        Text("Exercice \(r.courant + 1) sur \(ami.ex.count)").font(.caption).foregroundStyle(.secondary)
+                        Text("Exercice \(r.courant + 1) sur \(ami.ex.count)").font(.caption).foregroundStyle(Theme.gris)
                         Text(application.entrainement?.carnet.trouver(.texte(x.id))?.nom ?? x.nom).font(.system(size: 15, weight: .semibold))
-                        Text("Série \(min(x.faites + 1, x.n)) sur \(x.n)" + (repos.map { " · au repos depuis " + Direct.dureeMinSec($0) } ?? "")).font(.caption).foregroundStyle(.secondary)
+                        Text("Série \(min(x.faites + 1, x.n)) sur \(x.n)" + (repos.map { " · au repos depuis " + Direct.dureeMinSec($0) } ?? "")).font(.caption).foregroundStyle(Theme.gris)
                     } else {
-                        Text("Dernière ligne droite").font(.caption).foregroundStyle(.secondary)
+                        Text("Dernière ligne droite").font(.caption).foregroundStyle(Theme.gris)
                         Text("Tous ses exercices sont faits").font(.system(size: 15, weight: .semibold))
                     }
                 }
@@ -120,7 +120,7 @@ struct CarteDirect: View {
     private func stat(_ v: String, _ u: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Text(v).font(.system(size: 17, weight: .heavy, design: .rounded)).monospacedDigit()
-            Text(u).font(.system(size: 12.5)).foregroundStyle(.secondary)
+            Text(u).font(.system(size: 12.5)).foregroundStyle(Theme.gris)
         }
     }
 }
@@ -140,7 +140,7 @@ struct DirectVue: View {
                 Section {
                     VStack(spacing: 8) {
                         Text(ami != nil ? "Séance terminée" : "Plus en séance").font(.headline)
-                        Text(ami != nil ? "Elle arrive dans le fil dans un instant." : "@\(pseudo) n'a pas de séance en cours.").font(.callout).foregroundStyle(.secondary)
+                        Text(ami != nil ? "Elle arrive dans le fil dans un instant." : "@\(pseudo) n'a pas de séance en cours.").font(.callout).foregroundStyle(Theme.gris)
                     }.frame(maxWidth: .infinity).padding(.vertical, 8)
                 }
             }
@@ -163,34 +163,34 @@ struct DirectVue: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(d.nom).font(.system(size: 17, weight: .bold))
                     Text((r.minutes.map { "Depuis \($0) min · " } ?? "") + "\(r.series) série\(r.series > 1 ? "s" : "") · \(JSONValeur.nombreFr(Double(r.volume), decimales: 0)) kg")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Theme.gris)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         Section {
-            if d.ex.isEmpty { Text("Pas encore d’exercice.").font(.callout).foregroundStyle(.secondary) }
+            if d.ex.isEmpty { Text("Pas encore d’exercice.").font(.callout).foregroundStyle(Theme.gris) }
             ForEach(Array(d.ex.enumerated()), id: \.offset) { i, e in
                 let faites = e.s.compactMap { $0 }
                 let etat = r.courant < 0 || (i < r.courant && faites.count >= e.n) ? 0 : i == r.courant ? 1 : faites.isEmpty ? 2 : 0
                 let exo = application.entrainement?.carnet.trouver(.texte(e.id))
                 HStack(alignment: .top, spacing: 12) {
                     ZStack {
-                        Circle().fill(etat == 0 ? Pastel.menthe.fort.opacity(0.18) : etat == 1 ? Theme.accent.opacity(0.18) : Theme.gris.opacity(0.12)).frame(width: 26, height: 26)
-                        if etat == 0 { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Pastel.menthe.fort) }
+                        Circle().fill(etat < 2 ? Theme.olive.opacity(0.2) : Theme.gris.opacity(0.12)).frame(width: 26, height: 26)
+                        if etat == 0 { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.oliveTexte) }
                         else if etat == 1 { PointDirect() }
-                        else { Text("\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary) }
+                        else { Text("\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.gris) }
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         Text(exo?.nom ?? e.nom).font(.system(size: 15, weight: .semibold))
                         if etat == 2 {
-                            Text("\(e.n) série\(e.n > 1 ? "s" : "") · à venir").font(.caption).foregroundStyle(.secondary)
+                            Text("\(e.n) série\(e.n > 1 ? "s" : "") · à venir").font(.caption).foregroundStyle(Theme.gris)
                         } else {
                             FlowPastilles {
                                 ForEach(Array(faites.enumerated()), id: \.offset) { _, x in PastilleSerie(serie: x, exo: exo) }
-                                if etat == 1 { Text("série \(min(faites.count + 1, e.n))…").font(.system(size: 12.5)).foregroundStyle(.secondary).padding(.horizontal, 9).padding(.vertical, 4).overlay(Capsule().strokeBorder(Theme.gris.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3]))) }
+                                if etat == 1 { Text("série \(min(faites.count + 1, e.n))…").font(.system(size: 12.5)).foregroundStyle(Theme.gris).padding(.horizontal, 9).padding(.vertical, 4).overlay(Capsule().strokeBorder(Theme.gris.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3]))) }
                             }
-                            if etat == 1, let repos { Text("Au repos depuis \(Direct.dureeMinSec(repos))").font(.caption).foregroundStyle(.secondary) }
+                            if etat == 1, let repos { Text("Au repos depuis \(Direct.dureeMinSec(repos))").font(.caption).foregroundStyle(Theme.gris) }
                         }
                     }
                 }
@@ -199,7 +199,7 @@ struct DirectVue: View {
         }
         Section {
             let il = Int(max(0, ((t - d.maj) / 1000).rounded()))
-            Text("Mis à jour " + (il < 60 ? "il y a \(il) s" : Direct.ilYA(d.maj, maintenant: t))).font(.caption).foregroundStyle(.secondary)
+            Text("Mis à jour " + (il < 60 ? "il y a \(il) s" : Direct.ilYA(d.maj, maintenant: t))).font(.caption).foregroundStyle(Theme.gris)
             BoutonEncourager(pseudo: d.pseudo, grand: true)
         }
     }
@@ -261,7 +261,7 @@ struct ZoneDuo: View {
                         Image(systemName: "person.badge.plus").font(.system(size: 20)).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 1) {
                             Text("S'entraîner avec un gymbro").font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary)
-                            Text("Il suit la même séance, avec ses charges").font(.caption).foregroundStyle(.secondary)
+                            Text("Il suit la même séance, avec ses charges").font(.caption).foregroundStyle(Theme.gris)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
@@ -291,13 +291,13 @@ struct ZoneDuo: View {
                     switch d.statut {
                     case .attente:
                         Text("Invitation envoyée à @\(d.pseudo)").font(.system(size: 15, weight: .semibold))
-                        Text("Il la verra en ouvrant l'appli").font(.caption).foregroundStyle(.secondary)
+                        Text("Il la verra en ouvrant l'appli").font(.caption).foregroundStyle(Theme.gris)
                     case .acceptee:
                         Text("Avec @\(d.pseudo)").font(.system(size: 15, weight: .semibold))
-                        Text(p == nil ? "Il ouvre sa séance…" : p!.fini ? "A terminé sa séance ✓" : "En direct · séries partagées").font(.caption).foregroundStyle(p?.fini == false ? Pastel.menthe.fort : .secondary)
+                        Text(p == nil ? "Il ouvre sa séance…" : p!.fini ? "A terminé sa séance ✓" : "En direct · séries partagées").font(.caption).foregroundStyle(p?.fini == false ? Theme.oliveTexte : Theme.gris)
                     case .refusee, .terminee:
                         Text(d.statut == .refusee ? "@\(d.pseudo) ne peut pas maintenant" : "@\(d.pseudo) a quitté la séance à deux").font(.system(size: 15, weight: .semibold))
-                        Text(d.statut == .refusee ? "Invite quelqu'un d'autre ou continue seul" : "Tu continues seul").font(.caption).foregroundStyle(.secondary)
+                        Text(d.statut == .refusee ? "Invite quelqu'un d'autre ou continue seul" : "Tu continues seul").font(.caption).foregroundStyle(Theme.gris)
                     }
                 }
                 Spacer()
@@ -322,7 +322,7 @@ struct ZoneDuo: View {
         }
         .padding(14)
         .carteOlive(18)
-        .overlay { if d.statut == .acceptee { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Pastel.menthe.fort.opacity(0.5), lineWidth: 1.5) } }
+        .overlay { if d.statut == .acceptee { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.olive.opacity(0.6), lineWidth: 1.5) } }
     }
 }
 
@@ -342,15 +342,15 @@ struct LigneDuo: View {
                 HStack(alignment: .top, spacing: 8) {
                     BulleGymbro(pseudo: d.pseudo, taille: 26, cadre: p.fini ? nil : "or")
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("@" + d.pseudo).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("@" + d.pseudo).font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris)
                         if e.faites > 0 {
                             FlowPastilles { ForEach(Array(e.s.compactMap { $0 }.enumerated()), id: \.offset) { _, x in PastilleSerie(serie: x, exo: exo) } }
                         } else {
-                            Text("pas encore commencé").font(.caption).foregroundStyle(.secondary)
+                            Text("pas encore commencé").font(.caption).foregroundStyle(Theme.gris)
                         }
                     }
                     Spacer(minLength: 4)
-                    if !etat.isEmpty { Text(etat).font(.caption.weight(.semibold)).foregroundStyle(.secondary).monospacedDigit() }
+                    if !etat.isEmpty { Text(etat).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris).monospacedDigit() }
                 }
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.creux))
@@ -374,12 +374,12 @@ struct FeuilleInviterDuo: View {
                         Text(s.champs["programmeId"]?.estVraiJS == true
                              ? "Ton gymbro reçoit ta séance **\(s.nom)** : mêmes exercices, dans le même ordre, avec **ses** charges. Vous voyez les séries de l'autre en direct, et chacun garde la séance dans son historique."
                              : "Ton gymbro rejoint ta séance libre avec **ses** charges : il reçoit les exercices déjà ajoutés, et ceux que vous ajoutez ensuite se rajoutent d'un geste chez l'autre. Vous voyez les séries de l'autre en direct.")
-                            .font(.callout).foregroundStyle(.secondary)
+                            .font(.callout).foregroundStyle(Theme.gris)
                     }
                 }
                 Section {
                     if let modele {
-                        if modele.amis.isEmpty { Text("Ajoute des gymbros pour vous entraîner ensemble.").foregroundStyle(.secondary) }
+                        if modele.amis.isEmpty { Text("Ajoute des gymbros pour vous entraîner ensemble.").foregroundStyle(Theme.gris) }
                         ForEach(modele.amis) { l in
                             let live = application.directVisibleDe(l.pseudo)
                             let invite = application.duoEnCours?.pseudo.lowercased() == l.pseudo.lowercased()
@@ -387,7 +387,7 @@ struct FeuilleInviterDuo: View {
                                 BulleGymbro(pseudo: l.pseudo, taille: 44, avatar: modele.profils[l.pseudo.lowercased()]?.avatar, cadre: live != nil ? "or" : nil)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text("@" + l.pseudo).font(.system(size: 16, weight: .semibold))
-                                    Text(invite ? "Il la verra en ouvrant l'appli" : live != nil ? "En séance en ce moment" : "").font(.caption).foregroundStyle(.secondary)
+                                    Text(invite ? "Il la verra en ouvrant l'appli" : live != nil ? "En séance en ce moment" : "").font(.caption).foregroundStyle(Theme.gris)
                                 }
                                 Spacer()
                                 Button(invite ? "Invité ✓" : "Inviter") {
@@ -432,11 +432,11 @@ struct BandeauInvitationDuo: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("@\(inv.pseudo) t'invite à sa séance").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.primary)
                         Text((inv.programme?.nom ?? "Séance libre") + (n > 0 ? " · \(n) exercice\(n > 1 ? "s" : "")" : "") + " · " + Direct.ilYA(inv.creeLe, maintenant: t))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Theme.gris)
                     }
                     Spacer()
                     Text("Rejoindre").font(.system(size: 13, weight: .bold)).padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Capsule().fill(Theme.accent)).foregroundStyle(.white)
+                        .background(Capsule().fill(Theme.accent)).foregroundStyle(Theme.surAccent)
                 }
                 .padding(12)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -472,19 +472,19 @@ struct FeuilleInvitationDuo: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text((invitation.programme?.nom ?? "Séance libre") + (exs.isEmpty ? "" : " · \(exs.count) exercice\(exs.count > 1 ? "s" : "")")).font(.system(size: 16, weight: .bold))
                             Text((invitation.programme?.debut.map { "Commencée " + Direct.ilYA($0, maintenant: t) } ?? "Invitation " + Direct.ilYA(invitation.creeLe, maintenant: t))
-                                 + (live.map { l in " · \(Direct.resume(l, maintenant: t).series) série(s) faite(s)" } ?? "")).font(.caption).foregroundStyle(.secondary)
+                                 + (live.map { l in " · \(Direct.resume(l, maintenant: t).series) série(s) faite(s)" } ?? "")).font(.caption).foregroundStyle(Theme.gris)
                         }
                     }
                 }
                 Section {
                     if exs.isEmpty {
-                        Text("Pas encore d'exercice : tu démarres une séance libre. Quand @\(invitation.pseudo) en ajoute un, tu l'ajoutes d'un geste (avec tes charges) et vous voyez vos séries.").font(.callout).foregroundStyle(.secondary)
+                        Text("Pas encore d'exercice : tu démarres une séance libre. Quand @\(invitation.pseudo) en ajoute un, tu l'ajoutes d'un geste (avec tes charges) et vous voyez vos séries.").font(.callout).foregroundStyle(Theme.gris)
                     }
                     ForEach(Array(exs.enumerated()), id: \.offset) { _, e in
                         let exo = carnet?.trouver(.texte(e.id))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(exo?.nom ?? e.nom).font(.system(size: 15, weight: .semibold))
-                            Text("\(e.n) série\(e.n > 1 ? "s" : "")" + (exo == nil ? " · pas dans ta bibliothèque" : "")).font(.caption).foregroundStyle(.secondary)
+                            Text("\(e.n) série\(e.n > 1 ? "s" : "")" + (exo == nil ? " · pas dans ta bibliothèque" : "")).font(.caption).foregroundStyle(Theme.gris)
                         }
                     }
                 } footer: { if !exs.isEmpty { Text("Ta séance démarre avec ces exercices et **tes** charges habituelles. Tu peux en retirer ou en ajouter.") } }

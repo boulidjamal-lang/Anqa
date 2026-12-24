@@ -38,7 +38,7 @@ struct FeuilleRecettes: View {
             }
             Section {
                 if modele.siennes.isEmpty {
-                    Text("Aucune recette enregistrée pour l'instant.").font(.callout).foregroundStyle(.secondary)
+                    Text("Aucune recette enregistrée pour l'instant.").font(.callout).foregroundStyle(Theme.gris)
                 }
                 ForEach(modele.siennes) { ligne in
                     LigneRecettePerso(ligne: ligne, deroulee: Binding(get: { modele.deroulee == ligne.id }, set: { modele.deroulee = $0 ? ligne.id : nil })) {
@@ -63,7 +63,7 @@ struct FeuilleRecettes: View {
                 categories
                 affinages
                 HStack {
-                    Text(modele.compte).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                    Text(modele.compte).font(.footnote).foregroundStyle(Theme.gris).monospacedDigit()
                     Spacer()
                     Picker("Trier", selection: Binding(get: { modele.tri }, set: { modele.choisir(tri: $0) })) {
                         Text("A–Z").tag(BibliothequeRecettes.Tri.nom)
@@ -75,7 +75,7 @@ struct FeuilleRecettes: View {
                 }
                 .listRowSeparator(.hidden)
                 if let vide = modele.vide {
-                    Text(vide).font(.callout).foregroundStyle(.secondary)
+                    Text(vide).font(.callout).foregroundStyle(Theme.gris)
                 }
                 ForEach(modele.askesis) { ligne in
                     Button {
@@ -83,7 +83,7 @@ struct FeuilleRecettes: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(ligne.titre).foregroundStyle(.primary)
-                            Text(ligne.meta).font(.caption).foregroundStyle(.secondary)
+                            Text(ligne.meta).font(.caption).foregroundStyle(Theme.gris)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
@@ -197,7 +197,7 @@ private struct LigneRecettePerso: View {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(ligne.titre).foregroundStyle(.primary)
-                        Text(ligne.meta).font(.caption).foregroundStyle(.secondary)
+                        Text(ligne.meta).font(.caption).foregroundStyle(Theme.gris)
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "plus.circle.fill").font(.title3).foregroundStyle(Theme.accent)
@@ -214,14 +214,14 @@ private struct LigneRecettePerso: View {
                     Image(systemName: "chevron.right").font(.caption.bold()).rotationEffect(.degrees(deroulee ? 90 : 0))
                     Text("\(ligne.ingredients.count) ingrédient\(ligne.ingredients.count > 1 ? "s" : "")").font(.caption)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             }
             .buttonStyle(.plain)
 
             if deroulee {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(Array(ligne.ingredients.enumerated()), id: \.offset) { _, l in
-                        Text(l).font(.caption).foregroundStyle(.secondary)
+                        Text(l).font(.caption).foregroundStyle(Theme.gris)
                     }
                 }
                 .padding(.leading, 16)
@@ -250,16 +250,16 @@ struct FicheRecette: View {
                 List {
                     Section {
                         HStack {
-                            ForEach(Array(f.macros.enumerated()), id: \.offset) { i, m in
+                            ForEach(Array(f.macros.enumerated()), id: \.offset) { _, m in
                                 VStack(spacing: 2) {
-                                    Text(m.valeur).font(.headline).monospacedDigit().foregroundStyle(i == 0 ? Theme.accent : .primary)
-                                    Text(m.libelle).font(.caption2).foregroundStyle(.secondary)
+                                    Text(m.valeur).font(.headline).monospacedDigit().foregroundStyle(Theme.encre)
+                                    Text(m.libelle).font(.caption2).foregroundStyle(Theme.gris)
                                 }
                                 .frame(maxWidth: .infinity)
                             }
                         }
                         .padding(.vertical, 4)
-                        Text(f.note).font(.footnote).foregroundStyle(.secondary)
+                        Text(f.note).font(.footnote).foregroundStyle(Theme.gris)
                     }
                     Section("Ingrédients") {
                         ForEach(Array(f.lignes.enumerated()), id: \.offset) { _, l in Text(l) }
@@ -268,14 +268,14 @@ struct FicheRecette: View {
                         Section("Préparation") {
                             ForEach(Array(f.etapes.enumerated()), id: \.offset) { i, e in
                                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Text("\(i + 1)").font(.footnote.bold()).foregroundStyle(Theme.accent).frame(width: 18)
+                                    Text("\(i + 1)").font(.footnote.bold()).foregroundStyle(Theme.gris).frame(width: 18)
                                     Text(e)
                                 }
                             }
                         }
                     }
                     Section {
-                        Text(f.source.texte).font(.footnote).foregroundStyle(.secondary)
+                        Text(f.source.texte).font(.footnote).foregroundStyle(Theme.gris)
                         if let lien = f.source.lien, let url = URL(string: lien) {
                             Link("Voir la recette d'origine", destination: url).font(.footnote)
                         }
@@ -351,7 +351,7 @@ struct EditeurRecette: View {
 
                 Section {
                     if modele.lignes.isEmpty {
-                        Text("Aucun ingrédient pour l'instant — cherche-en un ci-dessous.").font(.callout).foregroundStyle(.secondary)
+                        Text("Aucun ingrédient pour l'instant — cherche-en un ci-dessous.").font(.callout).foregroundStyle(Theme.gris)
                     }
                     ForEach(modele.lignes) { l in
                         LigneIngredientRecette(ligne: l, modele: modele)
@@ -369,7 +369,7 @@ struct EditeurRecette: View {
                             Task { await modele.chercher(nouveau) }
                         }
                     if modele.enCours {
-                        HStack(spacing: 8) { ProgressView(); Text("Recherche…").font(.callout).foregroundStyle(.secondary) }
+                        HStack(spacing: 8) { ProgressView(); Text("Recherche…").font(.callout).foregroundStyle(Theme.gris) }
                     }
                     ForEach(modele.suggestions) { s in
                         Button {
@@ -378,7 +378,7 @@ struct EditeurRecette: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(s.nom).foregroundStyle(.primary)
-                                Text(s.meta).font(.caption).foregroundStyle(.secondary)
+                                Text(s.meta).font(.caption).foregroundStyle(Theme.gris)
                             }
                         }
                     }
@@ -389,7 +389,7 @@ struct EditeurRecette: View {
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(modele.total.kcal).font(.title3.bold()).monospacedDigit()
-                        Text(modele.total.macros).font(.footnote).foregroundStyle(.secondary)
+                        Text(modele.total.macros).font(.footnote).foregroundStyle(Theme.gris)
                     }
                 } header: {
                     Text("Total — par portion")
@@ -460,7 +460,7 @@ private struct LigneIngredientRecette: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ligne.nom)
-                Text(ligne.meta).font(.caption).foregroundStyle(.secondary)
+                Text(ligne.meta).font(.caption).foregroundStyle(Theme.gris)
             }
             Spacer(minLength: 8)
             TextField("0", text: $grammes)
@@ -468,7 +468,7 @@ private struct LigneIngredientRecette: View {
                 .multilineTextAlignment(.trailing)
                 .frame(width: 64)
                 .onChange(of: grammes) { _, nouveau in if nouveau != ligne.grammes { modele.changerGrammes(ligne.rang, nouveau) } }
-            Text("g").font(.footnote).foregroundStyle(.secondary)
+            Text("g").font(.footnote).foregroundStyle(Theme.gris)
         }
         .onAppear { grammes = ligne.grammes }
     }
@@ -531,7 +531,7 @@ private struct LigneIngredientNote: View {
                 .multilineTextAlignment(.trailing)
                 .frame(width: 70)
                 .onChange(of: grammes) { _, nouveau in if nouveau != ingredient.grammes { change(nouveau) } }
-            Text("g").font(.footnote).foregroundStyle(.secondary)
+            Text("g").font(.footnote).foregroundStyle(Theme.gris)
         }
         .onAppear { grammes = ingredient.grammes }
     }

@@ -63,7 +63,7 @@ struct SectionIdeesIA: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Des idées de repas ou collations pour compléter tes macros du jour, sans dépasser ton objectif.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                 Button {
                     Task { await modele.chercher() }
                 } label: {
@@ -78,7 +78,7 @@ struct SectionIdeesIA: View {
                 case .enCours:
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Recherche de recettes…").font(.footnote).foregroundStyle(.secondary)
+                        Text("Recherche de recettes…").font(.footnote).foregroundStyle(Theme.gris)
                     }
                 case .texte(let t):
                     SortieIA(texte: t)
@@ -86,7 +86,7 @@ struct SectionIdeesIA: View {
                     ForEach(idees) { idee in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(idee.nom).font(.headline)
-                            Text(idee.meta).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                            Text(idee.meta).font(.footnote).foregroundStyle(Theme.gris).monospacedDigit()
                             Button {
                                 withAnimation(.snappy) { modele.basculer(idee.id) }
                             } label: {

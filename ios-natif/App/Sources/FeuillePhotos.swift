@@ -43,11 +43,11 @@ struct FeuillePhotos: View {
                         Button { appareil = true } label: { Label("Prendre une photo", systemImage: "camera") }
                     }
                     if !modele.note.isEmpty {
-                        Text(modele.note).font(.footnote).foregroundStyle(.secondary)
+                        Text(modele.note).font(.footnote).foregroundStyle(Theme.gris)
                     }
                 }
                 if let m = modele.message {
-                    Section { Text(m).font(.callout).foregroundStyle(.secondary) }
+                    Section { Text(m).font(.callout).foregroundStyle(Theme.gris) }
                 }
                 if let ab = modele.avantApres {
                     Section("Avant / après") {
@@ -119,7 +119,7 @@ struct FeuillePhotos: View {
             AsyncImage(url: p.url) { phase in
                 switch phase {
                 case .success(let image): image.resizable().scaledToFill()
-                case .failure: Theme.gris.opacity(0.2).overlay(Image(systemName: "photo").foregroundStyle(.secondary))
+                case .failure: Theme.gris.opacity(0.2).overlay(Image(systemName: "photo").foregroundStyle(Theme.gris))
                 default: Theme.gris.opacity(0.12).overlay(ProgressView())
                 }
             }
@@ -127,7 +127,7 @@ struct FeuillePhotos: View {
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .accessibilityLabel(alt)
-            Text(legende).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            Text(legende).font(.caption2).foregroundStyle(Theme.gris).lineLimit(1)
         }
     }
 }
@@ -143,7 +143,7 @@ struct SectionPhotosProgression: View {
                     Image(systemName: "photo.on.rectangle.angled").font(.title3).foregroundStyle(Color.accentColor)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Avant / après").font(.headline)
-                        Text("Même pose, même lumière, une photo par mois : compare-les côte à côte.").font(.footnote).foregroundStyle(.secondary)
+                        Text("Même pose, même lumière, une photo par mois : compare-les côte à côte.").font(.footnote).foregroundStyle(Theme.gris)
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)

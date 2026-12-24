@@ -74,20 +74,21 @@ struct PasserReposIntent: LiveActivityIntent {
     }
 }
 
-/// Les couleurs d'Olive, figées : l'écran verrouillé est clair (fond crème), la Dynamic Island toujours noire.
+/// Les couleurs de l'app, figées : l'écran verrouillé est clair (fond sable), la Dynamic Island toujours noire.
 enum CouleursActivite {
     private static func c(_ hexa: UInt32) -> Color {
         Color(red: Double((hexa >> 16) & 0xFF) / 255, green: Double((hexa >> 8) & 0xFF) / 255, blue: Double(hexa & 0xFF) / 255)
     }
-    static let fond = c(0xFFF6EE)
-    static let creux = c(0xF4E8DC)
-    static let encre = c(0x2B2340)
-    static let gris = c(0x7A7190)
+    static let fond = c(0xF2EADB)
+    static let creux = c(0xE3D8C3)
+    static let encre = c(0x211A1D)
+    static let gris = c(0x6A6052)
     static let corail = c(0xF2603C)
-    static let accent = c(0xCC4522)
+    static let accent = c(0xAE3817)
+    static let olive = c(0x7F9437)
     /// Dans la Dynamic Island (sur noir).
-    static let corailVif = c(0xFF8A6B)
-    static let grisClair = c(0xA9A1BC)
+    static let corailVif = c(0xFF9273)
+    static let grisClair = c(0xA99F91)
 }
 
 /// Un bouton de l'activité : plein (le geste principal) ou en creux.
@@ -152,7 +153,7 @@ struct VueVerrouSeance: View {
             }
             HStack(spacing: 8) {
                 ProgressView(value: min(max(etat.avancement, 0), 1))
-                    .tint(CouleursActivite.corail)
+                    .tint(CouleursActivite.olive)
                 Text(etat.progression)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(CouleursActivite.gris)

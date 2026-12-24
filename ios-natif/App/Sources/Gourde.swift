@@ -250,30 +250,30 @@ final class CapteursGourde {
     }
 }
 
-/// Les couleurs de la gourde, une série par thème (`couleursGourde`).
+/// Les couleurs de la gourde, une série par thème (le dessin est celui de l'appli web, l'eau est au bleu de l'app).
 struct CouleursGourde {
     let ombre, verreHaut, verreBas, paroi, bordEau, plan, trait, traitInt, strie, biseau, refletBouchon: Color
     let eau: [Color], face: [Color], bouchon: [Color], bague: [Color]
     let lumiere: Double
     let sombre: Bool
 
-    private static func c(_ hex: UInt32, _ a: Double = 1) -> Color {
+    static func c(_ hex: UInt32, _ a: Double = 1) -> Color {
         Color(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255, opacity: a)
     }
 
     static func pour(sombre: Bool, atteint: Bool) -> CouleursGourde {
         let base: CouleursGourde = sombre
-            ? CouleursGourde(ombre: c(0x000000, 0.6), verreHaut: c(0xFFFFFF, 0.075), verreBas: c(0xFFFFFF, 0.035), paroi: c(0x000000, 0.28), bordEau: c(0x00081A, 0.42), plan: c(0xBEEAFF, 0.45),
+            ? CouleursGourde(ombre: c(0x000000, 0.6), verreHaut: c(0xFFFFFF, 0.075), verreBas: c(0xFFFFFF, 0.035), paroi: c(0x000000, 0.28), bordEau: c(0x04141B, 0.42), plan: c(0xCBEAF2, 0.45),
                              trait: c(0xFFFFFF, 0.36), traitInt: c(0xFFFFFF, 0.2), strie: c(0x000000, 0.4), biseau: c(0xFFFFFF, 0.2), refletBouchon: c(0xFFFFFF, 0.18),
-                             eau: [c(0x93DDFF), c(0x3FB2F2), c(0x1A7ED4), c(0x0A3F86)], face: [c(0xAAE6FF, 0.7), c(0x46AFF0, 0.9)],
-                             bouchon: [c(0x23272D), c(0x454B54), c(0x69707A), c(0x383D45), c(0x1D2025)], bague: [c(0x1D2025), c(0x41464E), c(0x25282D)], lumiere: 0.55, sombre: true)
-            : CouleursGourde(ombre: c(0x10345C, 0.24), verreHaut: c(0xFFFFFF, 0.7), verreBas: c(0xE4F0F9, 0.6), paroi: c(0x264E76, 0.12), bordEau: c(0x03204A, 0.32), plan: c(0xFFFFFF, 0.8),
-                             trait: c(0x163A60, 0.32), traitInt: c(0xFFFFFF, 0.8), strie: c(0x283446, 0.11), biseau: c(0xFFFFFF, 0.95), refletBouchon: c(0xFFFFFF, 0.75),
-                             eau: [c(0xA3E6FF), c(0x52C0F7), c(0x2290E2), c(0x0D58AD)], face: [c(0xE8F8FF, 0.95), c(0x78CDFA, 0.95)],
-                             bouchon: [c(0xBFC5CE), c(0xECEFF3), c(0xFFFFFF), c(0xDDE1E6), c(0xADB4BE)], bague: [c(0xB4BBC5), c(0xE7EBEF), c(0xBEC5CE)], lumiere: 0.95, sombre: false)
+                             eau: [c(0xA5DBE9), c(0x5BB2CB), c(0x358AA6), c(0x1A4E62)], face: [c(0xBCE4EE, 0.7), c(0x62B4CB, 0.9)],
+                             bouchon: [c(0x2A2623), c(0x4F4943), c(0x776E65), c(0x413B36), c(0x221E1B)], bague: [c(0x221E1B), c(0x4A433D), c(0x2B2623)], lumiere: 0.55, sombre: true)
+            : CouleursGourde(ombre: c(0x3A3226, 0.26), verreHaut: c(0xFFFFFF, 0.7), verreBas: c(0xEAF1F1, 0.6), paroi: c(0x3E5259, 0.12), bordEau: c(0x0B2F3C, 0.32), plan: c(0xFFFFFF, 0.8),
+                             trait: c(0x211A1D, 0.38), traitInt: c(0xFFFFFF, 0.8), strie: c(0x3A322C, 0.13), biseau: c(0xFFFFFF, 0.95), refletBouchon: c(0xFFFFFF, 0.75),
+                             eau: [c(0xA9DBE7), c(0x5FB0C6), c(0x2F7E98), c(0x1B5266)], face: [c(0xE9F6F9, 0.95), c(0x8AC9DA, 0.95)],
+                             bouchon: [c(0xCBC3B7), c(0xF1EDE6), c(0xFFFFFF), c(0xE4DED4), c(0xBAB1A3)], bague: [c(0xC1B8AB), c(0xECE7DF), c(0xCAC2B6)], lumiere: 0.95, sombre: false)
         guard atteint else { return base }
         return CouleursGourde(ombre: base.ombre, verreHaut: base.verreHaut, verreBas: base.verreBas, paroi: base.paroi, bordEau: base.bordEau, plan: base.plan,
-                              trait: sombre ? c(0x34D399, 0.75) : c(0x10B981, 0.7), traitInt: base.traitInt, strie: base.strie, biseau: base.biseau, refletBouchon: base.refletBouchon,
+                              trait: sombre ? c(0xA6BA55, 0.85) : c(0x7F9437, 0.85), traitInt: base.traitInt, strie: base.strie, biseau: base.biseau, refletBouchon: base.refletBouchon,
                               eau: base.eau, face: base.face, bouchon: base.bouchon, bague: base.bague, lumiere: base.lumiere, sombre: sombre)
     }
 }
@@ -393,7 +393,7 @@ extension MoteurGourde {
                     f.addLine(to: pt(xb - lb / 2, basse)); f.addQuadCurve(to: pt(xb + lb / 2, basse), control: pt(xb, basse + lb * 0.7))
                     for p in droitePts { f.addLine(to: p) }
                     f.closeSubpath()
-                    ctx.fill(f, with: lineaire([(0, Color(.sRGB, red: 150 / 255, green: 220 / 255, blue: 1, opacity: 0)), (0.18, Color(.sRGB, red: 120 / 255, green: 208 / 255, blue: 1, opacity: 0.85)), (1, C.eau[1])],
+                    ctx.fill(f, with: lineaire([(0, C.eau[0].opacity(0)), (0.18, C.eau[0].opacity(0.85)), (1, C.eau[1])],
                                                de: pt(0, Self.source), a: pt(0, ySurf)))
                     // Un reflet continu le long du filet, qui scintille doucement.
                     var reflet = Path()
@@ -511,12 +511,12 @@ extension MoteurGourde {
             b.stroke(ombre, with: .color(Color.black.opacity(0.18)), style: trait(0.7))
         }
 
-        // 7. Objectif atteint : la pastille verte, qui apparaît en rebondissant.
+        // 7. Objectif atteint : la pastille olive, qui apparaît en rebondissant.
         if ok > 0.02 {
             var p = ctx
             p.translateBy(x: 47.5, y: 79.5); p.scaleBy(x: ok, y: ok)
             p.fill(Path(ellipseIn: CGRect(x: -7.4, y: -7.4, width: 14.8, height: 14.8)), with: .color(C.sombre ? Color(.sRGB, red: 28 / 255, green: 28 / 255, blue: 30 / 255) : .white))
-            p.fill(Path(ellipseIn: CGRect(x: -6.2, y: -6.2, width: 12.4, height: 12.4)), with: .color(Color(.sRGB, red: 16 / 255, green: 185 / 255, blue: 129 / 255)))
+            p.fill(Path(ellipseIn: CGRect(x: -6.2, y: -6.2, width: 12.4, height: 12.4)), with: .color(CouleursGourde.c(C.sombre ? 0x879C41 : 0x7F9437)))
             var coche = Path()
             coche.move(to: pt(-2.7, 0)); coche.addLine(to: pt(-0.6, 2.1)); coche.addLine(to: pt(3, -1.8))
             p.stroke(coche, with: .color(.white), style: trait(1.6))

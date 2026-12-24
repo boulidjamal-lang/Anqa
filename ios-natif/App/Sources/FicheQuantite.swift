@@ -36,12 +36,12 @@ struct FicheQuantite: View {
                     }
                 }
                 Section {
-                    // Les quatre tuiles pastel d'Olive : elles suivent ce qui est tapé.
+                    // Les quatre tuiles d'Olive : elles suivent ce qui est tapé.
                     HStack(spacing: 8) {
-                        valeur("kcal", fiche.apercu?.kcal, "", .beurre)
-                        valeur("protéines", fiche.apercu?.p, "g", .peche)
-                        valeur("glucides", fiche.apercu?.c, "g", .ciel)
-                        valeur("lipides", fiche.apercu?.f, "g", .lavande)
+                        valeur("kcal", fiche.apercu?.kcal, "")
+                        valeur("protéines", fiche.apercu?.p, "g")
+                        valeur("glucides", fiche.apercu?.c, "g")
+                        valeur("lipides", fiche.apercu?.f, "g")
                     }
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
                     .listRowBackground(Color.clear)
@@ -79,7 +79,7 @@ struct FicheQuantite: View {
         .presentationDetents([.medium, .large])
     }
 
-    private func valeur(_ nom: String, _ x: Double?, _ unite: String, _ pastel: Pastel) -> some View {
+    private func valeur(_ nom: String, _ x: Double?, _ unite: String) -> some View {
         VStack(spacing: 2) {
             Text(x.map { ModeleRepas.nombre($0) + (unite.isEmpty ? "" : "\u{a0}" + unite) } ?? "—")
                 .font(.system(size: 19, weight: .black, design: .rounded))
@@ -90,14 +90,14 @@ struct FicheQuantite: View {
                 .contentTransition(.numericText())
             Text(nom)
                 .font(.system(size: 12, weight: .heavy, design: .rounded))
-                .foregroundStyle(pastel.texte)
+                .foregroundStyle(Theme.gris)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
-        .tuilePastel(pastel, rayon: 18)
+        .carteOlive(18)
         .accessibilityElement(children: .combine)
     }
 }

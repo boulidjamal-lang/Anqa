@@ -64,17 +64,18 @@ struct ResumeWidget: Codable, Equatable {
     }
 }
 
-/// Les couleurs d'Olive pour le widget, claires ou sombres selon l'iPhone.
+/// Les couleurs de l'app pour le widget, claires ou sombres selon l'iPhone.
 enum CouleursWidget {
     private static func c(_ clair: UInt32, _ sombre: UInt32) -> Color {
         func ui(_ h: UInt32) -> UIColor { UIColor(red: CGFloat((h >> 16) & 0xFF) / 255, green: CGFloat((h >> 8) & 0xFF) / 255, blue: CGFloat(h & 0xFF) / 255, alpha: 1) }
         return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? ui(sombre) : ui(clair) })
     }
-    static let fond = c(0xFFF6EE, 0x17131F)
-    static let encre = c(0x2B2340, 0xF4EFFA)
-    static let gris = c(0x7A7190, 0xA9A1BC)
-    static let creux = c(0xF4E8DC, 0x2A2433)
+    static let fond = c(0xF2EADB, 0x1A1613)
+    static let encre = c(0x211A1D, 0xF7EFE3)
+    static let gris = c(0x6A6052, 0xA99F91)
+    static let creux = c(0xE0D5C0, 0x352E28)
     static let corail = c(0xF2603C, 0xFF7A59)
-    static let ciel = c(0x3AA0F0, 0x6CC0FF)
-    static let menthe = c(0x3DBE7A, 0x5FD99A)
+    static let olive = c(0x7F9437, 0xA6BA55)
+    static let eau = c(0x2F7E98, 0x4FA6C0)
+    static let alerte = c(0xB42318, 0xFF8A80)
 }

@@ -39,7 +39,7 @@ struct FeuilleProgramme: View {
                 }
                 Section {
                     if apercu.lignes.isEmpty {
-                        Text("Ce programme n'a pas encore d'exercice.").foregroundStyle(.secondary)
+                        Text("Ce programme n'a pas encore d'exercice.").foregroundStyle(Theme.gris)
                     }
                     ForEach(apercu.lignes) { ligne in
                         Button {
@@ -49,7 +49,7 @@ struct FeuilleProgramme: View {
                                 VignetteExercice(exerciceId: ligne.exerciceId, groupe: ligne.groupe, taille: 46)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(ligne.nom)
-                                    Text(ligne.detail).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                                    Text(ligne.detail).font(.footnote).foregroundStyle(Theme.gris).monospacedDigit()
                                 }
                                 Spacer(minLength: 8)
                                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
@@ -102,10 +102,10 @@ struct FeuilleSeancePassee: View {
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
                         if !detail.surtitre.isEmpty {
-                            Text(detail.surtitre.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(detail.surtitre.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
                         }
                         Text(detail.titre).font(.system(size: 28, weight: .bold, design: .rounded))
-                        Text(detail.date).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                        Text(detail.date).font(.subheadline).foregroundStyle(Theme.gris).monospacedDigit()
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
@@ -113,10 +113,10 @@ struct FeuilleSeancePassee: View {
                 // Les chiffres de la séance, en tuiles.
                 Section {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                        TuileStat(symbole: "clock.fill", couleurs: Degrade.teal, valeur: detail.temps, libelle: "Durée")
-                        TuileStat(symbole: "square.stack.3d.up.fill", couleurs: Degrade.indigo, valeur: String(detail.series), libelle: detail.series > 1 ? "Séries" : "Série")
-                        TuileStat(symbole: "scalemass.fill", couleurs: Degrade.bleu, valeur: detail.volume, libelle: "Volume total")
-                        TuileStat(symbole: "trophy.fill", couleurs: detail.records > 0 ? Degrade.or : Degrade.gris, valeur: String(detail.records), libelle: detail.records > 1 ? "Records" : "Record")
+                        TuileStat(symbole: "clock.fill", valeur: detail.temps, libelle: "Durée")
+                        TuileStat(symbole: "square.stack.3d.up.fill", valeur: String(detail.series), libelle: detail.series > 1 ? "Séries" : "Série")
+                        TuileStat(symbole: "scalemass.fill", valeur: detail.volume, libelle: "Volume total")
+                        TuileStat(symbole: "trophy.fill", valeur: String(detail.records), libelle: detail.records > 1 ? "Records" : "Record")
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
@@ -124,9 +124,9 @@ struct FeuilleSeancePassee: View {
                 if !detail.groupes.isEmpty {
                     Section {
                         HStack(alignment: .top, spacing: 12) {
-                            TuileIcone(symbole: "figure.strengthtraining.traditional", couleurs: Degrade.rose)
+                            TuileIcone(symbole: "figure.strengthtraining.traditional")
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Muscles").font(.caption).foregroundStyle(.secondary)
+                                Text("Muscles").font(.caption).foregroundStyle(Theme.gris)
                                 Text(detail.groupes.map(Bibliotheque.nomGroupe).joined(separator: ", "))
                             }
                         }
@@ -191,17 +191,17 @@ struct ExerciceDeSeancePassee: View {
                         .font(.caption2.weight(.bold))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .foregroundStyle(Theme.glucides)
-                        .background(Theme.glucides.opacity(0.14), in: Capsule())
+                        .foregroundStyle(Theme.oliveTexte)
+                        .background(Theme.olive.opacity(0.18), in: Capsule())
                     }
                 }
             }
             if let tempo = exercice.tempo {
-                Text("TEMPO \(tempo)").font(.caption).foregroundStyle(.secondary)
+                Text("TEMPO \(tempo)").font(.caption).foregroundStyle(Theme.gris)
             }
             TableauSeries(colonnes: exercice.colonnes, lignes: exercice.lignes)
             if let note = exercice.note {
-                Text("Note : \(note)").font(.footnote).foregroundStyle(.secondary)
+                Text("Note : \(note)").font(.footnote).foregroundStyle(Theme.gris)
             }
         }
         .padding(.vertical, 4)
@@ -228,12 +228,12 @@ struct VueBilan: View {
                             .minimumScaleFactor(0.7)
                         Text(bilan.titre)
                             .font(.system(size: 16, weight: .heavy, design: .rounded))
-                            .foregroundStyle(Pastel.lavande.texte)
+                            .foregroundStyle(Theme.gris)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(16)
-                .tuilePastel(.lavande, rayon: 28)
+                .tuilePastel(.hector, rayon: 28)
                 .padding(.top, 20)
                 .accessibilityElement(children: .combine)
                 VStack(spacing: 2) {
@@ -241,11 +241,11 @@ struct VueBilan: View {
                         .font(.system(size: 60, weight: .black, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(Theme.encre)
-                    Text(bilan.unite).font(.headline).foregroundStyle(.secondary)
+                    Text(bilan.unite).font(.headline).foregroundStyle(Theme.gris)
                     if let ecart = bilan.ecart {
                         Text(ecart)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(bilan.hausse ? Theme.accent : Theme.alerte)
+                            .foregroundStyle(bilan.hausse ? Theme.oliveTexte : Theme.alerte)
                             .padding(.top, 6)
                     }
                 }
@@ -261,12 +261,12 @@ struct VueBilan: View {
                             HStack(spacing: 12) {
                                 Image(systemName: "trophy.fill")
                                     .font(.system(size: 18, weight: .bold))
-                                    .foregroundStyle(Pastel.beurre.texte)
+                                    .foregroundStyle(Theme.oliveTexte)
                                     .frame(width: 40, height: 40)
-                                    .background(Theme.carte, in: Circle())
+                                    .background(Pastel.olive.fond, in: Circle())
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(record.nom).font(.subheadline.weight(.semibold))
-                                    Text(record.texte).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                                    Text(record.texte).font(.footnote).foregroundStyle(Theme.gris).monospacedDigit()
                                 }
                             }
                             .accessibilityElement(children: .combine)
@@ -274,12 +274,12 @@ struct VueBilan: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .tuilePastel(.beurre, rayon: 24)
+                    .carteOlive(24)
                 }
                 if !bilan.groupes.isEmpty {
                     Text(bilan.groupes.map(Bibliotheque.nomGroupe).joined(separator: " · "))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                         .multilineTextAlignment(.center)
                 }
             }

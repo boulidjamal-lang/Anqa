@@ -20,9 +20,9 @@ struct FeuilleJournalAdmin: View {
                     .listRowBackground(Color.clear)
                 }
                 if let m = modele.message {
-                    Text(m).foregroundStyle(.secondary)
+                    Text(m).foregroundStyle(Theme.gris)
                 } else if modele.affichees.isEmpty {
-                    Text(modele.vide).foregroundStyle(.secondary)
+                    Text(modele.vide).foregroundStyle(Theme.gris)
                 } else {
                     ForEach(modele.affichees) { e in EntreeJournalVue(modele: modele, entree: e, ouverte: $ouverte) }
                 }
@@ -81,15 +81,15 @@ struct FeuilleIAAdmin: View {
                 Section {
                     let etat = application.clientIA?.etat
                     HStack {
-                        LibelleReglage(symbole: "sparkles", couleurs: Degrade.violet, titre: "Fonction serveur « ia »",
+                        LibelleReglage(symbole: "sparkles", titre: "Fonction serveur « ia »",
                                        precision: etat?.pret == true ? "La clé Gemini reste sur le serveur" : verifie ? "Pas de réponse : l'IA n'est pas en place" : "Vérification…")
                         Spacer(minLength: 6)
                         if verifie { EtatAdminVue(sorte: etat?.pret == true ? .ok : .attention, texte: etat?.pret == true ? "En ligne" : "Absente") }
                     }
                     if let r = etat?.restant {
-                        LibelleReglage(symbole: "gauge.with.dots.needle.33percent", couleurs: Degrade.bleu, titre: "Essais restants ce mois", precision: "\(r) sur \(ClientIA.essaisGratuits) pour ton compte")
+                        LibelleReglage(symbole: "gauge.with.dots.needle.33percent", titre: "Essais restants ce mois", precision: "\(r) sur \(ClientIA.essaisGratuits) pour ton compte")
                     } else if etat?.pret == true {
-                        LibelleReglage(symbole: "infinity", couleurs: Degrade.bleu, titre: "Essais", precision: etat?.pro == true ? "Sans limite (Pro)" : "Sans limite")
+                        LibelleReglage(symbole: "infinity", titre: "Essais", precision: etat?.pro == true ? "Sans limite (Pro)" : "Sans limite")
                     }
                 } footer: {
                     Text("La clé Gemini vit dans les secrets du serveur (GEMINI_API_KEY) : elle n'est jamais dans l'app ni dans un compte. Une fois la fonction « ia » en place, l'IA s'ouvre à tous les comptes.")
@@ -120,11 +120,11 @@ struct FeuilleMaintenanceAdmin: View {
                         Button {
                             confirmation = DemandeConfirmation(question: ModeleMaintenanceAdmin.questionUnites) { message = await m.corrigerUnites() }
                         } label: {
-                            LigneVers(symbole: "drop.fill", couleurs: Degrade.cyan, titre: m.avancement ?? "Corriger les unités g/ml", precision: "Boissons encore en grammes, sur les journées de tous les comptes")
+                            LigneVers(symbole: "drop.fill", ton: .eau, titre: m.avancement ?? "Corriger les unités g/ml", precision: "Boissons encore en grammes, sur les journées de tous les comptes")
                         }
                         .disabled(m.avancement != nil)
                         Button { doublons = true } label: {
-                            LigneVers(symbole: "square.on.square", couleurs: Degrade.orange, titre: "Analyser les doublons d'aliments", precision: "Toute la base et les aliments partagés : identiques, mêmes noms, noms proches")
+                            LigneVers(symbole: "square.on.square", titre: "Analyser les doublons d'aliments", precision: "Toute la base et les aliments partagés : identiques, mêmes noms, noms proches")
                         }
                         Button {
                             Task {
@@ -132,7 +132,7 @@ struct FeuilleMaintenanceAdmin: View {
                                 confirmation = DemandeConfirmation(question: m.questionCopies(copies), bouton: "Retirer", destructif: true) { await m.retirerCopies(copies) }
                             }
                         } label: {
-                            LigneVers(symbole: "sparkles.rectangle.stack", couleurs: Degrade.vert, titre: "Retirer les copies d'aliments de la base", precision: "Aliments en attente déjà présents dans la base commune")
+                            LigneVers(symbole: "sparkles.rectangle.stack", titre: "Retirer les copies d'aliments de la base", precision: "Aliments en attente déjà présents dans la base commune")
                         }
                     } footer: {
                         if let n = m.noteCopies { Text(n) }
@@ -177,7 +177,7 @@ struct FeuilleDoublonsAdmin: View {
                     ForEach(Array(modele.familles().enumerated()), id: \.offset) { _, f in
                         Section(f.titre) {
                             ForEach(f.groupes.prefix(400)) { g in CarteDoublon(modele: modele, groupe: g, confirmation: $confirmation, message: $message) }
-                            if f.groupes.count > 400 { Text("… et " + JSONValeur.nombreFr(Double(f.groupes.count - 400), decimales: 0) + " autres familles.").font(.footnote).foregroundStyle(.secondary) }
+                            if f.groupes.count > 400 { Text("… et " + JSONValeur.nombreFr(Double(f.groupes.count - 400), decimales: 0) + " autres familles.").font(.footnote).foregroundStyle(Theme.gris) }
                         }
                     }
                 }
@@ -202,7 +202,7 @@ private struct CarteDoublon: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(l.nom).font(.footnote.weight(i == 0 ? .bold : .regular))
-                        Text(AdminAliments.meta(l, gardee: i == 0)).font(.caption2).foregroundStyle(.secondary)
+                        Text(AdminAliments.meta(l, gardee: i == 0)).font(.caption2).foregroundStyle(Theme.gris)
                     }
                     Spacer(minLength: 4)
                     if modele.retirable(l, dans: groupe) {

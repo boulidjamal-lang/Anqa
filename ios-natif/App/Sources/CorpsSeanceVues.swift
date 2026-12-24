@@ -21,12 +21,12 @@ struct CarteCorpsSeance: View {
         VStack(alignment: .leading, spacing: 12) {
             if let alerte = corps.alerte {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.glucides)
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.attention)
                     Text(alerte).font(.footnote).fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.glucides.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Theme.attention.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .accessibilityElement(children: .combine)
             }
             HStack(alignment: .center, spacing: 14) {
@@ -34,11 +34,11 @@ struct CarteCorpsSeance: View {
                     .frame(width: 150, height: 170)
                 VStack(alignment: .leading, spacing: 6) {
                     if corps.semaine.isEmpty {
-                        Text("Coche une série : le muscle travaillé se colore.").font(.footnote).foregroundStyle(.secondary)
+                        Text("Coche une série : le muscle travaillé se colore.").font(.footnote).foregroundStyle(Theme.gris)
                     } else {
                         Flux(espace: 5) {
                             ForEach(corps.semaine, id: \.groupe) { t in
-                                (Text(Bibliotheque.nomGroupe(t.groupe) + " ") + Text(ZonesVolume.formatSeries(t.n)).fontWeight(.bold).foregroundStyle(Theme.accent))
+                                (Text(Bibliotheque.nomGroupe(t.groupe) + " ") + Text(ZonesVolume.formatSeries(t.n)).fontWeight(.bold).foregroundStyle(Theme.encre))
                                     .font(.caption)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
@@ -52,7 +52,7 @@ struct CarteCorpsSeance: View {
             if !corps.cadrans.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Ta semaine par muscle").font(.subheadline.weight(.bold))
-                    Text("Touche un muscle pour le détail").font(.caption).foregroundStyle(.secondary)
+                    Text("Touche un muscle pour le détail").font(.caption).foregroundStyle(Theme.gris)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 10) {
@@ -72,7 +72,7 @@ struct CarteCorpsSeance: View {
                 if let g = ouvert, let c = corps.cadrans.first(where: { $0.groupe == g }) {
                     Text(c.detail)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -101,7 +101,7 @@ struct CadranZone: View {
             Text(cadran.nom).font(.system(size: 11, weight: .semibold)).lineLimit(1)
             Text(cadran.zoneCourt).font(.system(size: 10, weight: .bold)).foregroundStyle(TeintesZones.texte(cadran.zone)).lineLimit(1)
             if !cadran.texteAujourdHui.isEmpty {
-                Text(cadran.texteAujourdHui).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                Text(cadran.texteAujourdHui).font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.gris)
             }
         }
         .frame(width: 78)

@@ -11,7 +11,7 @@ struct SectionDefis: View {
             Section {
                 if modele.defisAffiches.isEmpty {
                     Text("Un exercice, 7 à 30 jours : vos séances font le classement en direct, le premier gagne un badge.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(Theme.gris)
                 }
                 ForEach(modele.defisAffiches) { d in
                     CarteDefi(modele: modele, defi: d, quitter: $quitter)
@@ -41,11 +41,11 @@ struct CarteDefi: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(defi.exerciceNom).font(.system(size: 17, weight: .bold))
-                    Text("\(defi.critere.nom) · \(modele.quand(defi))").font(.caption).foregroundStyle(.secondary)
+                    Text("\(defi.critere.nom) · \(modele.quand(defi))").font(.caption).foregroundStyle(Theme.gris)
                 }
                 Spacer()
                 if defi.moiAccepte && !fini {
-                    Button { quitter = defi } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).font(.system(size: 20)).toucherLarge() }
+                    Button { quitter = defi } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.gris).font(.system(size: 20)).toucherLarge() }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Quitter le défi")
                 }
@@ -75,7 +75,7 @@ struct CarteDefi: View {
             let (v, u) = Defis.valeur(defi, x.score)
             HStack(spacing: 10) {
                 Group {
-                    if i == 0 && modele.gagnant(defi, cl) { Text("🏆") } else { Text("\(i + 1)").foregroundStyle(i == 0 ? Pastel.peche.fort : .secondary) }
+                    if i == 0 && modele.gagnant(defi, cl) { Text("🏆") } else { Text("\(i + 1)").foregroundStyle(i == 0 ? Theme.oliveTexte : Theme.gris) }
                 }
                 .font(.system(size: 15, weight: .heavy, design: .rounded)).frame(width: 24)
                 BulleGymbro(pseudo: x.pseudo, taille: 30, avatar: x.moi ? nil : modele.profils[x.pseudo.lowercased()]?.avatar)
@@ -88,7 +88,7 @@ struct CarteDefi: View {
         }
         let attente = defi.membres.filter { !$0.accepte }.count
         if attente > 0 {
-            Text("\(attente) invitation\(attente > 1 ? "s" : "") en attente").font(.caption).foregroundStyle(.secondary)
+            Text("\(attente) invitation\(attente > 1 ? "s" : "") en attente").font(.caption).foregroundStyle(Theme.gris)
         }
     }
 }
@@ -121,7 +121,7 @@ struct FeuilleNouveauDefi: View {
                         }
                         .accessibilityAddTraits(modele.brouillon?.exerciceId == e.id ? .isSelected : [])
                     }
-                    if modele.propositionsDefi.isEmpty { Text("Aucun exercice trouvé.").foregroundStyle(.secondary) }
+                    if modele.propositionsDefi.isEmpty { Text("Aucun exercice trouvé.").foregroundStyle(Theme.gris) }
                 }
                 Section("Durée") {
                     Picker("Durée", selection: champ(\.jours, 14)) {

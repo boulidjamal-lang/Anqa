@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import AskesisCoeur
 
-/// Les pas et l'eau de l'écran Repas, côte à côte : la chaussure qui verdit vers les 7 500 pas et la gourde qui se remplit,
+/// Les pas et l'eau de l'écran Repas, côte à côte : la chaussure qui se remplit vers les 7 500 pas et la gourde qui se remplit,
 /// chacune avec + au-dessus de −. Une touche fait 500 pas ou 250 ml ; tenu, le bouton continue de plus en plus vite, et le
 /// total ne s'écrit qu'au lâcher. Toucher un dessin ouvre la saisie exacte. (Le poids se note et se suit dans Progrès › Corps.)
 struct CarteEauPas: View {
@@ -23,8 +23,6 @@ struct CarteEauPas: View {
 /// Le fond commun des deux tuiles, et la quantité en cours (« +1 500 pas ») posée en haut à gauche pendant un appui.
 private struct FondTuile: ViewModifier {
     let etiquette: String?
-    /// Le pastel d'Olive de la tuile : menthe pour les pas, ciel pour l'eau.
-    let pastel: Pastel
 
     func body(content: Content) -> some View {
         content
@@ -32,7 +30,7 @@ private struct FondTuile: ViewModifier {
             .padding(.leading, 8)
             .padding(.trailing, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .tuilePastel(pastel, rayon: 24)
+            .carteOlive(24)
             .overlay(alignment: .topLeading) {
                 if let etiquette {
                     Text(etiquette)
@@ -62,7 +60,7 @@ private func texteAttente(_ x: Double, pas: Bool) -> String {
 
 // MARK: Les pas
 
-/// La chaussure : le vert monte du talon vers la pointe et fonce à mesure qu'on approche des 7 500 pas (le repère santé), où ses
+/// La chaussure : l'olive monte du talon vers la pointe et fonce à mesure qu'on approche des 7 500 pas (le repère santé), où ses
 /// ailes s'ouvrent.
 struct TuilePas: View {
     let modele: ModeleRepas
@@ -88,7 +86,7 @@ struct TuilePas: View {
                     Text(atteint ? JSONValeur.nombreFr(pas, decimales: 0) + "\u{a0}pas ✓" : JSONValeur.nombreFr(pas, decimales: 0) + " / 7\u{a0}500")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(Pastel.menthe.texte)
+                        .foregroundStyle(Theme.encre)
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -104,7 +102,7 @@ struct TuilePas: View {
                 BoutonRepete(symbole: "minus", libelle: "Retirer 500 pas", actif: pas > 0, tic: { avancer(-500) }, valider: valider, annuler: annuler)
             }
         }
-        .modifier(FondTuile(etiquette: etiquette, pastel: .menthe))
+        .modifier(FondTuile(etiquette: etiquette))
         .sensoryFeedback(.selection, trigger: tics)
         .sensoryFeedback(.success, trigger: bravo)
         // Un autre jour : ce qui était en cours d'appui ne le suit pas.
@@ -150,7 +148,7 @@ struct TuilePas: View {
     }
 }
 
-/// La chaussure vue de dessus, dessinée à l'encre comme Hector : le papier, le vert qui monte du talon vers la pointe en vague et
+/// La chaussure vue de dessus, dessinée à l'encre comme Hector : le papier, l'olive qui monte du talon vers la pointe en vague et
 /// fonce à mesure qu'on approche du repère, puis l'image de l'encre par-dessus (semelle, lacets et leurs boucles, tirette corail, le T
 /// de l'app sur la semelle intérieure). Au repère, elle se redresse et des ailes s'ouvrent à son talon, celles des sandales d'Hermès.
 /// Les images viennent de `Dessins/chaussure` ; elles sont les mêmes en clair et en sombre, comme un autocollant.
@@ -171,10 +169,10 @@ struct VueChaussure: View {
             ZStack(alignment: .topLeading) {
                 aile(k)
                 aile(k).scaleEffect(x: -1, y: 1)
-                FormeChaussure(partie: .semelle).fill(Pastel.menthe.ombre).offset(y: 18 * k)
+                FormeChaussure(partie: .semelle).fill(Pastel.sable.ombre).offset(y: 18 * k)
                 FormeChaussure(partie: .semelle).fill(Self.papier)
                 VagueChaussure(part: part)
-                    .fill(Theme.pas.opacity(0.35 + 0.65 * part))
+                    .fill(Theme.olive.opacity(0.45 + 0.55 * part))
                     .clipShape(FormeChaussure(partie: .tige))
                     .opacity(part > 0 ? 1 : 0)
                     .animation(.spring(response: 0.5, dampingFraction: 0.85), value: part)
@@ -203,7 +201,7 @@ struct VueChaussure: View {
     }
 }
 
-/// Le vert de la chaussure : plein du talon jusqu'à une vague, qui monte avec la part (au repère, toute la chaussure).
+/// L'olive de la chaussure : pleine du talon jusqu'à une vague, qui monte avec la part (au repère, toute la chaussure).
 private struct VagueChaussure: Shape {
     var part: Double
     var animatableData: Double {
@@ -229,7 +227,7 @@ private struct VagueChaussure: Shape {
     }
 }
 
-/// Les deux formes de la chaussure que l'app remplit : la semelle (le papier) et la tige (le vert). Les nombres sont ceux de
+/// Les deux formes de la chaussure que l'app remplit : la semelle (le papier) et la tige (l'olive). Les nombres sont ceux de
 /// `Dessins/chaussure/encre.js` : le départ, puis des courbes (deux poignées et l'arrivée).
 private struct FormeChaussure: Shape {
     enum Partie { case semelle, tige }
@@ -295,7 +293,7 @@ struct TuileEau: View {
                     Text(Repas.texteLitres(bu) + " / " + modele.eau.litresBesoin + "\u{a0}L" + (atteint ? " ✓" : ""))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(Pastel.ciel.texte)
+                        .foregroundStyle(Theme.encre)
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
@@ -311,7 +309,7 @@ struct TuileEau: View {
                 BoutonRepete(symbole: "minus", libelle: "Retirer 250 ml", actif: bu > 0, tic: { avancer(-250) }, valider: valider, annuler: annuler)
             }
         }
-        .modifier(FondTuile(etiquette: etiquette, pastel: .ciel))
+        .modifier(FondTuile(etiquette: etiquette))
         .sensoryFeedback(.selection, trigger: tics)
         .sensoryFeedback(.success, trigger: bravo)
         .onAppear {

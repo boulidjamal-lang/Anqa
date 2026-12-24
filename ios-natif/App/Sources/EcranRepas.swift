@@ -515,7 +515,7 @@ struct Resume: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(modele.reste >= 0 ? "Reste" : "Dépassé de")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(ModeleRepas.nombre(abs(modele.reste)))
                             .font(.system(size: 46, weight: .bold, design: .rounded))
@@ -523,11 +523,11 @@ struct Resume: View {
                             .foregroundStyle(modele.reste >= 0 ? Theme.encre : Theme.alerte)
                         Text("kcal")
                             .font(.title3.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.gris)
                     }
                     Text("\(ModeleRepas.nombre(modele.totaux.kcal)) mangées sur \(ModeleRepas.nombre(modele.cibles.cible))")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                         .monospacedDigit()
                 }
                 Spacer(minLength: 12)
@@ -545,7 +545,7 @@ struct Resume: View {
             if let prevue = modele.cibles.seancePrevue, modele.cibles.prevueObjectif > 0 {
                 Label("Séance prévue\(prevue.programmeNom?.texte.map { " (\($0))" } ?? "") : \(ModeleRepas.nombre(modele.cibles.prevueObjectif)) kcal déjà comptées dans l'objectif.", systemImage: "dumbbell.fill")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
 
             Button(action: detail) {
@@ -574,7 +574,7 @@ struct Anneau: View {
             Circle().stroke(Theme.creux, lineWidth: 9)
             Circle()
                 .trim(from: 0, to: max(0.001, avancement))
-                .stroke(depasse ? Theme.alerte : Theme.accent, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                .stroke(depasse ? Theme.alerte : Theme.olive, style: StrokeStyle(lineWidth: 9, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.easeOut(duration: 0.5), value: avancement)
             Text("\(Int((avancement * 100).rounded()))\u{a0}%")
@@ -595,7 +595,7 @@ struct BarreMacro: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(nom).font(.caption).foregroundStyle(.secondary)
+            Text(nom).font(.caption).foregroundStyle(Theme.gris)
             GeometryReader { geometrie in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.creux)
@@ -638,14 +638,14 @@ struct LigneAliment: View {
                     }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             }
             Spacer(minLength: 10)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(ModeleRepas.nombre(aliment.kcal))
                     .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .monospacedDigit()
-                Text("kcal").font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+                Text("kcal").font(.caption2.weight(.medium)).foregroundStyle(Theme.gris)
             }
         }
         .padding(.vertical, 2)

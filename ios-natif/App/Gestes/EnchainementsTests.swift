@@ -569,9 +569,9 @@ final class EnchainementsTests: XCTestCase {
         amener(plus)
         photo("pas-avant")
         let tuile = contenant("Pas du jour : ").frame
-        // Au milieu de l'aile de droite : (340, 364) dans le dessin de 300 × 562, haut de 86 points et centré dans la tuile.
-        let k = 86.0 / 562, x = tuile.midX + (340 - 150) * k, y = tuile.minY + 364 * k
-        XCTAssertLessThan(couleur(x, y)[0], 230, "pas d'aile avant le repère : le vert de la tuile")
+        // La place de l'aile de droite : (305, 335), 90 × 95 dans le dessin de 300 × 562, haut de 86 points et centré dans la tuile.
+        let k = 86.0 / 562, aile = CGRect(x: tuile.midX + (305 - 150) * k, y: tuile.minY + 335 * k, width: 90 * k, height: 95 * k)
+        XCTAssertGreaterThan(plusSombre(aile), 200, "pas d'aile avant le repère : la carte est vide à cet endroit")
         for i in 1...3 {
             plus.tap()
             photo("pas-\(i)")
@@ -581,11 +581,11 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertTrue(pas.filter(\.isNumber).hasPrefix("7700"), "les pas n'ont pas franchi 7 500 : \(pas)")
         attendre(1.5)
         photo("pas-ailes")
-        XCTAssertGreaterThan(couleur(x, y)[0], 240, "l'aile est ouverte : le blanc du papier")
+        XCTAssertLessThan(plusSombre(aile), 120, "l'aile est ouverte : son trait d'encre")
         app.buttons["Retirer 500 pas"].firstMatch.tap()
         attendre(1.5)
         photo("pas-dessous")
-        XCTAssertLessThan(couleur(x, y)[0], 230, "sous le repère, l'aile est repliée")
+        XCTAssertGreaterThan(plusSombre(aile), 200, "sous le repère, l'aile est repliée")
     }
 
     /// Le profil s'ouvre par le rond, le même sur les trois onglets, et rend l'onglet d'où l'on vient. Il n'y a plus d'onglet Moi.

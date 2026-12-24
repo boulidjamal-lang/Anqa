@@ -2,10 +2,10 @@ import SwiftUI
 import Charts
 import AskesisCoeur
 
-/// La couleur d'une évolution : « bon » en vert, « mauvais » en rouge, le reste discret.
+/// La couleur d'une évolution : « bon » en olive, « mauvais » en rouge, le reste discret.
 enum TeinteSens {
     static func couleur(_ sens: String) -> Color {
-        sens == "bon" ? Theme.accent : sens == "mauvais" ? Theme.alerte : Theme.gris
+        sens == "bon" ? Theme.oliveTexte : sens == "mauvais" ? Theme.alerte : Theme.gris
     }
 }
 
@@ -22,18 +22,18 @@ struct SectionsProgresCardio: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(ProgresCardio.titreSemaine)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text(cardio.semaine.minutes)
                             .font(.system(size: 26, weight: .bold, design: .rounded))
                             .monospacedDigit()
                         Text(cardio.semaine.sur)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.gris)
                     }
                     Text(cardio.semaine.conseil)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -57,7 +57,7 @@ struct SectionsProgresCardio: View {
             LegendeIntensites()
             Text(cardio.noteSemaines)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
         }
         Section(ProgresCardio.titreAllure) {
             if cardio.sports.count >= 2 {
@@ -76,7 +76,7 @@ struct SectionsProgresCardio: View {
             }
             Text(cardio.noteAllure)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
         }
         Section(ProgresCardio.titreRecords) {
             HStack(alignment: .top, spacing: 10) {
@@ -96,7 +96,7 @@ struct SectionsProgresCardio: View {
                         .monospacedDigit()
                     Text(ProgresCardio.legendePas)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                     if !cardio.evolutionPas.isEmpty {
                         Text(cardio.evolutionPas)
                             .font(.footnote.weight(.semibold))
@@ -108,11 +108,11 @@ struct SectionsProgresCardio: View {
             } else if let vide = cardio.pasVide {
                 Text(vide)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
             }
             if cardio.pasParJour.contains(where: { ($0 ?? 0) > 0 }) {
                 CourbeObjectif(etiquettes: cardio.etiquettes, valeurs: cardio.pasParJour, objectifs: cardio.pasParJour.map { _ in nil }, weekEnds: [], nom: "Pas", unite: "",
-                               couleur: Theme.cardio)
+                               couleur: Theme.olive)
                     .frame(height: 180)
                     .padding(.vertical, 4)
                     .accessibilityLabel("Pas de chaque jour de la période")
@@ -132,7 +132,7 @@ struct AnneauPart: View {
                 .stroke(Theme.encre.opacity(0.1), lineWidth: 8)
             Circle()
                 .trim(from: 0, to: max(0, min(1, part)))
-                .stroke(LinearGradient(colors: Degrade.orange, startPoint: .top, endPoint: .bottom), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .stroke(LinearGradient(colors: Degrade.olive, startPoint: .top, endPoint: .bottom), style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(texte)
                 .font(.footnote.weight(.bold))
@@ -156,7 +156,7 @@ struct TuileChiffre: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(titre)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(valeur)
                     .font(.system(size: 24, weight: .bold, design: .rounded))
@@ -166,7 +166,7 @@ struct TuileChiffre: View {
                 if !unite.isEmpty {
                     Text(unite)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.gris)
                         .lineLimit(1)
                 }
             }
@@ -202,7 +202,7 @@ struct TuileRecord: View {
             if !record.sous.isEmpty {
                 Text(record.sous)
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -233,7 +233,7 @@ struct LegendeIntensites: View {
             }
         }
         .font(.caption2)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.gris)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .accessibilityHidden(true)
@@ -249,7 +249,7 @@ struct BulleGraphique: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(titre)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.gris)
             ForEach(Array(lignes.enumerated()), id: \.offset) { _, ligne in
                 Text(ligne)
                     .font(.caption2.weight(.semibold))
@@ -365,14 +365,14 @@ struct CourbeAllure: View {
         Chart {
             ForEach(points) { point in
                 AreaMark(x: .value("Sortie", Double(point.id)), yStart: .value(nom, pire), yEnd: .value(nom, point.valeur))
-                    .foregroundStyle(LinearGradient(colors: [Theme.cardio.opacity(0.26), Theme.cardio.opacity(0)], startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(LinearGradient(colors: [Theme.olive.opacity(0.26), Theme.olive.opacity(0)], startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.monotone)
                 LineMark(x: .value("Sortie", Double(point.id)), y: .value(nom, point.valeur))
-                    .foregroundStyle(Theme.cardio)
+                    .foregroundStyle(Theme.olive)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.monotone)
                 PointMark(x: .value("Sortie", Double(point.id)), y: .value(nom, point.valeur))
-                    .foregroundStyle(Theme.cardio)
+                    .foregroundStyle(Theme.olive)
                     .symbolSize(28)
             }
             if let choisi {

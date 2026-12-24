@@ -17,8 +17,7 @@ struct FeuilleJournee: View {
                 Section {
                     ForEach(modele.detail.lignes) { ligne in
                         HStack(alignment: .center, spacing: 12) {
-                            let i = FeuilleJournee.icone(ligne.libelle)
-                            TuileIcone(symbole: i.symbole, couleurs: i.couleurs, taille: 28)
+                            TuileIcone(symbole: FeuilleJournee.icone(ligne.libelle), taille: 28)
                             Text(ligne.libelle)
                             Spacer(minLength: 12)
                             Text(ligne.valeur).monospacedDigit().foregroundStyle(ligne.total ? Theme.encre : Theme.gris)
@@ -36,10 +35,10 @@ struct FeuilleJournee: View {
                 }
                 Section {
                     HStack(spacing: 12) {
-                        TuileIcone(symbole: "drop.fill", couleurs: Degrade.cyan, taille: 28)
+                        TuileIcone(symbole: "drop.fill", ton: .eau, taille: 28)
                         Text(modele.detail.eau.libelle)
                         Spacer(minLength: 12)
-                        Text(modele.detail.eau.valeur).monospacedDigit().foregroundStyle(.secondary)
+                        Text(modele.detail.eau.valeur).monospacedDigit().foregroundStyle(Theme.gris)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -48,7 +47,7 @@ struct FeuilleJournee: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Un bilan de ta nutrition et de ton activité ce jour-là, séance comprise.")
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.gris)
                             Button {
                                 Task { await modele.analyserJour() }
                             } label: {
@@ -63,7 +62,7 @@ struct FeuilleJournee: View {
                             case .enCours:
                                 HStack(spacing: 8) {
                                     ProgressView()
-                                    Text("Analyse en cours…").font(.footnote).foregroundStyle(.secondary)
+                                    Text("Analyse en cours…").font(.footnote).foregroundStyle(Theme.gris)
                                 }
                             case .texte(let t):
                                 SortieIA(texte: t)
@@ -80,7 +79,7 @@ struct FeuilleJournee: View {
                         ForEach(DetailDepense.explications, id: \.titre) { explication in
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(explication.titre).font(.subheadline.weight(.semibold))
-                                Text(explication.texte).font(.footnote).foregroundStyle(.secondary)
+                                Text(explication.texte).font(.footnote).foregroundStyle(Theme.gris)
                             }
                             .padding(.vertical, 2)
                         }
@@ -109,15 +108,15 @@ struct FeuilleJournee: View {
 }
 
 extension FeuilleJournee {
-    /// La tuile de chaque ligne de la dépense, d'après son libellé.
-    static func icone(_ libelle: String) -> (symbole: String, couleurs: [Color]) {
-        if libelle.hasPrefix("Métabolisme") || libelle.hasPrefix("Ramené") { return ("flame.fill", Degrade.orange) }
-        if libelle.hasPrefix("Vie courante") { return ("figure.stand", Degrade.cyan) }
-        if libelle.hasPrefix("Pas") { return ("figure.walk", Degrade.vert) }
-        if libelle.hasPrefix("Séance") { return ("dumbbell.fill", Degrade.teal) }
-        if libelle.hasPrefix("Ajustement") { return ("scalemass.fill", Degrade.bleu) }
-        if libelle.hasPrefix("Dépense") { return ("bolt.fill", Degrade.rose) }
-        if libelle.hasPrefix("Objectif") { return ("target", Degrade.vert) }
-        return ("circle.fill", Degrade.gris)
+    /// L'icône de chaque ligne de la dépense, d'après son libellé.
+    static func icone(_ libelle: String) -> String {
+        if libelle.hasPrefix("Métabolisme") || libelle.hasPrefix("Ramené") { return "flame.fill" }
+        if libelle.hasPrefix("Vie courante") { return "figure.stand" }
+        if libelle.hasPrefix("Pas") { return "figure.walk" }
+        if libelle.hasPrefix("Séance") { return "dumbbell.fill" }
+        if libelle.hasPrefix("Ajustement") { return "scalemass.fill" }
+        if libelle.hasPrefix("Dépense") { return "bolt.fill" }
+        if libelle.hasPrefix("Objectif") { return "target" }
+        return "circle.fill"
     }
 }

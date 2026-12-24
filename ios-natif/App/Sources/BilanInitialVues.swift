@@ -27,9 +27,9 @@ struct FeuilleBilanInitial: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
                     ProgressView(value: modele.avancement)
-                        .tint(Theme.accent)
+                        .tint(Theme.olive)
                         .animation(.easeOut(duration: 0.3), value: modele.avancement)
-                    Text(modele.libelleEtape).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(modele.libelleEtape).font(.footnote.weight(.semibold)).foregroundStyle(Theme.gris)
                 }
                 switch modele.etape {
                 case 1: identite(modele)
@@ -57,17 +57,17 @@ struct FeuilleBilanInitial: View {
         }
     }
 
-    private func option(_ titre: String, _ sous: String?, _ symbole: String, _ teinte: Color, choisi: Bool, _ action: @escaping () -> Void) -> some View {
+    private func option(_ titre: String, _ sous: String?, _ symbole: String, choisi: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: symbole)
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(teinte)
+                    .foregroundStyle(Theme.encre)
                     .frame(width: 42, height: 42)
-                    .background(teinte.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Theme.creux, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(titre).font(.headline).foregroundStyle(Theme.encre)
-                    if let sous { Text(sous).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading) }
+                    if let sous { Text(sous).font(.footnote).foregroundStyle(Theme.gris).multilineTextAlignment(.leading) }
                 }
                 Spacer(minLength: 4)
                 if choisi { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
@@ -102,12 +102,12 @@ struct FeuilleBilanInitial: View {
         @Bindable var m = modele
         entete("Bienvenue sur Askēsis", "sparkles", "Quelques questions pour calculer tes besoins caloriques. Tout reste modifiable ensuite.")
         VStack(alignment: .leading, spacing: 8) {
-            Text("Sexe").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Sexe").font(.footnote.weight(.semibold)).foregroundStyle(Theme.gris)
             HStack(spacing: 12) {
-                option("Homme", nil, "figure.stand", Pastel.ciel.fort, choisi: modele.genre == "m") { modele.genre = "m" }
-                option("Femme", nil, "figure.stand.dress", Pastel.lavande.fort, choisi: modele.genre == "f") { modele.genre = "f" }
+                option("Homme", nil, "figure.stand", choisi: modele.genre == "m") { modele.genre = "m" }
+                option("Femme", nil, "figure.stand.dress", choisi: modele.genre == "f") { modele.genre = "f" }
             }
-            Text("Le métabolisme de base se calcule différemment.").font(.caption).foregroundStyle(.secondary)
+            Text("Le métabolisme de base se calcule différemment.").font(.caption).foregroundStyle(Theme.gris)
         }
         HStack(spacing: 12) {
             saisie("Âge", "ans", $m.age, .numberPad, .age)
@@ -120,13 +120,13 @@ struct FeuilleBilanInitial: View {
 
     private func saisie(_ titre: String, _ unite: String, _ texte: Binding<String>, _ clavier: UIKeyboardType, _ id: Champ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(titre).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            Text(titre).font(.footnote.weight(.semibold)).foregroundStyle(Theme.gris)
             HStack {
                 TextField(unite, text: texte)
                     .keyboardType(clavier)
                     .focused($champ, equals: id)
                     .font(.title3.weight(.semibold))
-                Text(unite).foregroundStyle(.secondary)
+                Text(unite).foregroundStyle(Theme.gris)
             }
             .champDeSaisie()
         }
@@ -137,11 +137,10 @@ struct FeuilleBilanInitial: View {
     @ViewBuilder
     private func activite(_ modele: ModeleBilanInitial) -> some View {
         entete("Ton quotidien", "figure.walk", "Elle sert à estimer ta dépense les jours où tes pas ne sont pas notés.")
-        let teintes: [UInt32] = [0x64748B, 0x10B981, 0x0EA5E9, 0xF97316]
         let symboles = ["chair.lounge", "figure.walk", "figure.run", "hammer"]
         VStack(spacing: 10) {
             ForEach(Array(BilanInitial.activites.enumerated()), id: \.offset) { i, a in
-                option(a.titre, a.sous, symboles[i], Color(uiColor: UIColor(hexa: teintes[i])), choisi: modele.pas == a.pas) { modele.pas = a.pas }
+                option(a.titre, a.sous, symboles[i], choisi: modele.pas == a.pas) { modele.pas = a.pas }
             }
         }
         erreur(modele)
@@ -156,11 +155,10 @@ struct FeuilleBilanInitial: View {
     @ViewBuilder
     private func objectif(_ modele: ModeleBilanInitial) -> some View {
         entete("Ton objectif", "target", "Modifiable à tout moment dans ton Profil, sans toucher à tes journées passées.")
-        let teintes: [UInt32] = [0x0EA5E9, 0x10B981, 0xF97316, 0x6366F1]
         let symboles = ["arrow.down", "equal", "arrow.up", "arrow.triangle.2.circlepath"]
         VStack(spacing: 10) {
             ForEach(Array(BilanInitial.objectifs.enumerated()), id: \.offset) { i, o in
-                option(o.titre, o.sous, symboles[i], Color(uiColor: UIColor(hexa: teintes[i])), choisi: modele.objectif == o.cle) { modele.objectif = o.cle }
+                option(o.titre, o.sous, symboles[i], choisi: modele.objectif == o.cle) { modele.objectif = o.cle }
             }
         }
         erreur(modele)
@@ -177,8 +175,8 @@ struct FeuilleBilanInitial: View {
         entete("C'est prêt", "checkmark.seal.fill", "")
         if let a = modele.apercu {
             VStack(spacing: 2) {
-                Text(a.cible).font(.system(size: 64, weight: .heavy, design: .rounded)).foregroundStyle(Theme.accent).monospacedDigit()
-                Text("kcal par jour").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Text(a.cible).font(.system(size: 64, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre).monospacedDigit()
+                Text("kcal par jour").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.gris)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
@@ -196,10 +194,10 @@ struct FeuilleBilanInitial: View {
             .padding(.horizontal, 16)
             .carteOlive(18)
             if let plancher = a.plancher {
-                Text(plancher).font(.footnote).foregroundStyle(.secondary)
+                Text(plancher).font(.footnote).foregroundStyle(Theme.gris)
             }
         }
-        Text("Ce chiffre s'ajuste chaque jour selon tes pas et tes séances. Il n'est pas figé.").font(.footnote).foregroundStyle(.secondary)
+        Text("Ce chiffre s'ajuste chaque jour selon tes pas et tes séances. Il n'est pas figé.").font(.footnote).foregroundStyle(Theme.gris)
         HStack(spacing: 10) {
             bouton("Retour", principal: false) { modele.aller(3) }
             bouton("Commencer") { modele.terminer() }

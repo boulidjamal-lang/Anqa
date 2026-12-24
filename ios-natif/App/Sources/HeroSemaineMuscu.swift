@@ -3,18 +3,8 @@ import UIKit
 import AskesisCoeur
 
 extension TeintesZones {
-    /// Les mêmes couleurs, pour dessiner le corps (`COULEURS_ZONES`).
-    static func uiCouleur(_ zone: String, sombre: Bool) -> UIColor? {
-        switch zone {
-        // Plus clair qu'un muscle au repos (en sombre) : « trop peu » se distingue de « rien ».
-        case "sous": return UIColor(hexa: sombre ? 0x9BA5BA : 0x9AA3B2)
-        case "mv": return UIColor(hexa: 0x4F7CFF)
-        case "mev": return UIColor(hexa: sombre ? 0xC5E34A : 0xA0B81A)
-        case "mav": return UIColor(hexa: sombre ? 0x10B981 : 0x0E9F6E)
-        case "mrv": return UIColor(hexa: 0xFF453A)
-        default: return nil
-        }
-    }
+    /// Les mêmes couleurs, pour dessiner le corps.
+    static func uiCouleur(_ zone: String, sombre: Bool) -> UIColor? { teinte(zone).map { UIColor(hexa: sombre ? $0.sombre : $0.clair) } }
 }
 
 /// « Ta semaine » (Séance › Musculation) : le corps qui pivote, des cheveux aux pieds, chaque muscle dans la couleur de sa zone
@@ -71,8 +61,8 @@ struct HeroSemaineMuscu: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background { fond }
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        // Le relief d'Olive : l'ombre pleine de la tuile, de sa teinte.
-        .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Pastel.ciel.ombre).offset(y: 4))
+        // Le relief d'Olive : l'ombre pleine de la carte.
+        .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Theme.ombreCarte).offset(y: 4))
         .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .onTapGesture(perform: ouvrir)
         .accessibilityAddTraits(.isButton)
@@ -94,7 +84,7 @@ struct HeroSemaineMuscu: View {
                 .font(.system(size: 12, weight: .bold))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(Capsule().fill(Theme.carte.opacity(sombre ? 0.35 : 0.75)))
+                .background(Capsule().fill(Theme.creux))
                 .foregroundStyle(texte)
                 .contentShape(Capsule())
         }
@@ -116,10 +106,10 @@ struct HeroSemaineMuscu: View {
     }
 
     private var fond: some View {
+        // Une carte, avec un peu de sable derrière le corps.
         ZStack {
-            Pastel.ciel.fond
-            RadialGradient(colors: [Theme.carte.opacity(sombre ? 0.10 : 0.55), .clear], center: UnitPoint(x: 0.78, y: 0.40), startRadius: 0, endRadius: 230)
-            RadialGradient(colors: [Pastel.lavande.fond.opacity(sombre ? 0.6 : 0.9), .clear], center: UnitPoint(x: 0.10, y: 0.90), startRadius: 0, endRadius: 200)
+            Theme.carte
+            RadialGradient(colors: [Theme.creux.opacity(0.6), Theme.creux.opacity(0)], center: UnitPoint(x: 0.78, y: 0.40), startRadius: 0, endRadius: 230)
         }
     }
 
@@ -131,7 +121,7 @@ struct HeroSemaineMuscu: View {
                 .tracking(1.6)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .foregroundStyle(Pastel.ciel.texte)
+                .foregroundStyle(Theme.gris)
                 .frame(width: 208, alignment: .leading)
                 .frame(width: Self.colonne, alignment: .leading)
             Text("Ta semaine")
@@ -178,7 +168,7 @@ struct HeroSemaineMuscu: View {
             .font(.system(size: 12.5, weight: .bold))
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.carte.opacity(sombre ? 0.35 : 0.75)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.creux))
     }
 
     private func pastille(_ zone: String) -> some View {
@@ -204,7 +194,7 @@ struct HeroSemaineMuscu: View {
             }
             if corps.records > 0 {
                 puce(HStack(spacing: 6) {
-                    Image(systemName: "trophy.fill").font(.system(size: 12)).foregroundStyle(Color(uiColor: UIColor(hexa: 0xF59E0B)))
+                    Image(systemName: "trophy.fill").font(.system(size: 12)).foregroundStyle(Theme.oliveTexte)
                     Text("\(corps.records)").font(.system(size: 15, weight: .heavy))
                     Text("record\(corps.records > 1 ? "s" : "") ce mois")
                 })
@@ -220,7 +210,7 @@ struct HeroSemaineMuscu: View {
                     Text(ZonesVolume.infos[zone]?.court ?? "")
                 }
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Pastel.ciel.texte)
+                .foregroundStyle(Theme.gris)
             }
         }
         .frame(maxWidth: 230, alignment: .leading)

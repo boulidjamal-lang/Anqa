@@ -16,12 +16,12 @@ struct CartePremiersPas: View {
                 anneau
                 VStack(alignment: .leading, spacing: 2) {
                     Text(premiersPas.titre).font(.system(size: 17, weight: .heavy))
-                    Text(premiersPas.sousTitre).font(.system(size: 13)).foregroundStyle(.secondary)
+                    Text(premiersPas.sousTitre).font(.system(size: 13)).foregroundStyle(Theme.gris)
                 }
                 Spacer(minLength: 8)
                 Button(premiersPas.boutonMasquer, action: masquer)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .buttonStyle(.plain)
             }
             // Chaque étape mène à ce qu'elle décrit, faite ou non : une étape cochée se refait ou se revoit.
@@ -29,16 +29,16 @@ struct CartePremiersPas: View {
                 Button { faire(e.cle) } label: {
                     HStack(spacing: 12) {
                         ZStack {
-                            Circle().strokeBorder(e.fait ? Theme.accent : Theme.gris.opacity(0.4), lineWidth: 2)
-                                .background(Circle().fill(e.fait ? Theme.accent : Color.clear))
-                            if e.fait { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white) }
+                            Circle().strokeBorder(e.fait ? Theme.olive : Theme.gris.opacity(0.4), lineWidth: 2)
+                                .background(Circle().fill(e.fait ? Theme.olive : Color.clear))
+                            if e.fait { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.surOlive) }
                         }
                         .frame(width: 22, height: 22)
                         .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(e.titre).font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(e.fait ? Theme.gris : Theme.encre)
-                                .strikethrough(e.fait, color: .secondary)
+                                .strikethrough(e.fait, color: Theme.gris)
                             Text(e.sous).font(.system(size: 12.5)).foregroundStyle(Theme.gris)
                         }
                         Spacer(minLength: 8)
@@ -77,14 +77,14 @@ struct CartePremiersPas: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(uiColor: .secondarySystemGroupedBackground)))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.carte))
     }
 
     private var anneau: some View {
         let part = premiersPas.etapes.isEmpty ? 0 : Double(premiersPas.faites) / Double(premiersPas.etapes.count)
         return ZStack {
             Circle().stroke(Theme.gris.opacity(0.2), lineWidth: 5)
-            Circle().trim(from: 0, to: part).stroke(Theme.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+            Circle().trim(from: 0, to: part).stroke(Theme.olive, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
             Text("\(premiersPas.faites)/\(premiersPas.etapes.count)").font(.system(size: 12, weight: .heavy)).monospacedDigit()
         }
         .frame(width: 46, height: 46)
@@ -107,7 +107,7 @@ struct FeuilleInterets: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Par où veux-tu commencer ?").font(.system(size: 24, weight: .heavy))
             Text("Tu pourras tout utiliser ensuite : c'est juste pour savoir quoi te montrer en premier.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(Theme.gris)
             ForEach(lignes, id: \.cle) { l in
                 let actif = choisis.contains(l.cle)
                 Button {
@@ -116,12 +116,12 @@ struct FeuilleInterets: View {
                     HStack(spacing: 14) {
                         Image(systemName: l.symbole)
                             .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(actif ? Color.white : Theme.accent)
+                            .foregroundStyle(actif ? Theme.surAccent : Theme.encre)
                             .frame(width: 42, height: 42)
-                            .background(actif ? Theme.accent : Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(actif ? Theme.accent : Theme.creux, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(l.titre).font(.system(size: 17, weight: .bold))
-                            Text(l.sous).font(.system(size: 13)).foregroundStyle(.secondary)
+                            Text(l.sous).font(.system(size: 13)).foregroundStyle(Theme.gris)
                         }
                         Spacer()
                         Image(systemName: actif ? "checkmark.circle.fill" : "circle")
@@ -129,7 +129,7 @@ struct FeuilleInterets: View {
                             .foregroundStyle(actif ? Theme.accent : Theme.gris.opacity(0.5))
                     }
                     .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(uiColor: .secondarySystemGroupedBackground)))
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.carte))
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(actif ? Theme.accent : Color.clear, lineWidth: 2))
                 }
                 .buttonStyle(.plain)
@@ -144,7 +144,7 @@ struct FeuilleInterets: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(Capsule().fill(Theme.accent))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.surAccent)
             }
             .buttonStyle(.plain)
             .disabled(choisis.isEmpty)

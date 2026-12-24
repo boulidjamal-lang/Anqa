@@ -65,7 +65,7 @@ struct VueWidgetResume: View {
         ZStack {
             Circle().stroke(CouleursWidget.creux, lineWidth: epaisseur)
             Circle().trim(from: 0, to: r.part)
-                .stroke(r.reste < 0 ? CouleursWidget.corail : CouleursWidget.menthe, style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
+                .stroke(r.reste < 0 ? CouleursWidget.alerte : CouleursWidget.olive, style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text(ResumeWidget.nombre(abs(r.reste)))
@@ -85,8 +85,8 @@ struct VueWidgetResume: View {
 
     private func ligneEau(_ r: ResumeWidget) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: "drop.fill").foregroundStyle(CouleursWidget.ciel)
-            ProgressView(value: r.partEau).tint(CouleursWidget.ciel)
+            Image(systemName: "drop.fill").foregroundStyle(CouleursWidget.eau)
+            ProgressView(value: r.partEau).tint(CouleursWidget.eau)
             Text("\(ResumeWidget.litres(r.eauBue)) / \(ResumeWidget.litres(r.eauBesoin)) L")
                 .monospacedDigit()
                 .foregroundStyle(CouleursWidget.encre)
@@ -123,7 +123,7 @@ struct VueWidgetResume: View {
                     Text("\(ResumeWidget.nombre(r.mange)) / \(ResumeWidget.nombre(r.objectif)) kcal")
                         .font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(CouleursWidget.gris).monospacedDigit()
                     HStack(spacing: 6) {
-                        Circle().fill(CouleursWidget.corail).frame(width: 8, height: 8)
+                        Circle().fill(CouleursWidget.encre).frame(width: 8, height: 8)
                         Text("Protéines \(ResumeWidget.nombre(r.proteines)) / \(ResumeWidget.nombre(r.proteinesObjectif)) g")
                             .font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(CouleursWidget.encre).monospacedDigit()
                     }

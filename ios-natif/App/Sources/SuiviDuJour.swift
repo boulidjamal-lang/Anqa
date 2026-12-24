@@ -20,7 +20,7 @@ struct CarteEau: View {
                     .contentTransition(.numericText())
                 Spacer(minLength: 8)
                 if modele.eau.atteint {
-                    Text("Besoin du jour couvert").font(.caption).foregroundStyle(.secondary)
+                    Text("Besoin du jour couvert").font(.caption).foregroundStyle(Theme.gris)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -82,11 +82,11 @@ struct LignePas: View {
                 Text(pas.nombre > 0 ? "\(ModeleRepas.nombre(pas.nombre)) pas" : "Pas du jour")
                     .foregroundStyle(Theme.encre)
                     .monospacedDigit()
-                Text(pas.phrase).font(.caption).foregroundStyle(.secondary)
+                Text(pas.phrase).font(.caption).foregroundStyle(Theme.gris)
             }
             Spacer(minLength: 8)
             if !pas.zone.isEmpty {
-                Text(pas.zone).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(pas.zone).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
             }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
         }
@@ -108,11 +108,11 @@ struct LignePesee: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Pesée du jour").foregroundStyle(Theme.encre)
-                Text(pesee == nil ? "Idéalement le matin, à jeun." : "Notée aujourd'hui.").font(.caption).foregroundStyle(.secondary)
+                Text(pesee == nil ? "Idéalement le matin, à jeun." : "Notée aujourd'hui.").font(.caption).foregroundStyle(Theme.gris)
             }
             Spacer(minLength: 8)
             if let pesee {
-                Text("\(ModeleRepas.nombre(pesee, decimales: 1))\u{a0}kg").foregroundStyle(.secondary).monospacedDigit()
+                Text("\(ModeleRepas.nombre(pesee, decimales: 1))\u{a0}kg").foregroundStyle(Theme.gris).monospacedDigit()
             } else {
                 Text("Noter").foregroundStyle(Theme.accent)
             }
@@ -163,7 +163,7 @@ struct FeuilleSaisieRapide: View {
                             .focused($actif)
                             .fixedSize(horizontal: true, vertical: false)
                             .accessibilityLabel(saisie.titre)
-                        Text(saisie.unite).font(.title3.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(saisie.unite).font(.title3.weight(.semibold)).foregroundStyle(Theme.gris)
                     }
                     .frame(maxWidth: .infinity)
                     Button {
@@ -177,7 +177,7 @@ struct FeuilleSaisieRapide: View {
                 .buttonBorderShape(.circle)
                 Text(saisie.note)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.gris)
                     .multilineTextAlignment(.center)
                 Button {
                     enregistrer(verifie: false)
