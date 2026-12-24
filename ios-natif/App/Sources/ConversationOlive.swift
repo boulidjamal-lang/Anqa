@@ -61,6 +61,9 @@ struct FeuilleOlive: View {
             .safeAreaInset(edge: .bottom) { saisie }
             .navigationTitle("Hector")
             .navigationBarTitleDisplayMode(.inline)
+            // Une barre pleine : les bulles défilent dessous sans brouiller son nom.
+            .toolbarBackground(Theme.fond, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {
