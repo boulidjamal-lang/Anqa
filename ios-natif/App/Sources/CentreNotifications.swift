@@ -1,4 +1,6 @@
 import Foundation
+import OSLog
+import UIKit
 import UserNotifications
 import AskesisCoeur
 
@@ -12,6 +14,9 @@ final class CentreNotifications: NSObject, CentreDeRappels, UNUserNotificationCe
     static let partage = CentreNotifications()
 
     private let centre = UNUserNotificationCenter.current()
+    /// Dans le journal de l'iPhone : ce qui est programmé, retiré, refusé ou tu, par numéro (rien de personnel). C'est là
+    /// qu'une notification manquante s'explique.
+    private let journal = Logger(subsystem: "com.jambou.askesis", category: "notifications")
     /// La séance en cours occupe l'écran.
     @MainActor var seanceALEcran = false
     /// Appelée quand on touche une notification, avec ce qu'elle rappelle (« repos », « pause », « pesee »…). Un toucher qui
@@ -39,7 +44,9 @@ final class CentreNotifications: NSObject, CentreDeRappels, UNUserNotificationCe
     }
 
     func demander() async -> Bool {
-        (try? await centre.requestAuthorization(options: [.alert, .sound])) ?? false
+        let oui = (try? await centre.requestAuthorization(options: [.alert, .sound])) ?? false
+        journal.notice("autorisation : \(oui)")
+        return oui
     }
 
     /// Retire aussi celles déjà arrivées : une fin de repos passée ne traîne pas sur l'écran verrouillé.
@@ -47,6 +54,7 @@ final class CentreNotifications: NSObject, CentreDeRappels, UNUserNotificationCe
         let numeros = ids.map(String.init)
         centre.removePendingNotificationRequests(withIdentifiers: numeros)
         centre.removeDeliveredNotifications(withIdentifiers: numeros)
+        journal.notice("retirées : \(numeros.joined(separator: " "), privacy: .public)")
     }
 
     func programmer(_ rappels: [Rappels.Prevu]) async {
@@ -65,7 +73,12 @@ final class CentreNotifications: NSObject, CentreDeRappels, UNUserNotificationCe
             let date = Date(timeIntervalSince1970: r.quand / 1000)
             let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
             let demande = UNNotificationRequest(identifier: String(r.id), content: contenu, trigger: UNCalendarNotificationTrigger(dateMatching: c, repeats: false))
-            try? await centre.add(demande)
+            do {
+                try await centre.add(demande)
+                journal.notice("programmée : \(r.id) dans \(date.timeIntervalSinceNow, format: .fixed(precision: 1)) s")
+            } catch {
+                journal.error("refusée : \(r.id), \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
+            }
         }
     }
 
@@ -81,8 +94,12 @@ final class CentreNotifications: NSObject, CentreDeRappels, UNUserNotificationCe
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        let repos = Self.rappel(notification) == Self.repos
-        surLeFilPrincipal { completionHandler(repos && !self.seanceALEcran ? [.banner, .sound] : []) }
+        let repos = Self.rappel(notification) == Self.repos, id = notification.request.identifier
+        surLeFilPrincipal {
+            let montrer = repos && !self.seanceALEcran
+            self.journal.notice("app ouverte : \(id, privacy: .public) \(montrer ? "montrée" : "tue", privacy: .public), état \(UIApplication.shared.applicationState.rawValue)")
+            completionHandler(montrer ? [.banner, .sound] : [])
+        }
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
