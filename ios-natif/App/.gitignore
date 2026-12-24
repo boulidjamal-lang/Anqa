@@ -1,0 +1,11 @@
+# Fabriqués par XcodeGen et par la compilation.
+AskesisNatif.xcodeproj/
+Info.plist
+Activite.plist
+Activite.entitlements
+build/
+build.log
+captures/
+Askesis.entitlements
+# Les copies des vidéos de démonstration : la chaîne de compilation les pose ici (elles restent dans le dépôt mon-coach).
+VideosSW/

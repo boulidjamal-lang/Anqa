@@ -1,0 +1,343 @@
+import SwiftUI
+import AskesisCoeur
+
+/// Le palier et sa progression, dans le lavande d'Olive (chaque saison garde son nom, plus ses couleurs vives).
+private var degradeSaison: LinearGradient { LinearGradient(colors: [Color(uiColor: UIColor(hexa: 0xB7A3FF)), Pastel.lavande.fort], startPoint: .topLeading, endPoint: .bottomTrailing) }
+
+/// Le symbole d'un défi de la semaine (le web en tire l'icône de son jeu).
+private func symboleDefi(_ cle: String) -> String {
+    switch cle {
+    case "muscu": return "dumbbell.fill"
+    case "journees": return "book.closed.fill"
+    case "cardio": return "figure.run"
+    case "eau": return "drop.fill"
+    default: return "scalemass.fill"
+    }
+}
+
+private func nombreFr(_ n: Int) -> String { JSONValeur.nombreFr(Double(n), decimales: 0) }
+
+/// Le palier de la saison dans son rond corail, en haut de Jour ; l'anneau autour se remplit jusqu'au palier suivant.
+struct RondPalier: View {
+    let passe: PasseSaison
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Pastel.peche.fond, lineWidth: 4).padding(2)
+            Circle()
+                .trim(from: 0, to: min(1, Double(passe.pourcentage) / 100))
+                .stroke(Pastel.peche.fort, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .padding(2)
+                .opacity(passe.pourcentage > 0 ? 1 : 0)
+                .animation(.spring(response: 0.6, dampingFraction: 0.8), value: passe.pourcentage)
+            Text("\(passe.palier)")
+                .font(.system(size: 17, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+                .monospacedDigit()
+                .frame(width: 36, height: 36)
+                .background(Pastel.peche.fort, in: Circle())
+        }
+        .frame(width: 48, height: 48)
+        .contentShape(Circle())
+    }
+}
+
+/// Les trois défis de la semaine sur une ligne, en haut de Jour : un anneau et son compte chacun ; relevé, il passe au vert.
+struct DefisEnLigne: View {
+    let defis: [DefiSemaine]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(defis) { d in anneau(d).frame(maxWidth: .infinity) }
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func anneau(_ d: DefiSemaine) -> some View {
+        VStack(spacing: 3) {
+            ZStack {
+                Circle().stroke(Theme.creux, lineWidth: 4).padding(2)
+                Circle()
+                    .trim(from: 0, to: d.but > 0 ? min(1, Double(d.fait) / Double(d.but)) : 0)
+                    .stroke(d.ok ? Pastel.menthe.fort : Pastel.peche.fort, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(2)
+                    .opacity(d.fait > 0 ? 1 : 0)
+                    .animation(.spring(response: 0.6, dampingFraction: 0.8), value: d.fait)
+                Image(systemName: d.ok ? "checkmark" : symboleDefi(d.cle))
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(d.ok ? Pastel.menthe.texte : Pastel.peche.texte)
+            }
+            .frame(width: 38, height: 38)
+            (Text("\(d.fait)").foregroundStyle(d.ok ? Pastel.menthe.texte : Theme.encre) + Text(" / \(d.but)").foregroundStyle(Theme.gris))
+                .font(.system(size: 12.5, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+        }
+    }
+}
+
+/// Le passe de saison : le palier, l'XP, la piste des 50 paliers, les défis de la semaine, les bilans.
+struct FeuillePasseSaison: View {
+    let modele: ModeleSaison
+    @Environment(\.dismiss) private var fermer
+    @Environment(\.ecranDeDemonstration) private var demonstration
+    @State private var bilan: BilanOuvert?
+
+    private struct BilanOuvert: Identifiable {
+        let id = UUID()
+        let bilan: BilanSaison
+    }
+
+    var body: some View {
+        let p = modele.passe
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    entete(p)
+                    piste(p)
+                    if let defis = p.semaine { defisDeLaSemaine(defis) }
+                    bilans
+                    Text("+\(PasseSaisonRegles.gainMuscu) XP par séance de muscu, +\(PasseSaisonRegles.gainCardio) par cardio, +\(PasseSaisonRegles.gainRecord) par record, +\(PasseSaisonRegles.gainJournee) par journée notée, +\(PasseSaisonRegles.gainEau) pour l'eau atteinte, +\(PasseSaisonRegles.gainPesee) par pesée, +\(PasseSaisonRegles.gainDefiSemaine) par défi de la semaine. Deux séances par jour comptent au plus, trois records. Chaque saison dure deux mois : les paliers repartent de zéro, les récompenses restent.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(16)
+            }
+            .background(Theme.fond)
+            .navigationTitle("Passe de saison")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { fermer() }.fontWeight(.semibold) } }
+            .sheet(item: $bilan) { o in FeuilleBilanSaison(bilan: o.bilan, nouvelle: false) }
+            .task { if demonstration == "bilan-saison", let b = modele.bilan(p.saison) { bilan = BilanOuvert(bilan: b) } }
+        }
+    }
+
+    private func entete(_ p: PasseSaison) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Palier").font(.caption.weight(.semibold)).opacity(0.85)
+                    Text("\(p.palier)").font(.system(size: 52, weight: .heavy, design: .rounded)).monospacedDigit()
+                    Text("sur \(PasseSaisonRegles.paliers)").font(.caption).opacity(0.85)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("Saison \(p.saison.nom)").font(.headline)
+                    Text("\(nombreFr(p.xp)) XP").font(.title3.weight(.bold)).monospacedDigit()
+                    Text(p.reste > 1 ? "fin dans \(p.reste) j" : "dernier jour").font(.caption).opacity(0.9)
+                }
+            }
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Pastel.lavande.ombre)
+                    Capsule().fill(Pastel.lavande.fort).frame(width: max(8, g.size.width * Double(p.pourcentage) / 100))
+                }
+            }
+            .frame(height: 10)
+            Text(p.palier >= PasseSaisonRegles.paliers
+                 ? "Dernier palier atteint : bravo !"
+                 : "Encore \(nombreFr(p.xpAvantSuivant)) XP pour le palier \(p.palier + 1)" + (p.prochaineRecompense.map { " · \($0.nom) au palier \($0.palier)" } ?? ""))
+                .font(.footnote)
+                .opacity(0.95)
+        }
+        .foregroundStyle(Theme.encre)
+        .padding(18)
+        .tuilePastel(.lavande, rayon: 26)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Les 50 paliers : ceux atteints pleins, le prochain cerclé, les récompenses marquées.
+    private func piste(_ p: PasseSaison) -> some View {
+        let colonnes = Array(repeating: GridItem(.flexible(), spacing: 5), count: 10)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Les \(PasseSaisonRegles.paliers) paliers").font(.subheadline.weight(.semibold))
+            LazyVGrid(columns: colonnes, spacing: 5) {
+                ForEach(1...PasseSaisonRegles.paliers, id: \.self) { n in
+                    let r = PasseSaisonRegles.recompenses.first { $0.palier == n }
+                    ZStack {
+                        Circle().fill(n <= p.palier ? Pastel.lavande.fort : Theme.creux)
+                        if n == p.palier + 1 { Circle().stroke(Pastel.lavande.fort, lineWidth: 2) }
+                        if let r {
+                            Image(systemName: r.sorte == .badge ? "trophy.fill" : "circle.hexagongrid.fill")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(n <= p.palier ? Color.white : Pastel.peche.fort)
+                        } else {
+                            Text("\(n)").font(.system(size: 10, weight: .semibold)).monospacedDigit()
+                                .foregroundStyle(n <= p.palier ? Color.white : Theme.gris)
+                        }
+                    }
+                    .aspectRatio(1, contentMode: .fit)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Palier \(n)\(r.map { " : " + $0.nom } ?? "")\(n <= p.palier ? ", atteint" : "")")
+                }
+            }
+            Text(PasseSaisonRegles.recompenses.map { "\($0.palier) : \($0.nom.replacingOccurrences(of: "Cadre ", with: "cadre ").replacingOccurrences(of: "Badge ", with: "badge "))" }.joined(separator: " · "))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .carteOlive(22)
+    }
+
+    private func defisDeLaSemaine(_ defis: [DefiSemaine]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Défis de la semaine").font(.subheadline.weight(.semibold))
+                Spacer()
+                Text("+\(PasseSaisonRegles.gainDefiSemaine) XP chacun").font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(defis) { d in
+                HStack(spacing: 12) {
+                    Image(systemName: d.ok ? "checkmark" : symboleDefi(d.cle))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(d.ok ? Theme.surAccent : Theme.accent)
+                        .frame(width: 34, height: 34)
+                        .background(d.ok ? Theme.accent : Theme.accent.opacity(0.14), in: Circle())
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(d.nom).font(.subheadline.weight(.semibold))
+                        ProgressView(value: Double(d.fait), total: Double(max(1, d.but))).tint(Theme.accent)
+                    }
+                    Text(d.ok ? "+\(PasseSaisonRegles.gainDefiSemaine) XP" : "\(d.fait) / \(d.but)")
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(d.ok ? Theme.accent : .secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(16)
+        .carteOlive(22)
+    }
+
+    private var bilans: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Bilans de saison").font(.subheadline.weight(.semibold))
+                Spacer()
+                Text(modele.passees.isEmpty ? "ta saison en cours" : "en cours et passées").font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(modele.saisonsDuBilan) { x in
+                Button {
+                    if let b = modele.bilan(x.saison) { bilan = BilanOuvert(bilan: b) }
+                } label: {
+                    HStack {
+                        Text(x.enCours ? x.saison.nom : "\(x.saison.nom) \(x.saison.annee)").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Text("\(x.enCours ? "En cours · " : "")palier \(x.palier)").font(.caption).foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                    }
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if x.id != modele.saisonsDuBilan.last?.id { Divider() }
+            }
+        }
+        .padding(16)
+        .carteOlive(22)
+    }
+}
+
+/// Le bilan d'une saison : ce que chaque geste a rapporté, les récompenses. `nouvelle` : celui de la saison qui vient de se
+/// terminer, montré une fois à l'ouverture de la suivante.
+struct FeuilleBilanSaison: View {
+    let bilan: BilanSaison
+    let nouvelle: Bool
+    @Environment(\.dismiss) private var fermer
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(bilan.enCours ? "Saison en cours" : "Saison terminée") · \(bilan.periode)").font(.caption.weight(.semibold)).opacity(0.9)
+                        Text("Saison \(bilan.saison.nom) \(String(bilan.saison.annee))").font(.title2.weight(.bold))
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text("\(bilan.palier)").font(.system(size: 48, weight: .heavy, design: .rounded)).monospacedDigit()
+                            Text("palier sur \(PasseSaisonRegles.paliers) · \(nombreFr(bilan.xp)) XP").font(.subheadline)
+                        }
+                    }
+                    .foregroundStyle(Theme.encre)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(18)
+                    .tuilePastel(.lavande, rayon: 26)
+
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        ForEach(bilan.chiffres) { c in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Image(systemName: c.symbole).font(.subheadline).foregroundStyle(Theme.accent)
+                                Text(c.valeur).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
+                                Text(c.libelle).font(.caption).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(14)
+                            .carteOlive(18)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Récompenses").font(.subheadline.weight(.semibold))
+                        if bilan.recompenses.isEmpty {
+                            Text("Aucune encore : la première (\(PasseSaisonRegles.recompenses[0].nom)) arrive au palier \(PasseSaisonRegles.recompenses[0].palier).")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        } else {
+                            ForEach(bilan.recompenses) { r in
+                                Label(r.nom, systemImage: r.sorte == .badge ? "trophy.fill" : "circle.hexagongrid.fill").font(.subheadline)
+                            }
+                        }
+                        if let p = bilan.prochaine { Text(p).font(.footnote).foregroundStyle(.secondary) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .carteOlive(22)
+
+                    if nouvelle {
+                        Text("La saison \(Saison.de(Jours.jour()).nom) commence : les paliers repartent de zéro, tes récompenses restent.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        Button { fermer() } label: { Text("C'est parti").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }
+                            .buttonStyle(BoutonOlive())
+                    }
+                }
+                .padding(16)
+            }
+            .background(Theme.fond)
+            .navigationTitle("Bilan de saison")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { fermer() }.fontWeight(.semibold) } }
+        }
+    }
+}
+
+/// Le bilan de la saison qui vient de se terminer, montré une fois (sur Séance ou Profil), jamais pendant une séance.
+private struct BilanEnAttente: ViewModifier {
+    @Environment(Application.self) private var application
+    @State private var modele: ModeleSaison?
+    @State private var bilan: BilanSaison?
+
+    func body(content: Content) -> some View {
+        content
+            .task { if modele == nil { modele = ModeleSaison(application: application); montrer() } }
+            .onChange(of: application.version) { _, _ in modele?.actualiser(); montrer() }
+            .sheet(item: Binding(get: { bilan.map { BilanAffiche(bilan: $0) } }, set: { if $0 == nil { bilan = nil } }), onDismiss: { modele?.bilanVu() }) { o in
+                FeuilleBilanSaison(bilan: o.bilan, nouvelle: true)
+            }
+    }
+
+    private struct BilanAffiche: Identifiable {
+        var id: String { bilan.saison.id }
+        let bilan: BilanSaison
+    }
+
+    private func montrer() {
+        guard bilan == nil, let modele, let s = modele.bilanAMontrer, application.entrainement?.seance == nil, let b = modele.bilan(s) else { return }
+        bilan = b
+    }
+}
+
+extension View {
+    func bilanDeSaisonEnAttente() -> some View { modifier(BilanEnAttente()) }
+}

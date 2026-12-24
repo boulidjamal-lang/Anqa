@@ -1,0 +1,276 @@
+import SwiftUI
+import AskesisCoeur
+
+/// Discuter avec Hector : ses bulles à gauche (avec sa tête casquée), les tiennes à droite en corail, des questions toutes prêtes au
+/// début, et le champ pour lui écrire en bas. Elle répond par l'IA choisie dans Profil, en connaissant ta journée.
+struct FeuilleOlive: View {
+    let modele: ModeleOlive
+    @Environment(\.dismiss) private var fermer
+    @State private var texte = ""
+    @FocusState private var champActif: Bool
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { defilement in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(modele.messages) { m in
+                            BulleMessage(message: m).id(m.id)
+                        }
+                        if modele.reflechit {
+                            OliveEcrit().id("ecrit")
+                        }
+                        // Une carte par aliment proposé, toujours en dessous : chacune se valide ou s'annule pour elle-même.
+                        ForEach(modele.propositions, id: \.cleDeCarte) { p in
+                            CarteAjoutOlive(proposition: p, ajouter: { withAnimation(.snappy) { modele.confirmerProposition(p.id) } },
+                                            annuler: { withAnimation(.snappy) { modele.annulerProposition(p.id) } })
+                                .transition(.scale(scale: 0.95).combined(with: .opacity))
+                        }
+                        if !modele.suggestions.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(modele.suggestions, id: \.self) { s in
+                                    Button { envoyer(s) } label: {
+                                        Text(s)
+                                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                                            .foregroundStyle(Pastel.lavande.texte)
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 9)
+                                            .background(Pastel.lavande.fond, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.leading, 46)
+                            .transition(.opacity)
+                        }
+                    }
+                    .padding(16)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .background(Theme.fond.ignoresSafeArea())
+                .onChange(of: modele.messages.count) { _, _ in suivre(defilement) }
+                .onChange(of: modele.reflechit) { _, oui in
+                    if oui { suivre(defilement) }
+                }
+                .onChange(of: modele.propositions.map(\.id)) { avant, ids in
+                    // De nouvelles cartes : le clavier se range, il les cacherait.
+                    if ids.contains(where: { !avant.contains($0) }) { champActif = false }
+                    suivre(defilement)
+                }
+            }
+            .safeAreaInset(edge: .bottom) { saisie }
+            .navigationTitle("Hector")
+            .navigationBarTitleDisplayMode(.inline)
+            // Une barre pleine : les bulles défilent dessous sans brouiller son nom.
+            .toolbarBackground(Theme.fond, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    HStack(spacing: 8) {
+                        Olive(humeur: .contente, taille: 34, immobile: true)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Hector").font(.system(size: 16, weight: .heavy, design: .rounded))
+                            Text(modele.reflechit ? "écrit…" : "ton coach").font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(Theme.gris)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") { fermer() }
+                }
+            }
+        }
+        .presentationDetents([.large])
+        .presentationBackground(Theme.fond)
+    }
+
+    /// Garde la fin de la conversation à l'écran. Quand des cartes attendent, le dernier message se place en haut : elles se
+    /// voient dessous, au lieu de passer sous le champ.
+    private func suivre(_ defilement: ScrollViewProxy) {
+        withAnimation(.snappy) {
+            if !modele.propositions.isEmpty {
+                defilement.scrollTo(modele.messages.last?.id, anchor: .top)
+            } else if modele.reflechit {
+                defilement.scrollTo("ecrit", anchor: .bottom)
+            } else {
+                defilement.scrollTo(modele.messages.last?.id, anchor: .bottom)
+            }
+        }
+    }
+
+    private var saisie: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            TextField("Écris à Hector…", text: $texte, axis: .vertical)
+                .lineLimit(1...5)
+                .font(.system(size: 16, weight: .medium, design: .rounded))
+                .focused($champActif)
+                .submitLabel(.send)
+                .onSubmit { envoyer(texte) }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .carteOlive(22)
+            Button { envoyer(texte) } label: {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 18, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 46, height: 46)
+                    .background(Theme.corail, in: Circle())
+                    .background(Circle().fill(Theme.corailOmbre).offset(y: 3))
+            }
+            .buttonStyle(.plain)
+            .disabled(texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || modele.reflechit)
+            .opacity(texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || modele.reflechit ? 0.45 : 1)
+            .accessibilityLabel("Envoyer à Hector")
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .background(Theme.fond)
+    }
+
+    private func envoyer(_ message: String) {
+        let t = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, !modele.reflechit else { return }
+        texte = ""
+        Task { await modele.envoyer(t) }
+    }
+}
+
+private extension PropositionAjout {
+    /// Une clé à elle dans la page : les messages sont numérotés aussi, le défilement les confondrait.
+    var cleDeCarte: String { "ajout-\(id)" }
+}
+
+/// Ce qu'Hector propose d'ajouter : l'aliment, la quantité, le repas, les calories et les macros, et deux boutons. Rien
+/// n'est noté sans « Ajouter ».
+private struct CarteAjoutOlive: View {
+    let proposition: PropositionAjout
+    let ajouter: () -> Void
+    let annuler: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                PlusOlive(taille: 26)
+                Text("À ajouter au \(proposition.libelleRepas.lowercased())")
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Pastel.menthe.texte)
+            }
+            Text(proposition.nom)
+                .font(.system(size: 20, weight: .heavy, design: .rounded))
+                .foregroundStyle(Theme.encre)
+            Text(proposition.quantite)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.encre)
+            Text(proposition.macros + (proposition.depuisHistorique ? " · comme d'habitude" : " · estimé par Hector"))
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.gris)
+            HStack(spacing: 10) {
+                Button("Ajouter", action: ajouter)
+                    .buttonStyle(BoutonOlive())
+                    .accessibilityLabel("Ajouter " + proposition.nom)
+                Button(action: annuler) {
+                    Text("Annuler")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.gris)
+                        .padding(.horizontal, 18)
+                        .frame(height: 50)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Annuler " + proposition.nom)
+            }
+            .padding(.top, 4)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tuilePastel(.menthe, rayon: 22)
+        .padding(.leading, 46)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Une bulle de la conversation : Hector à gauche sur fond beurre, toi à droite en corail.
+private struct BulleMessage: View {
+    let message: ModeleOlive.Message
+
+    var body: some View {
+        if message.deMoi {
+            HStack {
+                Spacer(minLength: 48)
+                Text(message.texte)
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 15)
+                    .padding(.vertical, 11)
+                    .background(Theme.corail, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .textSelection(.enabled)
+            }
+        } else {
+            HStack(alignment: .bottom, spacing: 8) {
+                Olive(humeur: message.erreur ? .concentree : .contente, taille: 38, immobile: true)
+                Text(message.texte)
+                    .font(.system(size: 16, weight: message.erreur ? .medium : .semibold, design: .rounded))
+                    .italic(message.erreur)
+                    .foregroundStyle(message.erreur ? Theme.gris : Theme.encre)
+                    .padding(.horizontal, 15)
+                    .padding(.vertical, 11)
+                    .tuilePastel(message.erreur ? .ciel : .beurre, rayon: 22)
+                    .textSelection(.enabled)
+                Spacer(minLength: 32)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Hector : " + message.texte)
+        }
+    }
+}
+
+/// Hector écrit : trois points qui sautillent à côté de lui.
+private struct OliveEcrit: View {
+    @State private var phase = 0
+    @Environment(\.accessibilityReduceMotion) private var reduire
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            Olive(humeur: .concentree, taille: 38)
+            HStack(spacing: 5) {
+                ForEach(0..<3, id: \.self) { i in
+                    Circle()
+                        .fill(Pastel.beurre.texte.opacity(0.7))
+                        .frame(width: 8, height: 8)
+                        .offset(y: !reduire && phase == i ? -4 : 0)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 15)
+            .tuilePastel(.beurre, rayon: 22)
+            Spacer()
+        }
+        .accessibilityLabel("Hector écrit")
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(260))
+                withAnimation(.easeInOut(duration: 0.22)) { phase = (phase + 1) % 3 }
+            }
+        }
+    }
+}
+
+/// Le bouton rond qui ouvre la conversation, dans la carte d'Hector.
+struct BoutonDiscuterOlive: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "bubble.left.and.bubble.right.fill")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 46, height: 46)
+                .background(Theme.corail, in: Circle())
+                .background(Circle().fill(Theme.corailOmbre).offset(y: 3))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Discuter avec Hector")
+    }
+}

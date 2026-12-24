@@ -1,0 +1,654 @@
+import XCTest
+
+/// Les boutons qui ferment une fenêtre et en ouvrent une autre, et ceux qui gardent ce qu'on vient de taper, touchés par un
+/// doigt simulé sur le compte de démonstration : chacun a déjà été fautif.
+final class EnchainementsTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+    }
+
+    private func ouvrir(_ ecran: String, _ repere: String) {
+        app = XCUIApplication()
+        app.launchArguments = ["-demo", ecran]
+        app.launch()
+        XCTAssertTrue(contenant(repere).waitForExistence(timeout: 90), "l'écran « \(ecran) » ne s'ouvre pas")
+        attendre(2)
+    }
+
+    private func attendre(_ secondes: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(secondes)) }
+
+    private func contenant(_ texte: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", texte)).firstMatch
+    }
+
+    private func bouton(_ texte: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", texte)).firstMatch
+    }
+
+    private func photo(_ nom: String) {
+        let piece = XCTAttachment(screenshot: app.screenshot())
+        piece.name = nom
+        piece.lifetime = .keepAlways
+        add(piece)
+    }
+
+    /// Fait défiler jusqu'à pouvoir toucher.
+    private func amener(_ e: XCUIElement) {
+        for _ in 0..<10 where !e.exists || !e.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(e.exists, "introuvable : \(e)")
+        // Juste un coin qui dépasse de la barre d'onglets ou d'un bandeau : personne ne toucherait là, un cran de plus.
+        if e.frame.midY > app.frame.height - 190 { app.swipeUp(velocity: .slow) }
+    }
+
+    private func vider(_ champ: XCUIElement, puis texte: String) {
+        champ.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        attendre(0.8)
+        champ.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + texte)
+        attendre(0.5)
+    }
+
+    /// Une séance en cours, réduite : l'onglet Séance dessous.
+    private func seanceReduite() {
+        ouvrir("encours", "Développé couché avec barre")
+        app.buttons["Réduire la séance"].tap()
+        XCTAssertTrue(contenant("Reprendre").waitForExistence(timeout: 5))
+        attendre(1)
+    }
+
+    private var enGrand: Bool { app.buttons["Réduire la séance"].exists }
+
+    /// Supprimer une séance passée pose sa question, et ne rouvre pas celle en cours.
+    func testSupprimerUneSeancePassee() {
+        seanceReduite()
+        // La liste des séances passées est repliée au départ.
+        let passees = bouton("Séances passées")
+        amener(passees)
+        passees.tap()
+        attendre(1)
+        let ligne = bouton("5 exercices · 15 séries · 62 min")
+        amener(ligne)
+        ligne.tap()
+        attendre(1)
+        let supprimer = app.buttons["Supprimer cette séance"]
+        amener(supprimer)
+        supprimer.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5), "la question ne vient pas")
+        photo("supprimer-question")
+        XCTAssertTrue(app.alerts.firstMatch.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Supprimer définitivement'")).firstMatch.exists)
+        app.alerts.buttons["Supprimer"].tap()
+        attendre(2)
+        photo("supprimer-apres")
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        XCTAssertFalse(enGrand, "la séance en cours ne s'ouvre pas")
+    }
+
+    /// Un programme lancé pendant une séance : la question d'abord ; « Annuler » ne change rien, « Démarrer » ouvre la nouvelle.
+    func testCommencerPendantUneSeance() {
+        seanceReduite()
+        for reponse in ["Annuler", "Démarrer la nouvelle"] {
+            let programme = bouton("Dernière : jeu. 3 déc.")
+            amener(programme)
+            programme.tap()
+            let commencer = app.buttons["Commencer la séance"]
+            XCTAssertTrue(commencer.waitForExistence(timeout: 5))
+            attendre(0.7)
+            commencer.tap()
+            XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5), "la question ne vient pas")
+            photo("commencer-question")
+            app.alerts.buttons[reponse].tap()
+            attendre(2)
+            photo("commencer-" + (reponse == "Annuler" ? "annuler" : "nouvelle"))
+            XCTAssertEqual(enGrand, reponse != "Annuler")
+        }
+        XCTAssertFalse(contenant("Développé couché avec barre").exists, "c'est la nouvelle séance")
+    }
+
+    /// Un tempo illisible : la feuille le dit et reste ouverte ; corrigé, il est pris.
+    func testUnTempoIllisible() {
+        ouvrir("edition", "Développé couché avec barre")
+        let tempo = app.buttons["Tempo"].firstMatch
+        amener(tempo)
+        tempo.tap()
+        let champ = app.textFields.matching(NSPredicate(format: "placeholderValue CONTAINS '3010'")).firstMatch
+        XCTAssertTrue(champ.waitForExistence(timeout: 5))
+        attendre(1)
+        champ.typeText("3")
+        app.buttons["OK"].firstMatch.tap()
+        attendre(1)
+        photo("tempo-refus")
+        XCTAssertTrue(contenant("Le tempo s'écrit avec 4 caractères").exists, "pourquoi il est refusé")
+        XCTAssertTrue(champ.exists, "la feuille reste ouverte")
+        champ.typeText("010")
+        app.buttons["OK"].firstMatch.tap()
+        attendre(1.5)
+        photo("tempo-pris")
+        XCTAssertFalse(champ.exists)
+        XCTAssertTrue(app.buttons["3010"].firstMatch.exists)
+    }
+
+    /// Le poids tapé dans l'analyse d'un repas est celui qui s'ajoute, même sans fermer le clavier.
+    func testLePoidsTapeDansLAnalyse() {
+        ouvrir("analyse", "Ingrédients de la recette")
+        let champ = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Quantité de'")).firstMatch
+        amener(champ)
+        vider(champ, puis: "321")
+        XCTAssertEqual(champ.value as? String, "321")
+        photo("analyse-poids")
+        // Le total suit la frappe (715 kcal avec 224 g de riz), et c'est lui qui part au repas.
+        guard let total = (836...846).map(String.init).first(where: { app.staticTexts[$0].exists }) else { return XCTFail("le total ne suit pas le poids tapé") }
+        app.buttons["Créer la recette et l'ajouter"].tap()
+        attendre(2.5)
+        let note = contenant(total)
+        for _ in 0..<8 where !note.exists { app.swipeUp(velocity: .slow) }
+        photo("analyse-ajoute")
+        XCTAssertTrue(note.exists, "noté avec le poids tapé")
+    }
+
+    /// Un incrément tapé puis « Fermer » : gardé à la réouverture.
+    func testUnReglageTapeEstGarde() {
+        ouvrir("reglages-seance", "Réglages musculation")
+        let champ = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Incrément'")).firstMatch
+        amener(champ)
+        let nom = champ.label
+        vider(champ, puis: "7,5")
+        photo("reglage-tape")
+        app.buttons["Fermer"].tap()
+        attendre(1.5)
+        app.buttons["Réglages musculation"].tap()
+        attendre(1.5)
+        let relu = app.textFields[nom]
+        amener(relu)
+        photo("reglage-relu")
+        XCTAssertEqual(relu.value as? String, "7,5")
+    }
+
+    /// Le doigt posé sur le corps de « Ta semaine » : vers le haut, la page défile ; de côté, le corps tourne.
+    func testLeCorpsNeBloquePasLaPage() {
+        ouvrir("seance", "Séance du jour")
+        app.swipeUp(velocity: .slow)
+        attendre(1)
+        let corps = contenant("Corps vu de")
+        XCTAssertTrue(corps.exists)
+        let avant = corps.frame.minY
+        let doigt = corps.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        doigt.press(forDuration: 0.05, thenDragTo: doigt.withOffset(CGVector(dx: 0, dy: -170)))
+        attendre(1.5)
+        photo("corps-defile")
+        XCTAssertLessThan(corps.frame.minY, avant - 80, "la page défile")
+        XCTAssertTrue(contenant("Corps vu de face").exists, "sans tourner le corps")
+        app.swipeDown(velocity: .slow)
+        attendre(1)
+        let cote = corps.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        cote.press(forDuration: 0.05, thenDragTo: cote.withOffset(CGVector(dx: -190, dy: 0)))
+        attendre(1.5)
+        photo("corps-tourne")
+        XCTAssertTrue(contenant("Corps vu de dos").exists, "de côté, il tourne")
+        // Le bouton dessous fait le même demi-tour.
+        app.buttons["Voir l'avant"].tap()
+        attendre(1.5)
+        photo("corps-face")
+        XCTAssertTrue(contenant("Corps vu de face").exists, "le bouton le retourne")
+    }
+
+    /// Le coach réécrit son message quand un chiffre change : les boutons du dessous ne bougent pas.
+    func testLeCoachNeFaitRienBouger() {
+        ouvrir("repas", "Hector")
+        let plus = app.buttons["Ajouter 250 ml"]
+        amener(plus)
+        attendre(1.5)
+        let avant = plus.frame.minY
+        for _ in 0..<4 {
+            plus.tap()
+            attendre(0.6)
+            XCTAssertEqual(plus.frame.minY, avant, accuracy: 3)
+        }
+        attendre(4)
+        photo("coach-eau")
+        XCTAssertEqual(plus.frame.minY, avant, accuracy: 3, "le bouton est resté sous le doigt")
+        XCTAssertEqual(litres(contenant("Eau bue : ").label), 1, accuracy: 0.001)
+    }
+
+    /// La carte d'Hector reste basse ; toucher son message ouvre l'analyse entière, la bulle ronde ouvre la conversation.
+    func testLaCarteDHectorResteBasse() {
+        ouvrir("repas", "Hector")
+        let message = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Hector, ton coach du jour'")).firstMatch
+        let discuter = app.buttons["Discuter avec Hector"]
+        amener(discuter)
+        attendre(2)
+        photo("carte-hector")
+        XCTAssertLessThan(message.frame.height, 80, "deux ou trois lignes, pas plus")
+        XCTAssertGreaterThanOrEqual(min(discuter.frame.width, discuter.frame.height), 44, "assez grand pour le doigt")
+        XCTAssertLessThan(message.frame.maxX, discuter.frame.minX, "le message ne passe pas sous la bulle")
+        message.tap()
+        XCTAssertTrue(app.navigationBars["L'analyse d'Hector"].waitForExistence(timeout: 5))
+        attendre(1)
+        photo("carte-hector-analyse")
+        XCTAssertTrue(contenant("séries)").exists, "le texte entier est dans l'analyse")
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        discuter.tap()
+        XCTAssertTrue(app.navigationBars["Hector"].waitForExistence(timeout: 5))
+        attendre(1)
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        app.buttons["Voir la séance"].tap()
+        XCTAssertTrue(contenant("Haut du corps").waitForExistence(timeout: 5))
+        attendre(1)
+        photo("carte-hector-seance")
+    }
+
+    /// Plusieurs aliments demandés à Hector : une carte chacun, qui se valide ou s'annule sans toucher aux autres.
+    func testHectorGardeUneCarteParAliment() {
+        ouvrir("olive-ajouts", "Hector")
+        XCTAssertTrue(app.buttons["Ajouter Compote de pommes"].waitForExistence(timeout: 10))
+        attendre(1.5)
+        photo("cartes-trois")
+        for nom in ["Frites", "Steak haché", "Compote de pommes"] { XCTAssertTrue(app.buttons["Ajouter " + nom].exists, nom) }
+        XCTAssertTrue(app.buttons["Ajouter Frites"].isHittable, "la première se voit")
+        XCTAssertTrue(app.buttons["Ajouter Steak haché"].isHittable, "la seconde aussi")
+        app.buttons["Ajouter Frites"].tap()
+        attendre(1.5)
+        photo("cartes-deux")
+        XCTAssertFalse(app.buttons["Ajouter Frites"].exists)
+        XCTAssertTrue(contenant("C'est noté : Frites").exists)
+        XCTAssertTrue(app.buttons["Ajouter Steak haché"].isHittable, "la suivante reste à l'écran")
+        XCTAssertTrue(app.buttons["Ajouter Compote de pommes"].exists)
+        app.buttons["Ajouter Steak haché"].tap()
+        attendre(1.5)
+        app.buttons["Annuler Compote de pommes"].tap()
+        attendre(1.5)
+        photo("cartes-finies")
+        XCTAssertTrue(contenant("Ok, je n'ajoute pas « Compote de pommes »").exists)
+        app.buttons["Fermer"].tap()
+        attendre(1.5)
+        // Les repas sont plus bas : la liste ne les fabrique qu'en y arrivant.
+        amener(contenant("Frites"))
+        photo("cartes-notees")
+        XCTAssertTrue(contenant("Steak haché").exists, "les deux aliments ajoutés sont au déjeuner")
+        XCTAssertFalse(contenant("Compote de pommes").exists, "celui qu'on a refusé n'y est pas")
+    }
+
+    /// En haut de Jour : le palier ouvre les badges, les défis de la semaine ouvrent le passe de saison. Séance ne les répète pas.
+    func testLesDefisEnHautDeJour() {
+        ouvrir("repas", "Défis de la semaine")
+        photo("defis-jour")
+        let defis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Défis de la semaine'")).firstMatch
+        let palier = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Palier'")).firstMatch
+        let rond = app.buttons["Mon profil"]
+        XCTAssertTrue(defis.isHittable && palier.isHittable && rond.isHittable)
+        XCTAssertLessThan(palier.frame.maxX, defis.frame.minX + 1, "le palier, puis les défis…")
+        XCTAssertLessThan(defis.frame.maxX, rond.frame.minX + 1, "… puis la photo, sans se chevaucher")
+        XCTAssertLessThan(defis.frame.maxY, 150, "tout en haut")
+        XCTAssertFalse(contenant("suivis d'affilée").exists, "plus de jours consécutifs")
+        defis.tap()
+        XCTAssertTrue(app.navigationBars["Passe de saison"].waitForExistence(timeout: 5))
+        attendre(1)
+        photo("defis-passe")
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        palier.tap()
+        XCTAssertTrue(app.navigationBars["Palier et badges"].waitForExistence(timeout: 5))
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        app.buttons["Séance"].firstMatch.tap()
+        attendre(1.5)
+        XCTAssertFalse(contenant("Défis de la semaine").exists, "Séance ne les répète pas")
+        photo("defis-seance")
+    }
+
+    /// Le « + » de la barre ouvre l'ajout d'un repas, de n'importe quel onglet.
+    func testLePlusDepuisUnAutreOnglet() {
+        ouvrir("seance", "Séance du jour")
+        app.buttons["Ajouter un repas"].tap()
+        XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 8), "l'app s'est ouverte sur Séance : Jour n'était pas encore prêt")
+        app.buttons["Terminé"].tap()
+        attendre(1.5)
+        app.buttons["Progrès"].tap()
+        attendre(1.5)
+        app.buttons["Ajouter un repas"].tap()
+        XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 8))
+        photo("plus-depuis-progres")
+    }
+
+    /// L'invitation d'un gymbro ne cache aucun bouton : la période se choisit toujours, et la fin de la page se lit.
+    func testLInvitationNeCouvreRien() {
+        ouvrir("corps", "t'invite à sa séance")
+        photo("invitation")
+        let invitation = contenant("t'invite à sa séance").frame
+        for nom in ["Jour", "Séance", "Ajouter un repas", "Progrès"] { XCTAssertFalse(app.buttons[nom].frame.intersects(invitation), nom) }
+        bouton("Période analysée").tap()
+        XCTAssertTrue(app.buttons["3 mois"].waitForExistence(timeout: 5), "le choix de la période s'ouvre")
+        photo("invitation-periode")
+    }
+
+    /// Les cinq onglets de Progrès se voient en entier et répondent, jusqu'au bord de la pastille.
+    func testLesOngletsDeProgres() {
+        ouvrir("corps", "Période analysée")
+        for nom in ["Muscu", "Cardio", "Repas", "Corps", "Résumé"] {
+            let onglet = app.buttons[nom].firstMatch
+            XCTAssertTrue(onglet.waitForExistence(timeout: 5), nom)
+            XCTAssertLessThanOrEqual(onglet.frame.maxX, app.frame.width - 14, "\(nom) dépasse")
+            onglet.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            attendre(1.2)
+            XCTAssertTrue(onglet.isSelected, "\(nom) ne s'ouvre pas")
+            photo("progres-\(nom)")
+        }
+    }
+
+    /// Le point le plus sombre de ce qui se voit à cet endroit (0 : noir, 255 : blanc).
+    private func plusSombre(_ cadre: CGRect) -> UInt8 {
+        let image = XCUIScreen.main.screenshot().image
+        guard let entiere = image.cgImage else { return 255 }
+        let echelle = CGFloat(entiere.width) / app.frame.width
+        guard let bout = entiere.cropping(to: CGRect(x: cadre.minX * echelle, y: cadre.minY * echelle, width: cadre.width * echelle, height: cadre.height * echelle)) else { return 255 }
+        var gris = [UInt8](repeating: 255, count: bout.width * bout.height)
+        gris.withUnsafeMutableBytes { place in
+            let toile = CGContext(data: place.baseAddress, width: bout.width, height: bout.height, bitsPerComponent: 8, bytesPerRow: bout.width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            toile?.draw(bout, in: CGRect(x: 0, y: 0, width: bout.width, height: bout.height))
+        }
+        return gris.min() ?? 255
+    }
+
+    /// Un menu ouvert pendant la séance ne se refait pas : le chrono et le repos avancent chaque seconde, et le menu pâlissait
+    /// avec eux — un toucher tombé à ce moment-là ne faisait rien.
+    func testUnMenuOuvertNeBougePas() {
+        var bougent: [String] = []
+        for (ecran, repere, menu, ligne) in [
+            ("encours", "Développé couché avec barre", "Options de la séance", "Tout replier"),
+            ("encours", "Développé couché avec barre", "Options de l'exercice", "Remplacer"),
+            ("encours", "Développé couché avec barre", "Série 2 : changer le type", "Normale"),
+            ("exercices", "Filtrer par matériel", "Filtrer par matériel", "Créer un exercice personnalisé"),
+        ] {
+            ouvrir(ecran, repere)
+            bouton(menu).tap()
+            XCTAssertTrue(app.buttons[ligne].waitForExistence(timeout: 5), "\(menu) ne s'ouvre pas")
+            attendre(1.5)
+            let cadre = app.buttons[ligne].frame
+            let vus = (0..<24).map { _ in attendre(0.05); return plusSombre(cadre) }
+            print("MENU|\(menu)|\(vus)")
+            photo("menu-\(ligne)")
+            if (vus.max() ?? 255) >= 30 { bougent.append(menu) }
+        }
+        XCTAssertEqual(bougent, [], "se refait pendant qu'il est ouvert")
+    }
+
+    /// Admin, exercices : le petit rond « … » répond aussi à côté de son dessin.
+    func testLeMenuDUnExerciceAdmin() {
+        ouvrir("admin-exercices", "Actions sur")
+        photo("admin-exercices")
+        let menu = bouton("Actions sur")
+        XCTAssertGreaterThanOrEqual(min(menu.frame.width, menu.frame.height), 36)
+        menu.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.15)).tap()
+        XCTAssertTrue(bouton("Fusionner vers un autre exercice").waitForExistence(timeout: 5))
+    }
+
+    /// En séance, chaque fenêtre s'ouvre : la vidéo de l'exercice, l'aide du tempo, l'invitation d'un gymbro.
+    func testLesFenetresDeLaSeance() {
+        ouvrir("encours", "Développé couché avec barre")
+        // Le bandeau du record passe par-dessus le haut de la page pendant quelques secondes.
+        attendre(4)
+        bouton("S'entraîner avec un gymbro").tap()
+        XCTAssertTrue(contenant("Inviter un gymbro").waitForExistence(timeout: 6), "l'invitation")
+        photo("fenetre-gymbro")
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        let aide = app.buttons["Tempo : comment ça marche ?"].firstMatch
+        amener(aide)
+        aide.tap()
+        XCTAssertTrue(contenant("Freinage de la charge").waitForExistence(timeout: 6), "l'aide du tempo")
+        photo("fenetre-tempo")
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        let vignette = bouton("Voir la démonstration de Développé couché")
+        vignette.tap()
+        XCTAssertTrue(contenant("Vidéo : SmartWorkout").waitForExistence(timeout: 6), "la vidéo")
+        photo("fenetre-video")
+    }
+
+    /// La portion d'un aliment du bas de la liste s'ouvre là où on la voit, et se règle.
+    func testLaPortionSOuvreALaVue() {
+        ouvrir("ajout", "Pâtes complètes cuites")
+        bouton("Pâtes complètes cuites, 220 g").tap()
+        attendre(1.5)
+        photo("portion-ouverte")
+        let ajouter = app.buttons.matching(NSPredicate(format: "label == 'Ajouter'")).firstMatch
+        XCTAssertTrue(ajouter.exists && ajouter.isHittable, "le réglage est entièrement visible")
+        app.buttons["440 g"].firstMatch.tap()
+        attendre(1)
+        XCTAssertTrue(contenant("546 kcal").exists || contenant("545 kcal").exists || contenant("547 kcal").exists, "la quantité suit")
+        photo("portion-reglee")
+    }
+
+    /// Les conditions d'utilisation s'ouvrent dans le navigateur.
+    func testLesLiensDesConditions() {
+        ouvrir("creation", "conditions d'utilisation")
+        let lien = app.links["conditions d'utilisation"].firstMatch
+        amener(lien)
+        lien.tap()
+        let navigateur = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(navigateur.wait(for: .runningForeground, timeout: 20), "le lien n'ouvre rien")
+    }
+
+    /// Le repos par défaut se choisit d'un toucher, et reste choisi.
+    func testLeReposParDefautSeChoisit() {
+        ouvrir("reglages-seance", "Réglages musculation")
+        photo("repos-avant")
+        for nom in ["1 min", "3 min"] {
+            let choix = app.buttons[nom].firstMatch
+            amener(choix)
+            choix.tap()
+            attendre(1)
+            photo("repos-" + nom)
+            XCTAssertTrue(choix.isSelected, nom)
+        }
+        attendre(3)
+        XCTAssertTrue(app.buttons["3 min"].firstMatch.isSelected, "toujours choisi après l'envoi")
+    }
+
+    /// Une petite croix répond même quand le doigt tombe à côté du dessin.
+    func testUnePetiteCroixSeToucheSansViser() {
+        ouvrir("encours", "Développé couché avec barre")
+        let croix = app.buttons["Ne pas noter le RIR"]
+        for _ in 0..<4 where !croix.exists || croix.frame.maxY > app.frame.height - 120 { app.swipeUp(velocity: .slow) }
+        // Quatorze points à côté du centre de la croix, qui en fait treize de large.
+        croix.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -12, dy: 7)).tap()
+        attendre(1)
+        photo("croix-rir")
+        XCTAssertFalse(croix.exists)
+    }
+
+    /// Deux touches rapides sur « + » de l'eau : deux verres, et le total ne clignote pas en arrière.
+    func testDeuxTouchesRapidesSurLEau() {
+        ouvrir("suivi", "Eau bue")
+        let plus = app.buttons["Ajouter 250 ml"]
+        amener(plus)
+        let eau = contenant("Eau bue : ")
+        let avant = litres(eau.label)
+        plus.tap()
+        plus.tap()
+        attendre(1.5)
+        photo("eau-deux-touches")
+        XCTAssertEqual(litres(eau.label), avant + 0.5, accuracy: 0.001, eau.label)
+    }
+
+    /// Des appuis de suite : l'eau continue de couler (photos à l'œil, le calcul est vérifié dans `VersementEauTests`), et tout est compté.
+    func testAppuyerEncorePendantQueLEauCoule() {
+        ouvrir("suivi", "Eau bue")
+        let plus = app.buttons["Ajouter 250 ml"]
+        amener(plus)
+        let eau = contenant("Eau bue : ")
+        let avant = litres(eau.label)
+        for i in 1...4 {
+            plus.tap()
+            photo("eau-coule-\(i)")
+        }
+        attendre(3)
+        photo("eau-calme")
+        XCTAssertEqual(litres(eau.label), avant + 1, accuracy: 0.001, eau.label)
+    }
+
+    /// − pendant que l'eau coule : le filet disparaît aussitôt, le total compte tout ; − tout seul ne verse rien.
+    func testRetirerCoupeLEau() {
+        ouvrir("suivi", "Eau bue")
+        let plus = app.buttons["Ajouter 250 ml"], moins = app.buttons["Retirer 250 ml"]
+        amener(plus)
+        let eau = contenant("Eau bue : ")
+        // La démo part de zéro, où − est éteint : un verre d'abord, puis le calme.
+        plus.tap()
+        attendre(4)
+        // Au-dessus du goulot, là où passe le filet.
+        let filet = CGPoint(x: eau.frame.midX, y: eau.frame.minY - 10)
+        let calme = couleur(filet.x, filet.y), avant = litres(eau.label)
+        func ecart(_ c: [Int]) -> Int { zip(c, calme).map { abs($0 - $1) }.max() ?? 255 }
+        moins.tap()
+        var vus = (0..<4).map { _ in ecart(couleur(filet.x, filet.y)) }
+        photo("moins-seul")
+        XCTAssertLessThan(vus.max() ?? 255, 12, "− a versé de l'eau : \(vus)")
+        attendre(1)
+        XCTAssertEqual(litres(eau.label), avant - 0.25, accuracy: 0.001, eau.label)
+        plus.press(forDuration: 1.4)
+        let coule = ecart(couleur(filet.x, filet.y))
+        moins.tap()
+        vus = (0..<4).map { _ in ecart(couleur(filet.x, filet.y)) }
+        photo("moins-apres-plus")
+        print("EAU|coule \(coule)|après le − \(vus)")
+        XCTAssertGreaterThan(coule, 12, "l'eau devait couler avant le −")
+        XCTAssertLessThan(vus.dropFirst().max() ?? 255, 12, "l'eau coule encore : \(vus)")
+    }
+
+    /// Les 7 500 pas franchis : la chaussure reste à sa place (elle rebondit), le total ne dépasse jamais, et des ailes s'ouvrent à
+    /// son talon ; repassé dessous, elles se replient.
+    func testLesPasFranchissentLeRepere() {
+        ouvrir("suivi", "Eau bue")
+        let plus = app.buttons["Ajouter 500 pas"].firstMatch
+        amener(plus)
+        photo("pas-avant")
+        let tuile = contenant("Pas du jour : ").frame
+        // Au milieu de l'aile de droite : (340, 364) dans le dessin de 300 × 562, haut de 86 points et centré dans la tuile.
+        let k = 86.0 / 562, x = tuile.midX + (340 - 150) * k, y = tuile.minY + 364 * k
+        XCTAssertLessThan(couleur(x, y)[0], 230, "pas d'aile avant le repère : le vert de la tuile")
+        for i in 1...3 {
+            plus.tap()
+            photo("pas-\(i)")
+        }
+        photo("pas-calme")
+        let pas = contenant("Pas du jour : ").label
+        XCTAssertTrue(pas.filter(\.isNumber).hasPrefix("7700"), "les pas n'ont pas franchi 7 500 : \(pas)")
+        attendre(1.5)
+        photo("pas-ailes")
+        XCTAssertGreaterThan(couleur(x, y)[0], 240, "l'aile est ouverte : le blanc du papier")
+        app.buttons["Retirer 500 pas"].firstMatch.tap()
+        attendre(1.5)
+        photo("pas-dessous")
+        XCTAssertLessThan(couleur(x, y)[0], 230, "sous le repère, l'aile est repliée")
+    }
+
+    /// Le profil s'ouvre par le rond, le même sur les trois onglets, et rend l'onglet d'où l'on vient. Il n'y a plus d'onglet Moi.
+    func testLeRondDuProfilSurChaqueOnglet() {
+        ouvrir("seance", "Séance du jour")
+        XCTAssertFalse(app.buttons["Moi"].exists)
+        for (nom, repere) in [("Séance", "Séance du jour"), ("Progrès", "Période analysée"), ("Jour", "Palier")] {
+            app.buttons[nom].firstMatch.tap()
+            attendre(1.5)
+            let rond = app.buttons["Mon profil"]
+            XCTAssertTrue(rond.waitForExistence(timeout: 5) && rond.isHittable, "pas de rond sur \(nom)")
+            XCTAssertGreaterThan(rond.frame.minX, app.frame.width * 0.75, "en haut à droite : \(nom)")
+            XCTAssertLessThan(rond.frame.maxY, 140, "en haut à droite : \(nom)")
+            XCTAssertGreaterThanOrEqual(min(rond.frame.width, rond.frame.height), 42, "assez grand pour le doigt : \(nom)")
+            photo("rond-\(nom)")
+            rond.tap()
+            XCTAssertTrue(contenant("Ma vitrine").waitForExistence(timeout: 5), "le profil ne s'ouvre pas depuis \(nom)")
+            attendre(1)
+            if nom == "Séance" { photo("profil-ouvert") }
+            app.buttons["Fermer"].firstMatch.tap()
+            attendre(1.5)
+            XCTAssertFalse(contenant("Ma vitrine").exists, "refermé : \(nom)")
+            XCTAssertTrue(app.buttons[nom].firstMatch.isSelected && contenant(repere).exists, "retour sur \(nom)")
+        }
+        // Le + est au milieu de la barre, qu'il y ait un onglet Admin ou non.
+        XCTAssertEqual(app.buttons["Ajouter un repas"].frame.midX, app.frame.midX, accuracy: 1)
+        ouvrir("admin", "Administration")
+        XCTAssertEqual(app.buttons["Ajouter un repas"].frame.midX, app.frame.midX, accuracy: 1)
+        photo("barre-admin")
+    }
+
+    /// Ce qui part du profil : Gymbro s'ouvre par-dessus, « Revoir les premiers pas » mène à Jour, se déconnecter à la connexion.
+    func testDepuisLeProfil() {
+        ouvrir("corps", "Période analysée")
+        app.buttons["Mon profil"].tap()
+        let gymbro = bouton("Tes amis, leur activité, le classement")
+        XCTAssertTrue(gymbro.waitForExistence(timeout: 5))
+        attendre(1)
+        gymbro.tap()
+        XCTAssertTrue(app.navigationBars["Gymbro"].waitForExistence(timeout: 6), "Gymbro ne s'ouvre pas")
+        attendre(1)
+        photo("profil-gymbro")
+        app.navigationBars["Gymbro"].buttons["Fermer"].tap()
+        attendre(1.5)
+        let affichage = bouton("Affichage et aide")
+        amener(affichage)
+        affichage.tap()
+        let premiers = bouton("Revoir les premiers pas")
+        XCTAssertTrue(premiers.waitForExistence(timeout: 5))
+        attendre(0.7)
+        premiers.tap()
+        attendre(2)
+        photo("profil-premiers-pas")
+        XCTAssertTrue(app.buttons["Jour"].firstMatch.isSelected && app.buttons["Jour"].firstMatch.isHittable, "le profil s'est refermé sur Jour")
+        app.buttons["Mon profil"].tap()
+        let compte = bouton("synchronisation, déconnexion")
+        attendre(1)
+        amener(compte)
+        compte.tap()
+        let sortir = app.buttons["Se déconnecter"].firstMatch
+        attendre(1)
+        amener(sortir)
+        sortir.tap()
+        attendre(1)
+        app.sheets.buttons["Se déconnecter"].firstMatch.tap()
+        attendre(3)
+        photo("profil-deconnecte")
+        let champ = app.textFields.firstMatch
+        XCTAssertTrue(champ.waitForExistence(timeout: 8) && champ.isHittable, "l'écran de connexion, sans rien par-dessus")
+    }
+
+    /// Le halo de la photo de profil tient dans l'en-tête, sans être coupé.
+    func testLeHaloDeLaPhotoEstEntier() {
+        ouvrir("repas", "Mon profil")
+        let photoProfil = app.buttons["Mon profil"]
+        XCTAssertTrue(photoProfil.waitForExistence(timeout: 10))
+        photo("en-tete-photo")
+        // Le trait du halo passe entre 25,5 et 28,5 points du centre : la même teinte tout autour, jusqu'à son bord.
+        let r = photoProfil.frame
+        let gauche = couleur(r.midX - 28, r.midY)
+        for (nom, dx, dy) in [("haut", 0.0, -28.0), ("bas", 0, 28), ("droite", 28, 0)] {
+            let c = couleur(r.midX + dx, r.midY + dy)
+            let ecart = zip(c, gauche).map { abs($0 - $1) }.max() ?? 255
+            XCTAssertLessThan(ecart, 40, "halo coupé (\(nom)) : \(c) au lieu de \(gauche)")
+        }
+        // … et ce n'est pas la couleur du fond.
+        let fond = couleur(r.midX, r.midY - 60)
+        XCTAssertGreaterThan(zip(fond, gauche).map { abs($0 - $1) }.max() ?? 0, 40, "pas de halo : \(gauche), fond \(fond)")
+    }
+
+    /// La couleur (rouge, vert, bleu) d'un point de l'écran.
+    private func couleur(_ x: CGFloat, _ y: CGFloat) -> [Int] {
+        guard let entiere = XCUIScreen.main.screenshot().image.cgImage else { return [0, 0, 0] }
+        let echelle = CGFloat(entiere.width) / app.frame.width
+        guard let point = entiere.cropping(to: CGRect(x: (x * echelle).rounded(), y: (y * echelle).rounded(), width: 1, height: 1)) else { return [0, 0, 0] }
+        var octets = [UInt8](repeating: 0, count: 4)
+        octets.withUnsafeMutableBytes { place in
+            let toile = CGContext(data: place.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            toile?.draw(point, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        return octets.prefix(3).map(Int.init)
+    }
+
+    private func litres(_ texte: String) -> Double {
+        let t = texte.replacingOccurrences(of: "Eau bue : ", with: "").prefix { $0.isNumber || $0 == "," }
+        return Double(t.replacingOccurrences(of: ",", with: ".")) ?? -1
+    }
+}
