@@ -47,6 +47,10 @@ struct AnneauxConcentriques: View {
                         .foregroundStyle(Theme.encre)
                         .monospacedDigit()
                         .contentTransition(.numericText())
+                        // À quatre chiffres, le nombre rétrécit pour tenir dans l'anneau du milieu au lieu de passer dessus.
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: 56 * s)
                     Text("kcal").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary)
                 }
             }
