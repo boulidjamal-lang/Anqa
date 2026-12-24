@@ -12,8 +12,10 @@ enum Theme {
         UIColor { traits in UIColor(hexa: traits.userInterfaceStyle == .dark ? sombre : clair) }
     }
 
-    /// Le corail du texte, des icônes et des commandes (4,5:1 au moins sur les cartes, le fond et le sable).
-    static let accent = couleur(clair: 0xAE3817, sombre: 0xFF9273)
+    /// Le corail du texte, des icônes et des commandes (4,5:1 au moins sur les cartes et le fond) ; un peu plus foncé quand il se
+    /// lit sur le sable ou sur l'ocre d'Hector.
+    static let accent = couleur(clair: 0xBD3E1B, sombre: 0xFF9273)
+    static let accentSurSable = couleur(clair: 0xAE3817, sombre: 0xFF9273)
     /// Le corail vif des gros boutons, et son ombre portée en bas.
     static let corail = couleur(clair: 0xF2603C, sombre: 0xFF7A59)
     static let corailOmbre = couleur(clair: 0xC9472A, sombre: 0xA8402A)

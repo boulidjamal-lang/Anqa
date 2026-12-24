@@ -80,7 +80,7 @@ struct CarteCoach: View {
                     Image(systemName: "chevron.up")
                         .font(.system(size: 9.5, weight: .bold))
                 }
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.accentSurSable)
             }
         }
     }
@@ -180,8 +180,8 @@ struct CarteCoach: View {
                 .font(.system(size: 12.5, weight: .semibold))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Theme.accent.opacity(0.14), in: Capsule())
-                .foregroundStyle(Theme.accent)
+                .background(Theme.carte.opacity(0.7), in: Capsule())
+                .foregroundStyle(Theme.accentSurSable)
                 .toucherLarge(8, cotes: 4)
         }
         .buttonStyle(.plain)

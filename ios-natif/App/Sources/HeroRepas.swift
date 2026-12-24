@@ -223,7 +223,7 @@ struct SemaineRepas: View {
                     } label: {
                         Text("Aujourd'hui")
                             .font(.system(size: 12, weight: .heavy))
-                            .foregroundStyle(Theme.accent)
+                            .foregroundStyle(Theme.accentSurSable)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
                             .background(Theme.creux, in: Capsule())

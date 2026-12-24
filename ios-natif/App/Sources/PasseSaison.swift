@@ -51,6 +51,18 @@ struct DefisEnLigne: View {
     let ouvrir: (DefiSemaine) -> Void
     @Environment(\.accessibilityReduceMotion) private var sansMouvement
     @State private var largeur: CGFloat = 0
+    /// À leur place ou en chemin. Une fois rentrés, ils ne sont plus là du tout : VoiceOver les trouvait encore sous le palier.
+    @State private var presents: Bool
+    /// Ce qui s'anime : leur place, ou le palier. Suit `sortis`, dès qu'ils sont de retour à l'écran.
+    @State private var places: Bool
+
+    init(defis: [DefiSemaine], sortis: Bool, ouvrir: @escaping (DefiSemaine) -> Void) {
+        self.defis = defis
+        self.sortis = sortis
+        self.ouvrir = ouvrir
+        _presents = State(initialValue: sortis)
+        _places = State(initialValue: sortis)
+    }
 
     /// Le milieu du palier, vu du bord gauche de la rangée : l'écart de l'en-tête et la moitié du palier.
     static let palier: CGFloat = -(SalutDemarrage.ecart + RondPalier.taille / 2)
@@ -59,20 +71,33 @@ struct DefisEnLigne: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(defis.enumerated()), id: \.element.id) { rang, d in
-                Button { ouvrir(d) } label: { anneau(d).frame(maxWidth: .infinity).contentShape(Rectangle()) }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Défi de la semaine : \(d.court), \(d.fait) sur \(d.but)")
-                    .accessibilityHint("Ouvre son détail")
-                    .accessibilityAddTraits(.isButton)
-                    .modifier(Rangement(sorti: sortis, attente: Self.cadence * Double(sortis ? defis.count - 1 - rang : rang),
-                                        dx: Self.palier - largeur * (CGFloat(rang) + 0.5) / CGFloat(max(1, defis.count)), sansMouvement: sansMouvement))
+            if presents {
+                ForEach(Array(defis.enumerated()), id: \.element.id) { rang, d in
+                    Button { ouvrir(d) } label: { anneau(d).frame(maxWidth: .infinity).contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Défi de la semaine : \(d.court), \(d.fait) sur \(d.but)")
+                        .accessibilityHint("Ouvre son détail")
+                        .accessibilityAddTraits(.isButton)
+                        .modifier(Rangement(sorti: places, attente: Self.cadence * Double(places ? defis.count - 1 - rang : rang),
+                                            dx: Self.palier - largeur * (CGFloat(rang) + 0.5) / CGFloat(max(1, defis.count)), sansMouvement: sansMouvement))
+                        // De retour sous le palier, ils en sortent aussitôt.
+                        .onAppear { places = sortis }
+                }
             }
         }
+        .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { largeur = $0 }
         .allowsHitTesting(sortis)
-        .accessibilityHidden(!sortis)
+        .onChange(of: sortis) { _, oui in
+            if oui && !presents { presents = true } else { places = oui }
+        }
+        .task(id: sortis) {
+            guard !sortis else { return }
+            // Le temps que le dernier soit rentré.
+            try? await Task.sleep(for: .seconds(Self.trajet + Self.cadence * Double(max(0, defis.count - 1)) + 0.12))
+            if !Task.isCancelled { presents = false }
+        }
     }
 
     /// Le chemin d'un défi jusqu'au palier : il rétrécit vers le milieu de son anneau, file derrière le palier et ne disparaît qu'une

@@ -247,7 +247,7 @@ struct EcranGymbro: View {
                             .font(.system(size: 14, weight: .heavy, design: .rounded))
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .background(Capsule().fill(s.monRespect ? Theme.accent : Theme.creux))
-                            .foregroundStyle(s.monRespect ? Theme.surAccent : Theme.accent)
+                            .foregroundStyle(s.monRespect ? Theme.surAccent : Theme.accentSurSable)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(s.monRespect ? .isSelected : [])

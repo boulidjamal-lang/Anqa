@@ -84,7 +84,7 @@ enum CouleursActivite {
     static let encre = c(0x211A1D)
     static let gris = c(0x6A6052)
     static let corail = c(0xF2603C)
-    static let accent = c(0xAE3817)
+    static let accent = c(0xBD3E1B)
     static let olive = c(0x7F9437)
     /// Dans la Dynamic Island (sur noir).
     static let corailVif = c(0xFF9273)
