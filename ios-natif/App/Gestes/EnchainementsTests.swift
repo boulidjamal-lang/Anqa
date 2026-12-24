@@ -206,6 +206,34 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertEqual(litres(contenant("Eau bue : ").label), 1, accuracy: 0.001)
     }
 
+    /// Plusieurs aliments demandés à Hector : une carte chacun, qui se valide ou s'annule sans toucher aux autres.
+    func testHectorGardeUneCarteParAliment() {
+        ouvrir("olive-ajouts", "Hector")
+        XCTAssertTrue(app.buttons["Ajouter Compote de pommes"].waitForExistence(timeout: 10))
+        attendre(1.5)
+        photo("cartes-trois")
+        for nom in ["Frites", "Steak haché", "Compote de pommes"] { XCTAssertTrue(app.buttons["Ajouter " + nom].exists, nom) }
+        XCTAssertTrue(app.buttons["Ajouter Frites"].isHittable, "la première se voit")
+        XCTAssertTrue(app.buttons["Ajouter Steak haché"].isHittable, "la seconde aussi")
+        app.buttons["Ajouter Frites"].tap()
+        attendre(1.5)
+        photo("cartes-deux")
+        XCTAssertFalse(app.buttons["Ajouter Frites"].exists)
+        XCTAssertTrue(contenant("C'est noté : Frites").exists)
+        XCTAssertTrue(app.buttons["Ajouter Steak haché"].isHittable, "la suivante reste à l'écran")
+        XCTAssertTrue(app.buttons["Ajouter Compote de pommes"].exists)
+        app.buttons["Ajouter Steak haché"].tap()
+        attendre(1.5)
+        app.buttons["Annuler Compote de pommes"].tap()
+        attendre(1.5)
+        photo("cartes-finies")
+        XCTAssertTrue(contenant("Ok, je n'ajoute rien").exists)
+        app.buttons["Fermer"].tap()
+        attendre(1.5)
+        XCTAssertTrue(contenant("Frites").exists || contenant("Steak").exists, "notés au déjeuner")
+        photo("cartes-notees")
+    }
+
     /// Le « + » de la barre ouvre l'ajout d'un repas, de n'importe quel onglet.
     func testLePlusDepuisUnAutreOnglet() {
         ouvrir("seance", "Séance du jour")

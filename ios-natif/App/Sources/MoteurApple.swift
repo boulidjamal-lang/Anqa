@@ -332,7 +332,7 @@ struct OutilOliveApple: Tool {
 @available(iOS 26.0, *)
 struct OutilAjoutApple: Tool {
     let name = "proposerAjout"
-    let description = "Propose d'ajouter un aliment ou un plat à un repas d'aujourd'hui : une carte s'affiche, et il n'est noté que quand la personne touche « Ajouter »."
+    let description = "Propose d'ajouter un aliment ou un plat à un repas d'aujourd'hui : une carte s'affiche, et il n'est noté que quand la personne touche « Ajouter ». Un seul aliment par appel : un appel pour chacun s'il y en a plusieurs."
     let ajout: AjoutOlive
 
     @Generable

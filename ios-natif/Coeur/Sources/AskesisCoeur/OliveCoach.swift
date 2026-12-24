@@ -253,8 +253,8 @@ public final class ModeleOlive {
     public var suggestions: [String] { messages.contains { $0.deMoi } ? [] : OliveParle.suggestions(contexte) }
 
     @ObservationIgnored private let repondre: @MainActor (String) async throws -> String
-    /// Ce qu'Hector propose d'ajouter, en attente du toucher « Ajouter » (une carte sous la conversation).
-    public private(set) var proposition: PropositionAjout?
+    /// Ce qu'Hector propose d'ajouter, en attente du toucher « Ajouter » : une carte par aliment, sous la conversation.
+    public private(set) var propositions: [PropositionAjout] = []
     @ObservationIgnored private let ouvrirConversation: (@MainActor (String, @escaping @MainActor (PropositionAjout) -> Void) async -> ConversationIA?)?
     @ObservationIgnored private let noter: (@MainActor (PropositionAjout) -> Bool)?
     @ObservationIgnored private var conversation: ConversationIA?
@@ -276,10 +276,21 @@ public final class ModeleOlive {
         messages = [Message(id: 0, deMoi: false, texte: OliveParle.accueil(contexte, graine: graine))]
     }
 
-    /// « Ajouter » sur la carte : l'aliment est noté au repas, Hector le confirme.
-    public func confirmerProposition() {
-        guard let p = proposition else { return }
-        proposition = nil
+    /// Une carte de plus. Le même aliment au même repas (« non, plutôt 200 g », ou l'IA qui s'y reprend) corrige la sienne,
+    /// à sa place ; tout autre aliment s'ajoute aux cartes déjà là.
+    private func proposer(_ p: PropositionAjout) {
+        let nom = OliveParle.normaliser(p.nom)
+        if let i = propositions.firstIndex(where: { $0.repas == p.repas && OliveParle.normaliser($0.nom) == nom }) {
+            propositions[i] = p
+        } else {
+            propositions.append(p)
+        }
+    }
+
+    /// « Ajouter » sur une carte : cet aliment est noté au repas, Hector le confirme ; les autres cartes restent.
+    public func confirmerProposition(_ id: Int) {
+        guard let i = propositions.firstIndex(where: { $0.id == id }) else { return }
+        let p = propositions.remove(at: i)
         if noter?(p) == true {
             ajouter(deMoi: false, "C'est noté : \(p.nom), \(ModeleRepas.nombre(p.grammes)) g au \(p.libelleRepas.lowercased()) (\(ModeleRepas.nombre(p.kcal)) kcal). ✅")
         } else {
@@ -287,11 +298,11 @@ public final class ModeleOlive {
         }
     }
 
-    /// « Annuler » sur la carte : rien n'est noté.
-    public func annulerProposition() {
-        guard proposition != nil else { return }
-        proposition = nil
-        ajouter(deMoi: false, "Ok, je n'ajoute rien.")
+    /// « Annuler » sur une carte : cet aliment n'est pas noté ; les autres cartes restent.
+    public func annulerProposition(_ id: Int) {
+        guard let i = propositions.firstIndex(where: { $0.id == id }) else { return }
+        let p = propositions.remove(at: i)
+        ajouter(deMoi: false, propositions.isEmpty ? "Ok, je n'ajoute rien." : "Ok, j'oublie « \(p.nom) ».")
     }
 
     /// La journée a bougé (un repas noté pendant la conversation) : Hector le saura à la prochaine réponse.
@@ -306,7 +317,7 @@ public final class ModeleOlive {
         if !conversationCherchee, let ouvrir = ouvrirConversation {
             conversationCherchee = true
             reflechit = true
-            conversation = await ouvrir(messages.first?.texte ?? "") { [weak self] p in self?.proposition = p }
+            conversation = await ouvrir(messages.first?.texte ?? "") { [weak self] p in self?.proposer(p) }
             reflechit = false
         }
         if let conversation {

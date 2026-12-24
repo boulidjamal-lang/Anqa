@@ -17,14 +17,14 @@ struct FeuilleOlive: View {
                         ForEach(modele.messages) { m in
                             BulleMessage(message: m).id(m.id)
                         }
-                        if let p = modele.proposition {
-                            CarteAjoutOlive(proposition: p, ajouter: { withAnimation(.snappy) { modele.confirmerProposition() } },
-                                            annuler: { withAnimation(.snappy) { modele.annulerProposition() } })
-                                .id("ajout")
-                                .transition(.scale(scale: 0.95).combined(with: .opacity))
-                        }
                         if modele.reflechit {
                             OliveEcrit().id("ecrit")
+                        }
+                        // Une carte par aliment proposé, toujours en dessous : chacune se valide ou s'annule pour elle-même.
+                        ForEach(modele.propositions, id: \.cleDeCarte) { p in
+                            CarteAjoutOlive(proposition: p, ajouter: { withAnimation(.snappy) { modele.confirmerProposition(p.id) } },
+                                            annuler: { withAnimation(.snappy) { modele.annulerProposition(p.id) } })
+                                .transition(.scale(scale: 0.95).combined(with: .opacity))
                         }
                         if !modele.suggestions.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
@@ -48,14 +48,14 @@ struct FeuilleOlive: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .background(Theme.fond.ignoresSafeArea())
-                .onChange(of: modele.messages.count) { _, _ in
-                    withAnimation(.snappy) { defilement.scrollTo(modele.messages.last?.id, anchor: .bottom) }
-                }
+                .onChange(of: modele.messages.count) { _, _ in suivre(defilement) }
                 .onChange(of: modele.reflechit) { _, oui in
-                    if oui { withAnimation(.snappy) { defilement.scrollTo("ecrit", anchor: .bottom) } }
+                    if oui { suivre(defilement) }
                 }
-                .onChange(of: modele.proposition?.id) { _, id in
-                    if id != nil { withAnimation(.snappy) { defilement.scrollTo("ajout", anchor: .bottom) } }
+                .onChange(of: modele.propositions.map(\.id)) { avant, ids in
+                    // De nouvelles cartes : le clavier se range, il les cacherait.
+                    if ids.contains(where: { !avant.contains($0) }) { champActif = false }
+                    suivre(defilement)
                 }
             }
             .safeAreaInset(edge: .bottom) { saisie }
@@ -79,6 +79,20 @@ struct FeuilleOlive: View {
         }
         .presentationDetents([.large])
         .presentationBackground(Theme.fond)
+    }
+
+    /// Garde la fin de la conversation à l'écran. Quand des cartes attendent, le dernier message se place en haut : elles se
+    /// voient dessous, au lieu de passer sous le champ.
+    private func suivre(_ defilement: ScrollViewProxy) {
+        withAnimation(.snappy) {
+            if !modele.propositions.isEmpty {
+                defilement.scrollTo(modele.messages.last?.id, anchor: .top)
+            } else if modele.reflechit {
+                defilement.scrollTo("ecrit", anchor: .bottom)
+            } else {
+                defilement.scrollTo(modele.messages.last?.id, anchor: .bottom)
+            }
+        }
     }
 
     private var saisie: some View {
@@ -119,6 +133,11 @@ struct FeuilleOlive: View {
     }
 }
 
+private extension PropositionAjout {
+    /// Une clé à elle dans la page : les messages sont numérotés aussi, le défilement les confondrait.
+    var cleDeCarte: String { "ajout-\(id)" }
+}
+
 /// Ce qu'Hector propose d'ajouter : l'aliment, la quantité, le repas, les calories et les macros, et deux boutons. Rien
 /// n'est noté sans « Ajouter ».
 private struct CarteAjoutOlive: View {
@@ -146,6 +165,7 @@ private struct CarteAjoutOlive: View {
             HStack(spacing: 10) {
                 Button("Ajouter", action: ajouter)
                     .buttonStyle(BoutonOlive())
+                    .accessibilityLabel("Ajouter " + proposition.nom)
                 Button(action: annuler) {
                     Text("Annuler")
                         .font(.system(size: 16, weight: .bold, design: .rounded))
@@ -155,6 +175,7 @@ private struct CarteAjoutOlive: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Annuler " + proposition.nom)
             }
             .padding(.top, 4)
         }

@@ -45,7 +45,7 @@ public enum OliveAgent {
         - Tu te souviens de ce qui a été dit avant dans la conversation.
         - Pour parler de ses repas, de sa semaine, de ses séances, de son poids ou de son objectif, regarde ses données avec tes outils plutôt que de deviner. N'invente jamais un chiffre.
         - Pas de liste ni de mise en forme : du texte simple. Un emoji de temps en temps, pas plus.
-        - Tu ne modifies rien toi-même dans l'app. Quand on te demande d'ajouter ou de noter un aliment ou un plat, appelle l'outil proposerAjout (avec une quantité réaliste si elle n'est pas dite) : une carte s'affiche, et l'aliment n'est noté que quand on touche « Ajouter ». Ne dis jamais que tu as ajouté, noté, modifié ou supprimé quelque chose.
+        - Tu ne modifies rien toi-même dans l'app. Quand on te demande d'ajouter ou de noter un aliment ou un plat, appelle l'outil proposerAjout (avec une quantité réaliste si elle n'est pas dite) ; s'il y en a plusieurs, appelle-le une fois pour chacun, sans en oublier. Une carte s'affiche par aliment, et il n'est noté que quand on touche « Ajouter » sur sa carte. Ne dis jamais que tu as ajouté, noté, modifié ou supprimé quelque chose.
         - Pas de diagnostic médical : en cas de douleur, de malaise, de blessure ou de trouble alimentaire, conseille gentiment d'en parler à un professionnel de santé.
 
         Ton histoire (reste-lui toujours fidèle ; tu peux broder avec humour, sans jamais la contredire) : \(OliveHistoire.resume) Pour les détails, appelle l'outil monHistoire.
@@ -326,6 +326,6 @@ extension OliveAgent {
     /// Ce que l'outil répond à l'IA, une fois la proposition affichée.
     public static func reponseProposition(_ p: PropositionAjout?) -> String {
         guard let p else { return "Impossible de proposer cet ajout : il manque le nom de l'aliment." }
-        return "Proposition affichée dans la conversation : \(p.nom), \(ModeleRepas.nombre(p.grammes)) g au \(p.libelleRepas.lowercased()), \(ModeleRepas.nombre(p.kcal)) kcal. Rien n'est ajouté tant qu'elle ou il ne touche pas « Ajouter » sur la carte : dis-le-lui en une phrase, sans dire que c'est déjà ajouté."
+        return "Proposition affichée dans la conversation : \(p.nom), \(ModeleRepas.nombre(p.grammes)) g au \(p.libelleRepas.lowercased()), \(ModeleRepas.nombre(p.kcal)) kcal. Rien n'est ajouté tant qu'elle ou il ne touche pas « Ajouter » sur la carte. S'il reste un autre aliment demandé, propose-le maintenant ; sinon dis-le-lui en une phrase (une seule pour toutes les cartes), sans dire que c'est déjà ajouté."
     }
 }

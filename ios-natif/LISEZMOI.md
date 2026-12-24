@@ -151,7 +151,9 @@ l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réd
     Rien ne sort de l'iPhone, pas d'essai IA compté. Une séance qui déborde repart avec les derniers échanges.
     Elle peut aussi proposer d'ajouter un aliment (outil « proposerAjout ») : une carte s'affiche dans la conversation
     (aliment, quantité, repas, calories, macros ; les valeurs de ce qu'on a déjà mangé sous ce nom, sinon son estimation)
-    et rien n'est noté sans « Ajouter ». Elle ne prétend jamais avoir ajouté ou modifié quelque chose.
+    et rien n'est noté sans « Ajouter ». Plusieurs aliments : une carte chacun, sous la conversation, validée ou annulée
+    pour elle-même ; le même aliment au même repas corrige sa carte. Elle ne prétend jamais avoir ajouté ou modifié
+    quelque chose.
   - Sinon, l'IA en ligne (avec l'accord) : le serveur n'accepte que ses tâches, chaque message part donc comme une
     analyse de la journée centrée sur la question (`OliveParle.consigne`) ; son nom, un salut ou un merci ont une réponse
     toute faite, sans essai IA.

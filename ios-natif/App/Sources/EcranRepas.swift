@@ -70,9 +70,9 @@ struct EcranRepas: View {
                 if demonstration == "pesee" { saisie = ecran.saisie(.poids) }
                 if demonstration == "journee" || demonstration == "analyse-journee" { journee = true }
                 // … ou la conversation avec Hector, une question déjà posée.
-                if demonstration == "olive" || demonstration == "olive-ajout" {
+                if let question = ["olive": "Qu'est-ce que je mange ce soir ?", "olive-ajout": "Ajoute les frites que j'ai mangées ce midi",
+                                   "olive-ajouts": "Ajoute des frites, un steak haché et une compote à mon déjeuner"][demonstration ?? ""] {
                     ouvrirOlive(ecran)
-                    let question = demonstration == "olive" ? "Qu'est-ce que je mange ce soir ?" : "Ajoute les frites que j'ai mangées ce midi"
                     Task {
                         try? await Task.sleep(for: .milliseconds(300))
                         await olive?.envoyer(question)

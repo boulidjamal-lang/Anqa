@@ -130,16 +130,53 @@ final class OliveAgentTests: XCTestCase {
         await modele.envoyer("Ajoute des frites à mon déjeuner")
         let p = OliveAgent.proposition(DemandeAjout(nom: "Frites", grammes: 150, repas: "déjeuner", kcal100: 312, proteines100: 3.4, glucides100: 41, lipides100: 15), habitudes: nil, heure: 13, id: 1)!
         proposer?(p)
-        XCTAssertEqual(modele.proposition, p)
+        XCTAssertEqual(modele.propositions, [p])
         XCTAssertTrue(notes.isEmpty)
-        modele.confirmerProposition()
+        modele.confirmerProposition(p.id)
         XCTAssertEqual(notes, [p])
-        XCTAssertNil(modele.proposition)
+        XCTAssertTrue(modele.propositions.isEmpty)
         XCTAssertEqual(modele.messages.last?.texte, "C'est noté : Frites, 150 g au déjeuner (468 kcal). ✅")
         proposer?(p)
-        modele.annulerProposition()
+        modele.annulerProposition(p.id)
         XCTAssertEqual(notes.count, 1)
         XCTAssertEqual(modele.messages.last?.texte, "Ok, je n'ajoute rien.")
+    }
+
+    func testPlusieursAlimentsOntChacunLeurCarte() async {
+        var proposer: (@MainActor (PropositionAjout) -> Void)?
+        var notes: [String] = []
+        let modele = ModeleOlive(contexte: contexte(), ouvrirConversation: { _, p in proposer = p; return FausseConversation() },
+                                 noter: { notes.append("\($0.nom) \(Int($0.grammes)) \($0.repas)"); return true }) { _ in "en ligne" }
+        await modele.envoyer("Ajoute des frites, un steak et une compote à mon déjeuner")
+        func carte(_ nom: String, _ g: Double, _ repas: String, _ id: Int) -> PropositionAjout {
+            OliveAgent.proposition(DemandeAjout(nom: nom, grammes: g, repas: repas, kcal100: 100, proteines100: 1, glucides100: 1, lipides100: 1), habitudes: nil, heure: 13, id: id)!
+        }
+        proposer?(carte("Frites", 150, "déjeuner", 1))
+        proposer?(carte("Steak", 125, "déjeuner", 2))
+        proposer?(carte("Compote", 100, "déjeuner", 3))
+        // La seconde n'écrase pas la première : les trois attendent, dans l'ordre demandé.
+        XCTAssertEqual(modele.propositions.map(\.nom), ["Frites", "Steak", "Compote"])
+        // « Non, plutôt 200 g de frites » : la carte des frites se corrige à sa place. Au dîner, c'est un autre ajout.
+        proposer?(carte("frites", 200, "déjeuner", 4))
+        proposer?(carte("Frites", 80, "dîner", 5))
+        XCTAssertEqual(modele.propositions.map(\.id), [4, 2, 3, 5])
+        // Chaque carte se valide ou s'annule pour elle-même, dans n'importe quel ordre ; une carte partie ne fait plus rien.
+        modele.confirmerProposition(2)
+        modele.confirmerProposition(2)
+        XCTAssertEqual(notes, ["Steak 125 lunch"])
+        modele.annulerProposition(3)
+        XCTAssertEqual(modele.messages.last?.texte, "Ok, j'oublie « Compote ».")
+        XCTAssertEqual(modele.propositions.map(\.id), [4, 5])
+        modele.confirmerProposition(4)
+        modele.confirmerProposition(5)
+        XCTAssertEqual(notes, ["Steak 125 lunch", "frites 200 lunch", "Frites 80 dinner"])
+        XCTAssertTrue(modele.propositions.isEmpty)
+    }
+
+    func testOnDemandeALIAUnAppelParAliment() {
+        XCTAssertTrue(OliveAgent.instructions(contexte()).contains("appelle-le une fois pour chacun"))
+        let p = OliveAgent.proposition(DemandeAjout(nom: "Frites", grammes: 150, repas: "déjeuner", kcal100: 312, proteines100: 3.4, glucides100: 41, lipides100: 15), habitudes: nil, heure: 13, id: 1)
+        XCTAssertTrue(OliveAgent.reponseProposition(p).contains("S'il reste un autre aliment demandé, propose-le maintenant"))
     }
 
     private final class FausseConversation: ConversationIA {
