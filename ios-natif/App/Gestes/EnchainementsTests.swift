@@ -211,6 +211,35 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertEqual(litres(contenant("Eau bue : ").label), 1, accuracy: 0.001)
     }
 
+    /// La carte d'Hector reste basse ; toucher son message ouvre l'analyse entière, la bulle ronde ouvre la conversation.
+    func testLaCarteDHectorResteBasse() {
+        ouvrir("repas", "Hector")
+        let message = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Hector, ton coach du jour'")).firstMatch
+        let discuter = app.buttons["Discuter avec Hector"]
+        amener(discuter)
+        attendre(2)
+        photo("carte-hector")
+        XCTAssertLessThan(message.frame.height, 80, "deux ou trois lignes, pas plus")
+        XCTAssertGreaterThanOrEqual(min(discuter.frame.width, discuter.frame.height), 44, "assez grand pour le doigt")
+        XCTAssertLessThan(message.frame.maxX, discuter.frame.minX, "le message ne passe pas sous la bulle")
+        message.tap()
+        XCTAssertTrue(app.navigationBars["L'analyse d'Hector"].waitForExistence(timeout: 5))
+        attendre(1)
+        photo("carte-hector-analyse")
+        XCTAssertTrue(contenant("séries)").exists, "le texte entier est dans l'analyse")
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        discuter.tap()
+        XCTAssertTrue(app.navigationBars["Hector"].waitForExistence(timeout: 5))
+        attendre(1)
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        app.buttons["Voir la séance"].tap()
+        XCTAssertTrue(contenant("Haut du corps").waitForExistence(timeout: 5))
+        attendre(1)
+        photo("carte-hector-seance")
+    }
+
     /// Plusieurs aliments demandés à Hector : une carte chacun, qui se valide ou s'annule sans toucher aux autres.
     func testHectorGardeUneCarteParAliment() {
         ouvrir("olive-ajouts", "Hector")
@@ -490,11 +519,17 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertLessThan(vus.dropFirst().max() ?? 255, 12, "l'eau coule encore : \(vus)")
     }
 
-    /// Les 7 500 pas franchis : la chaussure reste à sa place (elle rebondit), et le total ne dépasse jamais.
+    /// Les 7 500 pas franchis : la chaussure reste à sa place (elle rebondit), le total ne dépasse jamais, et des ailes s'ouvrent à
+    /// son talon ; repassé dessous, elles se replient.
     func testLesPasFranchissentLeRepere() {
         ouvrir("suivi", "Eau bue")
         let plus = app.buttons["Ajouter 500 pas"].firstMatch
         amener(plus)
+        photo("pas-avant")
+        let tuile = contenant("Pas du jour : ").frame
+        // Au milieu de l'aile de droite : (340, 364) dans le dessin de 300 × 562, haut de 86 points et centré dans la tuile.
+        let k = 86.0 / 562, x = tuile.midX + (340 - 150) * k, y = tuile.minY + 364 * k
+        XCTAssertLessThan(couleur(x, y)[0], 230, "pas d'aile avant le repère : le vert de la tuile")
         for i in 1...3 {
             plus.tap()
             photo("pas-\(i)")
@@ -502,6 +537,13 @@ final class EnchainementsTests: XCTestCase {
         photo("pas-calme")
         let pas = contenant("Pas du jour : ").label
         XCTAssertTrue(pas.filter(\.isNumber).hasPrefix("7700"), "les pas n'ont pas franchi 7 500 : \(pas)")
+        attendre(1.5)
+        photo("pas-ailes")
+        XCTAssertGreaterThan(couleur(x, y)[0], 240, "l'aile est ouverte : le blanc du papier")
+        app.buttons["Retirer 500 pas"].firstMatch.tap()
+        attendre(1.5)
+        photo("pas-dessous")
+        XCTAssertLessThan(couleur(x, y)[0], 230, "sous le repère, l'aile est repliée")
     }
 
     /// Le profil s'ouvre par le rond, le même sur les trois onglets, et rend l'onglet d'où l'on vient. Il n'y a plus d'onglet Moi.

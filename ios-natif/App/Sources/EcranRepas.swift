@@ -198,12 +198,11 @@ struct EcranRepas: View {
             // Sans conseil du jour, Hector est quand même là pour discuter.
             if constats.isEmpty && application.iaPourTexte {
                 Section {
-                    BulleOlive(pastel: .beurre, humeur: .contente, taille: 80) {
+                    CarteHector(discuter: { ouvrirOlive(modele) }) {
                         Text(OliveParle.accueil(contexteOlive(modele), graine: graineDuJour))
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(.system(size: 14.5, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.encre)
                             .fixedSize(horizontal: false, vertical: true)
-                        BoutonDiscuterOlive { ouvrirOlive(modele) }.padding(.top, 6)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)

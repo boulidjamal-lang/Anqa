@@ -48,13 +48,34 @@ public struct ConstatCoach: Equatable, Sendable, Identifiable {
     public let icone: String
     public let texte: String
     public let action: ActionCoach?
+    /// Le même constat en une phrase ou deux, sans ce que l'écran Jour montre déjà (propre à cette app ; `nil` : le texte est déjà court).
+    public let court: String?
 
-    public init(cle: String, prio: Int, icone: String, texte: String, action: ActionCoach?) {
+    public init(cle: String, prio: Int, icone: String, texte: String, action: ActionCoach?, court: String? = nil) {
         self.cle = cle
         self.prio = prio
         self.icone = icone
         self.texte = texte
         self.action = action
+        self.court = court
+    }
+
+    /// Ce que la carte de l'écran Jour écrit : le constat en bref. Le texte entier est dans l'analyse complète.
+    public var enBref: ConstatCoach {
+        court.map { ConstatCoach(cle: cle, prio: prio, icone: icone, texte: $0, action: action) } ?? self
+    }
+}
+
+extension ActionCoach {
+    /// Le bouton de la carte de l'écran Jour, en deux mots ; `nil` quand l'écran l'a déjà sous le doigt : ajouter à un repas (le
+    /// « + » de la barre), boire (celui de la gourde).
+    public var raccourci: String? {
+        switch geste {
+        case .ajouterAuRepas, .boireEau: return nil
+        case .apercuProgramme: return "Voir la séance"
+        case .retirerSeanceDuJour: return "Retirer la séance"
+        case .recette, .voirMuscles, .noterCardio, .peser: return libelle
+        }
     }
 }
 
@@ -387,14 +408,18 @@ extension Calculs {
         }()
         let objectif = t.objectif.texte ?? ""
         var constats: [ConstatCoach] = []
-        func ajouter(_ cle: String, _ prio: Int, _ icone: String, _ texte: String, _ action: ActionCoach? = nil) {
-            // Typographie française : une espace insécable avant « : ; ! ? ».
+        /// Typographie française : une espace insécable avant « : ; ! ? ».
+        func typo(_ texte: String) -> String {
             var r = ""
             let chars = Array(texte)
             for (i, ch) in chars.enumerated() {
                 if ch == " ", i + 1 < chars.count, ":;!?".contains(chars[i + 1]) { r += "\u{a0}" } else { r.append(ch) }
             }
-            constats.append(ConstatCoach(cle: cle, prio: prio, icone: icone, texte: r, action: action))
+            return r
+        }
+        /// `texte` est celui de l'appli web, mot pour mot ; `court`, celui de la carte de l'écran Jour.
+        func ajouter(_ cle: String, _ prio: Int, _ icone: String, _ texte: String, _ action: ActionCoach? = nil, court: String? = nil) {
+            constats.append(ConstatCoach(cle: cle, prio: prio, icone: icone, texte: typo(texte), action: action, court: court.map(typo)))
         }
         let fr = Coach.fr, kg = Coach.kg, echapper = Coach.echapper
 
@@ -452,12 +477,15 @@ extension Calculs {
                 var suite = ""
                 if let rec { suite = " Petit-déjeuner protéiné : " + texteRecette(rec.recette, rec.totaux) + "." }
                 else if !idees.isEmpty { suite = " Petit-déjeuner protéiné : " + texteIdees(Array(idees.prefix(1))) + "." }
+                let idee = rec.map { $0.recette["nom"]?.chaineJSOuVide ?? "" } ?? idees.first?.nom
                 ajouter("vide", 100, "repas",
                         "\(salut) Aujourd'hui : <b>\(fr(t.cible))\u{a0}kcal</b> dont <b>\(fr(t.proteines))\u{a0}g de protéines</b>\(seance).\(suite)",
-                        rec.map { actionRecette($0.recette, "breakfast") } ?? ActionCoach(libelle: "Ajouter mon petit-déjeuner", geste: .ajouterAuRepas("breakfast")))
+                        rec.map { actionRecette($0.recette, "breakfast") } ?? ActionCoach(libelle: "Ajouter mon petit-déjeuner", geste: .ajouterAuRepas("breakfast")),
+                        court: salut + (idee.map { " Au petit-déjeuner : <b>\(echapper($0))</b>." } ?? " Vise <b>\(fr(t.proteines))\u{a0}g de protéines</b> aujourd'hui."))
             } else {
                 ajouter("vide", 100, "repas", "Rien de noté pour l'instant. Il te reste <b>\(fr(t.cible))\u{a0}kcal</b> et <b>\(fr(t.proteines))\u{a0}g de protéines</b>.",
-                        ActionCoach(libelle: "Ajouter un repas", geste: .ajouterAuRepas(Coach.repasAVenir(day, h))))
+                        ActionCoach(libelle: "Ajouter un repas", geste: .ajouterAuRepas(Coach.repasAVenir(day, h))),
+                        court: "Rien de noté pour l'instant.")
             }
         }
 
@@ -477,8 +505,9 @@ extension Calculs {
             } else if let moy, moy > 100 {
                 semaine = " Sur 7 jours, tu es à <b>+\(fr(moy))\u{a0}kcal</b> par jour en moyenne : demain, plus léger."
             }
-            ajouter("depassement", 90, "repas",
-                    "Tu as dépassé ton objectif de <b>\(fr(-reste))\u{a0}kcal</b>.\(semaine) \(variante("depasse", ["Une journée ne fait pas une tendance.", "C'est la régularité qui compte.", "On reprend normalement demain."]))")
+            let mot = variante("depasse", ["Une journée ne fait pas une tendance.", "C'est la régularité qui compte.", "On reprend normalement demain."])
+            ajouter("depassement", 90, "repas", "Tu as dépassé ton objectif de <b>\(fr(-reste))\u{a0}kcal</b>.\(semaine) \(mot)",
+                    court: "<b>\(fr(-reste))\u{a0}kcal</b> au-dessus de ton objectif. \(mot)")
         }
 
         // 3. Protéines en retard sur le rythme, avec une idée pour le repas à venir.
@@ -491,14 +520,19 @@ extension Calculs {
             var texte = "Il te manque <b>\(fr(manqueP))\u{a0}g de protéines</b>, il te reste \(fr(reste))\u{a0}kcal."
             if let rec, let repas { texte += " Pour \(Coach.momentRepas[repas] ?? "undefined") : \(texteRecette(rec.recette, rec.totaux))." }
             else if !idees.isEmpty, let repas { texte += " Pour \(Coach.momentRepas[repas] ?? "undefined") : \(texteIdees(idees))." }
-            ajouter("proteines", 80, "proteines", texte, action)
+            var court = "Il te manque <b>\(fr(manqueP))\u{a0}g de protéines</b>."
+            if let repas, let nom = rec.map({ $0.recette["nom"]?.chaineJSOuVide ?? "" }) ?? idees.first?.nom {
+                court += " Pour \(Coach.momentRepas[repas] ?? "ce soir") : <b>\(echapper(nom))</b>."
+            }
+            ajouter("proteines", 80, "proteines", texte, action, court: court)
         }
 
         // 4. Fin de journée très en dessous de l'objectif.
         if auj && h >= 20 && totals.kcal > 0 && !(reste < t.cible * 0.3) {
             let conseil = objectif == "masse" ? "un dernier en-cas avant de dormir ?" : "une collation protéinée avant de dormir ?"
             ajouter("peu", 60, "repas", "Il te reste <b>\(fr(reste))\u{a0}kcal</b> à cette heure : \(conseil)",
-                    ActionCoach(libelle: "Ajouter une collation", geste: .ajouterAuRepas("snack")))
+                    ActionCoach(libelle: "Ajouter une collation", geste: .ajouterAuRepas("snack")),
+                    court: "Encore <b>\(fr(reste))\u{a0}kcal</b> : \(conseil)")
         }
 
         // 5. Eau : au rythme de la journée pour qui la note, sinon le rappel de fin d'après-midi.
@@ -535,8 +569,10 @@ extension Calculs {
                 record = " Nouveau record : <b>\(echapper(r.nom))</b>\(detail)\(records.count > 1 ? ", et \(records.count - 1) autre\(records.count > 2 ? "s" : "")" : "") !"
             }
             let suite = manqueP > 20 ? " Les protéines des prochaines heures vont compter." : variante("recup", [" Bonne récupération !", " Maintenant, récupère bien.", " Ton corps fait le reste cette nuit."])
+            let bravo = "\(variante("bravo", ["Belle séance", "Bien joué", "Séance validée"]))\(qui.isEmpty ? "" : " " + echapper(qui)) : <b>\(series) séries</b>\(duree != 0 ? " en \(fr(duree))\u{a0}min" : "")"
             ajouter("seance-faite", records.isEmpty ? 40 : 58, records.isEmpty ? "seance" : "record",
-                    "\(variante("bravo", ["Belle séance", "Bien joué", "Séance validée"]))\(qui.isEmpty ? "" : " " + echapper(qui)) : <b>\(series) séries</b>\(duree != 0 ? " en \(fr(duree))\u{a0}min" : "")\(groupes.isEmpty ? "" : " (\(echapper(Coach.liste(groupes))))").\(record)\(suite)")
+                    "\(bravo)\(groupes.isEmpty ? "" : " (\(echapper(Coach.liste(groupes))))").\(record)\(suite)",
+                    court: "\(bravo).\(records.first.map { " Record : <b>\(echapper($0.nom))</b> !" } ?? "")")
         }
 
         // 7. Prochaine séance du programme, récupération, reprise après une pause.
@@ -556,29 +592,31 @@ extension Calculs {
                 let m = muscles(fatigues)
                 ajouter("recuperation", 45, "repos",
                         "\(m.pluriel ? "Tes" : "Ton") <b>\(m.noms)</b> \(m.pluriel ? "ont" : "a") beaucoup travaillé hier. Si tu \(m.pron) sens encore, ta séance <b>\(echapper(nomP))</b> peut attendre demain.",
-                        action)
+                        action, court: "\(m.pluriel ? "Tes" : "Ton") <b>\(m.noms)</b> \(m.pluriel ? "ont" : "a") beaucoup travaillé hier : ta séance peut attendre demain.")
             } else {
                 let glucides = h >= 10 && h < 18 ? " Des glucides 1 à 2\u{a0}h avant (riz, pâtes, banane)." : ""
                 if let s = sansSeance, s >= 5 {
                     ajouter("reprise", 52, "seance",
                             "Ça fait <b>\(s) jours</b> sans séance. \(variante("reprise", ["Même 30 minutes aujourd'hui relancent la machine", "Une séance courte suffit pour reprendre le rythme", "Le plus dur, c'est d'y retourner : la suite vient toute seule"])) : ta prochaine, c'est <b>\(echapper(nomP))</b>.\(glucides)",
-                            action)
+                            action, court: "Ça fait <b>\(s) jours</b> sans séance. Ta prochaine : <b>\(echapper(nomP))</b>.")
                 } else if let prevue = sp {
                     let kcal = t.prevueObjectif > 0 ? " : <b>+\(fr(t.prevueObjectif))\u{a0}kcal</b> déjà dans ton objectif" : ""
                     let moment = momentSeance(prevue)
+                    let debut = "\(echapper(String(moment.prefix(1)).uppercased() + moment.dropFirst())), ta séance <b>\(echapper(nomP))</b>"
                     ajouter("seance", 34, "seance",
-                            "\(echapper(String(moment.prefix(1)).uppercased() + moment.dropFirst())), ta séance <b>\(echapper(nomP))</b> (\(echapper(Coach.liste(nomsG))), \(nbSeries)\u{a0}séries)\(kcal).\(glucides)",
-                            action)
+                            "\(debut) (\(echapper(Coach.liste(nomsG))), \(nbSeries)\u{a0}séries)\(kcal).\(glucides)",
+                            action, court: debut + (glucides.isEmpty ? "." : ". Des glucides 1 à 2\u{a0}h avant."))
                 } else if seancesPrevuesConnues(), let suivante = prochainesSeances(7).first {
                     let nomS = nomPrevu(suivante)
                     ajouter("repos", 20, "repos",
                             "Jour de repos aujourd'hui : ta prochaine séance, <b>\(echapper(nomS))</b>, est prévue \(echapper(momentSeance(suivante))).",
-                            suivante.aProgramme ? ActionCoach(libelle: "Voir la séance " + nomS, geste: .apercuProgramme(suivante.programmeId ?? .nul)) : nil)
+                            suivante.aProgramme ? ActionCoach(libelle: "Voir la séance " + nomS, geste: .apercuProgramme(suivante.programmeId ?? .nul)) : nil,
+                            court: "Repos aujourd'hui. <b>\(echapper(nomS))</b> \(echapper(momentSeance(suivante))).")
                 } else {
                     let derniereFois = (sansSeance ?? 0) >= 1 ? " Dernière séance il y a \(sansSeance == 1 ? "un jour" : "\(sansSeance!) jours")." : ""
                     ajouter("seance", 34, "seance",
                             "Ta prochaine séance : <b>\(echapper(nomP))</b> (\(echapper(Coach.liste(nomsG))), \(nbSeries)\u{a0}séries).\(derniereFois)\(glucides)",
-                            action)
+                            action, court: "Ta prochaine séance : <b>\(echapper(nomP))</b>.")
                 }
             }
         }
@@ -587,7 +625,8 @@ extension Calculs {
         if prevueEnRetard && !seanceEnCours, let prevue = sp {
             ajouter("seance-pas-faite", 62, "seance",
                     "Ta séance <b>\(echapper(nomPrevu(prevue)))</b> n'est pas faite. Si tu ne la fais pas, retire-la : objectif <b>−\(fr(t.prevueObjectif))\u{a0}kcal</b>.",
-                    ActionCoach(libelle: "Pas de séance aujourd'hui", geste: .retirerSeanceDuJour))
+                    ActionCoach(libelle: "Pas de séance aujourd'hui", geste: .retirerSeanceDuJour),
+                    court: "Ta séance <b>\(echapper(nomPrevu(prevue)))</b> n'est pas faite.")
         }
 
         // 8. Volume de la semaine par muscle (à partir du jeudi) : trop peu, ou trop.
@@ -605,7 +644,8 @@ extension Calculs {
             if let g = trop.first, let s = seuils(g) {
                 let m = muscles([g])
                 ajouter("volume-trop", 38, "volume",
-                        "\(m.pluriel ? "Tes" : "Ton") <b>\(m.noms)</b> en \(m.pluriel ? "sont" : "est") à \(ZonesVolume.formatSeries(series[g] ?? 0)) séries cette semaine, au-delà de ce que tu récupères (\(JSONValeur.chaineJS(s.mrv))) : allège la prochaine séance.")
+                        "\(m.pluriel ? "Tes" : "Ton") <b>\(m.noms)</b> en \(m.pluriel ? "sont" : "est") à \(ZonesVolume.formatSeries(series[g] ?? 0)) séries cette semaine, au-delà de ce que tu récupères (\(JSONValeur.chaineJS(s.mrv))) : allège la prochaine séance.",
+                        court: "<b>\(echapper(Bibliotheque.nomGroupe(g)))</b> : \(ZonesVolume.formatSeries(series[g] ?? 0)) séries cette semaine, c'est trop.")
             } else if jourSemaineMaintenant >= 3 {
                 let peu = Coach.groupesPrincipaux.filter { g in seuils(g).map { (quatreSem[g] ?? 0) > 0 && (series[g] ?? 0) < $0.mev } ?? false }
                     .enumerated().sorted { a, b in
@@ -618,7 +658,8 @@ extension Calculs {
                     let aussi = peu.count > 1 ? " (\(echapper(Coach.liste(peu.dropFirst().prefix(2).map { Bibliotheque.nomGroupe($0).lowercased() }))) aussi)" : ""
                     ajouter("volume", 26, "volume",
                             "Cette semaine, \(m.det) <b>\(m.noms)</b> \(travail) : vise au moins \(JSONValeur.chaineJS(s.mev)) séries pour progresser\(aussi).",
-                            ActionCoach(libelle: "Voir mes muscles", geste: .voirMuscles))
+                            ActionCoach(libelle: "Voir mes muscles", geste: .voirMuscles),
+                            court: "Cette semaine, \(m.det) <b>\(m.noms)</b> \(travail).")
                 }
             }
         }
@@ -629,7 +670,8 @@ extension Calculs {
             let recent = seancesCardio().contains { !MathJS.avant($0.jour, Jours.decaler(jour, -28)) }
             if recent && jourSemaineMaintenant >= 3 && b.equiv < Cardio.objectif.cible {
                 ajouter("cardio", 20, "cardio", "Cardio : <b>\(fr(b.equiv))\u{a0}min</b> sur \(JSONValeur.chaineJS(Cardio.objectif.cible)) cette semaine. Une marche rapide compte aussi.",
-                        ActionCoach(libelle: "Noter du cardio", geste: .noterCardio))
+                        ActionCoach(libelle: "Noter du cardio", geste: .noterCardio),
+                        court: "Cardio : <b>\(fr(b.equiv))\u{a0}min</b> sur \(JSONValeur.chaineJS(Cardio.objectif.cible)) cette semaine.")
             }
         }
 
@@ -638,7 +680,8 @@ extension Calculs {
             let pas = MathJS.nombre(day["steps"], ou: 0)
             if auj && h >= 16 && pas > 0, let seuil = Coach.seuilsPas.first(where: { pas < $0 }), !(seuil - pas > 6000) {
                 let minutes = MathJS.max(5, MathJS.arrondi((seuil - pas) / 100 / 5) * 5)
-                ajouter("pas", 24, "pas", "Encore <b>\(fr(seuil - pas))\u{a0}pas</b> pour passer les \(fr(seuil)) : environ \(JSONValeur.chaineJS(minutes))\u{a0}minutes de marche\(h >= 18 ? ", parfait après le dîner" : "").")
+                ajouter("pas", 24, "pas", "Encore <b>\(fr(seuil - pas))\u{a0}pas</b> pour passer les \(fr(seuil)) : environ \(JSONValeur.chaineJS(minutes))\u{a0}minutes de marche\(h >= 18 ? ", parfait après le dîner" : "").",
+                        court: "Encore <b>\(fr(seuil - pas))\u{a0}pas</b> pour passer les \(fr(seuil)).")
             }
         }
 
@@ -659,43 +702,51 @@ extension Calculs {
                 let sens: Double = vise.map { $0 - actuel > 0 ? 1 : $0 - actuel < 0 ? -1 : 0 } ?? (objectif == "seche" ? -1 : objectif == "masse" ? 1 : 0)
                 let r = abs(rythme), verbe = rythme < 0 ? "perds" : "prends"
                 if sens == 0 {
-                    if r >= 0.25 { ajouter("poids", 22, "poids", "Tu \(verbe) <b>\(kg(r))\u{a0}kg par semaine</b> ces 4 dernières semaines, alors que tu vises le maintien.") }
+                    if r >= 0.25 { ajouter("poids", 22, "poids", "Tu \(verbe) <b>\(kg(r))\u{a0}kg par semaine</b> ces 4 dernières semaines, alors que tu vises le maintien.",
+                                            court: "Tu \(verbe) <b>\(kg(r))\u{a0}kg par semaine</b> alors que tu vises le maintien.") }
                 } else if (rythme == 0 ? 0 : rythme < 0 ? -1.0 : 1.0) == sens && r >= 0.1 {
                     if sens < 0 && r > actuel * 0.01 {
-                        ajouter("poids", 42, "poids", "Tu perds vite : <b>\(kg(r))\u{a0}kg par semaine</b>, plus de 1 % de ton poids. Remonte un peu tes calories pour garder ton muscle.")
+                        ajouter("poids", 42, "poids", "Tu perds vite : <b>\(kg(r))\u{a0}kg par semaine</b>, plus de 1 % de ton poids. Remonte un peu tes calories pour garder ton muscle.",
+                                court: "Tu perds vite : <b>\(kg(r))\u{a0}kg par semaine</b>. Remonte un peu tes calories.")
                     } else {
                         var quand = ""
                         if let vise, abs(vise - actuel) >= 0.3 {
                             let jours = Int(MathJS.arrondi(abs(vise - actuel) / r * 7))
                             quand = " À ce rythme, <b>\(kg(vise))\u{a0}kg</b> vers le <b>\(Coach.dateLongue(Jours.decaler(Jours.jour(c.maintenant, calendrier: cal), jours)))</b>."
                         }
-                        ajouter("poids", 21, "poids", "Tu \(verbe) <b>\(kg(r))\u{a0}kg par semaine</b> : \(variante("poids-ok", ["pile dans la bonne direction", "un rythme régulier, c'est ce qui dure", "continue comme ça"])).\(quand)")
+                        let debut = "Tu \(verbe) <b>\(kg(r))\u{a0}kg par semaine</b> : \(variante("poids-ok", ["pile dans la bonne direction", "un rythme régulier, c'est ce qui dure", "continue comme ça"]))."
+                        ajouter("poids", 21, "poids", debut + quand, court: quand.isEmpty ? nil : debut)
                     }
                 } else if r < 0.1 {
                     let relance = profil["ajustementBalance"] != .bool(false) && accesPro ? "Ton objectif s'ajuste chaque lundi d'après ta balance : continue à noter tes repas et à te peser."
                         : sens < 0 ? "Pour relancer : 100 à 150 kcal de moins par jour, ou 2 000 pas de plus." : "Pour relancer : 150 à 200 kcal de plus par jour, surtout des glucides."
-                    ajouter("poids", 36, "poids", "Ton poids ne bouge presque plus depuis 4 semaines\(vise.map { " (objectif \(kg($0))\u{a0}kg)" } ?? ""). \(relance)")
+                    ajouter("poids", 36, "poids", "Ton poids ne bouge presque plus depuis 4 semaines\(vise.map { " (objectif \(kg($0))\u{a0}kg)" } ?? ""). \(relance)",
+                            court: "Ton poids ne bouge presque plus depuis 4 semaines.")
                 } else {
-                    ajouter("poids", 40, "poids",
-                            "Ton poids \(rythme > 0 ? "monte" : "baisse") (<b>\(rythme > 0 ? "+" : "−")\(kg(r))\u{a0}kg par semaine</b>) alors que tu vises \(vise.map { "<b>\(kg($0))\u{a0}kg</b>" } ?? (sens < 0 ? "une perte" : "une prise")). L'écart vient souvent du week-end.")
+                    let ecart = "Ton poids \(rythme > 0 ? "monte" : "baisse") (<b>\(rythme > 0 ? "+" : "−")\(kg(r))\u{a0}kg par semaine</b>) alors que tu vises \(vise.map { "<b>\(kg($0))\u{a0}kg</b>" } ?? (sens < 0 ? "une perte" : "une prise"))."
+                    ajouter("poids", 40, "poids", ecart + " L'écart vient souvent du week-end.", court: ecart)
                 }
             }
         }
 
         // 12. Lipides déjà hauts.
         if auj && h >= 13 && totals.lipides > t.lipides * 1.15 {
-            ajouter("lipides", 28, "repas", "Tes lipides sont déjà à <b>\(fr(totals.lipides))\u{a0}g</b> (objectif \(fr(t.lipides))\u{a0}g) : la suite plutôt maigre.")
+            ajouter("lipides", 28, "repas", "Tes lipides sont déjà à <b>\(fr(totals.lipides))\u{a0}g</b> (objectif \(fr(t.lipides))\u{a0}g) : la suite plutôt maigre.",
+                    court: "Lipides déjà à <b>\(fr(totals.lipides))\u{a0}g</b> : la suite plutôt maigre.")
         }
 
         // 13. Bonnes nouvelles.
         if totals.kcal > 0 && !(reste < -t.cible * 0.05) {
             let nom = qui.isEmpty ? "" : " " + echapper(qui)
             if reste >= 0 && reste <= t.cible * 0.1 && manqueP <= 20 {
-                ajouter("presque", 20, "bravo", "Objectif presque atteint, protéines comprises. \(variante("fin", ["Belle journée", "Journée réussie", "Du beau travail"]))\(nom) !")
+                let fin = "\(variante("fin", ["Belle journée", "Journée réussie", "Du beau travail"]))\(nom) !"
+                ajouter("presque", 20, "bravo", "Objectif presque atteint, protéines comprises. \(fin)", court: "Objectif presque atteint. \(fin)")
             } else if manqueP <= 0 {
-                ajouter("proteines-ok", 18, "bravo", "Protéines atteintes (<b>\(fr(totals.proteines))\u{a0}g</b>). Il te reste \(fr(MathJS.max(0, reste)))\u{a0}kcal.")
+                ajouter("proteines-ok", 18, "bravo", "Protéines atteintes (<b>\(fr(totals.proteines))\u{a0}g</b>). Il te reste \(fr(MathJS.max(0, reste)))\u{a0}kcal.",
+                        court: "Protéines atteintes : <b>\(fr(totals.proteines))\u{a0}g</b>.")
             } else if auj && retardP <= 10 {
-                ajouter("rythme", 15, "bravo", "Bon rythme : <b>\(fr(totals.proteines))\u{a0}g</b> de protéines déjà. Il te reste \(fr(MathJS.max(0, reste)))\u{a0}kcal et \(fr(manqueP))\u{a0}g.")
+                ajouter("rythme", 15, "bravo", "Bon rythme : <b>\(fr(totals.proteines))\u{a0}g</b> de protéines déjà. Il te reste \(fr(MathJS.max(0, reste)))\u{a0}kcal et \(fr(manqueP))\u{a0}g.",
+                        court: "Bon rythme : <b>\(fr(totals.proteines))\u{a0}g</b> de protéines déjà.")
             }
         }
 

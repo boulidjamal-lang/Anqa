@@ -256,20 +256,21 @@ private struct OliveEcrit: View {
     }
 }
 
-/// Le bouton qui ouvre la conversation, dans la carte d'Hector.
+/// Le bouton rond qui ouvre la conversation, dans la carte d'Hector.
 struct BoutonDiscuterOlive: View {
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label("Discuter avec Hector", systemImage: "bubble.left.and.bubble.right.fill")
-                .font(.system(size: 15, weight: .heavy, design: .rounded))
+            Image(systemName: "bubble.left.and.bubble.right.fill")
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(Theme.corail, in: Capsule())
-                .background(Capsule().fill(Theme.corailOmbre).offset(y: 3))
+                .frame(width: 46, height: 46)
+                .background(Theme.corail, in: Circle())
+                .background(Circle().fill(Theme.corailOmbre).offset(y: 3))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Discuter avec Hector")
     }
 }

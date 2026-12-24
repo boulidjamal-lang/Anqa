@@ -59,7 +59,8 @@ private func texteAttente(_ x: Double, pas: Bool) -> String {
 
 // MARK: Les pas
 
-/// La chaussure : le vert monte du talon vers la pointe et fonce à mesure qu'on approche des 7 500 pas (le repère santé).
+/// La chaussure : le vert monte du talon vers la pointe et fonce à mesure qu'on approche des 7 500 pas (le repère santé), où ses
+/// ailes s'ouvrent.
 struct TuilePas: View {
     let modele: ModeleRepas
     /// Ouvre la saisie exacte des pas.
@@ -146,38 +147,56 @@ struct TuilePas: View {
     }
 }
 
-/// La chaussure vue de dessus, en autocollant (repère 60 × 112) : un aplat blanc cerné d'encre, le bout, trois lacets et le col
-/// sombre, posés sur une ombre menthe. Le vert monte du talon vers la pointe en vague, et fonce à mesure qu'on approche du repère.
-/// Le dessin est le même en clair et en sombre, comme un autocollant.
+/// La chaussure vue de dessus, dessinée à l'encre comme Hector : le papier, le vert qui monte du talon vers la pointe en vague et
+/// fonce à mesure qu'on approche du repère, puis l'image de l'encre par-dessus (semelle, lacets et leurs boucles, tirette corail, le T
+/// de l'app sur la semelle intérieure). Au repère, elle se redresse et des ailes s'ouvrent à son talon, celles des sandales d'Hermès.
+/// Les images viennent de `Dessins/chaussure` ; elles sont les mêmes en clair et en sombre, comme un autocollant.
 struct VueChaussure: View {
     /// La part du repère atteinte, de 0 à 1.
     let part: Double
+    @Environment(\.accessibilityReduceMotion) private var sansMouvement
 
-    /// Le trait et le col : l'encre d'Olive, fixe (l'autocollant ne change pas avec le thème).
-    private static let trait = Color(uiColor: UIColor(hexa: 0x2B2340))
-    private static let col = Color(uiColor: UIColor(hexa: 0x2B2F36))
+    /// Le repère du dessin : 300 × 562.
+    fileprivate static let largeur: CGFloat = 300
+    fileprivate static let hauteur: CGFloat = 562
+    private static let papier = Color(uiColor: UIColor(hexa: 0xFFFDF8))
+    private var ailee: Bool { part >= 1 }
 
     var body: some View {
         GeometryReader { g in
-            let k = g.size.height / 112
-            ZStack {
-                TraceChaussure(partie: .semelle).fill(Pastel.menthe.ombre).offset(y: 3 * k)
-                TraceChaussure(partie: .semelle).fill(Color.white)
+            let k = g.size.height / Self.hauteur
+            ZStack(alignment: .topLeading) {
+                aile(k)
+                aile(k).scaleEffect(x: -1, y: 1)
+                FormeChaussure(partie: .semelle).fill(Pastel.menthe.ombre).offset(y: 18 * k)
+                FormeChaussure(partie: .semelle).fill(Self.papier)
                 VagueChaussure(part: part)
                     .fill(Theme.pas.opacity(0.35 + 0.65 * part))
-                    .clipShape(TraceChaussure(partie: .semelle))
+                    .clipShape(FormeChaussure(partie: .tige))
                     .opacity(part > 0 ? 1 : 0)
                     .animation(.spring(response: 0.5, dampingFraction: 0.85), value: part)
-                TraceChaussure(partie: .semelle).stroke(Self.trait, style: StrokeStyle(lineWidth: 3 * k, lineJoin: .round))
-                TraceChaussure(partie: .bout).stroke(Self.trait, style: StrokeStyle(lineWidth: 2.4 * k, lineCap: .round))
-                TraceChaussure(partie: .lacets).stroke(Self.trait, style: StrokeStyle(lineWidth: 3 * k, lineCap: .round))
-                TraceChaussure(partie: .col).fill(Self.col)
-                TraceChaussure(partie: .col).stroke(Self.trait, style: StrokeStyle(lineWidth: 2.4 * k))
+                Image("chaussure-encre")
+                    .resizable()
+                    .interpolation(.high)
             }
         }
-        .aspectRatio(60.0 / 112.0, contentMode: .fit)
-        .shadow(color: Theme.pas.opacity(part >= 1 ? 0.45 : 0), radius: 8)
+        .aspectRatio(Self.largeur / Self.hauteur, contentMode: .fit)
+        // En marche, un peu tournée vers l'extérieur, comme un pied ; droite quand elle s'envole.
+        .rotationEffect(.degrees(ailee ? 0 : 6))
+        .animation(sansMouvement ? nil : .spring(response: 0.5, dampingFraction: 0.55), value: ailee)
         .accessibilityHidden(true)
+    }
+
+    /// L'aile de droite (celle de gauche est son reflet), repliée derrière la chaussure jusqu'au repère : elle pivote autour du talon.
+    private func aile(_ k: CGFloat) -> some View {
+        Image("chaussure-aile")
+            .resizable()
+            .interpolation(.high)
+            .frame(width: 200 * k, height: 170 * k)
+            .rotationEffect(.degrees(ailee ? 0 : 58), anchor: UnitPoint(x: 16.0 / 200, y: 118.0 / 170))
+            .opacity(ailee ? 1 : 0)
+            .offset(x: 214 * k, y: 312 * k)
+            .frame(width: Self.largeur * k, height: Self.hauteur * k, alignment: .topLeading)
     }
 }
 
@@ -190,58 +209,54 @@ private struct VagueChaussure: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
-        // La crête : au talon (y 109) à 0, au-dessus de la pointe (y −7) au repère.
-        let h = 109 - 116 * min(max(part, 0), 1)
+        // La crête : sous le talon (y 540) à 0, au-dessus de la pointe (y 22) au repère.
+        let h: CGFloat = 540 - 518 * CGFloat(min(max(part, 0), 1))
         var p = Path()
-        p.move(to: CGPoint(x: -5, y: h))
-        var x = -5.0, haut = true
-        while x < 75 {
-            p.addQuadCurve(to: CGPoint(x: x + 20, y: h), control: CGPoint(x: x + 10, y: haut ? h - 5 : h + 5))
-            x += 20
+        p.move(to: CGPoint(x: -20, y: h))
+        var x: CGFloat = -20, haut = true
+        while x < 340 {
+            p.addQuadCurve(to: CGPoint(x: x + 90, y: h), control: CGPoint(x: x + 45, y: haut ? h - 22 : h + 22))
+            x += 90
             haut.toggle()
         }
-        p.addLine(to: CGPoint(x: 75, y: 125))
-        p.addLine(to: CGPoint(x: -5, y: 125))
+        p.addLine(to: CGPoint(x: x, y: 600))
+        p.addLine(to: CGPoint(x: -20, y: 600))
         p.closeSubpath()
-        return p.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width / 60, y: rect.height / 112))
+        return p.applying(FormeChaussure.cadrage(rect))
     }
 }
 
-/// Un tracé de la chaussure, dessiné dans son repère 60 × 112 puis mis à la taille de la vue.
-private struct TraceChaussure: Shape {
-    enum Partie { case semelle, bout, lacets, col }
+/// Les deux formes de la chaussure que l'app remplit : la semelle (le papier) et la tige (le vert). Les nombres sont ceux de
+/// `Dessins/chaussure/encre.js` : le départ, puis des courbes (deux poignées et l'arrivée).
+private struct FormeChaussure: Shape {
+    enum Partie { case semelle, tige }
     let partie: Partie
+
+    private static let semelle: [[CGFloat]] = [
+        [136, 12], [202, 8, 264, 74, 268, 164], [271, 232, 247, 276, 243, 336], [240, 384, 246, 420, 242, 458], [237, 518, 199, 550, 150, 550],
+        [100, 550, 63, 516, 59, 462], [56, 418, 73, 384, 69, 334], [64, 282, 33, 236, 32, 166], [31, 80, 74, 16, 136, 12],
+    ]
+    private static let tige: [[CGFloat]] = [
+        [139, 39], [195, 35, 241, 90, 244, 165], [246, 230, 224, 276, 220, 336], [217, 382, 223, 418, 219, 456], [214, 504, 189, 526, 150, 526],
+        [110, 526, 87, 502, 83, 460], [80, 420, 97, 384, 93, 334], [88, 282, 57, 234, 56, 166], [55, 94, 92, 43, 139, 39],
+    ]
 
     func path(in rect: CGRect) -> Path {
         var p = Path()
-        switch partie {
-        case .semelle: Self.semelle(&p)
-        case .bout:
-            p.move(to: pt(16, 30))
-            p.addCurve(to: pt(44, 30), control1: pt(19, 18), control2: pt(41, 18))
-        case .lacets:
-            for y in [42.0, 50, 58] {
-                p.move(to: pt(22, y))
-                p.addLine(to: pt(38, y))
+        for c in partie == .semelle ? Self.semelle : Self.tige {
+            if c.count == 2 {
+                p.move(to: CGPoint(x: c[0], y: c[1]))
+            } else {
+                p.addCurve(to: CGPoint(x: c[4], y: c[5]), control1: CGPoint(x: c[0], y: c[1]), control2: CGPoint(x: c[2], y: c[3]))
             }
-        case .col:
-            p.addEllipse(in: CGRect(x: 20, y: 73, width: 20, height: 26))
         }
-        return p.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width / 60, y: rect.height / 112))
+        p.closeSubpath()
+        return p.applying(Self.cadrage(rect))
     }
 
-    private func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
-
-    private static func semelle(_ p: inout Path) {
-        func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
-        p.move(to: pt(30, 3))
-        p.addCurve(to: pt(56, 38), control1: pt(46, 3), control2: pt(56, 17))
-        p.addCurve(to: pt(52, 73), control1: pt(56, 52), control2: pt(52, 60))
-        p.addCurve(to: pt(30, 109), control1: pt(52, 91), control2: pt(46, 109))
-        p.addCurve(to: pt(8, 73), control1: pt(14, 109), control2: pt(8, 91))
-        p.addCurve(to: pt(4, 38), control1: pt(8, 60), control2: pt(4, 52))
-        p.addCurve(to: pt(30, 3), control1: pt(4, 17), control2: pt(14, 3))
-        p.closeSubpath()
+    /// Du repère du dessin à la taille de la vue.
+    static func cadrage(_ rect: CGRect) -> CGAffineTransform {
+        CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width / VueChaussure.largeur, y: rect.height / VueChaussure.hauteur)
     }
 }
 

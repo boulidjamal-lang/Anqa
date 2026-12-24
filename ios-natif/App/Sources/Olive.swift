@@ -104,25 +104,22 @@ struct Olive: View {
     }
 }
 
-/// Une bulle où Hector parle : son portrait à gauche, son nom et son message à droite, sur une tuile pastel.
-struct BulleOlive<Contenu: View>: View {
-    var pastel: Pastel = .beurre
-    var humeur: Olive.Humeur = .contente
-    var pose: Olive.Pose = .cape
-    var taille: CGFloat = 80
+/// La carte d'Hector sur l'écran Jour, basse exprès : son petit portrait, ce qu'il dit, et la bulle ronde qui ouvre la conversation.
+struct CarteHector<Contenu: View>: View {
+    /// Ouvre la conversation (`nil` : pas de bouton).
+    var discuter: (() -> Void)?
     @ViewBuilder var contenu: Contenu
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Olive(humeur: humeur, pose: pose, salue: humeur == .joyeuse, taille: taille)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Hector").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(pastel.texte)
-                contenu
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(alignment: .center, spacing: 10) {
+            Olive(humeur: .contente, salue: true, taille: 56)
+            contenu.frame(maxWidth: .infinity, alignment: .leading)
+            if let discuter { BoutonDiscuterOlive(action: discuter) }
         }
-        .padding(14)
-        .tuilePastel(pastel, rayon: 26)
+        .padding(.vertical, 10)
+        .padding(.leading, 10)
+        .padding(.trailing, 14)
+        .tuilePastel(.beurre, rayon: 24)
     }
 }
 

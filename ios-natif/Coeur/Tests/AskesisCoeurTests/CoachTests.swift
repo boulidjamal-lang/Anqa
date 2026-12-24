@@ -15,12 +15,23 @@ final class CoachTests: XCTestCase {
         XCTAssertEqual(c.texteBrut, "Il te reste 1\u{202f}854\u{a0}kcal & Poulet <rôti> d'hier.")
     }
 
+    /// Le bouton de la carte de l'écran Jour : deux mots, et rien quand l'écran l'a déjà (ajouter un repas, boire).
+    func testLeRaccourciDeLaCarte() {
+        XCTAssertNil(ActionCoach(libelle: "Ajouter un repas", geste: .ajouterAuRepas("lunch")).raccourci)
+        XCTAssertNil(ActionCoach(libelle: "+250 ml d'eau", geste: .boireEau(250)).raccourci)
+        XCTAssertEqual(ActionCoach(libelle: "Voir la séance Haut du corps", geste: .apercuProgramme(.nombre(1))).raccourci, "Voir la séance")
+        XCTAssertEqual(ActionCoach(libelle: "Pas de séance aujourd'hui", geste: .retirerSeanceDuJour).raccourci, "Retirer la séance")
+        XCTAssertEqual(ActionCoach(libelle: "Me peser", geste: .peser).raccourci, "Me peser")
+        let sansCourt = ConstatCoach(cle: "eau", prio: 1, icone: "eau", texte: "Pense à boire.", action: nil)
+        XCTAssertEqual(sansCourt.enBref, sansCourt, "un texte déjà court reste tel quel")
+    }
+
     func testLeCoachDuJourEstCeluiDeLAppliWeb() throws {
         let tous = try releve("calculs"), v = try releve("coach")
         XCTAssertEqual(v["appli_calculs"]?.texte, tous["appli_web"]?.texte, "les comptes viennent de la même version de calculs.json")
         let mondes = try XCTUnwrap(tous["mondes"]?.liste)
         let cas = v["cas"]?.liste ?? []
-        var constats = 0, parRegle: [String: Int] = [:], echecs = 0
+        var constats = 0, parRegle: [String: Int] = [:], echecs = 0, enBref: [String: String] = [:]
         for (k, a) in cas.enumerated() {
             let m = mondes[Int(a["monde"]?.nombre ?? 0)]
             let auj = a["aujourdHui"]?.texte ?? "", jour = a["jour"]?.texte ?? ""
@@ -71,10 +82,20 @@ final class CoachTests: XCTestCase {
                 }
                 constats += 1
                 parRegle[x.cle, default: 0] += 1
+                // Sa version courte, celle de la carte de l'écran Jour : la même idée, deux lignes au plus.
+                let bref = x.enBref, dit = bref.texteBrut
+                XCTAssertLessThanOrEqual(dit.count, x.texteBrut.count, "\(ou), \(x.cle) : \(dit)")
+                XCTAssertEqual(bref.texte.components(separatedBy: "<b>").count, bref.texte.components(separatedBy: "</b>").count, dit)
+                XCTAssertTrue(".!?".contains(dit.last ?? " "), "\(x.cle) : \(dit)")
+                XCTAssertFalse(dit.contains("undefined") || dit.contains("  ") || dit.contains("<"), "\(x.cle) : \(dit)")
+                XCTAssertEqual(bref.action, x.action)
+                if dit.count > (enBref[x.cle]?.count ?? 0) { enBref[x.cle] = dit }
             }
             if !ok { echecs += 1; if echecs >= 12 { break } }
         }
         print("Coach : \(cas.count) cas, \(constats) constats — " + parRegle.keys.sorted().map { "\($0) \(parRegle[$0]!)" }.joined(separator: ", "))
+        print("En bref, le plus long de chaque règle :\n" + enBref.sorted { $0.value.count > $1.value.count }.map { "  \($0.value.count) \($0.key) : \($0.value)" }.joined(separator: "\n"))
+        XCTAssertLessThanOrEqual(enBref.values.map(\.count).max() ?? 0, 100, "la carte tient en deux ou trois lignes, noms compris")
         XCTAssertGreaterThan(cas.count, 300)
         for regle in ["vide", "eau", "proteines", "seance", "seance-faite", "reprise", "poids", "pesee", "cardio", "volume", "pas", "depassement", "rythme", "serie"] {
             XCTAssertGreaterThan(parRegle[regle] ?? 0, 3, "la règle « \(regle) » n'est pas assez couverte")

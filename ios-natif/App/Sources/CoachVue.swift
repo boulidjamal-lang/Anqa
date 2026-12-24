@@ -1,9 +1,9 @@
 import SwiftUI
 import AskesisCoeur
 
-/// La carte « Coach du jour » de l'écran Repas : le constat principal s'écrit mot à mot, comme une réponse qu'on tape
-/// (sauf mouvement réduit, ou si c'est déjà le texte montré), avec son action ; « Voir l'analyse complète » ouvre tous les
-/// conseils dans un volet qui monte du bas, la carte ne bouge pas.
+/// La carte « Coach du jour » de l'écran Repas, basse exprès : le constat principal en bref s'écrit mot à mot, comme une réponse
+/// qu'on tape (sauf mouvement réduit, ou si c'est déjà le texte montré), avec son action quand l'écran ne l'a pas déjà. Toucher le
+/// message ouvre l'analyse complète (les textes entiers et leurs actions) dans un volet qui monte du bas, la carte ne bouge pas.
 struct CarteCoach: View {
     let constats: [ConstatCoach]
     /// Le dernier message écrit à l'écran : le même ne se réécrit pas à chaque retour sur Repas.
@@ -27,8 +27,9 @@ struct CarteCoach: View {
         _dejaEcrit = dejaEcrit
         self.agir = agir
         self.discuter = discuter
-        _mots = State(initialValue: dejaEcrit.wrappedValue == constats.first?.texte ? .max : 0)
-        _penseEncore = State(initialValue: dejaEcrit.wrappedValue != constats.first?.texte)
+        let dit = constats.first?.enBref.texte
+        _mots = State(initialValue: dejaEcrit.wrappedValue == dit ? .max : 0)
+        _penseEncore = State(initialValue: dejaEcrit.wrappedValue != dit)
     }
 
     private var principal: ConstatCoach? { constats.first }
@@ -36,56 +37,52 @@ struct CarteCoach: View {
 
     var body: some View {
         if let principal {
-            HStack(alignment: .top, spacing: 10) {
-                // Hector parle : c'est lui, le coach du jour.
-                Olive(humeur: .contente, salue: true, taille: 80)
-                    .padding(.top, 2)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Hector")
-                        .font(.system(size: 13, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Pastel.beurre.texte)
-                        .accessibilityLabel("Hector, ton coach du jour")
-                    messagePrincipal(principal)
-                        .padding(.top, 4)
-                    if let action = principal.action { bouton(action, petit: false).padding(.top, 9) }
-                    if let discuter { BoutonDiscuterOlive(action: discuter).padding(.top, 10) }
-                    // L'analyse complète s'ouvre dans un volet qui monte du bas : la carte ne change pas de taille, la page
-                    // ne bouge pas.
-                    if !autres.isEmpty { boutonDeplier.padding(.top, 9) }
+            let bref = principal.enBref
+            // Hector parle : c'est lui, le coach du jour.
+            CarteHector(discuter: discuter) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Button { ouverte = true } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            enTete(principal)
+                            messagePrincipal(bref)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Hector, ton coach du jour : " + bref.texteBrut)
+                    .accessibilityHint("Ouvre son analyse complète")
+                    if let action = principal.action, let mot = action.raccourci {
+                        bouton(action, mot: mot) { agir(action) }
+                    }
                 }
+                // Le message change à chaque verre d'eau, à chaque aliment : la carte garde sa hauteur, sinon les boutons du
+                // dessous bougent sous le doigt et on en touche un autre.
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteur = max(hauteur, $0) }
+                .frame(minHeight: hauteur)
             }
-            // Le message change à chaque verre d'eau, à chaque aliment : la carte garde sa hauteur, sinon les boutons du dessous
-            // bougent sous le doigt et on en touche un autre.
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteur = max(hauteur, $0) }
-            .frame(minHeight: hauteur, alignment: .top)
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .tuilePastel(.beurre, rayon: 26)
-            .task(id: principal.texte) { await ecrire(principal) }
+            .task(id: bref.texte) { await ecrire(bref) }
             .onAppear { if demonstration == "coach" { ouverte = true } }
             .sheet(isPresented: $ouverte) { feuilleAnalyse(principal) }
         }
     }
 
-    private var boutonDeplier: some View {
-        Button { ouverte = true } label: {
-            HStack(spacing: 6) {
-                Text("Voir l'analyse complète")
-                Text("\(autres.count)")
-                    .font(.system(size: 11, weight: .heavy))
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(Theme.accent.opacity(0.14), in: Capsule())
-                Image(systemName: "chevron.up")
-                    .font(.system(size: 11, weight: .bold))
+    /// « Hector », et combien de conseils l'analyse complète contient.
+    private func enTete(_ principal: ConstatCoach) -> some View {
+        HStack(spacing: 8) {
+            Text("Hector")
+                .font(.system(size: 12.5, weight: .heavy, design: .rounded))
+                .foregroundStyle(Pastel.beurre.texte)
+            if !autres.isEmpty || principal.court != nil {
+                HStack(spacing: 3) {
+                    Text(autres.isEmpty ? "Tout lire" : "\(autres.count + 1) conseils")
+                        .font(.system(size: 12.5, weight: .semibold))
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 9.5, weight: .bold))
+                }
+                .foregroundStyle(Theme.accent)
             }
-            .font(.system(size: 13.5, weight: .semibold))
-            .foregroundStyle(Theme.accent)
-            .frame(minHeight: 30)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("Ouvre tous les conseils d'Hector")
     }
 
     /// Le volet de l'analyse complète : le conseil principal, puis les autres, un trait entre chacun. Une action ferme le
@@ -103,7 +100,7 @@ struct CarteCoach: View {
                     .padding(.bottom, 14)
                     ForEach(Array(([principal] + autres).enumerated()), id: \.element.id) { i, c in
                         if i > 0 { trait }
-                        ligne(c, depuisFeuille: true).padding(.vertical, 13)
+                        ligne(c).padding(.vertical, 13)
                     }
                 }
                 .padding(18)
@@ -133,29 +130,26 @@ struct CarteCoach: View {
     private func messagePrincipal(_ c: ConstatCoach) -> some View {
         ZStack(alignment: .topLeading) {
             // Le message entier, invisible, prend tout de suite sa place : rien ne bouge pendant qu'il s'écrit.
-            texte(c, jusqu: .max)
-                .opacity(0)
-                .accessibilityHidden(true)
+            texte(c, jusqu: .max).opacity(0)
             if penseEncore {
                 Text("• • •")
-                    .font(.system(size: 15, weight: .heavy))
+                    .font(.system(size: 14, weight: .heavy))
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel(c.texteBrut)
             } else {
                 texte(c, jusqu: mots)
-                    .accessibilityLabel(c.texteBrut)
             }
         }
     }
 
     private func texte(_ c: ConstatCoach, jusqu n: Int) -> some View {
         Text(CarteCoach.attribue(c, jusqu: n))
-            .font(.system(size: 16, weight: .bold, design: .rounded))
+            .font(.system(size: 14.5, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.encre)
+            .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func ligne(_ c: ConstatCoach, depuisFeuille: Bool = false) -> some View {
+    private func ligne(_ c: ConstatCoach) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: CarteCoach.symbole(c.icone))
                 .font(.system(size: 12, weight: .bold))
@@ -167,29 +161,28 @@ struct CarteCoach: View {
                 Text(CarteCoach.attribue(c, jusqu: .max))
                     .font(.system(size: 14))
                     .fixedSize(horizontal: false, vertical: true)
-                if let a = c.action { bouton(a, petit: true, depuisFeuille: depuisFeuille) }
+                if let a = c.action {
+                    bouton(a) {
+                        ouverte = false
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(450))
+                            agir(a)
+                        }
+                    }
+                }
             }
         }
     }
 
-    private func bouton(_ a: ActionCoach, petit: Bool, depuisFeuille: Bool = false) -> some View {
-        Button {
-            if depuisFeuille {
-                ouverte = false
-                Task {
-                    try? await Task.sleep(for: .milliseconds(450))
-                    agir(a)
-                }
-            } else {
-                agir(a)
-            }
-        } label: {
-            Text(a.libelle)
-                .font(.system(size: petit ? 12.5 : 14, weight: .semibold))
-                .padding(.horizontal, petit ? 10 : 14)
-                .padding(.vertical, petit ? 5 : 8)
+    private func bouton(_ a: ActionCoach, mot: String? = nil, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(mot ?? a.libelle)
+                .font(.system(size: 12.5, weight: .semibold))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
                 .background(Theme.accent.opacity(0.14), in: Capsule())
                 .foregroundStyle(Theme.accent)
+                .toucherLarge(8, cotes: 4)
         }
         .buttonStyle(.plain)
     }
