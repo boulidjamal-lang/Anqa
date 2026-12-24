@@ -120,6 +120,8 @@ struct CarteHector<Contenu: View>: View {
         .padding(.leading, 10)
         .padding(.trailing, 14)
         .tuilePastel(.beurre, rayon: 24)
+        // La place de son ombre : la ligne de la liste la couperait.
+        .padding(.bottom, 4)
     }
 }
 

@@ -14,6 +14,9 @@ struct CarteEauPas: View {
             TuilePas(modele: modele) { saisir(.pas) }
             TuileEau(modele: modele) { saisir(.eau) }
         }
+        // La même hauteur pour les deux, et la place de leur ombre en bas : la ligne de la liste la coupait.
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.bottom, 4)
     }
 }
 
@@ -28,7 +31,7 @@ private struct FondTuile: ViewModifier {
             .padding(.vertical, 12)
             .padding(.leading, 8)
             .padding(.trailing, 10)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .tuilePastel(pastel, rayon: 24)
             .overlay(alignment: .topLeading) {
                 if let etiquette {
