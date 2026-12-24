@@ -8,12 +8,13 @@ enum TeintesZones {
     /// (en clair, en sombre).
     static func teinte(_ zone: String) -> (clair: UInt32, sombre: UInt32)? {
         switch zone {
-        // Plus clair qu'un muscle au repos (en sombre), plus foncé (en clair) : « trop peu » se distingue de « rien ».
-        case "sous": return (0xB9AE9C, 0xA0958A)
-        case "mv": return (0x8A6B41, 0xC79C62)
-        case "mev": return (0xB3C266, 0xD3E09A)
-        case "mav": return (0x5F752A, 0x8FA63F)
-        case "mrv": return (0xC8372B, 0xFF5A4D)
+        // Un vrai doré, pas un gris : dès la première série, le muscle travaillé s'allume (gris, il se confondait avec un muscle
+        // au repos). Puis terre, olive claire, olive, rouge : assez loin les unes des autres, daltoniens compris.
+        case "sous": return (0xF0BA58, 0xF1B26C)
+        case "mv": return (0xB87236, 0xB0733F)
+        case "mev": return (0x9DB958, 0xC6E08A)
+        case "mav": return (0x556C33, 0x829D30)
+        case "mrv": return (0xC8372B, 0xFF6257)
         default: return nil
         }
     }
@@ -25,9 +26,10 @@ enum TeintesZones {
     /// Pour du texte : des teintes plus foncées en thème clair.
     static func texte(_ zone: String) -> Color {
         switch zone {
-        case "mv": return Theme.couleur(clair: 0x7A5E36, sombre: 0xD3B07E)
-        case "mev": return Theme.couleur(clair: 0x5E6D22, sombre: 0xD3E09A)
-        case "mav": return Theme.couleur(clair: 0x4C5D1E, sombre: 0xA6BA55)
+        case "sous": return Theme.couleur(clair: 0x7F5710, sombre: 0xF1B26C)
+        case "mv": return Theme.couleur(clair: 0x8F5220, sombre: 0xD49A66)
+        case "mev": return Theme.couleur(clair: 0x536D20, sombre: 0xC6E08A)
+        case "mav": return Theme.couleur(clair: 0x43562A, sombre: 0xA6BA55)
         case "mrv": return Theme.alerte
         default: return Theme.gris
         }
@@ -35,7 +37,7 @@ enum TeintesZones {
 
     /// Le chiffre écrit dans une case : à l'encre sur les fonds clairs (tous, en thème sombre), blanc sur les autres.
     static func surCase(_ zone: String) -> Color {
-        zone == "sous" || zone == "mev" ? Theme.couleur(clair: 0x211A1D, sombre: 0x1B1712) : Theme.couleur(clair: 0xFFFFFF, sombre: 0x1B1712)
+        ["sous", "mv", "mev"].contains(zone) ? Theme.couleur(clair: 0x211A1D, sombre: 0x1B1712) : Theme.couleur(clair: 0xFFFFFF, sombre: 0x1B1712)
     }
 }
 

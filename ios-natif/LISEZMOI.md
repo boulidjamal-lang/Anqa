@@ -135,6 +135,9 @@ l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réd
   Tout le reste est neutre : encre, gris chaud, brun, sable. Les macros vont de l'encre au sable. Deux signaux rares : l'ocre
   (`Theme.attention`) et le rouge (`Theme.alerte`). Les icônes des listes sont neutres (`TuileIcone`, `ton:` pour l'eau ou un
   danger) ; les tuiles teintées ont trois fonds (`Pastel.sable`, `.hector`, `.olive`). Les textes gardent 4,5:1 au moins.
+- Les muscles, eux, sont en couleurs (`TeintesZones`) : doré (trop peu), terre (entretien), olive claire (progression), olive (zone idéale), rouge
+  (trop). Le doré se voit dès la première série : en gris, un muscle travaillé se confondait avec un muscle au repos. Les muscles visés
+  d'un programme ou d'une séance sont corail (`CouleursCorps.cible`).
 - Les lignes des listes gardent le fond du système (`Theme.carte` est la même couleur) : un `listRowBackground` posé partout
   cacherait le gris d'une ligne qu'on appuie.
 - Pas d'encre posée sur toute l'app : un `.foregroundStyle` à la racine éteint la teinte corail des boutons. Les textes
