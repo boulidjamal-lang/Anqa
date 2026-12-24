@@ -139,7 +139,7 @@ final class OliveAgentTests: XCTestCase {
         proposer?(p)
         modele.annulerProposition(p.id)
         XCTAssertEqual(notes.count, 1)
-        XCTAssertEqual(modele.messages.last?.texte, "Ok, je n'ajoute rien.")
+        XCTAssertEqual(modele.messages.last?.texte, "Ok, je n'ajoute pas « Frites ».")
     }
 
     func testPlusieursAlimentsOntChacunLeurCarte() async {
@@ -165,7 +165,7 @@ final class OliveAgentTests: XCTestCase {
         modele.confirmerProposition(2)
         XCTAssertEqual(notes, ["Steak 125 lunch"])
         modele.annulerProposition(3)
-        XCTAssertEqual(modele.messages.last?.texte, "Ok, j'oublie « Compote ».")
+        XCTAssertEqual(modele.messages.last?.texte, "Ok, je n'ajoute pas « Compote ».")
         XCTAssertEqual(modele.propositions.map(\.id), [4, 5])
         modele.confirmerProposition(4)
         modele.confirmerProposition(5)

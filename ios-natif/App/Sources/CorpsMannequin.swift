@@ -167,7 +167,7 @@ struct FigureMannequin: View {
 }
 
 /// Le corps d'un programme ou d'une séance, vu du côté où il travaille le plus, cadré sur le haut du corps ou les jambes
-/// (`corpsGroupesSVG`) : les muscles visés allumés.
+/// (`corpsGroupesSVG`) : les muscles visés allumés. Il se pose à droite d'une carte et s'efface vers le bas à gauche, là où elle écrit.
 struct CorpsDesGroupes: View {
     let poids: [Carnet.PoidsGroupe]
     let femme: Bool
@@ -178,6 +178,9 @@ struct CorpsDesGroupes: View {
         let cadrage = Mannequin.cadrage(poids: poids.map { (groupe: $0.groupe, n: $0.n) }, haut: haut, femme: femme)
         FigureMannequin(femme: femme, vue: cadrage.vue, partie: cadrage.jambes ? .jambes : .buste(haut, vignette: false),
                         couleurs: CouleursCorps.vises(poids.map(\.groupe), sombre: schema == .dark))
+            .mask {
+                LinearGradient(stops: [.init(color: .clear, location: 0.2), .init(color: .black, location: 0.64)], startPoint: .bottomLeading, endPoint: .topTrailing)
+            }
     }
 
     /// Le programme travaille surtout les jambes : la carte les montre plus bas (`pc-corps--jambes`).

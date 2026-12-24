@@ -186,6 +186,11 @@ final class EnchainementsTests: XCTestCase {
         attendre(1.5)
         photo("corps-tourne")
         XCTAssertTrue(contenant("Corps vu de dos").exists, "de côté, il tourne")
+        // Le bouton dessous fait le même demi-tour.
+        app.buttons["Voir l'avant"].tap()
+        attendre(1.5)
+        photo("corps-face")
+        XCTAssertTrue(contenant("Corps vu de face").exists, "le bouton le retourne")
     }
 
     /// Le coach réécrit son message quand un chiffre change : les boutons du dessous ne bougent pas.
@@ -227,11 +232,14 @@ final class EnchainementsTests: XCTestCase {
         app.buttons["Annuler Compote de pommes"].tap()
         attendre(1.5)
         photo("cartes-finies")
-        XCTAssertTrue(contenant("Ok, je n'ajoute rien").exists)
+        XCTAssertTrue(contenant("Ok, je n'ajoute pas « Compote de pommes »").exists)
         app.buttons["Fermer"].tap()
         attendre(1.5)
-        XCTAssertTrue(contenant("Frites").exists || contenant("Steak").exists, "notés au déjeuner")
+        // Les repas sont plus bas : la liste ne les fabrique qu'en y arrivant.
+        amener(contenant("Frites"))
         photo("cartes-notees")
+        XCTAssertTrue(contenant("Steak haché").exists, "les deux aliments ajoutés sont au déjeuner")
+        XCTAssertFalse(contenant("Compote de pommes").exists, "celui qu'on a refusé n'y est pas")
     }
 
     /// En haut de Jour : le palier ouvre les badges, les défis de la semaine ouvrent le passe de saison. Séance ne les répète pas.

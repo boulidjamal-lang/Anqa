@@ -86,7 +86,11 @@ struct HeroSemaineMuscu: View {
         Button {
             withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { angle = (angle / 180).rounded() * 180 + 180 }
         } label: {
-            Label(deFace ? "Dos" : "Face", systemImage: "arrow.triangle.2.circlepath")
+            // Pas un `Label` : dans une liste, il range son texte dans une colonne et le perdait ici.
+            HStack(spacing: 5) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                Text(deFace ? "Dos" : "Face")
+            }
                 .font(.system(size: 12, weight: .bold))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)

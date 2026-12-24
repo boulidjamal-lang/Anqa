@@ -302,7 +302,7 @@ public final class ModeleOlive {
     public func annulerProposition(_ id: Int) {
         guard let i = propositions.firstIndex(where: { $0.id == id }) else { return }
         let p = propositions.remove(at: i)
-        ajouter(deMoi: false, propositions.isEmpty ? "Ok, je n'ajoute rien." : "Ok, j'oublie « \(p.nom) ».")
+        ajouter(deMoi: false, "Ok, je n'ajoute pas « \(p.nom) ».")
     }
 
     /// La journée a bougé (un repas noté pendant la conversation) : Hector le saura à la prochaine réponse.
