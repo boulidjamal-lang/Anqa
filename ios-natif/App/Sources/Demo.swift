@@ -98,4 +98,16 @@ final class ConversationDemo: ConversationIA {
         return "J'ai jeté un œil à ta journée : \(total). Ce soir, un pavé de saumon, une belle portion de riz et des légumes, et tu boucles pile dans ta cible. Tu t'entraînes avant ou après ?"
     }
 }
+
+/// PROVISOIRE (à retirer après l'essai) : la réponse « async » d'avant, pour vérifier que c'est elle qui ferme l'app.
+import UserNotifications
+final class AncienneReponse: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
+    static let une = AncienneReponse()
+    static func installer() { UNUserNotificationCenter.current().delegate = une }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [] }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo.count
+        await MainActor.run { print("ANCIENNE|touchée, \(info)") }
+    }
+}
 #endif

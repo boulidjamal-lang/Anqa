@@ -102,6 +102,20 @@ final class NotificationsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Réduire la séance"].waitForExistence(timeout: 6), "la séance s'ouvre en grand")
     }
 
+    /// PROVISOIRE (à retirer après l'essai) : avec la réponse d'avant, le même geste ferme-t-il l'app ?
+    func testAncienneReponse() {
+        continueAfterFailure = true
+        ouvrir(["-ancienne-reponse"])
+        valider()
+        XCUIDevice.shared.press(.home)
+        let notification = contenant("Repos terminé", dans: accueil)
+        XCTAssertTrue(notification.waitForExistence(timeout: 30), "ancienne : la fin du repos ne s'annonce pas")
+        notification.tap()
+        attendre(6)
+        photo("ancienne-reponse-apres")
+        print("ANCIENNE|état de l'app après le toucher : \(app.state.rawValue) (4 = ouverte, 1 = fermée)")
+    }
+
     /// L'app fermée : la toucher la rouvre (sans le compte de démonstration : l'écran de connexion), et elle reste ouverte.
     func testToucherUneFinDeReposAppFermee() {
         ouvrir()
