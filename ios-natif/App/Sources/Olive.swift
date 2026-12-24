@@ -365,44 +365,42 @@ extension Section where Entete == Text, Pied == EmptyView {
     }
 }
 
-/// La barre d'onglets d'Hector : Jour · Séance · + · Progrès (et Admin pour l'administrateur), posée en bas de l'écran, le + toujours au
-/// milieu. Le profil n'a pas d'onglet : il s'ouvre par le rond en haut à droite (`RondProfil`).
+/// La barre du bas, la même pour tous : Jour · Séance · Progrès, à largeur égale dans leur capsule, et le + à part, à droite,
+/// sous le pouce. Le profil n'a pas d'onglet : il s'ouvre par le rond en haut à droite (`RondProfil`), et l'Administration y est
+/// rangée.
 struct BarreOnglets: View {
-    /// La place à garder sous le contenu de chaque onglet pour que la barre ne cache rien.
-    // La barre (62) et son pied (6), plus le + qui dépasse au-dessus (16) et un peu d'air : la fin d'une liste reste lisible.
-    static let hauteur: CGFloat = 96
+    /// La place à garder sous le contenu de chaque onglet pour que la barre ne cache rien : la barre (62), son pied (6) et un
+    /// peu d'air, la fin d'une liste reste lisible.
+    static let hauteur: CGFloat = 82
 
     @Binding var onglet: String
-    var admin: Bool
     var ajouter: () -> Void
+    @Namespace private var espace
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 10) {
             HStack(spacing: 0) {
                 element("repas", "Jour", "house.fill")
                 element("seance", "Séance", "dumbbell.fill")
+                element("progres", "Progrès", "chart.line.uptrend.xyaxis")
             }
+            .padding(5)
+            .frame(height: 62)
+            .carteOlive(31)
             Button(action: ajouter) {
                 Image(systemName: "plus")
                     .font(.system(size: 26, weight: .heavy))
                     .foregroundStyle(.white)
-                    .frame(width: 58, height: 58)
+                    .frame(width: 62, height: 62)
                     .background(Theme.corail, in: Circle())
                     .background(Circle().fill(Theme.corailOmbre).offset(y: 4))
             }
             .buttonStyle(BoutonRond())
-            .offset(y: -16)
-            .frame(width: 74)
             .accessibilityLabel("Ajouter un repas")
-            HStack(spacing: 0) {
-                element("progres", "Progrès", "chart.line.uptrend.xyaxis")
-                if admin { element("admin", "Admin", "crown.fill") }
-            }
         }
-        .frame(height: 62)
-        .carteOlive(26)
         .padding(.horizontal, 16)
         .padding(.bottom, 6)
+        .animation(.snappy(duration: 0.28), value: onglet)
         .sensoryFeedback(.selection, trigger: onglet)
     }
 
@@ -412,12 +410,15 @@ struct BarreOnglets: View {
             onglet = id
         } label: {
             VStack(spacing: 3) {
-                Image(systemName: symbole).font(.system(size: 19, weight: .bold))
+                Image(systemName: symbole).font(.system(size: 19, weight: .bold)).frame(height: 22)
                 Text(titre).font(.system(size: 11, weight: choisi ? .heavy : .bold, design: .rounded))
             }
-            .foregroundStyle(choisi ? Theme.accent : Theme.gris)
-            .frame(maxWidth: .infinity)
-            .frame(height: 62)
+            .foregroundStyle(choisi ? Theme.accentSurSable : Theme.gris)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                // L'onglet ouvert : une pastille sable, qui glisse de l'un à l'autre.
+                if choisi { Capsule().fill(Theme.creux).matchedGeometryEffect(id: "choisi", in: espace) }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -9,7 +9,7 @@ QUOI="${2:-gestes}"
 PART="${3:-1}"
 PARTS="${4:-1}"
 mkdir -p "$SORTIE"
-SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests)
+SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests -only-testing:AskesisGestes/NotificationsTests)
 # « gestes testUn testDeux » : seulement ces tests-là, pour vérifier vite une correction.
 if [[ "$QUOI" == "gestes "* ]]; then
   SUITES=()

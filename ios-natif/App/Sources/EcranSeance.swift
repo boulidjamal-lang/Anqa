@@ -64,6 +64,8 @@ struct EcranSeance: View {
             modele = ecran
             preparerDemonstration(ecran)
             ouvrirDemande(ecran)
+            // Une séance laissée en plan depuis plus de 30 min : l'app a pu s'ouvrir pour elle (« Séance en pause »).
+            ecran.auRetour()
             if demonstration == "reglages-seance" { reglages = .seance }
             if (demonstration ?? "").hasPrefix("programme-ia") { programmeIA = true }
         }
@@ -134,7 +136,13 @@ struct EcranSeance: View {
                 exemple.note = "Sortie longue"
                 saisieCardio = exemple
             }
-        case "encours", "encours-duo", "exercices", "bilan", "astuces-encours", "verrou":
+        case "notification":
+            // Des repos de quinze secondes (le plus court) : le test attend leur notification.
+            ecran.demarrer(programme: "p-haut")
+            ecran.appliquerSuggestion(0)
+            ecran.ajusterRepos(0, -600)
+            enGrand = true
+        case "encours", "encours-duo", "exercices", "bilan", "astuces-encours", "verrou", "notifications-coupees":
             ecran.demarrer(programme: "p-haut")
             // Pour les captures : les astuces de la séance en cours, relancées.
             if demonstration == "astuces-encours" { application.relancerAstuces(groupe: "muscu", ouvrir: false) }

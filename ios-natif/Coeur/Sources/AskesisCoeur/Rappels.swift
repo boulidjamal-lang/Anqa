@@ -35,7 +35,65 @@ public enum Rappels {
     /// et une plage par sorte de rappel du jour.
     public static let baseRepos = 41000
     public static let idPause = 42700
+    /// L'essai des réglages musculation (« Essayer ») : une fin de repos pour rire, cinq secondes plus tard.
+    public static let idEssai = 42701
     public static let sonFinDeRepos = "fin-repos.wav"
+}
+
+/// Ce que les Réglages de l'iPhone laissent passer pour Askēsis : ses notifications, et la séance en direct sur l'écran
+/// verrouillé. L'app le relit à chaque retour ; ce qui est coupé se dit là où on l'attend (la séance, ses réglages, les rappels).
+public struct EtatNotifications: Equatable, Sendable {
+    public var autorisation: Rappels.Autorisation
+    /// Les notifications se montrent sur l'écran verrouillé.
+    public var ecranVerrouille: Bool
+    public var son: Bool
+    /// « Résumé programmé » : l'iPhone les garde pour plus tard au lieu de les montrer tout de suite.
+    public var resume: Bool
+    /// « Activités en direct » : la séance en cours sur l'écran verrouillé et dans la Dynamic Island.
+    public var activites: Bool
+
+    public init(autorisation: Rappels.Autorisation = .accordee, ecranVerrouille: Bool = true, son: Bool = true, resume: Bool = false, activites: Bool = true) {
+        self.autorisation = autorisation
+        self.ecranVerrouille = ecranVerrouille
+        self.son = son
+        self.resume = resume
+        self.activites = activites
+    }
+
+    /// La fin d'un repos se voit et s'entend, écran verrouillé.
+    public var reposOK: Bool { autorisation == .accordee && ecranVerrouille && son && !resume }
+
+    /// Où en sont les fins de repos, en quelques mots (la page « Séance » des réglages musculation).
+    public var texteRepos: String {
+        switch autorisation {
+        case .refusee: return "Coupées sur cet iPhone"
+        case .inconnue: return "À autoriser"
+        case .accordee:
+            if !ecranVerrouille { return "Cachées sur l'écran verrouillé" }
+            if resume { return "Retardées par le résumé programmé" }
+            return son ? "Activées" : "Sans son"
+        }
+    }
+
+    public var texteActivites: String { activites ? "Activée" : "Coupée sur cet iPhone" }
+
+    /// Ce qu'il faut dire pendant une séance ; `nil` quand rien ne manque. (Pas encore demandé : l'iPhone pose la question au
+    /// premier repos.)
+    public var alerteSeance: String? {
+        let repos: String?
+        switch autorisation {
+        case .refusee: repos = "Notifications coupées : rien ne sonnera à la fin de tes repos, écran verrouillé."
+        case .inconnue: repos = nil
+        case .accordee:
+            if !ecranVerrouille { repos = "Tes fins de repos ne s'affichent pas sur l'écran verrouillé." }
+            else if resume { repos = "Le résumé programmé de l'iPhone retarde tes fins de repos." }
+            else { repos = son ? nil : "Tes fins de repos arrivent sans son." }
+        }
+        if activites { return repos }
+        let direct = "Activités en direct coupées : ta séance ne s'affiche pas sur l'écran verrouillé."
+        guard let repos else { return direct }
+        return autorisation == .refusee ? "Notifications et activités en direct coupées : rien ne s'affichera sur l'écran verrouillé, ni la séance, ni la fin des repos." : repos + " " + direct
+    }
 }
 
 /// Là où les notifications sont programmées (le centre de notifications de l'iPhone).
@@ -64,6 +122,16 @@ extension Entrainement {
             res.append(Rappels.Prevu(id: Rappels.baseRepos + ei * 100 + si, titre: "Repos terminé", texte: "\(nom) : à toi pour la série suivante.", quand: fin, son: Rappels.sonFinDeRepos))
         }
         return res.sorted { $0.id < $1.id }
+    }
+
+    /// Les repos encore à l'écran qui finissent à l'instant, ou qui viennent de finir : `rappelsDeRepos` ne les programme plus,
+    /// mais leur notification déjà programmée doit sonner, app fermée ou sur un autre écran. (Un repos arrêté, lui, n'y est pas.)
+    func reposQuiFinissent(maintenant t: Double) -> Set<Int> {
+        guard let s = seance else { return [] }
+        return Set(repos.compactMap { clef, debut in
+            guard let (ei, si) = Entrainement.position(clef), s.exercices.indices.contains(ei), debut + reposCible(ei) * 1000 < t + 2000 else { return nil }
+            return Rappels.baseRepos + ei * 100 + si
+        })
     }
 
     /// La séance laissée en plan : une notification 30 minutes après la dernière action, à la minute près, pour ne pas

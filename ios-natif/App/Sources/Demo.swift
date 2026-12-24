@@ -13,10 +13,17 @@ struct Demo {
         return Demo(ecran: arguments[i + 1])
     }
 
+    /// « notification » : les vraies notifications de l'iPhone et l'heure qui passe, pour le test qui les touche.
+    var notifications: Bool { ecran == "notification" }
+
     @MainActor
     func application() async -> Application {
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("demonstration-\(UUID().uuidString)", isDirectory: true)
+        // Ce que l'iPhone laisse passer : tout, sauf là où l'on photographie l'avertissement.
+        if !notifications { SuiviNotifications.partage.figer(ecran == "notifications-coupees" ? EtatNotifications(autorisation: .refusee, activites: false) : EtatNotifications()) }
         switch ecran {
+        case "notification":
+            return await Demonstration.application(dossier: dossier, horloge: { Date().timeIntervalSince1970 })
         case "connexion", "creation", "oubli": return await Demonstration.application(dossier: dossier, connectee: false)
         case "accord": return await Demonstration.application(dossier: dossier, accord: false)
         case "profil-ia", "analyse-apple", "ia-serveur", "olive", "olive-ajout", "olive-ajouts":
@@ -39,7 +46,7 @@ struct Demo {
             // Le dimanche : les séances de la semaine colorent le corps, de face ou de dos, homme ou femme.
             return await Demonstration.application(dossier: dossier, femme: ecran.hasPrefix("seance-femme"), jour: "2026-12-06")
         case let e where e.hasPrefix("admin") || e == "annonce":
-            // Le compte est administrateur : l'onglet Administration, ses comptes, ses chiffres, un message à tous.
+            // Le compte est administrateur : l'Administration, ses comptes, ses chiffres, un message à tous.
             return await Demonstration.application(dossier: dossier, admin: true)
         default: return await Demonstration.application(dossier: dossier)
         }

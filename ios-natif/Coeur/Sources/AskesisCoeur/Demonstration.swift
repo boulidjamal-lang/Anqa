@@ -297,12 +297,14 @@ public enum Demonstration {
     @MainActor
     /// `femme` : le corps du compte ; `jour` : un autre jour que celui de la démonstration.
     public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true, admin: Bool = false, iaEnLigne: Bool = true, femme: Bool = false,
-                                   jour: String = aujourdHui) async -> Application {
+                                   jour: String = aujourdHui, horloge: (@Sendable () -> Double)? = nil) async -> Application {
         let faux = await serveur(accord: accord, femme: femme)
         if admin { await preparerAdmin(faux) }
+        // L'heure est arrêtée, sauf demande : une notification programmée pour de vrai a besoin d'un temps qui passe.
+        if let horloge { await faux.mettreALHeure(horloge()) }
         let heure = await faux.maintenant
         let a = Application(reglages: Reglages(serveur: URL(string: "https://demonstration.invalid")!, clePublique: "demonstration", dossier: dossier),
-                            transport: faux, garde: nil, maintenant: { heure })
+                            transport: faux, garde: nil, maintenant: horloge ?? { heure })
         a.aujourdHui = { jour }
         a.iaEnLigneCoupee = !iaEnLigne
         if connectee { _ = await a.connecter(email: email, motDePasse: motDePasse) } else { await a.demarrer() }

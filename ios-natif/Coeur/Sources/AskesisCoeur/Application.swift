@@ -171,7 +171,7 @@ public final class Application {
     /// La séance a changé hors de son écran (un bouton de l'écran verrouillé) : les écrans se relisent.
     public func signalerChangementSeance() { version += 1 }
 
-    /// Le serveur reconnaît ce compte comme administrateur (`est_admin`) : l'onglet Administration s'ouvre.
+    /// Le serveur reconnaît ce compte comme administrateur (`est_admin`) : « Mon profil » ouvre l'Administration.
     public internal(set) var estAdmin = false
     /// Le message de l'administrateur à afficher en haut de Repas du jour (`annonceActuelle`).
     public internal(set) var annonce: Annonce?
@@ -239,9 +239,10 @@ public final class Application {
     @ObservationIgnored private var autorisationRappels: Bool?
     @ObservationIgnored private var signatureRappels = ""
     @ObservationIgnored private var signatureRepos = ""
-    @ObservationIgnored private var signaturePause = ""
+    /// « ? » et `true` au lancement : une « Séance en pause » programmée avant que l'app ne se ferme attend peut-être encore.
+    @ObservationIgnored private var signaturePause = "?"
     @ObservationIgnored private var idsRepos: [Int] = []
-    @ObservationIgnored private var pauseProgrammee = false
+    @ObservationIgnored private var pauseProgrammee = true
     @ObservationIgnored private var minuteurRappels: Task<Void, Never>?
     @ObservationIgnored private var chaineRappels: Task<Void, Never> = Task {}
 
@@ -269,6 +270,7 @@ public final class Application {
         guard etat == .demarrage else { return }
         if let s = await compte.session {
             ouvrir(s)
+            await relireAutorisationRappels()
             await synchroniser(.connexion)
             await chargerPseudo()
             await chargerRecettes()
@@ -644,6 +646,20 @@ public final class Application {
         }
     }
 
+    /// Les notifications s'allument et se coupent dans les Réglages de l'iPhone sans que l'app se ferme : l'autorisation est
+    /// relue à chaque retour (sans jamais poser la question). Si elle a changé, tout se reprogramme : le repos qui court, la
+    /// séance en pause, les rappels du jour.
+    func relireAutorisationRappels() async {
+        guard let centre = centreRappels else { return }
+        let a = await centre.autorisation()
+        let accordee: Bool? = a == .inconnue ? nil : a == .accordee
+        guard accordee != autorisationRappels else { return }
+        autorisationRappels = accordee
+        signatureRappels = ""; signatureRepos = ""; signaturePause = "?"
+        suivreLaSeance()
+        majRappels()
+    }
+
     /// Les appels au centre de notifications passent l'un après l'autre (annuler, puis reprogrammer).
     private func enchainerRappels(_ travail: @escaping @MainActor (Application) async -> Void) {
         let avant = chaineRappels
@@ -700,16 +716,23 @@ public final class Application {
         let sigRepos = repos.map { "\($0.id):\($0.quand)" }.joined(separator: ",")
         if sigRepos != signatureRepos {
             signatureRepos = sigRepos
-            if !idsRepos.isEmpty {
-                await centre.annuler(idsRepos)
-                idsRepos = []
-            }
+            // Un repos qui finit à l'instant garde sa notification : c'est elle qui sonne (l'app est fermée, ou ailleurs). Les
+            // autres partent : repos arrêté, ajusté, séance finie.
+            let finissent = entrainement?.reposQuiFinissent(maintenant: horloge() * 1000) ?? []
+            let gardes = idsRepos.filter(finissent.contains)
+            let partent = idsRepos.filter { !finissent.contains($0) }
+            idsRepos = gardes
+            if !partent.isEmpty { await centre.annuler(partent) }
             if !repos.isEmpty {
-                // L'autorisation n'est demandée qu'au premier repos.
-                if autorisationRappels == nil { _ = await permissionRappels(demander: true) }
-                if autorisationRappels == true {
+                var repos = repos
+                // L'autorisation n'est demandée qu'au premier repos (le temps de répondre à l'iPhone, il a avancé).
+                if autorisationRappels == nil {
+                    _ = await permissionRappels(demander: true)
+                    repos = entrainement?.rappelsDeRepos(maintenant: horloge() * 1000) ?? []
+                }
+                if autorisationRappels == true, !repos.isEmpty {
+                    idsRepos = gardes.filter { id in !repos.contains { $0.id == id } } + repos.map(\.id)
                     await centre.programmer(repos)
-                    idsRepos = repos.map(\.id)
                 }
             }
         }
@@ -985,6 +1008,7 @@ public final class Application {
         guard etat == .connectee else { return }
         suivreLeJour()
         depot?.rouvrir()
+        await relireAutorisationRappels()
         await synchroniser(.auto)
         await lireSante()
         signatureRappels = ""   // le jour a pu changer pendant l'absence

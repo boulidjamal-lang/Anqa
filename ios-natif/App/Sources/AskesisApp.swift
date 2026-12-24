@@ -10,6 +10,8 @@ struct AskesisApp: App {
 
     init() {
         ApparenceOlive.installer()
+        // Avant la fin du lancement : une notification touchée peut être ce qui ouvre l'app, et iOS la donne à ce moment-là.
+        _ = CentreNotifications.partage
         // Les boutons de l'écran verrouillé (séance en cours) : branchés dès le lancement, même en arrière-plan.
         ActiviteEnDirect.partagee.brancher(Demarrage.partage)
     }
@@ -54,7 +56,13 @@ final class Demarrage {
         #if DEBUG
         if let demo = Demo.demandee() {
             ecranDeDemonstration = demo.ecran
-            application = await demo.application()
+            let a = await demo.application()
+            // « notification » : de vraies notifications, une vraie séance en direct ; les autres captures n'y touchent pas.
+            if demo.notifications {
+                brancherNotifications(a)
+                ActiviteEnDirect.partagee.suivre(a)
+            }
+            application = a
             return
         }
         #endif
@@ -68,33 +76,59 @@ final class Demarrage {
         ServeurApple.verifierAuLancement()
         // L'IA de l'iPhone : Apple Intelligence, sinon Gemma une fois téléchargé.
         a.moteurLocal = MoteurIPhone()
-        let centre = CentreNotifications()
-        centre.reception = { [weak a] extra in a?.rappelTouche = extra["rappel"] }
-        a.centreRappels = centre
+        brancherNotifications(a)
         ActiviteEnDirect.partagee.suivre(a)
         application = a
+        Task { await SuiviNotifications.partage.relire() }
         await a.demarrer()
         // L'activité en direct suit la séance gardée sur l'iPhone (ou s'efface si elle s'est finie ailleurs).
         ActiviteEnDirect.partagee.maj(a.entrainement?.etatActivite())
     }
 
+    /// Les notifications de l'iPhone, et ce qu'ouvre chacune quand on la touche.
+    private func brancherNotifications(_ a: Application) {
+        let centre = CentreNotifications.partage
+        a.centreRappels = centre
+        centre.reception = { [weak a] rappel in
+            // La fin d'un repos : la séance en cours, en grand. Les autres : `Onglets` choisit l'écran.
+            if rappel == CentreNotifications.repos { a?.seanceDemandee = "encours" } else { a?.rappelTouche = rappel }
+        }
+    }
+
     func phase(_ nouvelle: ScenePhase) {
+        if nouvelle == .active { Task { await SuiviNotifications.partage.relire() } }
         guard let application else { return }
         switch nouvelle {
         case .active:
+            finirEnvoi()
+            ActiviteEnDirect.partagee.auPremierPlan(application.entrainement?.etatActivite())
             Task { await application.auPremierPlan() }
         case .background:
             // Une analyse IA en cours continue (`AnalyseDeFond`).
             AnalyseDeFond.partagee.enArrierePlan()
-            // Le temps d'envoyer ce qui attend, avant que l'iPhone ne mette l'app en pause.
-            let tache = UIApplication.shared.beginBackgroundTask(withName: "envoi")
+            // Le temps d'envoyer ce qui attend, avant que l'iPhone ne mette l'app en pause. S'il s'épuise (réseau absent), l'app
+            // rend la main d'elle-même : sans cela, l'iPhone la fermait.
+            finirEnvoi()
+            envoi = UIApplication.shared.beginBackgroundTask(withName: "envoi") { [weak self] in
+                MainActor.assumeIsolated { self?.finirEnvoi() }
+            }
+            let celui = envoi
             Task {
                 await application.enArrierePlan()
-                UIApplication.shared.endBackgroundTask(tache)
+                if envoi == celui { finirEnvoi() }
             }
         default:
             break
         }
+    }
+
+    /// Le temps d'arrière-plan demandé à l'iPhone, tant qu'il court.
+    @ObservationIgnored private var envoi = UIBackgroundTaskIdentifier.invalid
+
+    private func finirEnvoi() {
+        guard envoi != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(envoi)
+        envoi = .invalid
     }
 }
 
@@ -168,7 +202,8 @@ struct Onglets: View {
     /// Le + de la barre touché : l'écran du jour ouvre l'ajout du repas du moment.
     @State private var ajoutDemande = 0
 
-    private var afficherAdmin: Bool { application.estAdmin || (demonstration ?? "").hasPrefix("admin") }
+    /// Pour les captures : l'Administration, ouverte sans passer par le profil.
+    @State private var adminOuvert = false
 
     /// Le questionnaire de la première connexion, une fois le nom choisi.
     private var questionnaireOuvert: Binding<Bool> {
@@ -193,7 +228,7 @@ struct Onglets: View {
     /// Les onglets, sous la barre d'Olive.
     private var ongletsEtBarre: some View {
         TabView(selection: $onglet) {
-            // La barre du système est cachée : celle d'Hector (Jour · Séance · + · Progrès) est posée par-dessus.
+            // La barre du système est cachée : celle d'Hector (Jour · Séance · Progrès, et le + à part) est posée par-dessus.
             EcranRepas(ajoutDemande: ajoutDemande)
                 .avecBarreOlive()
                 .tag("repas")
@@ -203,15 +238,9 @@ struct Onglets: View {
             EcranProgres()
                 .avecBarreOlive()
                 .tag("progres")
-            // L'Administration : seulement pour le compte que le serveur reconnaît comme administrateur.
-            if afficherAdmin {
-                EcranAdmin()
-                    .avecBarreOlive()
-                    .tag("admin")
-            }
         }
         .overlay(alignment: .bottom) {
-            BarreOnglets(onglet: $onglet, admin: afficherAdmin) {
+            BarreOnglets(onglet: $onglet) {
                 // Le + : le repas du moment, sur l'écran du jour.
                 onglet = "repas"
                 ajoutDemande += 1
@@ -237,7 +266,7 @@ struct Onglets: View {
         // L'administrateur reconnu par le serveur, le message à tous, l'appareil noté : au lancement et au retour.
         .task {
             await application.actualiserAdmin()
-            if (demonstration ?? "").hasPrefix("admin") { onglet = "admin" }
+            if (demonstration ?? "").hasPrefix("admin") { adminOuvert = true }
         }
         .onChange(of: phase) { _, nouvelle in if nouvelle == .active { Task { await application.actualiserAdmin() } } }
         // Les séances en direct de mes gymbros et mes invitations : interrogées tant que l'app est au premier plan.
@@ -256,8 +285,9 @@ struct Onglets: View {
             if type == "defi" { application.defisSortis = true }
             application.rappelTouche = nil
         }
-        .onChange(of: application.seanceDemandee) { _, demande in
-            // Le coach de Repas ouvre un programme ou la saisie du cardio dans Séance (Gymbro, sous le profil, une séance à deux).
+        .onChange(of: application.seanceDemandee, initial: true) { _, demande in
+            // Le coach de Repas ouvre un programme ou la saisie du cardio dans Séance (Gymbro, sous le profil, une séance à deux ;
+            // la fin d'un repos touchée sur l'écran verrouillé, la séance en cours : elle peut avoir ouvert l'app).
             if demande != nil { profilOuvert = false; onglet = "seance" }
         }
         .onChange(of: application.progresDemande) { _, demande in
@@ -271,6 +301,7 @@ struct Onglets: View {
         base
         .sheet(isPresented: $profilOuvert) { EcranProfil() }
         .sheet(isPresented: $gymbroOuvert) { EcranGymbro() }
+        .fullScreenCover(isPresented: $adminOuvert) { EcranAdmin() }
         // La première connexion : le questionnaire (sexe, âge, taille, poids, activité, objectif), une fois le profil relu au serveur et le nom choisi.
         .fullScreenCover(isPresented: questionnaireOuvert) {
             FeuilleBilanInitial()
@@ -347,7 +378,7 @@ struct Onglets: View {
         .onAppear {
             if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
             if ["corps", "compo", "mesures", "photos", "courbe-7j", "regularite", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres"].contains(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-corps", "seance-dos", "seance-femme", "seance-femme-dos", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-corps", "seance-dos", "seance-femme", "seance-femme-dos", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

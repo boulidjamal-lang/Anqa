@@ -23,6 +23,7 @@ actor FauxSupabase: Transport {
     var panne = false
     /// L'heure du serveur (secondes) : sert à dater l'expiration des jetons.
     var maintenant: Double = 1_796_724_000
+    func mettreALHeure(_ secondes: Double) { maintenant = secondes }
     var dureeJeton: Double = 3600
     /// Le serveur demande de confirmer l'adresse avant d'ouvrir un compte neuf (comme celui d'Askēsis).
     var confirmationParEmail = true

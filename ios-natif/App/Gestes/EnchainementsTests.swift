@@ -615,11 +615,51 @@ final class EnchainementsTests: XCTestCase {
             XCTAssertFalse(contenant("Ma vitrine").exists, "refermé : \(nom)")
             XCTAssertTrue(app.buttons[nom].firstMatch.isSelected && contenant(repere).exists, "retour sur \(nom)")
         }
-        // Le + est au milieu de la barre, qu'il y ait un onglet Admin ou non.
-        XCTAssertEqual(app.buttons["Ajouter un repas"].frame.midX, app.frame.midX, accuracy: 1)
-        ouvrir("admin", "Administration")
-        XCTAssertEqual(app.buttons["Ajouter un repas"].frame.midX, app.frame.midX, accuracy: 1)
-        photo("barre-admin")
+    }
+
+    /// La même barre pour tous : trois onglets de la même largeur dans leur capsule, le + à part, à droite, à la même hauteur.
+    /// Le compte administrateur (« annonce ») n'a pas d'onglet de plus.
+    func testLaMemeBarrePourTous() {
+        var places: [[CGRect]] = []
+        for (ecran, repere) in [("seance", "Séance du jour"), ("annonce", "Palier")] {
+            ouvrir(ecran, repere)
+            let onglets = ["Jour", "Séance", "Progrès"].map { app.buttons[$0].firstMatch }
+            for o in onglets { XCTAssertTrue(o.waitForExistence(timeout: 5) && o.isHittable, "\(o)") }
+            XCTAssertFalse(app.buttons["Admin"].exists)
+            let cadres = onglets.map(\.frame), plus = app.buttons["Ajouter un repas"].frame
+            XCTAssertLessThan((cadres.map(\.width).max() ?? 0) - (cadres.map(\.width).min() ?? 0), 1.5, "\(cadres)")
+            XCTAssertGreaterThanOrEqual(cadres.map(\.width).min() ?? 0, 60)
+            XCTAssertGreaterThan(plus.minX, cadres[2].maxX, "le + est à droite des onglets")
+            XCTAssertLessThan(plus.maxX, app.frame.width - 8)
+            XCTAssertEqual(plus.midY, cadres[0].midY, accuracy: 2, "à la même hauteur")
+            photo("barre-\(ecran)")
+            places.append(cadres + [plus])
+        }
+        XCTAssertEqual(places[0], places[1], "la même barre pour l'administrateur et pour les autres")
+    }
+
+    /// L'Administration est rangée dans « Mon profil », pour le compte administrateur seulement ; refermée, elle rend le profil.
+    func testLAdministrationDansLeProfil() {
+        ouvrir("annonce", "Palier")
+        app.buttons["Mon profil"].tap()
+        let admin = bouton("Comptes, contenu, erreurs, outils")
+        XCTAssertTrue(admin.waitForExistence(timeout: 8), "pas de ligne Administration dans le profil")
+        attendre(1)
+        photo("profil-administration")
+        admin.tap()
+        XCTAssertTrue(app.navigationBars["Administration"].waitForExistence(timeout: 8), "l'Administration ne s'ouvre pas")
+        attendre(1.5)
+        photo("administration")
+        bouton("Signalements").tap()
+        XCTAssertTrue(app.navigationBars["Signalements"].waitForExistence(timeout: 8), "ses feuilles s'ouvrent")
+        attendre(1)
+        app.navigationBars["Signalements"].buttons["Fermer"].tap()
+        attendre(1.5)
+        app.navigationBars["Administration"].buttons["Fermer"].tap()
+        attendre(1.5)
+        XCTAssertTrue(contenant("Ma vitrine").exists && !app.navigationBars["Administration"].exists, "de retour sur le profil")
+        ouvrir("profil", "Ma vitrine")
+        XCTAssertFalse(bouton("Comptes, contenu, erreurs, outils").exists, "un autre compte n'a pas l'Administration")
     }
 
     /// Ce qui part du profil : Gymbro s'ouvre par-dessus, « Revoir les premiers pas » mène à Jour, se déconnecter à la connexion.

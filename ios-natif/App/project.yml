@@ -42,6 +42,8 @@ targets:
         com.apple.developer.kernel.increased-memory-limit: true
         # Le groupe partagé avec l'extension : le widget « Ta journée » y lit les chiffres du jour.
         com.apple.security.application-groups: [group.com.jambou.askesis]
+        # La fin d'un repos est une minuterie : elle passe tout de suite, même en mode Concentration (« Notifications urgentes »).
+        com.apple.developer.usernotifications.time-sensitive: true
     info:
       path: Info.plist
       properties:

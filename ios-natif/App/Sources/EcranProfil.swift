@@ -14,6 +14,7 @@ struct EcranProfil: View {
     @Environment(\.dismiss) private var fermer
     @State private var modele: ModeleProfil?
     @State private var gymbro = false
+    @State private var administration = false
     /// La page de réglages ouverte (« rappels », « sante », « ia », « affichage », « compte »).
     @State private var chemin: [String] = []
     @FocusState private var champ: Champ?
@@ -31,6 +32,12 @@ struct EcranProfil: View {
                         LigneVers(symbole: "person.2.fill", titre: "Gymbro", precision: "Tes amis, leur activité, le classement", badge: application.gymbroDemandes)
                     }
                     .accessibilityValue(application.gymbroDemandes > 0 ? "\(application.gymbroDemandes) demande\(application.gymbroDemandes > 1 ? "s" : "") à accepter" : "")
+                    // Seulement pour le compte que le serveur reconnaît comme administrateur.
+                    if application.estAdmin {
+                        Button { administration = true } label: {
+                            LigneVers(symbole: "crown.fill", titre: "Administration", precision: "Comptes, contenu, erreurs, outils")
+                        }
+                    }
                 }
                 if let modele {
                     SectionAstuce(affichee: astuce, id: "profil-objectif", defiler: defiler)
@@ -78,6 +85,7 @@ struct EcranProfil: View {
             }
         }
         .sheet(isPresented: $gymbro) { EcranGymbro() }
+        .fullScreenCover(isPresented: $administration) { EcranAdmin() }
         // Pour les captures : l'écran Gymbro ouvert.
         .task { if (demonstration ?? "").hasPrefix("gymbro") { try? await Task.sleep(for: .milliseconds(900)); gymbro = true } }
         .task {
@@ -99,7 +107,7 @@ struct EcranProfil: View {
         Section {
             NavigationLink(value: "rappels") {
                 LibelleReglage(symbole: "bell.fill", titre: "Rappels",
-                               precision: application.notificationsCoupees ? "Notifications coupées sur cet iPhone" : "Repas, eau, pesée, séance")
+                               precision: application.notificationsCoupees || SuiviNotifications.partage.etat.autorisation == .refusee ? "Notifications coupées sur cet iPhone" : "Repas, eau, pesée, séance")
             }
             NavigationLink(value: "sante") {
                 LibelleReglage(symbole: "heart.fill", titre: "Santé et appareils",
@@ -356,6 +364,7 @@ private struct PageReglages: View {
 private struct PageRappels: View {
     @Environment(Application.self) private var application
     @State private var messageRappel: String?
+    private var coupees: Bool { application.notificationsCoupees || SuiviNotifications.partage.etat.autorisation == .refusee }
 
     var body: some View {
         List {
@@ -364,13 +373,17 @@ private struct PageRappels: View {
                     LigneRappel(sorte: sorte) { message in messageRappel = message }
                 }
             } footer: {
-                if application.notificationsCoupees {
+                if coupees {
                     Text("Les notifications sont coupées pour Askēsis sur cet iPhone : aucun rappel ne sonnera. Active-les dans Réglages › Askēsis › Notifications.").foregroundStyle(Theme.alerte)
                 } else {
                     Text("Des notifications pour les 7 prochains jours, refaites à chaque repas noté : un rappel devenu inutile disparaît.")
                 }
             }
+            if coupees {
+                Section { Button("Ouvrir les réglages de l'iPhone") { SuiviNotifications.partage.ouvrirReglages() } }
+            }
         }
+        .task { await SuiviNotifications.partage.relire() }
         .navigationTitle("Rappels")
         .navigationBarTitleDisplayMode(.inline)
         .alert("Rappels", isPresented: Binding(get: { messageRappel != nil }, set: { if !$0 { messageRappel = nil } })) {

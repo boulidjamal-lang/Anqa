@@ -22,6 +22,9 @@ final class ActiviteEnDirect {
     private var titreEnvoye: String?
     /// Les mises à jour, l'une après l'autre (deux demandes en même temps feraient deux activités).
     private var file: Task<Void, Never>?
+    /// L'iPhone a refusé la dernière demande (app pas encore à l'écran, activités en direct coupées dans les Réglages) : elle
+    /// est refaite au retour dans l'app. Sans cela, la séance n'arrivait sur l'écran verrouillé qu'à la série suivante.
+    private var aRedemander = false
     /// Le modèle des gestes quand l'écran Séance n'a pas été ouvert (app relancée par un bouton de l'écran verrouillé).
     private var modele: ModeleSeance?
 
@@ -65,28 +68,46 @@ final class ActiviteEnDirect {
         let avant = file
         file = Task {
             await avant?.value
-            await Self.appliquer(titre: etat?.titre, contenu: contenu)
+            aRedemander = !(await Self.appliquer(titre: etat?.titre, contenu: contenu))
         }
     }
 
-    private static func appliquer(titre: String?, contenu: SeanceAttributs.ContentState?) async {
+    /// Au retour dans l'app : ce que l'iPhone avait refusé est redemandé.
+    func auPremierPlan(_ etat: Entrainement.EtatActivite?) {
+        guard aRedemander else { return }
+        envoye = nil
+        maj(etat)
+    }
+
+    /// Rend `false` quand l'iPhone n'a pas voulu montrer la séance.
+    private static func appliquer(titre: String?, contenu: SeanceAttributs.ContentState?) async -> Bool {
         let actives = Activity<SeanceAttributs>.activities
         guard let titre, let contenu else {
             for a in actives { await a.end(nil, dismissalPolicy: .immediate) }
-            return
+            return true
         }
         // À la fin du repos, l'état est périmé : l'écran verrouillé retire le repos tout seul, même app endormie.
         let perime = contenu.finRepos.flatMap { $0 > Date() ? $0 : nil }
         let nouveau = ActivityContent(state: contenu, staleDate: perime)
-        if let a = actives.first(where: { $0.attributes.titre == titre && $0.activityState == .active }) {
+        // « Périmée » : son repos est fini, mais elle est toujours là. La refaire (au lieu de la mettre à jour) la faisait
+        // disparaître quand « Série faite » était touché sur l'écran verrouillé : app fermée, iOS n'en crée pas de nouvelle.
+        if let a = actives.first(where: { $0.attributes.titre == titre && ($0.activityState == .active || $0.activityState == .stale) }) {
             await a.update(nouveau)
             for autre in actives where autre.id != a.id { await autre.end(nil, dismissalPolicy: .immediate) }
-            return
+            return true
         }
         for a in actives { await a.end(nil, dismissalPolicy: .immediate) }
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
         // Seulement app ouverte (iOS refuse en arrière-plan) : la séance se démarre de toute façon dans l'app.
-        _ = try? Activity.request(attributes: SeanceAttributs(titre: titre), content: nouveau, pushType: nil)
+        do {
+            _ = try Activity.request(attributes: SeanceAttributs(titre: titre), content: nouveau, pushType: nil)
+            SuiviNotifications.partage.refusActivite = nil
+            return true
+        } catch {
+            // Les réglages musculation le disent : sans cela, rien n'expliquait l'écran verrouillé vide.
+            SuiviNotifications.partage.refusActivite = "Refusée par l'iPhone : " + error.localizedDescription
+            return false
+        }
     }
 }
 

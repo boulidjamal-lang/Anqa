@@ -68,12 +68,13 @@ extension View {
     }
 }
 
-/// L'onglet Administration (réservé au compte que le serveur reconnaît comme administrateur) : ce qu'il faut
-/// surveiller, les comptes, le contenu, les outils — comme l'écran Administration du site.
+/// L'Administration, ouverte depuis « Mon profil » (réservée au compte que le serveur reconnaît comme administrateur) : ce
+/// qu'il faut surveiller, les comptes, le contenu, les outils — comme l'écran Administration du site.
 struct EcranAdmin: View {
     @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dismiss) private var fermer
     @State private var modele: ModeleAdmin?
     @State private var feuille: FeuilleAdmin?
     @State private var chemin: [String] = []
@@ -84,6 +85,9 @@ struct EcranAdmin: View {
                 if let modele { AccueilAdmin(modele: modele, feuille: $feuille) } else { ProgressView() }
             }
             .navigationTitle("Administration")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { fermer() }.fontWeight(.semibold) }
+            }
             .navigationDestination(for: String.self) { id in
                 if let modele { FicheCompteAdmin(modele: ModeleCompteAdmin(admin: modele, id: id)) }
             }

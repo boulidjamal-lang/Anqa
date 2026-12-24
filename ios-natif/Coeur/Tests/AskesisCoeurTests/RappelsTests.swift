@@ -200,6 +200,115 @@ final class RappelsAppTests: XCTestCase {
         XCTAssertEqual(questions, 1)
     }
 
+    /// Refusées au premier repos, puis rallumées dans les Réglages de l'iPhone, l'app encore ouverte : au retour, le repos qui
+    /// court et la séance en pause se programment, sans reposer la question. (L'app gardait le refus jusqu'à sa fermeture.)
+    /// Recoupées : plus rien ne reste programmé.
+    @MainActor
+    func testRallumeesDansLesReglagesLesFinsDeReposReviennent() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-rappels-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        let centre = CentreFactice()
+        await centre.regler(etat: .inconnue, accepte: false)
+        a.centreRappels = centre
+        let ecran = ModeleSeance(application: a, fuseau: TimeZone(identifier: "UTC")!)
+        ecran.demarrer(programme: "p-haut")
+        ecran.valider(0, 0)
+        for _ in 0..<100 where await centre.questions == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+        try? await Task.sleep(for: .milliseconds(100))
+        let refusees = await centre.programmees
+        XCTAssertTrue(refusees.isEmpty)
+
+        await centre.regler(etat: .accordee)
+        await a.auPremierPlan()
+        await attendre(centre) { $0[Rappels.baseRepos] != nil && $0[Rappels.idPause] != nil }
+        let rallumees = await centre.programmees
+        XCTAssertEqual(rallumees[Rappels.baseRepos]?.titre, "Repos terminé")
+        XCTAssertNotNil(rallumees[Rappels.idPause])
+        let questions = await centre.questions
+        XCTAssertEqual(questions, 1, "l'iPhone ne repose pas la question")
+
+        await centre.regler(etat: .refusee)
+        await a.auPremierPlan()
+        await attendre(centre) { $0.isEmpty }
+        let coupees = await centre.programmees
+        XCTAssertTrue(coupees.isEmpty, "\(coupees.keys.sorted())")
+    }
+
+    /// À deux secondes de la fin, l'écran de séance n'a plus rien à programmer, mais la notification du repos doit sonner (app
+    /// fermée, ou sur un autre écran) : elle n'est retirée que si le repos s'arrête.
+    @MainActor
+    func testUnReposQuiFinitGardeSaNotification() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-rappels-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let montre = Horloge(1_796_724_000)
+        let a = await Demonstration.application(dossier: dossier, horloge: { montre.maintenant })
+        a.depot?.maintenant = { montre.maintenant * 1000 }
+        let centre = CentreFactice()
+        await centre.regler(etat: .accordee)
+        a.centreRappels = centre
+        let ecran = ModeleSeance(application: a, fuseau: TimeZone(identifier: "UTC")!)
+        ecran.demarrer(programme: "p-haut")
+        ecran.valider(0, 0)
+        await attendre(centre) { $0[Rappels.baseRepos] != nil }
+        let prevu = await centre.programmees[Rappels.baseRepos]
+        let duree = try XCTUnwrap(prevu).quand / 1000 - montre.maintenant
+        // Une seconde avant la fin, puis juste après, l'écran encore ouvert.
+        for ecoule in [duree - 1, 2] {
+            montre.avancer(ecoule)
+            ecran.tic()
+            try? await Task.sleep(for: .milliseconds(150))
+            let encore = await centre.programmees[Rappels.baseRepos]
+            XCTAssertNotNil(encore, "la notification du repos qui finit reste")
+        }
+        // La série suivante cochée : celle du repos fini part (elle quitte aussi l'écran verrouillé), la nouvelle arrive.
+        ecran.valider(0, 1)
+        await attendre(centre) { $0[Rappels.baseRepos] == nil && $0[Rappels.baseRepos + 1] != nil }
+        let apres = await centre.programmees
+        XCTAssertNil(apres[Rappels.baseRepos])
+        XCTAssertNotNil(apres[Rappels.baseRepos + 1])
+        // La séance finie, plus rien ne reste.
+        ecran.terminer()
+        await attendre(centre) { $0.isEmpty }
+        let fini = await centre.programmees
+        XCTAssertTrue(fini.isEmpty, "\(fini.keys.sorted())")
+    }
+
+    /// Une « Séance en pause » programmée avant que l'app ne se ferme, la séance finie depuis : elle est retirée au lancement.
+    @MainActor
+    func testUneSeanceEnPauseOublieeDuLancementDAvant() async throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-rappels-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        let centre = CentreFactice()
+        await centre.regler(etat: .accordee)
+        await centre.programmer([Rappels.Prevu(id: Rappels.idPause, titre: "Séance en pause", texte: "", quand: 0)])
+        a.centreRappels = centre
+        await a.auPremierPlan()
+        await attendre(centre) { $0.isEmpty }
+        let reste = await centre.programmees
+        XCTAssertTrue(reste.isEmpty)
+    }
+
+    /// Ce que l'app dit quand l'iPhone coupe quelque chose.
+    func testCeQueLIPhoneCoupe() {
+        XCTAssertNil(EtatNotifications().alerteSeance)
+        XCTAssertTrue(EtatNotifications().reposOK)
+        XCTAssertEqual(EtatNotifications().texteRepos, "Activées")
+        // Pas encore demandé : l'iPhone pose la question au premier repos, rien à dire avant.
+        XCTAssertNil(EtatNotifications(autorisation: .inconnue).alerteSeance)
+        XCTAssertFalse(EtatNotifications(autorisation: .inconnue).reposOK)
+        XCTAssertEqual(EtatNotifications(autorisation: .refusee).alerteSeance, "Notifications coupées : rien ne sonnera à la fin de tes repos, écran verrouillé.")
+        XCTAssertEqual(EtatNotifications(autorisation: .refusee, activites: false).alerteSeance,
+                       "Notifications et activités en direct coupées : rien ne s'affichera sur l'écran verrouillé, ni la séance, ni la fin des repos.")
+        XCTAssertEqual(EtatNotifications(activites: false).alerteSeance, "Activités en direct coupées : ta séance ne s'affiche pas sur l'écran verrouillé.")
+        XCTAssertEqual(EtatNotifications(son: false).alerteSeance, "Tes fins de repos arrivent sans son.")
+        XCTAssertEqual(EtatNotifications(ecranVerrouille: false).texteRepos, "Cachées sur l'écran verrouillé")
+        XCTAssertEqual(EtatNotifications(resume: true).texteRepos, "Retardées par le résumé programmé")
+        XCTAssertEqual(EtatNotifications(son: false, activites: false).alerteSeance,
+                       "Tes fins de repos arrivent sans son. Activités en direct coupées : ta séance ne s'affiche pas sur l'écran verrouillé.")
+    }
+
     @MainActor
     func testLesRappelsDuJourSeProgramment() async throws {
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-rappels-\(UUID().uuidString)")

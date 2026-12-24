@@ -69,6 +69,9 @@ struct EcranSeanceEnCours: View {
     @State private var feuille: FeuilleDeSeance?
     @State private var touches = 0
     @State private var reordre = Reordre()
+    /// Le dernier battement du chrono (dans un objet : le changer ne redessine pas la séance chaque seconde).
+    private final class Battement { var dernier = Date.distantPast }
+    @State private var battement = Battement()
     private let horloge = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -87,7 +90,10 @@ struct EcranSeanceEnCours: View {
                 }
             }
         }
-        .onReceive(horloge) { _ in modele.tic() }
+        .onReceive(horloge) { _ in battre() }
+        // La séance à l'écran sonne elle-même à la fin d'un repos ; ailleurs, c'est la notification.
+        .onAppear { CentreNotifications.partage.seanceALEcran = true }
+        .onDisappear { CentreNotifications.partage.seanceALEcran = false }
         .questionDeSeance(modele, active: true)
         .alert("Séance", isPresented: Binding(get: { modele.message != nil }, set: { _ in modele.message = nil })) {
             Button("OK", role: .cancel) { modele.message = nil }
@@ -116,6 +122,15 @@ struct EcranSeanceEnCours: View {
             // Pour les captures : la bibliothèque ouverte.
             if demonstration == "exercices" { choix = ChoixDExercice(remplace: nil) }
         }
+    }
+
+    /// Chaque seconde : le chrono, les repos. Celui qui finit sonne et vibre ; fini pendant l'absence (au retour dans l'app), il a
+    /// déjà sonné par sa notification.
+    private func battre() {
+        let avant = modele.sonneries
+        modele.tic()
+        if modele.sonneries != avant, Date().timeIntervalSince(battement.dernier) < 3 { SonFinDeRepos.jouer() }
+        battement.dernier = Date()
     }
 
     private func appliquer(_ saisie: ValeurASaisir, _ texte: String) -> String? {
@@ -152,6 +167,7 @@ struct EcranSeanceEnCours: View {
             ScrollView {
                 VStack(spacing: 14) {
                     EnTeteSeance(vue: vue)
+                    BandeauNotifications()
                     ZoneDuo { feuille = .inviter }
                     if let corps = modele.corpsEnCours {
                         EmplacementAstuce(affichee: astuce, id: "session-volume", defiler: defiler)

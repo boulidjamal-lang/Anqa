@@ -119,6 +119,7 @@ struct FeuilleReglagesMuscu: View {
         } footer: {
             Text("Par défaut pour chaque exercice. En séance, ajuste un exercice avec −15 / +15 : il garde son repos la fois suivante.")
         }
+        SectionEcranVerrouille()
         Section {
             ForEach(modele.increments) { ligne in
                 LigneIncrementReglage(ligne: ligne) { modele.modifierIncrement(ligne.materiel, $0) }
