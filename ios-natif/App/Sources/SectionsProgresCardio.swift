@@ -129,7 +129,7 @@ struct AnneauPart: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Theme.encre.opacity(0.1), lineWidth: 8)
+                .stroke(Theme.creux, lineWidth: 8)
             Circle()
                 .trim(from: 0, to: max(0, min(1, part)))
                 .stroke(LinearGradient(colors: Degrade.olive, startPoint: .top, endPoint: .bottom), style: StrokeStyle(lineWidth: 8, lineCap: .round))

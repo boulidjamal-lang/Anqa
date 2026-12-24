@@ -81,7 +81,7 @@ struct CarteDirect: View {
                     HStack(spacing: 3) {
                         ForEach(Array(ami.ex.enumerated()), id: \.offset) { i, e in
                             let part: Double = i < r.courant || r.courant < 0 ? 1 : i == r.courant ? Double(e.faites) / Double(max(1, e.n)) : 0
-                            Capsule().fill(Theme.encre.opacity(0.1)).frame(height: 5)
+                            Capsule().fill(Theme.creux).frame(height: 5)
                                 .overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(i == r.courant ? Theme.encre : Theme.olive).frame(width: g.size.width * part) } }
                         }
                     }
@@ -176,7 +176,7 @@ struct DirectVue: View {
                 let exo = application.entrainement?.carnet.trouver(.texte(e.id))
                 HStack(alignment: .top, spacing: 12) {
                     ZStack {
-                        Circle().fill(etat < 2 ? Theme.olive.opacity(0.2) : Theme.gris.opacity(0.12)).frame(width: 26, height: 26)
+                        Circle().fill(etat < 2 ? Theme.olive.opacity(0.2) : Theme.creux).frame(width: 26, height: 26)
                         if etat == 0 { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.oliveTexte) }
                         else if etat == 1 { PointDirect() }
                         else { Text("\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.gris) }

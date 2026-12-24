@@ -151,6 +151,7 @@ struct FeuilleInterets: View {
             .opacity(choisis.isEmpty ? 0.5 : 1)
         }
         .padding(20)
+        .presentationBackground(Theme.fond)
         .presentationDetents([.large])
         .interactiveDismissDisabled(false)
     }

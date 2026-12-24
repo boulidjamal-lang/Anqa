@@ -119,8 +119,8 @@ struct FeuillePhotos: View {
             AsyncImage(url: p.url) { phase in
                 switch phase {
                 case .success(let image): image.resizable().scaledToFill()
-                case .failure: Theme.gris.opacity(0.2).overlay(Image(systemName: "photo").foregroundStyle(Theme.gris))
-                default: Theme.gris.opacity(0.12).overlay(ProgressView())
+                case .failure: Theme.creux.overlay(Image(systemName: "photo").foregroundStyle(Theme.gris))
+                default: Theme.creux.overlay(ProgressView())
                 }
             }
             .aspectRatio(3 / 4, contentMode: .fit)
@@ -140,7 +140,7 @@ struct SectionPhotosProgression: View {
         Section {
             Button(action: ouvrir) {
                 HStack(spacing: 12) {
-                    Image(systemName: "photo.on.rectangle.angled").font(.title3).foregroundStyle(Color.accentColor)
+                    Image(systemName: "photo.on.rectangle.angled").font(.title3).foregroundStyle(Theme.accent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Avant / après").font(.headline)
                         Text("Même pose, même lumière, une photo par mois : compare-les côte à côte.").font(.footnote).foregroundStyle(Theme.gris)

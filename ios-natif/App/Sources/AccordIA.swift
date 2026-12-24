@@ -48,7 +48,7 @@ struct SortieIA: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Theme.creux.opacity(0.7), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .textSelection(.enabled)
     }
 }
@@ -105,7 +105,7 @@ struct SectionIdeesIA: View {
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(Theme.creux.opacity(0.7), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                 }
             }

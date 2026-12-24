@@ -276,7 +276,7 @@ struct TuileResume: View {
         case .jauge(let part):
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.encre.opacity(0.1))
+                    Capsule().fill(Theme.creux)
                     Capsule().fill(LinearGradient(colors: Degrade.olive, startPoint: .leading, endPoint: .trailing)).frame(width: g.size.width * CGFloat(part))
                 }
             }
