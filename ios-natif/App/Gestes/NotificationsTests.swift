@@ -56,16 +56,41 @@ final class NotificationsTests: XCTestCase {
         let notification = contenant("Repos terminé", dans: accueil)
         XCTAssertTrue(notification.waitForExistence(timeout: 30), "\(nom) : la fin du repos ne s'annonce pas")
         photo("notification-\(nom)")
-        // Un écran verrouillé qui s'assombrit se rallume au premier toucher ; le suivant ouvre l'app.
-        for _ in 0..<3 where app.state != .runningForeground || nom == "autre-onglet" {
-            guard notification.exists else { break }
-            notification.tap()
-            if app.wait(for: .runningForeground, timeout: 5) { break }
+        if nom == "verrou" {
+            ouvrirDuVerrou(notification)
+        } else {
+            for _ in 0..<3 {
+                guard notification.exists else { break }
+                notification.tap()
+                if app.wait(for: .runningForeground, timeout: 5) { break }
+            }
         }
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "\(nom) : l'app ne s'ouvre pas")
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "\(nom) : l'app ne s'ouvre pas")
         attendre(4)
         photo("notification-\(nom)-apres")
         XCTAssertEqual(app.state, .runningForeground, "\(nom) : l'app s'est fermée")
+    }
+
+    /// Ouvre l'app depuis l'écran verrouillé : un toucher suffit avec Face ID. Sans (le simulateur), toucher une notification ne
+    /// fait que la pousser pour montrer « Open » : on la glisse vers la droite. L'app reçoit d'iOS la même réponse.
+    private func ouvrirDuVerrou(_ element: XCUIElement) {
+        let ouvrir = accueil.buttons.matching(NSPredicate(format: "label IN {'Open', 'Ouvrir'}")).firstMatch
+        let gestes: [(String, () -> Void)] = [
+            ("toucher", { element.tap() }),
+            ("glisser", { element.swipeRight() }),
+            ("open", { if ouvrir.exists { ouvrir.tap() } }),
+            ("glisser-loin", {
+                element.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+                    .press(forDuration: 0.05, thenDragTo: element.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)), withVelocity: .fast, thenHoldForDuration: 0)
+            }),
+            ("open-encore", { if ouvrir.exists { ouvrir.tap() } })
+        ]
+        for (nom, geste) in gestes {
+            guard app.state != .runningForeground, element.exists else { return }
+            geste()
+            if app.wait(for: .runningForeground, timeout: 4) { return }
+            photo("verrou-\(nom)")
+        }
     }
 
     /// La fin d'un repos touchée sur l'écran d'accueil : l'app revient sur la séance (elle se fermait : elle répondait à iOS
@@ -104,10 +129,9 @@ final class NotificationsTests: XCTestCase {
         attendre(2)
         photo("verrou-serie-faite")
         XCTAssertTrue(comptee.exists, "la séance en direct compte la série, et reste là")
-        for _ in 0..<3 {
-            comptee.tap()
-            if app.wait(for: .runningForeground, timeout: 5) { break }
-        }
+        // Le haut de la carte : plus bas, iOS compte l'appui pour « Série faite » (la zone d'un bouton déborde de sa forme).
+        ouvrirDuVerrou(contenant("Tirage vertical à la poulie", dans: accueil))
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "toucher la séance en direct ouvre l'app")
         attendre(4)
         photo("verrou-seance-touchee")
         XCTAssertEqual(app.state, .runningForeground, "toucher la séance en direct ouvre l'app, qui reste ouverte")

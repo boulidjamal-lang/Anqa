@@ -104,7 +104,7 @@ struct SectionEcranVerrouille: View {
     var body: some View {
         let etat = suivi.etat
         Section {
-            ligne("bell.fill", "Fin de repos", etat.texteRepos, ok: etat.reposOK)
+            ligne("bell.fill", "Fins de repos", etat.texteRepos, ok: etat.reposOK)
             ligne("lock.iphone", "Séance en direct", suivi.refusActivite ?? etat.texteActivites, ok: etat.activites && suivi.refusActivite == nil)
             if etat.autorisation == .inconnue {
                 Button("Autoriser les notifications") {
