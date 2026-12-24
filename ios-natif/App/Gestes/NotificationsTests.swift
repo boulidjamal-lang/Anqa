@@ -26,9 +26,9 @@ final class NotificationsTests: XCTestCase {
     }
 
     /// La séance ouverte, les notifications permises.
-    private func ouvrir(_ arguments: [String] = []) {
+    private func ouvrir() {
         app = XCUIApplication()
-        app.launchArguments = ["-demo", "notification"] + arguments
+        app.launchArguments = ["-demo", "notification"]
         app.launch()
         XCTAssertTrue(contenant("Développé couché avec barre", dans: app).waitForExistence(timeout: 90), "la séance ne s'ouvre pas")
         attendre(2)
@@ -56,8 +56,13 @@ final class NotificationsTests: XCTestCase {
         let notification = contenant("Repos terminé", dans: accueil)
         XCTAssertTrue(notification.waitForExistence(timeout: 30), "\(nom) : la fin du repos ne s'annonce pas")
         photo("notification-\(nom)")
-        notification.tap()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "\(nom) : l'app ne s'ouvre pas")
+        // Un écran verrouillé qui s'assombrit se rallume au premier toucher ; le suivant ouvre l'app.
+        for _ in 0..<3 where app.state != .runningForeground || nom == "autre-onglet" {
+            guard notification.exists else { break }
+            notification.tap()
+            if app.wait(for: .runningForeground, timeout: 5) { break }
+        }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "\(nom) : l'app ne s'ouvre pas")
         attendre(4)
         photo("notification-\(nom)-apres")
         XCTAssertEqual(app.state, .runningForeground, "\(nom) : l'app s'est fermée")
@@ -78,18 +83,66 @@ final class NotificationsTests: XCTestCase {
         ouvrir()
         valider()
         verrouiller()
-        attendre(3)
-        verrouiller()
-        attendre(2)
-        photo("verrou")
-        print("VERROU|" + accueil.debugDescription.replacingOccurrences(of: "\n", with: "\nVERROU|"))
-        XCTAssertTrue(contenant("Série faite", dans: accueil).waitForExistence(timeout: 5), "la séance en direct n'est pas sur l'écran verrouillé")
         toucherLaFinDuRepos("verrou")
         XCTAssertTrue(app.buttons["Réduire la séance"].waitForExistence(timeout: 5), "la séance est à l'écran")
     }
 
-    /// Le bouton du côté : il éteint l'écran, ou le rallume sur l'écran verrouillé.
-    private func verrouiller() { XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")) }
+    /// « Série faite » touché sur l'écran verrouillé, le repos fini : la série est comptée et la séance reste affichée (elle
+    /// disparaissait : périmée, l'activité était refaite, ce qu'iOS refuse app fermée). La toucher ouvre la séance.
+    func testSerieFaiteSurLEcranVerrouille() {
+        ouvrir()
+        valider()
+        verrouiller()
+        XCTAssertTrue(contenant("2/15 séries", dans: accueil).exists)
+        XCTAssertTrue(contenant("Repos terminé", dans: accueil).waitForExistence(timeout: 30))
+        attendre(2)
+        let faite = accueil.buttons["Série faite"].firstMatch, comptee = contenant("3/15 séries", dans: accueil)
+        for _ in 0..<3 {
+            faite.tap()
+            if comptee.waitForExistence(timeout: 10) { break }
+        }
+        attendre(2)
+        photo("verrou-serie-faite")
+        XCTAssertTrue(comptee.exists, "la séance en direct compte la série, et reste là")
+        for _ in 0..<3 {
+            comptee.tap()
+            if app.wait(for: .runningForeground, timeout: 5) { break }
+        }
+        attendre(4)
+        photo("verrou-seance-touchee")
+        XCTAssertEqual(app.state, .runningForeground, "toucher la séance en direct ouvre l'app, qui reste ouverte")
+        XCTAssertTrue(app.buttons["Réduire la séance"].waitForExistence(timeout: 5), "la séance est à l'écran")
+    }
+
+    /// « Ne pas autoriser », sous la séance en direct : l'app le dit au retour, avec le chemin des réglages. (En dernier dans
+    /// l'ordre des noms : le refus vaut pour toute l'app.)
+    func testZRefuserLaSeanceEnDirectSeDit() {
+        ouvrir()
+        verrouiller()
+        let refuser = accueil.buttons.matching(NSPredicate(format: "label IN {'Don’t Allow', 'Ne pas autoriser'}")).firstMatch
+        XCTAssertTrue(refuser.waitForExistence(timeout: 8), "l'iPhone ne pose pas la question")
+        for _ in 0..<3 where refuser.exists {
+            refuser.tap()
+            attendre(2)
+        }
+        photo("direct-refuse-verrou")
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        let alerte = contenant("Activités en direct coupées", dans: app)
+        for _ in 0..<4 where !alerte.waitForExistence(timeout: 3) { app.swipeDown() }
+        photo("direct-refuse")
+        XCTAssertTrue(alerte.exists, "la séance dit que l'iPhone ne l'affiche pas sur l'écran verrouillé")
+    }
+
+    /// Le bouton du côté, deux fois : l'écran s'éteint, puis se rallume sur l'écran verrouillé, où la séance en direct est affichée.
+    private func verrouiller() {
+        let cote = NSSelectorFromString("pressLockButton")
+        XCUIDevice.shared.perform(cote)
+        attendre(2)
+        XCUIDevice.shared.perform(cote)
+        XCTAssertTrue(contenant("Série faite", dans: accueil).waitForExistence(timeout: 8), "la séance en direct n'est pas sur l'écran verrouillé")
+        photo("verrou")
+    }
 
     /// L'app ouverte sur un autre onglet : la fin du repos s'y montre, et ramène à la séance en grand.
     func testLaFinDuReposSurUnAutreOnglet() {
@@ -102,26 +155,14 @@ final class NotificationsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Réduire la séance"].waitForExistence(timeout: 6), "la séance s'ouvre en grand")
     }
 
-    /// PROVISOIRE (à retirer après l'essai) : avec la réponse d'avant, le même geste ferme-t-il l'app ?
-    func testAncienneReponse() {
-        continueAfterFailure = true
-        ouvrir(["-ancienne-reponse"])
-        valider()
-        XCUIDevice.shared.press(.home)
-        let notification = contenant("Repos terminé", dans: accueil)
-        XCTAssertTrue(notification.waitForExistence(timeout: 30), "ancienne : la fin du repos ne s'annonce pas")
-        notification.tap()
-        attendre(6)
-        photo("ancienne-reponse-apres")
-        print("ANCIENNE|état de l'app après le toucher : \(app.state.rawValue) (4 = ouverte, 1 = fermée)")
-    }
-
-    /// L'app fermée : la toucher la rouvre (sans le compte de démonstration : l'écran de connexion), et elle reste ouverte.
+    /// L'app fermée : toucher la fin du repos la lance (à l'écran du jour, la séance encore en cours), et la séance s'ouvre.
     func testToucherUneFinDeReposAppFermee() {
         ouvrir()
         valider()
         app.terminate()
         toucherLaFinDuRepos("app-fermee")
+        XCTAssertTrue(app.buttons["Réduire la séance"].waitForExistence(timeout: 20), "la séance s'ouvre en grand")
+        photo("app-fermee-seance")
     }
 
     /// Ce que l'iPhone coupe se dit pendant la séance et dans ses réglages ; l'essai des réglages arrive.

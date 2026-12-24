@@ -12,9 +12,6 @@ struct AskesisApp: App {
         ApparenceOlive.installer()
         // Avant la fin du lancement : une notification touchée peut être ce qui ouvre l'app, et iOS la donne à ce moment-là.
         _ = CentreNotifications.partage
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-ancienne-reponse") { AncienneReponse.installer() }
-        #endif
         // Les boutons de l'écran verrouillé (séance en cours) : branchés dès le lancement, même en arrière-plan.
         ActiviteEnDirect.partagee.brancher(Demarrage.partage)
     }

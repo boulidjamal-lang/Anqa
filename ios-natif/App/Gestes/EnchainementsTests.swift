@@ -302,6 +302,10 @@ final class EnchainementsTests: XCTestCase {
         attendre(1)
         photo("defi-detail")
         XCTAssertTrue(contenant("d'ici dimanche soir").isHittable, "le détail du défi touché se voit tout de suite")
+        // La feuille s'ouvre à mi-hauteur : on la tire vers le haut pour lire la suite.
+        app.navigationBars["Passe de saison"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)))
+        attendre(1)
         let badges = app.buttons["Tes badges"]
         amener(badges)
         badges.tap()

@@ -7,14 +7,23 @@ import AskesisCoeur
 struct Demo {
     let ecran: String
 
+    private static let cleRouverte = "demo-rouverte"
+
     static func demandee() -> Demo? {
         let arguments = ProcessInfo.processInfo.arguments
-        guard let i = arguments.firstIndex(of: "-demo"), i + 1 < arguments.count else { return nil }
-        return Demo(ecran: arguments[i + 1])
+        if let i = arguments.firstIndex(of: "-demo"), i + 1 < arguments.count {
+            UserDefaults.standard.set(arguments[i + 1] == "notification", forKey: cleRouverte)
+            return Demo(ecran: arguments[i + 1])
+        }
+        // L'app du test fermée, puis rouverte par sa notification : iOS la lance sans argument, elle revient sur un compte de
+        // démonstration, sa séance en cours, à l'écran du jour.
+        guard UserDefaults.standard.bool(forKey: cleRouverte) else { return nil }
+        UserDefaults.standard.removeObject(forKey: cleRouverte)
+        return Demo(ecran: "notification-rouverte")
     }
 
     /// « notification » : les vraies notifications de l'iPhone et l'heure qui passe, pour le test qui les touche.
-    var notifications: Bool { ecran == "notification" }
+    var notifications: Bool { ["notification", "notification-rouverte"].contains(ecran) }
 
     @MainActor
     func application() async -> Application {
@@ -22,8 +31,10 @@ struct Demo {
         // Ce que l'iPhone laisse passer : tout, sauf là où l'on photographie l'avertissement.
         if !notifications { SuiviNotifications.partage.figer(ecran == "notifications-coupees" ? EtatNotifications(autorisation: .refusee, activites: false) : EtatNotifications()) }
         switch ecran {
-        case "notification":
-            return await Demonstration.application(dossier: dossier, horloge: { Date().timeIntervalSince1970 })
+        case "notification", "notification-rouverte":
+            let a = await Demonstration.application(dossier: dossier, horloge: { Date().timeIntervalSince1970 })
+            if ecran == "notification-rouverte" { a.entrainement?.demarrer(programme: "p-haut") }
+            return a
         case "connexion", "creation", "oubli": return await Demonstration.application(dossier: dossier, connectee: false)
         case "accord": return await Demonstration.application(dossier: dossier, accord: false)
         case "profil-ia", "analyse-apple", "ia-serveur", "olive", "olive-ajout", "olive-ajouts":
@@ -96,18 +107,6 @@ final class ConversationDemo: ConversationIA {
         let journee = await outils.first { $0.nom == "voirJournee" }?.lire(0) ?? ""
         let total = journee.split(separator: "\n").first { $0.hasPrefix("Total : ") }.map { String($0.dropFirst(8).prefix { $0 != ";" }).trimmingCharacters(in: .whitespaces) } ?? "ta journée"
         return "J'ai jeté un œil à ta journée : \(total). Ce soir, un pavé de saumon, une belle portion de riz et des légumes, et tu boucles pile dans ta cible. Tu t'entraînes avant ou après ?"
-    }
-}
-
-/// PROVISOIRE (à retirer après l'essai) : la réponse « async » d'avant, pour vérifier que c'est elle qui ferme l'app.
-import UserNotifications
-final class AncienneReponse: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
-    static let une = AncienneReponse()
-    static func installer() { UNUserNotificationCenter.current().delegate = une }
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [] }
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let info = response.notification.request.content.userInfo.count
-        await MainActor.run { print("ANCIENNE|touchée, \(info)") }
     }
 }
 #endif
