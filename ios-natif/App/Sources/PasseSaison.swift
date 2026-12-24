@@ -17,86 +17,64 @@ private func symboleDefi(_ cle: String) -> String {
 
 private func nombreFr(_ n: Int) -> String { JSONValeur.nombreFr(Double(n), decimales: 0) }
 
-/// Les trois défis de la semaine et le palier, là où l'on s'entraîne : un toucher ouvre le passe de saison.
-struct BandeauSaison: View {
-    @Environment(Application.self) private var application
-    @Environment(\.ecranDeDemonstration) private var demonstration
-    @State private var modele: ModeleSaison?
-    @State private var ouvert = false
+/// Le palier de la saison dans son rond corail, en haut de Jour ; l'anneau autour se remplit jusqu'au palier suivant.
+struct RondPalier: View {
+    let passe: PasseSaison
 
     var body: some View {
-        Group {
-            if let modele {
-                Button { ouvert = true } label: { contenu(modele.passe) }
-                    .buttonStyle(.plain)
-                    .sheet(isPresented: $ouvert) { FeuillePasseSaison(modele: modele) }
-            } else {
-                // Une vue vide n'apparaît jamais, et sa tâche ne partirait pas : l'emplacement du bandeau, le temps de le calculer.
-                Color.clear.frame(height: 96)
-            }
+        ZStack {
+            Circle().stroke(Pastel.peche.fond, lineWidth: 4).padding(2)
+            Circle()
+                .trim(from: 0, to: min(1, Double(passe.pourcentage) / 100))
+                .stroke(Pastel.peche.fort, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .padding(2)
+                .opacity(passe.pourcentage > 0 ? 1 : 0)
+                .animation(.spring(response: 0.6, dampingFraction: 0.8), value: passe.pourcentage)
+            Text("\(passe.palier)")
+                .font(.system(size: 17, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+                .monospacedDigit()
+                .frame(width: 36, height: 36)
+                .background(Pastel.peche.fort, in: Circle())
         }
-        .task {
-            guard modele == nil else { return }
-            modele = ModeleSaison(application: application)
-            if ["saison", "bilan-saison"].contains(demonstration ?? "") { ouvert = true }
-        }
-        .onChange(of: application.version) { _, _ in modele?.actualiser() }
-    }
-
-    private func contenu(_ p: PasseSaison) -> some View {
-        let defis = p.semaine ?? []
-        let suite = p.palier >= PasseSaisonRegles.paliers ? "dernier palier atteint" : "\(nombreFr(p.xpAvantSuivant)) XP avant le palier \(p.palier + 1)"
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Text("\(p.palier)")
-                    .font(.system(size: 20, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(Pastel.peche.fort, in: Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Défis de la semaine").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre)
-                    Text("Saison \(p.saison.nom) · \(suite)").font(.caption.weight(.semibold)).foregroundStyle(Pastel.peche.texte)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Pastel.peche.texte)
-            }
-            if !defis.isEmpty {
-                HStack(spacing: 8) {
-                    ForEach(defis) { d in AnneauDefi(defi: d) }
-                }
-            }
-        }
-        .padding(16)
-        .tuilePastel(.peche, rayon: 26)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Défis de la semaine : \(defis.filter(\.ok).count) sur \(defis.count). Saison \(p.saison.nom), palier \(p.palier), \(suite).")
-        .accessibilityHint("Ouvre le passe de saison")
+        .frame(width: 48, height: 48)
+        .contentShape(Circle())
     }
 }
 
-private struct AnneauDefi: View {
-    let defi: DefiSemaine
+/// Les trois défis de la semaine sur une ligne, en haut de Jour : un anneau et son compte chacun ; relevé, il passe au vert.
+struct DefisEnLigne: View {
+    let defis: [DefiSemaine]
 
     var body: some View {
-        VStack(spacing: 4) {
-            ZStack {
-                Circle().fill(Theme.carte.opacity(0.7))
-                Circle().stroke(Pastel.peche.ombre, lineWidth: 4)
-                Circle()
-                    .trim(from: 0, to: defi.but > 0 ? min(1, Double(defi.fait) / Double(defi.but)) : 0)
-                    .stroke(defi.ok ? Pastel.menthe.fort : Pastel.peche.fort, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Image(systemName: defi.ok ? "checkmark" : symboleDefi(defi.cle))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(defi.ok ? Pastel.menthe.texte : Pastel.peche.texte)
-            }
-            .frame(width: 40, height: 40)
-            Text(defi.court).font(.caption2.weight(.heavy)).foregroundStyle(Theme.encre).lineLimit(1)
-            Text(defi.ok ? "+\(PasseSaisonRegles.gainDefiSemaine) XP" : "\(defi.fait) / \(defi.but)")
-                .font(.caption2.weight(.semibold)).foregroundStyle(Pastel.peche.texte).monospacedDigit().lineLimit(1)
+        HStack(spacing: 0) {
+            ForEach(defis) { d in anneau(d).frame(maxWidth: .infinity) }
         }
-        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func anneau(_ d: DefiSemaine) -> some View {
+        VStack(spacing: 3) {
+            ZStack {
+                Circle().stroke(Theme.creux, lineWidth: 4).padding(2)
+                Circle()
+                    .trim(from: 0, to: d.but > 0 ? min(1, Double(d.fait) / Double(d.but)) : 0)
+                    .stroke(d.ok ? Pastel.menthe.fort : Pastel.peche.fort, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(2)
+                    .opacity(d.fait > 0 ? 1 : 0)
+                    .animation(.spring(response: 0.6, dampingFraction: 0.8), value: d.fait)
+                Image(systemName: d.ok ? "checkmark" : symboleDefi(d.cle))
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(d.ok ? Pastel.menthe.texte : Pastel.peche.texte)
+            }
+            .frame(width: 38, height: 38)
+            (Text("\(d.fait)").foregroundStyle(d.ok ? Pastel.menthe.texte : Theme.encre) + Text(" / \(d.but)").foregroundStyle(Theme.gris))
+                .font(.system(size: 12.5, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+        }
     }
 }
 

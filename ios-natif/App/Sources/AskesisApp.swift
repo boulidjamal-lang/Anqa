@@ -247,11 +247,11 @@ struct Onglets: View {
         .task { application.suivreLeJour() }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in application.suivreLeJour() }
         .onChange(of: application.rappelTouche, initial: true) { _, type in
-            // Toucher une notification ouvre ce qu'il faut : la séance (en pause, prévue, avant), sinon Repas du jour ; le rond du
+            // Toucher une notification ouvre ce qu'il faut : la séance (en pause, prévue, avant), sinon Repas du jour (les défis de la semaine y sont) ; le rond du
             // haut des onglets, le profil, par-dessus l'onglet où l'on est.
             guard let type else { return }
             profilOuvert = type == "profil"
-            if type != "profil" { onglet = ["pause", "seance", "avant", "defi"].contains(type) ? "seance" : "repas" }
+            if type != "profil" { onglet = ["pause", "seance", "avant"].contains(type) ? "seance" : "repas" }
             application.rappelTouche = nil
         }
         .onChange(of: application.seanceDemandee) { _, demande in
@@ -345,7 +345,7 @@ struct Onglets: View {
         .onAppear {
             if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
             if ["corps", "compo", "mesures", "photos", "courbe-7j", "regularite", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres"].contains(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "saison", "bilan-saison", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-dos", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

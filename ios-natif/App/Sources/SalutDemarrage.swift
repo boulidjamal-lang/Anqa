@@ -1,103 +1,75 @@
 import SwiftUI
 import AskesisCoeur
 
-/// L'en-tête de l'écran du jour (style Olive) : le logo d'Askēsis, le palier de la saison dans son rond violet et sa barre d'XP (il ouvre
-/// le palier et les badges), la série de jours suivis (la flamme) et la photo de profil (elle ouvre le profil). « Bonjour » ou « Bonsoir » et le nom d'utilisateur
-/// remplacent le palier au démarrage de l'app (`majSalut`), puis s'effacent.
+/// L'en-tête de l'écran du jour (style Olive) : le logo d'Askēsis, le palier de la saison dans son rond corail (l'anneau autour est
+/// l'XP déjà gagnée vers le suivant ; il ouvre le palier et les badges), les trois défis de la semaine (ils ouvrent le passe de
+/// saison) et la photo de profil (elle ouvre le profil). « Bonjour » ou « Bonsoir » et le nom d'utilisateur remplacent les défis au
+/// démarrage de l'app (`majSalut`), puis s'effacent.
 struct SalutDemarrage: View {
     @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
     /// Le salut est encore affiché (quelques secondes après le démarrage).
     let bonjour: Bool
 
-    /// Le palier de la saison en cours, sa part déjà faite (0…1), le nom de la saison, et les jours suivis d'affilée.
-    @State private var niveau = Niveau()
-    /// La fenêtre du palier et des badges.
+    @State private var modele: ModeleSaison?
+    /// La fenêtre du palier et des badges, et celle du passe de saison.
     @State private var palierOuvert = false
+    @State private var passeOuvert = false
 
-    /// La marge au-dessus et au-dessous de la photo : son halo dépasse de 7,5 points, sa lueur de 8 de plus.
+    /// La photo, et la marge au-dessus et au-dessous : son halo dépasse de 7,5 points, sa lueur de 8 de plus.
+    static let photo: CGFloat = 42
     static let margeHalo: CGFloat = 16
-
-    struct Niveau: Equatable {
-        var palier = 0
-        var part = 0.0
-        var saison = ""
-        var serie = 0
-    }
 
     var body: some View {
         HStack(spacing: 12) {
             LogoAskesis().frame(width: 22, height: 30)
-            Button { palierOuvert = true } label: {
-                HStack(spacing: 10) {
-                    Text("\(niveau.palier)")
-                        .font(.system(size: 19, weight: .black, design: .rounded))
-                        .foregroundStyle(.white)
-                        .monospacedDigit()
-                        .frame(width: 42, height: 42)
-                        .background(Pastel.lavande.fort, in: Circle())
-                        .background(Circle().fill(Pastel.lavande.texte).offset(y: 3))
-                    VStack(alignment: .leading, spacing: 6) {
-                        Group {
-                            if bonjour {
-                                Text(Salut.bonjour(application.maintenant, pseudo: application.pseudo))
-                                    .transition(.opacity.combined(with: .move(edge: .leading)))
-                            } else {
-                                Text(niveau.saison.isEmpty ? "Palier \(niveau.palier)" : "Palier \(niveau.palier) · \(niveau.saison)")
-                            }
-                        }
-                        .font(.system(size: 16, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Theme.encre)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Pastel.lavande.fond)
-                                Capsule().fill(Pastel.lavande.fort)
-                                    .frame(width: max(8, g.size.width * niveau.part))
-                                    .animation(.spring(response: 0.6, dampingFraction: 0.8), value: niveau.part)
-                            }
-                        }
-                        .frame(height: 9)
-                        .frame(maxWidth: 160)
-                    }
-                }
-                .contentShape(Rectangle())
+            if let passe = modele?.passe {
+                Button { palierOuvert = true } label: { RondPalier(passe: passe) }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Palier \(passe.palier) de la saison \(passe.saison.nom), \(passe.pourcentage) % vers le suivant")
+                    .accessibilityHint("Ouvre ton palier et tes badges")
+                    .accessibilityAddTraits(.isButton)
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Palier \(niveau.palier)\(niveau.saison.isEmpty ? "" : " de la saison \(niveau.saison)"), \(Int((niveau.part * 100).rounded())) % vers le suivant")
-            .accessibilityHint("Ouvre ton palier et tes badges")
-            Spacer(minLength: 6)
-            if niveau.serie > 0 {
-                HStack(spacing: 4) {
-                    Image(systemName: "flame.fill").foregroundStyle(Theme.corail)
-                    Text("\(niveau.serie)").monospacedDigit()
-                }
-                .font(.system(size: 16, weight: .heavy, design: .rounded))
-                .foregroundStyle(Theme.encre)
-                .padding(.horizontal, 12)
-                .frame(height: 38)
-                .carteOlive(19)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(niveau.serie) jours suivis d'affilée")
+            if bonjour {
+                Text(Salut.bonjour(application.maintenant, pseudo: application.pseudo))
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.encre)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.opacity.combined(with: .move(edge: .leading)))
+            } else if let defis = modele?.passe.semaine, !defis.isEmpty {
+                Button { passeOuvert = true } label: { DefisEnLigne(defis: defis) }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Défis de la semaine : " + defis.map { "\($0.court) \($0.fait) sur \($0.but)" }.joined(separator: ", "))
+                    .accessibilityHint("Ouvre le passe de saison")
+                    .accessibilityAddTraits(.isButton)
+                    .transition(.opacity)
+            } else {
+                Spacer(minLength: 0)
             }
-            RondProfil(taille: 42)
+            RondProfil(taille: Self.photo)
         }
         .padding(.horizontal, 16)
-        // La rangée de la liste coupe ce qui dépasse : de la place pour le halo de la photo et sa lueur.
-        .padding(.vertical, Self.margeHalo)
+        // La rangée de la liste coupe ce qui dépasse : de la place pour le halo de la photo et sa lueur. Les défis, plus hauts que
+        // la photo, tiennent dedans : la page ne bouge pas quand le salut leur laisse la place.
+        .frame(height: Self.photo + 2 * Self.margeHalo)
         .accessibilityElement(children: .contain)
-        .task(id: application.version) { niveau = calculer() }
-        .task { if demonstration == "palier-badges" { palierOuvert = true } }
+        .task(id: application.version) {
+            if let modele { modele.actualiser() } else { modele = ModeleSaison(application: application) }
+        }
+        .task {
+            if demonstration == "palier-badges" { palierOuvert = true }
+            if ["saison", "bilan-saison"].contains(demonstration ?? "") { passeOuvert = true }
+        }
         .sheet(isPresented: $palierOuvert) { FeuillePalierBadges() }
-    }
-
-    private func calculer() -> Niveau {
-        guard let coffre = application.depot?.coffre else { return Niveau() }
-        let calculs = Calculs(coffre: coffre, aujourdHui: application.aujourdHui())
-        let passe = calculs.passeSaison()
-        return Niveau(palier: passe.palier, part: Double(passe.pourcentage) / 100, saison: passe.saison.nom, serie: calculs.chiffresVitrine().dAffilee)
+        .background {
+            Color.clear.sheet(isPresented: $passeOuvert) {
+                if let modele { FeuillePasseSaison(modele: modele) }
+            }
+        }
     }
 }
 

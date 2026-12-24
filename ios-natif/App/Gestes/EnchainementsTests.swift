@@ -234,6 +234,34 @@ final class EnchainementsTests: XCTestCase {
         photo("cartes-notees")
     }
 
+    /// En haut de Jour : le palier ouvre les badges, les défis de la semaine ouvrent le passe de saison. Séance ne les répète pas.
+    func testLesDefisEnHautDeJour() {
+        ouvrir("repas", "Défis de la semaine")
+        photo("defis-jour")
+        let defis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Défis de la semaine'")).firstMatch
+        let palier = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Palier'")).firstMatch
+        let rond = app.buttons["Mon profil"]
+        XCTAssertTrue(defis.isHittable && palier.isHittable && rond.isHittable)
+        XCTAssertLessThan(palier.frame.maxX, defis.frame.minX + 1, "le palier, puis les défis…")
+        XCTAssertLessThan(defis.frame.maxX, rond.frame.minX + 1, "… puis la photo, sans se chevaucher")
+        XCTAssertLessThan(defis.frame.maxY, 150, "tout en haut")
+        XCTAssertFalse(contenant("suivis d'affilée").exists, "plus de jours consécutifs")
+        defis.tap()
+        XCTAssertTrue(app.navigationBars["Passe de saison"].waitForExistence(timeout: 5))
+        attendre(1)
+        photo("defis-passe")
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        palier.tap()
+        XCTAssertTrue(app.navigationBars["Palier et badges"].waitForExistence(timeout: 5))
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        app.buttons["Séance"].firstMatch.tap()
+        attendre(1.5)
+        XCTAssertFalse(contenant("Défis de la semaine").exists, "Séance ne les répète pas")
+        photo("defis-seance")
+    }
+
     /// Le « + » de la barre ouvre l'ajout d'un repas, de n'importe quel onglet.
     func testLePlusDepuisUnAutreOnglet() {
         ouvrir("seance", "Séance du jour")
