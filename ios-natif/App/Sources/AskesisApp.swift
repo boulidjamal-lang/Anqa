@@ -252,6 +252,8 @@ struct Onglets: View {
             guard let type else { return }
             profilOuvert = type == "profil"
             if type != "profil" { onglet = ["pause", "seance", "avant"].contains(type) ? "seance" : "repas" }
+            // Le rappel des défis de la semaine : ils ressortent du palier, en haut de Jour.
+            if type == "defi" { application.defisSortis = true }
             application.rappelTouche = nil
         }
         .onChange(of: application.seanceDemandee) { _, demande in

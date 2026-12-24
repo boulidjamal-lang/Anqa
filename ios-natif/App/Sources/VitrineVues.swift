@@ -147,6 +147,8 @@ struct TuileBadge: View {
 /// Le palier et les badges, ouverts depuis le palier de l'écran du jour : où j'en suis dans la saison (un toucher ouvre le
 /// passe de saison), puis tous les badges, ceux gagnés et les autres (un toucher explique chacun).
 struct FeuillePalierBadges: View {
+    /// Ouverte depuis le passe de saison : la carte du palier n'y ramène pas une seconde fois.
+    var depuisLePasse = false
     @Environment(Application.self) private var application
     @Environment(\.dismiss) private var fermer
     @State private var vitrine: ModeleVitrine?
@@ -210,7 +212,7 @@ struct FeuillePalierBadges: View {
                             .foregroundStyle(Pastel.lavande.texte)
                     }
                     Spacer(minLength: 4)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Pastel.lavande.texte)
+                    if !depuisLePasse { Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Pastel.lavande.texte) }
                 }
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
@@ -229,8 +231,10 @@ struct FeuillePalierBadges: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .allowsHitTesting(!depuisLePasse)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Ouvre le passe de saison")
+        .accessibilityHint(depuisLePasse ? "" : "Ouvre le passe de saison")
+        .accessibilityRemoveTraits(depuisLePasse ? .isButton : [])
     }
 
     private func badges(_ liste: [Vitrine.Badge]) -> some View {

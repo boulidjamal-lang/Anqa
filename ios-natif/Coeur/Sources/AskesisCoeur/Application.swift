@@ -62,6 +62,8 @@ public final class Application {
     @ObservationIgnored var iaRelueLe: Double?
     /// L'en-tête d'accueil de Repas (logo, « Bonjour », photo) se montre au démarrage de l'app, puis se replie : `false` ensuite.
     public var salutAffiche = true
+    /// Les trois défis de la semaine sont sortis du palier, en haut de Jour : au lancement de l'app, puis quand on touche le palier.
+    public var defisSortis = true
     /// Apple Intelligence est prête sur cet iPhone et c'est elle le moteur : le texte (coach, idées, bilan, analyse d'un repas
     /// décrit) se fait sur l'iPhone, sans réseau ni compte IA.
     public internal(set) var iaSurIphone = false

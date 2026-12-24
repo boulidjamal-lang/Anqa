@@ -2,72 +2,136 @@ import SwiftUI
 import AskesisCoeur
 
 /// L'en-tête de l'écran du jour (style Olive) : le logo d'Askēsis, le palier de la saison dans son rond corail (l'anneau autour est
-/// l'XP déjà gagnée vers le suivant ; il ouvre le palier et les badges), les trois défis de la semaine (ils ouvrent le passe de
-/// saison) et la photo de profil (elle ouvre le profil). « Bonjour » ou « Bonsoir » et le nom d'utilisateur remplacent les défis au
-/// démarrage de l'app (`majSalut`), puis s'effacent.
+/// l'XP déjà gagnée vers le suivant), les trois défis de la semaine et la photo de profil (elle ouvre le profil). Au lancement, les
+/// défis se montrent quelques secondes puis rentrent dans le palier ; « Bonjour » ou « Bonsoir » et le nom d'utilisateur prennent
+/// leur place, puis s'effacent. Toucher le palier ressort les défis, ou les range ; toucher un défi ouvre son détail.
 struct SalutDemarrage: View {
     @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
-    /// Le salut est encore affiché (quelques secondes après le démarrage).
-    let bonjour: Bool
+    @Environment(\.accessibilityReduceMotion) private var sansMouvement
 
     @State private var modele: ModeleSaison?
-    /// La fenêtre du palier et des badges, et celle du passe de saison.
-    @State private var palierOuvert = false
-    @State private var passeOuvert = false
+    @State private var fenetre: Fenetre?
+    /// Le palier a été touché : le lancement ne range plus rien à la place de la personne.
+    @State private var touche = false
+    /// Un cran à chaque défi qui entre dans le palier ou en sort : il tressaille.
+    @State private var passages = 0
+
+    private enum Fenetre: Identifiable {
+        case badges
+        /// Le passe de saison, sur le défi touché s'il y en a un.
+        case passe(String?)
+        var id: String {
+            switch self {
+            case .badges: return "badges"
+            case .passe(let defi): return "passe-" + (defi ?? "")
+            }
+        }
+    }
 
     /// La photo, et la marge au-dessus et au-dessous : son halo dépasse de 7,5 points, sa lueur de 8 de plus.
     static let photo: CGFloat = 42
     static let margeHalo: CGFloat = 16
+    static let ecart: CGFloat = 12
+
+    /// Le mot d'accueil, à la place des défis une fois rangés, le temps du lancement (une capture ne le montre que si elle le demande).
+    private var bonjour: Bool { application.salutAffiche && !application.defisSortis && [nil, "salut", "lancement"].contains(demonstration) }
 
     var body: some View {
-        HStack(spacing: 12) {
+        let sortis = application.defisSortis
+        HStack(spacing: Self.ecart) {
             LogoAskesis().frame(width: 22, height: 30)
             if let passe = modele?.passe {
-                Button { palierOuvert = true } label: { RondPalier(passe: passe) }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Palier \(passe.palier) de la saison \(passe.saison.nom), \(passe.pourcentage) % vers le suivant")
-                    .accessibilityHint("Ouvre ton palier et tes badges")
-                    .accessibilityAddTraits(.isButton)
+                Button {
+                    touche = true
+                    montrerDefis(!sortis)
+                } label: {
+                    RondPalier(passe: passe)
+                        .keyframeAnimator(initialValue: 1.0, trigger: passages) { rond, echelle in
+                            rond.scaleEffect(echelle)
+                        } keyframes: { _ in
+                            CubicKeyframe(1.1, duration: 0.08)
+                            SpringKeyframe(1.0, duration: 0.34, spring: .bouncy)
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Palier \(passe.palier) de la saison \(passe.saison.nom), \(passe.pourcentage) % vers le suivant")
+                .accessibilityHint(sortis ? "Range les défis de la semaine" : "Montre les défis de la semaine")
+                .accessibilityAddTraits(.isButton)
+                // Les défis passent derrière lui.
+                .zIndex(1)
             }
-            if bonjour {
-                Text(Salut.bonjour(application.maintenant, pseudo: application.pseudo))
-                    .font(.system(size: 18, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Theme.encre)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .transition(.opacity.combined(with: .move(edge: .leading)))
-            } else if let defis = modele?.passe.semaine, !defis.isEmpty {
-                Button { passeOuvert = true } label: { DefisEnLigne(defis: defis) }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Défis de la semaine : " + defis.map { "\($0.court) \($0.fait) sur \($0.but)" }.joined(separator: ", "))
-                    .accessibilityHint("Ouvre le passe de saison")
-                    .accessibilityAddTraits(.isButton)
-                    .transition(.opacity)
-            } else {
-                Spacer(minLength: 0)
+            ZStack(alignment: .leading) {
+                Color.clear
+                if let defis = modele?.passe.semaine, !defis.isEmpty {
+                    DefisEnLigne(defis: defis, sortis: sortis) { fenetre = .passe($0.cle) }
+                }
+                if bonjour {
+                    Text(Salut.bonjour(application.maintenant, pseudo: application.pseudo))
+                        .font(.system(size: 18, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.encre)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .transition(.opacity.combined(with: .move(edge: .leading)))
+                }
             }
+            // Le mot d'accueil attend que le dernier défi soit rentré ; il s'en va tout de suite quand on les ressort.
+            .animation(.easeOut(duration: 0.3).delay(sortis ? 0 : 0.45), value: bonjour)
             RondProfil(taille: Self.photo)
         }
         .padding(.horizontal, 16)
         // La rangée de la liste coupe ce qui dépasse : de la place pour le halo de la photo et sa lueur. Les défis, plus hauts que
-        // la photo, tiennent dedans : la page ne bouge pas quand le salut leur laisse la place.
+        // la photo, tiennent dedans : la page ne bouge pas quand ils se rangent.
         .frame(height: Self.photo + 2 * Self.margeHalo)
         .accessibilityElement(children: .contain)
+        .sensoryFeedback(.selection, trigger: passages) { _, _ in touche }
         .task(id: application.version) {
             if let modele { modele.actualiser() } else { modele = ModeleSaison(application: application) }
         }
         .task {
-            if demonstration == "palier-badges" { palierOuvert = true }
-            if ["saison", "bilan-saison"].contains(demonstration ?? "") { passeOuvert = true }
+            if demonstration == "palier-badges" { fenetre = .badges }
+            if ["saison", "bilan-saison"].contains(demonstration ?? "") { fenetre = .passe(nil) }
+            if demonstration == "defi" { fenetre = .passe("journees") }
+            if demonstration == "salut" { application.defisSortis = false }
+            await lancement()
         }
-        .sheet(isPresented: $palierOuvert) { FeuillePalierBadges() }
-        .background {
-            Color.clear.sheet(isPresented: $passeOuvert) {
-                if let modele { FeuillePasseSaison(modele: modele) }
+        .sheet(item: $fenetre) { f in
+            switch f {
+            case .badges: FeuillePalierBadges()
+            case .passe(let defi):
+                if let modele {
+                    FeuillePasseSaison(modele: modele, defi: defi)
+                        .presentationDetents(defi == nil ? [.large] : [.medium, .large])
+                }
+            }
+        }
+    }
+
+    /// Au lancement de l'app : les défis restent le temps d'être lus, rentrent dans le palier, puis le mot d'accueil s'efface à son tour.
+    private func lancement() async {
+        guard application.salutAffiche, demonstration == nil || demonstration == "lancement" else { return }
+        try? await Task.sleep(for: .seconds(3.5))
+        guard !Task.isCancelled else { return }
+        if !touche { montrerDefis(false) }
+        try? await Task.sleep(for: .seconds(4.5))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeInOut(duration: 0.45)) { application.salutAffiche = false }
+    }
+
+    /// Sort les trois défis du palier, ou les y range ; il tressaille à chacun qui passe.
+    private func montrerDefis(_ oui: Bool) {
+        guard application.defisSortis != oui else { return }
+        application.defisSortis = oui
+        let nombre = modele?.passe.semaine?.count ?? 0
+        guard !sansMouvement else {
+            passages += 1
+            return
+        }
+        Task {
+            for i in 0..<nombre {
+                try? await Task.sleep(for: .seconds(i > 0 ? DefisEnLigne.cadence : oui ? 0 : DefisEnLigne.trajet))
+                passages += 1
             }
         }
     }

@@ -151,4 +151,17 @@ final class ModeleSaisonTests: XCTestCase {
         XCTAssertNil(m.bilanAMontrer)
         XCTAssertNil(ModeleSaison(application: a, fuseau: TimeZone(identifier: "UTC")!).bilanAMontrer)
     }
+
+    /// Le détail d'un défi dit ce qu'il reste à faire, au singulier comme au pluriel.
+    func testCeQuIlResteAUnDefi() {
+        func suite(_ cle: String, _ fait: Int, _ but: Int) -> String { DefiSemaine(cle: cle, nom: "", court: "", but: but, fait: fait).suite }
+        XCTAssertEqual(suite("muscu", 0, 3), "Encore 3 séances d'ici dimanche soir")
+        XCTAssertEqual(suite("muscu", 2, 3), "Encore 1 séance d'ici dimanche soir")
+        XCTAssertEqual(suite("cardio", 1, 2), "Encore 1 séance d'ici dimanche soir")
+        XCTAssertEqual(suite("journees", 2, 5), "Encore 3 journées à noter d'ici dimanche soir")
+        XCTAssertEqual(suite("eau", 3, 4), "Encore 1 jour avec ton eau atteinte d'ici dimanche soir")
+        XCTAssertEqual(suite("pesee", 1, 3), "Encore 2 pesées d'ici dimanche soir")
+        XCTAssertEqual(suite("eau", 4, 4), "Relevé cette semaine, bravo\u{a0}!")
+        XCTAssertEqual(suite("eau", 6, 4), "Relevé cette semaine, bravo\u{a0}!")
+    }
 }

@@ -140,18 +140,12 @@ struct EcranRepas: View {
             : application.astuce(ecran: "repas", presentes: ["repas-semaine", "repas-bilan", "repas-stats", "repas-plus"])
         let defiler = { defilement.montrerAstuce() }
         List {
-            // L'en-tête : le logo, la date et la photo, toujours là ; « Bonjour » ou « Bonsoir » seulement au démarrage, effacé
-            // au bout de quelques secondes.
+            // L'en-tête : le logo, le palier et la photo, toujours là ; les défis de la semaine au lancement, puis rangés dans le
+            // palier ; « Bonjour » ou « Bonsoir » seulement au démarrage, effacé au bout de quelques secondes.
             Section {
-                SalutDemarrage(bonjour: application.salutAffiche && (demonstration == nil || demonstration == "salut"))
+                SalutDemarrage()
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
-                    .task {
-                        // Une capture garde le salut ; l'app l'efface après 5 s.
-                        guard demonstration == nil, application.salutAffiche else { return }
-                        try? await Task.sleep(for: .seconds(5))
-                        withAnimation(.easeInOut(duration: 0.45)) { application.salutAffiche = false }
-                    }
             }
             // L'en-tête a ses propres marges (la place du halo de la photo) : l'écart avec la suite reste le même.
             .listSectionSpacing(4)

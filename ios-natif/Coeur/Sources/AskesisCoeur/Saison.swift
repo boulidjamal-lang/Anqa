@@ -88,6 +88,20 @@ public struct DefiSemaine: Equatable, Sendable, Identifiable {
     public let fait: Int
     public var ok: Bool { fait >= but }
 
+    /// Ce qu'il reste à faire, en toutes lettres (« Encore 2 séances d'ici dimanche soir »).
+    public var suite: String {
+        let n = but - fait, s = n > 1 ? "s" : ""
+        guard n > 0 else { return "Relevé cette semaine, bravo\u{a0}!" }
+        let quoi: String
+        switch cle {
+        case "muscu", "cardio": quoi = "séance" + s
+        case "journees": quoi = "journée\(s) à noter"
+        case "eau": quoi = "jour\(s) avec ton eau atteinte"
+        default: quoi = "pesée" + s
+        }
+        return "Encore \(n) \(quoi) d'ici dimanche soir"
+    }
+
     static let regles: [String: (nom: String, court: String, but: Int)] = [
         "muscu": ("3 séances de muscu", "Muscu", 3),
         "journees": ("5 journées notées", "Journées", 5),

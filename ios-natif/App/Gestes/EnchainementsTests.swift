@@ -271,32 +271,74 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertFalse(contenant("Compote de pommes").exists, "celui qu'on a refusé n'y est pas")
     }
 
-    /// En haut de Jour : le palier ouvre les badges, les défis de la semaine ouvrent le passe de saison. Séance ne les répète pas.
+    /// En haut de Jour : toucher le palier range les trois défis de la semaine, le toucher encore les ressort ; chaque défi ouvre son
+    /// détail, d'où l'on va aux badges. Séance ne les répète pas.
     func testLesDefisEnHautDeJour() {
-        ouvrir("repas", "Défis de la semaine")
-        photo("defis-jour")
-        let defis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Défis de la semaine'")).firstMatch
+        ouvrir("repas", "Défi de la semaine")
+        photo("defis-sortis")
+        let defis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Défi de la semaine'"))
         let palier = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Palier'")).firstMatch
         let rond = app.buttons["Mon profil"]
-        XCTAssertTrue(defis.isHittable && palier.isHittable && rond.isHittable)
-        XCTAssertLessThan(palier.frame.maxX, defis.frame.minX + 1, "le palier, puis les défis…")
-        XCTAssertLessThan(defis.frame.maxX, rond.frame.minX + 1, "… puis la photo, sans se chevaucher")
-        XCTAssertLessThan(defis.frame.maxY, 150, "tout en haut")
+        XCTAssertEqual(defis.count, 3)
+        XCTAssertTrue(palier.isHittable && rond.isHittable)
+        XCTAssertLessThan(palier.frame.maxX, defis.element(boundBy: 0).frame.minX + 1, "le palier, puis les défis…")
+        XCTAssertLessThan(defis.element(boundBy: 2).frame.maxX, rond.frame.minX + 1, "… puis la photo, sans se chevaucher")
+        XCTAssertLessThan(defis.element(boundBy: 0).frame.maxY, 150, "tout en haut")
         XCTAssertFalse(contenant("suivis d'affilée").exists, "plus de jours consécutifs")
-        defis.tap()
+        let place = palier.frame
+        palier.tap()
+        photo("defis-rentrent")
+        attendre(1.2)
+        photo("defis-ranges")
+        XCTAssertEqual(defis.count, 0, "rangés dans le palier")
+        XCTAssertEqual(palier.frame.midX, place.midX, accuracy: 1, "le palier reste à sa place")
+        palier.tap()
+        photo("defis-sortent")
+        attendre(1.2)
+        photo("defis-ressortis")
+        XCTAssertEqual(defis.count, 3, "ressortis")
+        defis.element(boundBy: 1).tap()
         XCTAssertTrue(app.navigationBars["Passe de saison"].waitForExistence(timeout: 5))
         attendre(1)
-        photo("defis-passe")
-        app.buttons["Fermer"].firstMatch.tap()
-        attendre(1.5)
-        palier.tap()
+        photo("defi-detail")
+        XCTAssertTrue(contenant("d'ici dimanche soir").isHittable, "le détail du défi touché se voit tout de suite")
+        let badges = app.buttons["Tes badges"]
+        amener(badges)
+        badges.tap()
         XCTAssertTrue(app.navigationBars["Palier et badges"].waitForExistence(timeout: 5))
-        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1)
+        photo("defi-badges")
+        app.navigationBars["Palier et badges"].buttons["Fermer"].tap()
+        attendre(1.5)
+        app.navigationBars["Passe de saison"].buttons["Fermer"].tap()
         attendre(1.5)
         app.buttons["Séance"].firstMatch.tap()
         attendre(1.5)
-        XCTAssertFalse(contenant("Défis de la semaine").exists, "Séance ne les répète pas")
+        XCTAssertEqual(defis.count, 0, "Séance ne les répète pas")
         photo("defis-seance")
+    }
+
+    /// Au lancement de l'app : les défis se montrent, rentrent d'eux-mêmes dans le palier, puis le mot d'accueil passe à leur place et
+    /// s'efface.
+    func testLesDefisRentrentAuLancement() {
+        app = XCUIApplication()
+        app.launchArguments = ["-demo", "lancement"]
+        app.launch()
+        let defis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Défi de la semaine'"))
+        let accueil = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Bonjour' OR label BEGINSWITH 'Bonsoir'")).firstMatch
+        XCTAssertTrue(defis.firstMatch.waitForExistence(timeout: 90), "les défis se montrent au lancement")
+        photo("lancement-1")
+        for _ in 0..<20 where defis.count > 0 { attendre(0.4) }
+        XCTAssertEqual(defis.count, 0, "ils rentrent tout seuls dans le palier")
+        XCTAssertTrue(accueil.waitForExistence(timeout: 4), "le mot d'accueil prend leur place")
+        photo("lancement-2")
+        for _ in 0..<20 where accueil.exists { attendre(0.4) }
+        XCTAssertFalse(accueil.exists, "puis s'efface")
+        photo("lancement-3")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Palier'")).firstMatch.tap()
+        attendre(1.2)
+        XCTAssertEqual(defis.count, 3, "toucher le palier les ressort")
+        photo("lancement-4")
     }
 
     /// Le « + » de la barre ouvre l'ajout d'un repas, de n'importe quel onglet.

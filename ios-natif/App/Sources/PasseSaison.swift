@@ -19,6 +19,7 @@ private func nombreFr(_ n: Int) -> String { JSONValeur.nombreFr(Double(n), decim
 
 /// Le palier de la saison dans son rond corail, en haut de Jour ; l'anneau autour se remplit jusqu'au palier suivant.
 struct RondPalier: View {
+    static let taille: CGFloat = 48
     let passe: PasseSaison
 
     var body: some View {
@@ -38,20 +39,63 @@ struct RondPalier: View {
                 .frame(width: 36, height: 36)
                 .background(Pastel.peche.fort, in: Circle())
         }
-        .frame(width: 48, height: 48)
+        .frame(width: Self.taille, height: Self.taille)
         .contentShape(Circle())
     }
 }
 
-/// Les trois défis de la semaine sur une ligne, en haut de Jour : un anneau et son compte chacun ; relevé, il passe au vert.
+/// Les trois défis de la semaine, en haut de Jour : un anneau et son compte chacun ; relevé, il passe au vert. Rangés, ils sont dans
+/// le palier, à leur gauche : ils y rentrent l'un après l'autre (le plus proche d'abord) et en ressortent de même, le plus loin
+/// d'abord. Toucher un défi ouvre son détail.
 struct DefisEnLigne: View {
     let defis: [DefiSemaine]
+    /// À leur place ; sinon rangés dans le palier.
+    let sortis: Bool
+    let ouvrir: (DefiSemaine) -> Void
+    @Environment(\.accessibilityReduceMotion) private var sansMouvement
+    @State private var largeur: CGFloat = 0
+
+    /// Le milieu du palier, vu du bord gauche de la rangée : l'écart de l'en-tête et la moitié du palier.
+    static let palier: CGFloat = -(SalutDemarrage.ecart + RondPalier.taille / 2)
+    /// Le temps entre deux défis, et celui que met le premier à rentrer.
+    static let cadence = 0.09, trajet = 0.34
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(defis) { d in anneau(d).frame(maxWidth: .infinity) }
+            ForEach(Array(defis.enumerated()), id: \.element.id) { rang, d in
+                Button { ouvrir(d) } label: { anneau(d).frame(maxWidth: .infinity).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Défi de la semaine : \(d.court), \(d.fait) sur \(d.but)")
+                    .accessibilityHint("Ouvre son détail")
+                    .accessibilityAddTraits(.isButton)
+                    .modifier(Rangement(sorti: sortis, attente: Self.cadence * Double(sortis ? defis.count - 1 - rang : rang),
+                                        dx: Self.palier - largeur * (CGFloat(rang) + 0.5) / CGFloat(max(1, defis.count)), sansMouvement: sansMouvement))
+            }
         }
-        .contentShape(Rectangle())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { largeur = $0 }
+        .allowsHitTesting(sortis)
+        .accessibilityHidden(!sortis)
+    }
+
+    /// Le chemin d'un défi jusqu'au palier : il rétrécit vers le milieu de son anneau, file derrière le palier et ne disparaît qu'une
+    /// fois dessous. Mouvements réduits : il s'efface sur place.
+    private struct Rangement: ViewModifier {
+        let sorti: Bool
+        let attente: Double
+        let dx: CGFloat
+        let sansMouvement: Bool
+
+        func body(content: Content) -> some View {
+            let range = !sorti && !sansMouvement
+            content
+                .opacity(sorti ? 1 : 0)
+                .animation(sansMouvement ? .easeInOut(duration: 0.25) : .linear(duration: 0.06).delay(sorti ? attente : attente + DefisEnLigne.trajet), value: sorti)
+                // L'anneau fait 38 des 56 points du défi : son milieu est 9 points au-dessus de celui du palier.
+                .scaleEffect(range ? 0.25 : 1, anchor: UnitPoint(x: 0.5, y: 19.0 / 56))
+                .offset(x: range ? dx : 0, y: range ? 9 : 0)
+                .animation((sorti ? Animation.spring(response: 0.48, dampingFraction: 0.68) : .easeIn(duration: DefisEnLigne.trajet)).delay(attente), value: sorti)
+        }
     }
 
     private func anneau(_ d: DefiSemaine) -> some View {
@@ -78,12 +122,16 @@ struct DefisEnLigne: View {
     }
 }
 
-/// Le passe de saison : le palier, l'XP, la piste des 50 paliers, les défis de la semaine, les bilans.
+/// Le passe de saison : le palier, l'XP, tes badges, la piste des 50 paliers, les défis de la semaine, les bilans. Ouvert depuis un
+/// défi, les défis passent en premier et le sien ressort.
 struct FeuillePasseSaison: View {
     let modele: ModeleSaison
+    /// Le défi touché, en haut de Jour.
+    var defi: String? = nil
     @Environment(\.dismiss) private var fermer
     @Environment(\.ecranDeDemonstration) private var demonstration
     @State private var bilan: BilanOuvert?
+    @State private var badgesOuverts = false
 
     private struct BilanOuvert: Identifiable {
         let id = UUID()
@@ -95,9 +143,11 @@ struct FeuillePasseSaison: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    if defi != nil, let defis = p.semaine { defisDeLaSemaine(defis) }
                     entete(p)
+                    lienBadges
                     piste(p)
-                    if let defis = p.semaine { defisDeLaSemaine(defis) }
+                    if defi == nil, let defis = p.semaine { defisDeLaSemaine(defis) }
                     bilans
                     Text("+\(PasseSaisonRegles.gainMuscu) XP par séance de muscu, +\(PasseSaisonRegles.gainCardio) par cardio, +\(PasseSaisonRegles.gainRecord) par record, +\(PasseSaisonRegles.gainJournee) par journée notée, +\(PasseSaisonRegles.gainEau) pour l'eau atteinte, +\(PasseSaisonRegles.gainPesee) par pesée, +\(PasseSaisonRegles.gainDefiSemaine) par défi de la semaine. Deux séances par jour comptent au plus, trois records. Chaque saison dure deux mois : les paliers repartent de zéro, les récompenses restent.")
                         .font(.footnote)
@@ -111,6 +161,7 @@ struct FeuillePasseSaison: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { fermer() }.fontWeight(.semibold) } }
             .sheet(item: $bilan) { o in FeuilleBilanSaison(bilan: o.bilan, nouvelle: false) }
+            .sheet(isPresented: $badgesOuverts) { FeuillePalierBadges(depuisLePasse: true) }
             .task { if demonstration == "bilan-saison", let b = modele.bilan(p.saison) { bilan = BilanOuvert(bilan: b) } }
         }
     }
@@ -147,6 +198,26 @@ struct FeuillePasseSaison: View {
         .padding(18)
         .tuilePastel(.lavande, rayon: 26)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Les badges : en haut de Jour, toucher le palier montre les défis ; c'est d'ici qu'on les ouvre.
+    private var lienBadges: some View {
+        Button { badgesOuverts = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "medal.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Pastel.lavande.texte)
+                    .frame(width: 34, height: 34)
+                    .background(Pastel.lavande.fond, in: Circle())
+                Text("Tes badges").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.encre)
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .padding(16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .carteOlive(22)
     }
 
     /// Les 50 paliers : ceux atteints pleins, le prochain cerclé, les récompenses marquées.
@@ -199,12 +270,18 @@ struct FeuillePasseSaison: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(d.nom).font(.subheadline.weight(.semibold))
                         ProgressView(value: Double(d.fait), total: Double(max(1, d.but))).tint(Theme.accent)
+                        if d.cle == defi { Text(d.suite).font(.caption).foregroundStyle(Theme.encre.opacity(0.75)) }
                     }
                     Text(d.ok ? "+\(PasseSaisonRegles.gainDefiSemaine) XP" : "\(d.fait) / \(d.but)")
                         .font(.caption.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(d.ok ? Theme.accent : .secondary)
                 }
+                // Le défi touché ressort ; les autres gardent leur place.
+                .padding(d.cle == defi ? 10 : 0)
+                .background(d.cle == defi ? Pastel.peche.fond.opacity(0.6) : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(d.cle == defi ? -10 : 0)
+                .padding(.vertical, d.cle == defi ? 6 : 0)
                 .accessibilityElement(children: .combine)
             }
         }
