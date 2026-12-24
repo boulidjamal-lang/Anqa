@@ -245,10 +245,13 @@ struct Onglets: View {
                 onglet = "repas"
                 ajoutDemande += 1
             }
-            // Sous la barre, un fondu crème jusqu'au bas de l'écran : le contenu qui défile s'y efface.
-            .background(alignment: .bottom) {
-                LinearGradient(colors: [Theme.fond.opacity(0), Theme.fond, Theme.fond], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 64)
+            // Derrière la barre, le contenu qui défile s'efface dans le fond, un peu au-dessus d'elle et jusqu'au bord de l'écran.
+            // (Sans hauteur fixe : avec elle, le fondu s'arrêtait à la barre et le contenu réapparaissait dessous, coupé net.)
+            .background {
+                LinearGradient(stops: [.init(color: Theme.fond.opacity(0), location: 0), .init(color: Theme.fond.opacity(0.5), location: 0.24),
+                                       .init(color: Theme.fond.opacity(0.94), location: 0.5), .init(color: Theme.fond, location: 0.7)],
+                               startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -BarreOnglets.fondu)
                     .ignoresSafeArea(edges: .bottom)
                     .allowsHitTesting(false)
             }

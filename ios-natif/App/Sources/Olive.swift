@@ -369,9 +369,11 @@ extension Section where Entete == Text, Pied == EmptyView {
 /// sous le pouce. Le profil n'a pas d'onglet : il s'ouvre par le rond en haut à droite (`RondProfil`), et l'Administration y est
 /// rangée.
 struct BarreOnglets: View {
-    /// La place à garder sous le contenu de chaque onglet pour que la barre ne cache rien : la barre (62), son pied (6) et un
-    /// peu d'air, la fin d'une liste reste lisible.
-    static let hauteur: CGFloat = 82
+    /// Le contenu commence à s'effacer un peu au-dessus de la barre.
+    static let fondu: CGFloat = 28
+    /// La place à garder sous le contenu de chaque onglet pour que la barre ne cache rien : la barre (62), son pied (6) et le
+    /// fondu ; la fin d'une liste reste entière.
+    static let hauteur: CGFloat = 68 + fondu
 
     @Binding var onglet: String
     var ajouter: () -> Void
