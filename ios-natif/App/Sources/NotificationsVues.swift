@@ -53,9 +53,12 @@ enum SonFinDeRepos {
         return numero
     }()
 
-    /// App en arrière-plan, la notification sonne déjà.
+    /// App en arrière-plan, ou recouverte (écran qui se verrouille, centre de contrôle) : la notification sonne déjà, sauf si
+    /// l'iPhone la coupe.
     static func jouer() {
-        if numero != 0, UIApplication.shared.applicationState != .background { AudioServicesPlaySystemSound(numero) }
+        let etat = UIApplication.shared.applicationState
+        guard numero != 0, etat == .active || (etat == .inactive && !SuiviNotifications.partage.etat.reposOK) else { return }
+        AudioServicesPlaySystemSound(numero)
     }
 }
 

@@ -5,8 +5,8 @@ import UserNotifications
 import AskesisCoeur
 
 /// Les notifications de l'app par le centre de notifications de l'iPhone : programmées d'avance, elles sonnent même
-/// écran verrouillé. App ouverte, seule la fin d'un repos se montre, et seulement hors de la séance (dedans, l'écran sonne et
-/// vibre lui-même) ; un rappel du jour ne s'affiche pas.
+/// écran verrouillé. App ouverte et active, seule la fin d'un repos se montre, et seulement hors de la séance (dedans, l'écran
+/// sonne et vibre lui-même) ; un rappel du jour ne s'affiche pas.
 ///
 /// Un seul pour toute l'app, créé dès le lancement (`AskesisApp.init`) : iOS donne la notification touchée à ce délégué-là, et
 /// seulement s'il est en place avant la fin du lancement.
@@ -96,9 +96,12 @@ final class CentreNotifications: NSObject, CentreDeRappels, UNUserNotificationCe
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let repos = Self.rappel(notification) == Self.repos, id = notification.request.identifier
         surLeFilPrincipal {
-            let montrer = repos && !self.seanceALEcran
-            self.journal.notice("app ouverte : \(id, privacy: .public) \(montrer ? "montrée" : "tue", privacy: .public), état \(UIApplication.shared.applicationState.rawValue)")
-            completionHandler(montrer ? [.banner, .sound] : [])
+            // iOS demande aussi quand l'écran se verrouille juste comme le repos finit : l'app n'est plus active et ne sonnera
+            // pas. Taire la notification parce que la séance était à l'écran, c'était un repos fini en silence.
+            let etat = UIApplication.shared.applicationState
+            let options: UNNotificationPresentationOptions = etat != .active ? [.banner, .list, .sound] : repos && !self.seanceALEcran ? [.banner, .sound] : []
+            self.journal.notice("app ouverte : \(id, privacy: .public) \(options.isEmpty ? "tue" : "montrée", privacy: .public), état \(etat.rawValue)")
+            completionHandler(options)
         }
     }
 

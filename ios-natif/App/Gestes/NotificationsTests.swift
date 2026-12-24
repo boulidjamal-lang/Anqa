@@ -11,6 +11,10 @@ final class NotificationsTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// Un repos de quinze secondes, plus ce que le simulateur met parfois à montrer une notification déjà partie : deux étapes
+    /// d'iOS (codes à usage unique, résumé par l'IA) y attendent jusqu'à dix secondes chacune.
+    private static let patience: TimeInterval = 60
+
     private func attendre(_ secondes: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(secondes)) }
 
     /// L'écran entier : l'app, l'accueil ou l'écran verrouillé.
@@ -54,7 +58,7 @@ final class NotificationsTests: XCTestCase {
     /// Attend « Repos terminé », le touche, et vérifie que l'app est toujours là, sur la séance.
     private func toucherLaFinDuRepos(_ nom: String) {
         let notification = contenant("Repos terminé", dans: accueil)
-        XCTAssertTrue(notification.waitForExistence(timeout: 30), "\(nom) : la fin du repos ne s'annonce pas")
+        XCTAssertTrue(notification.waitForExistence(timeout: Self.patience), "\(nom) : la fin du repos ne s'annonce pas")
         photo("notification-\(nom)")
         if nom == "verrou" {
             ouvrirDuVerrou(notification)
@@ -119,7 +123,7 @@ final class NotificationsTests: XCTestCase {
         valider()
         verrouiller()
         XCTAssertTrue(contenant("2/15 séries", dans: accueil).exists)
-        XCTAssertTrue(contenant("Repos terminé", dans: accueil).waitForExistence(timeout: 30))
+        XCTAssertTrue(contenant("Repos terminé", dans: accueil).waitForExistence(timeout: Self.patience))
         attendre(2)
         let faite = accueil.buttons["Série faite"].firstMatch, comptee = contenant("3/15 séries", dans: accueil)
         for _ in 0..<3 {
@@ -143,7 +147,7 @@ final class NotificationsTests: XCTestCase {
         ouvrir()
         valider()
         verrouiller()
-        XCTAssertTrue(contenant("Repos terminé", dans: accueil).waitForExistence(timeout: 30))
+        XCTAssertTrue(contenant("Repos terminé", dans: accueil).waitForExistence(timeout: Self.patience))
         attendre(2)
         accueil.buttons["Série faite"].firstMatch.doubleTap()
         XCTAssertTrue(contenant("3/15 séries", dans: accueil).waitForExistence(timeout: 15), "la série est comptée")

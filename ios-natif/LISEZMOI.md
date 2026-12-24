@@ -292,7 +292,12 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
     un toucher qui ouvre l'app attend que le compte soit prêt. Les deux réponses à iOS se font sur le fil principal (leur version
     « async » fermait l'app au toucher) ;
   - la fin d'un repos ouvre la séance en grand ; elle passe tout de suite, même en mode Concentration (`timeSensitive`). App
-    ouverte : la séance à l'écran sonne elle-même (`SonFinDeRepos`), ailleurs un bandeau s'affiche ;
+    ouverte et active : la séance à l'écran sonne elle-même (`SonFinDeRepos`), ailleurs un bandeau s'affiche. Quand l'écran se
+    verrouille au moment où le repos finit, iOS demande encore à l'app s'il faut montrer la notification : c'est oui, sinon
+    personne ne sonne ;
+  - ce qui est programmé, retiré, refusé ou tu s'écrit dans le journal de l'iPhone (`com.jambou.askesis`, catégorie
+    « notifications », des numéros seulement) ; `scripts/gestes.sh … « gestes fois:3 journal … »` rejoue les tests sur une app
+    réinstallée et garde ce journal ;
   - `SuiviNotifications` (`NotificationsVues.swift`) relit à chaque retour ce que les Réglages de l'iPhone laissent passer
     (`EtatNotifications`) : coupé, la séance le dit une fois, et Réglages musculation › Séance › « Écran verrouillé » le montre,
     avec un essai ; rallumé, tout se reprogramme sans rouvrir l'app ;
