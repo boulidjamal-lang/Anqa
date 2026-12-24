@@ -46,7 +46,7 @@ struct ActiviteSeanceWidget: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 8) {
                         if etat.aValider {
-                            BoutonActivite(titre: "Série faite", symbole: "checkmark", intention: ValiderSerieIntent(), plein: true, sombre: true)
+                            BoutonActivite(titre: "Série faite", symbole: "checkmark", intention: ValiderSerieIntent(faites: etat.faites), plein: true, sombre: true)
                         }
                         if repos != nil {
                             BoutonActivite(titre: "+30 s", intention: AllongerReposIntent(), sombre: true)

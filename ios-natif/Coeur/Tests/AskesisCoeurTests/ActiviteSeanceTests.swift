@@ -52,6 +52,29 @@ final class ActiviteSeanceTests: XCTestCase {
         XCTAssertNil(e.etatActivite()?.finRepos)
     }
 
+    /// « Série faite » touché deux fois de suite sur la même carte (l'app endormie met du temps à répondre) : une seule série
+    /// est comptée. La carte redessinée, la suivante l'est.
+    func testDeuxAppuisSurLaMemeCarteComptentUneSerie() async {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-activite-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        guard let utc = TimeZone(identifier: "UTC") else { return XCTFail("UTC") }
+        let ecran = ModeleSeance(application: a, fuseau: utc)
+        ecran.demarrer(programme: "p-haut")
+        guard let carte = ecran.etatActivite() else { return XCTFail("pas de séance") }
+        XCTAssertEqual(carte.faites, 0)
+        XCTAssertTrue(ecran.validerSerieAFaire(faites: carte.faites))
+        XCTAssertFalse(ecran.validerSerieAFaire(faites: carte.faites), "carte dépassée : à redessiner")
+        XCTAssertEqual(ecran.etatActivite()?.faites, 1)
+
+        guard let suivante = ecran.etatActivite() else { return XCTFail("plus de séance") }
+        XCTAssertTrue(ecran.validerSerieAFaire(faites: suivante.faites))
+        XCTAssertEqual(ecran.etatActivite()?.faites, 2)
+        // Une carte laissée par une version d'avant ne le dit pas : elle compte, comme avant.
+        XCTAssertTrue(ecran.validerSerieAFaire())
+        XCTAssertEqual(ecran.etatActivite()?.faites, 3)
+    }
+
     /// L'app est prévenue à chaque changement de la séance : démarrée, série faite (repos), gestes de l'écran verrouillé, finie.
     func testLAppSuitLaSeanceDepuisLEcranVerrouille() async {
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-activite-\(UUID().uuidString)")

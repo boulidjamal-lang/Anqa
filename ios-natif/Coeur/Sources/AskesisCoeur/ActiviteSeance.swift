@@ -15,6 +15,8 @@ extension Entrainement {
         /// « 3/12 séries ».
         public var progression: String
         public var avancement: Double
+        /// Les séries déjà faites : la série que montre la carte de l'écran verrouillé.
+        public var faites: Int
         /// Le repos en cours : quand il a commencé, quand il finit (en secondes depuis 1970).
         public var debutRepos: Double?
         public var finRepos: Double?
@@ -49,7 +51,7 @@ extension Entrainement {
         let debut = r.map { $0.debut / 1000 }, fin = r.map { ($0.debut + $0.cible * 1000) / 1000 }
         guard let (ei, si) = serieAFaire() else {
             return EtatActivite(titre: s.nom, exercice: total == 0 ? "Ajoute un exercice" : "Toutes les séries sont faites", serie: "", cible: "",
-                                progression: progression, avancement: avancement, debutRepos: debut, finRepos: fin, aValider: false)
+                                progression: progression, avancement: avancement, faites: faites, debutRepos: debut, finRepos: fin, aValider: false)
         }
         let exo = s.exercices[ei]
         let complet = carnet.trouver(exo.exerciceId), mesure = Mesure(complet)
@@ -65,7 +67,7 @@ extension Entrainement {
             cible = "\(repsTexte) rep\(reps > 1 ? "s" : "")"
         }
         return EtatActivite(titre: s.nom, exercice: nom, serie: "Série \(si + 1)/\(exo.series.count)", cible: cible,
-                            progression: progression, avancement: avancement, debutRepos: debut, finRepos: fin, aValider: true)
+                            progression: progression, avancement: avancement, faites: faites, debutRepos: debut, finRepos: fin, aValider: true)
     }
 
     /// « +30 s » : le repos qui tourne s'allonge (comme le + du minuteur dans l'app, retenu pour l'exercice).
@@ -90,10 +92,15 @@ extension ModeleSeance {
     public func etatActivite() -> Entrainement.EtatActivite? { application.entrainement?.etatActivite() }
 
     /// « Série faite » depuis l'écran verrouillé : la série à faire, avec la charge et les répétitions proposées (un
-    /// record se fête à l'ouverture de l'app ; une charge inhabituelle y attend sa réponse).
-    public func validerSerieAFaire() {
-        guard let (ei, si) = application.entrainement?.serieAFaire() else { return }
+    /// record se fête à l'ouverture de l'app ; une charge inhabituelle y attend sa réponse). `faites` : les séries déjà
+    /// faites sur la carte touchée. L'app endormie met du temps à répondre : un second appui, sur la même carte, comptait
+    /// aussi la série suivante. Rend `false` quand rien n'est compté : la carte est dépassée, il faut la redessiner.
+    @discardableResult
+    public func validerSerieAFaire(faites: Int? = nil) -> Bool {
+        guard let e = application.entrainement, let (ei, si) = e.serieAFaire() else { return false }
+        if let faites, e.seance?.seriesFaites != faites { return false }
         valider(ei, si)
+        return true
     }
 
     public func allongerRepos() {

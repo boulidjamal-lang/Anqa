@@ -22,6 +22,8 @@ struct SeanceAttributs: ActivityAttributes {
         var finRepos: Date?
         /// Il reste une série à valider.
         var aValider: Bool
+        /// Les séries déjà faites (absentes d'une carte laissée par une version d'avant).
+        var faites: Int?
 
         /// Le repos tourne encore à cet instant.
         func reposEnCours(_ maintenant: Date = Date()) -> ClosedRange<Date>? {
@@ -41,15 +43,19 @@ enum GesteSeance: String, Sendable {
 /// Ce que font les boutons : branché par l'app à son lancement (les intentions d'une activité en direct s'exécutent dans
 /// le processus de l'app, même lancée en arrière-plan) ; vide dans l'extension.
 enum ActionsSeance {
-    @MainActor static var faire: ((GesteSeance) async -> Void)?
+    /// Le geste, et les séries déjà faites sur la carte touchée.
+    @MainActor static var faire: ((GesteSeance, Int?) async -> Void)?
 }
 
 struct ValiderSerieIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Série faite"
     static let description = IntentDescription("Valide la série à faire de la séance en cours, avec la charge et les répétitions proposées.")
+    /// La série que montrait la carte : un second appui avant qu'elle change ne compte pas la suivante.
+    @Parameter(title: "Séries déjà faites") var faites: Int?
     init() {}
+    init(faites: Int?) { self.faites = faites }
     @MainActor func perform() async throws -> some IntentResult {
-        await ActionsSeance.faire?(.valider)
+        await ActionsSeance.faire?(.valider, faites)
         return .result()
     }
 }
@@ -59,7 +65,7 @@ struct AllongerReposIntent: LiveActivityIntent {
     static let description = IntentDescription("Allonge de 30 secondes le repos en cours.")
     init() {}
     @MainActor func perform() async throws -> some IntentResult {
-        await ActionsSeance.faire?(.allonger)
+        await ActionsSeance.faire?(.allonger, nil)
         return .result()
     }
 }
@@ -69,7 +75,7 @@ struct PasserReposIntent: LiveActivityIntent {
     static let description = IntentDescription("Arrête le repos en cours.")
     init() {}
     @MainActor func perform() async throws -> some IntentResult {
-        await ActionsSeance.faire?(.passer)
+        await ActionsSeance.faire?(.passer, nil)
         return .result()
     }
 }
@@ -163,7 +169,7 @@ struct VueVerrouSeance: View {
             if etat.aValider || repos != nil {
                 HStack(spacing: 8) {
                     if etat.aValider {
-                        BoutonActivite(titre: "Série faite", symbole: "checkmark", intention: ValiderSerieIntent(), plein: true)
+                        BoutonActivite(titre: "Série faite", symbole: "checkmark", intention: ValiderSerieIntent(faites: etat.faites), plein: true)
                     }
                     if repos != nil {
                         BoutonActivite(titre: "+30 s", intention: AllongerReposIntent())

@@ -138,6 +138,20 @@ final class NotificationsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Réduire la séance"].waitForExistence(timeout: 5), "la séance est à l'écran")
     }
 
+    /// Deux appuis rapprochés sur « Série faite » : une seule série de plus.
+    func testDeuxAppuisSurSerieFaite() {
+        ouvrir()
+        valider()
+        verrouiller()
+        XCTAssertTrue(contenant("Repos terminé", dans: accueil).waitForExistence(timeout: 30))
+        attendre(2)
+        accueil.buttons["Série faite"].firstMatch.doubleTap()
+        XCTAssertTrue(contenant("3/15 séries", dans: accueil).waitForExistence(timeout: 15), "la série est comptée")
+        attendre(6)
+        photo("verrou-deux-appuis")
+        XCTAssertTrue(contenant("3/15 séries", dans: accueil).exists, "une seule série comptée")
+    }
+
     /// « Ne pas autoriser », sous la séance en direct : l'app le dit au retour, avec le chemin des réglages. (En dernier dans
     /// l'ordre des noms : le refus vaut pour toute l'app.)
     func testZRefuserLaSeanceEnDirectSeDit() {

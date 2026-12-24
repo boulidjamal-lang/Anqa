@@ -7,7 +7,7 @@ extension SeanceAttributs.ContentState {
     init(_ e: Entrainement.EtatActivite) {
         self.init(exercice: e.exercice, serie: e.serie, cible: e.cible, progression: e.progression, avancement: e.avancement,
                   debutRepos: e.debutRepos.map { Date(timeIntervalSince1970: $0) }, finRepos: e.finRepos.map { Date(timeIntervalSince1970: $0) },
-                  aValider: e.aValider)
+                  aValider: e.aValider, faites: e.faites)
     }
 }
 
@@ -30,15 +30,15 @@ final class ActiviteEnDirect {
 
     /// Branche la séance de l'app et les boutons de l'écran verrouillé.
     func brancher(_ demarrage: Demarrage) {
-        ActionsSeance.faire = { [weak self] geste in await self?.faire(geste, demarrage) }
+        ActionsSeance.faire = { [weak self] geste, faites in await self?.faire(geste, faites, demarrage) }
     }
 
     func suivre(_ application: Application) {
         application.surSeance = { [weak self] etat in self?.maj(etat) }
     }
 
-    /// Un bouton de l'écran verrouillé.
-    private func faire(_ geste: GesteSeance, _ demarrage: Demarrage) async {
+    /// Un bouton de l'écran verrouillé, et les séries déjà faites sur la carte touchée.
+    private func faire(_ geste: GesteSeance, _ faites: Int?, _ demarrage: Demarrage) async {
         await demarrage.preparer()
         guard let application = demarrage.application else { return }
         // Relancée en arrière-plan, l'app relit d'abord le compte gardé sur l'iPhone.
@@ -50,7 +50,12 @@ final class ActiviteEnDirect {
         modele = m
         m.rafraichir()
         switch geste {
-        case .valider: m.validerSerieAFaire()
+        case .valider:
+            // Une carte dépassée (déjà touchée, ou en retard sur l'app) ne compte rien : elle est redessinée.
+            if !m.validerSerieAFaire(faites: faites) {
+                envoye = nil
+                maj(m.etatActivite())
+            }
         case .allonger: m.allongerRepos()
         case .passer: m.passerRepos()
         }

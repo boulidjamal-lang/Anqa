@@ -100,6 +100,8 @@ repos qui défile et l'avancement, avec trois boutons : « Série faite », « +
   Ce qu'elles partagent (l'état, les boutons, la vue de l'écran verrouillé) est dans `Activite/Partage/`, compilé dans
   les deux. Les boutons sont des `LiveActivityIntent` : iOS les exécute dans l'app, relancée en arrière-plan s'il le faut
   (`ActionsSeance.faire`, branché dès `AskesisApp.init`).
+- La carte porte le nombre de séries déjà faites : l'app endormie met du temps à répondre, et deux appuis rapprochés sur
+  « Série faite » comptaient deux séries. Touchée une fois dépassée, elle ne compte rien et se redessine.
 - Capture « verrou » : l'aperçu de l'écran verrouillé pendant un repos, puis à la fin du repos.
 
 ### Le widget « Ta journée » (`App/Activite/WidgetResume.swift`)
