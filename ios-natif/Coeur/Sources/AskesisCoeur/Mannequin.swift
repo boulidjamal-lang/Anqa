@@ -67,6 +67,55 @@ public struct CheminSVG: Equatable, Sendable {
         return (minX, minY, maxX - minX, maxY - minY)
     }
 
+    // MARK: Pour le dessin
+
+    /// Le premier sous-tracé seul : une tête ou une chevelure pleine, sans les trous que la planche y laisse.
+    public var premierTrace: CheminSVG {
+        guard let fin = segments.firstIndex(of: .fermer) else { return self }
+        return CheminSVG(segments: Array(segments[...fin]))
+    }
+
+    /// L'aire entourée, positive ou négative selon le sens du tracé.
+    public func aireOrientee(pas: Int = 16) -> Double {
+        polylignes(pas: pas).reduce(0) { total, l in
+            var a = 0.0
+            for i in l.indices { let p = l[i], q = l[(i + 1) % l.count]; a += p.x * q.y - q.x * p.y }
+            return total + a / 2
+        }
+    }
+
+    /// Le même tracé, parcouru dans l'autre sens.
+    public var inverse: CheminSVG {
+        var sortie: [Segment] = [], points: [(x: Double, y: Double)] = [], suite: [Segment] = []
+        func poser(ferme: Bool) {
+            guard let fin = points.last else { return }
+            sortie.append(.deplacer(fin.x, fin.y))
+            for i in suite.indices.reversed() {
+                if case .cubique(let x1, let y1, let x2, let y2, _, _) = suite[i] {
+                    sortie.append(.cubique(x2, y2, x1, y1, points[i].x, points[i].y))
+                } else {
+                    sortie.append(.ligne(points[i].x, points[i].y))
+                }
+            }
+            if ferme { sortie.append(.fermer) }
+            points = []; suite = []
+        }
+        for s in segments {
+            switch s {
+            case .deplacer(let x, let y): poser(ferme: false); points = [(x, y)]
+            case .ligne(let x, let y), .cubique(_, _, _, _, let x, let y): suite.append(s); points.append((x, y))
+            case .fermer: poser(ferme: true)
+            }
+        }
+        poser(ferme: false)
+        return CheminSVG(segments: sortie)
+    }
+
+    /// Plusieurs formes en un seul tracé, toutes dans le même sens : rempli, il les couvre toutes, sans trou là où elles se croisent.
+    public static func reunion(_ formes: [CheminSVG]) -> CheminSVG {
+        CheminSVG(segments: formes.flatMap { $0.aireOrientee() < 0 ? $0.inverse.segments : $0.segments })
+    }
+
     /// Le premier et le dernier point.
     public func extremites() -> (debut: (x: Double, y: Double), fin: (x: Double, y: Double))? {
         let l = polylignes(pas: 2)
@@ -284,7 +333,12 @@ public enum Mannequin {
         /// La zone de chaque vue (`vb`).
         public let cadres: [Vue: Cadre]
         public let contours: [Vue: CheminSVG]
-        /// Les muscles de chaque vue, dans l'ordre de dessin : les trapèzes, qui recouvrent le haut du dos, en dernier.
+        /// Tout le corps, tête et cheveux compris : le contour de la planche s'arrête aux oreilles (ou au cou).
+        public let silhouettes: [Vue: CheminSVG]
+        /// Le haut des cheveux et le bas des pieds.
+        public let sommets: [Vue: (haut: Double, bas: Double)]
+        /// Les muscles de chaque vue, dans l'ordre de dessin : les trapèzes, qui recouvrent le haut du dos, en dernier ; sans les
+        /// rhomboïdes, cachés dessous, et la tête et les cheveux pleins.
         public let muscles: [Vue: [Muscle]]
         /// Les mêmes, dans l'ordre de la planche (celui où les faisceaux repèrent les muscles).
         public let musclesDansLOrdre: [Vue: [Muscle]]
@@ -339,6 +393,7 @@ public enum Mannequin {
               let brutes = try? JSONDecoder().decode([String: PlancheBrute].self, from: donnees) else { return [:] }
         func fabriquer(_ b: PlancheBrute, femme: Bool) -> Planche {
             var cadres: [Vue: Cadre] = [:], contours: [Vue: CheminSVG] = [:], muscles: [Vue: [Muscle]] = [:], ordre: [Vue: [Muscle]] = [:]
+            var silhouettes: [Vue: CheminSVG] = [:], sommets: [Vue: (haut: Double, bas: Double)] = [:]
             for vue in Vue.allCases {
                 if let t = b.vb[vue.rawValue], let c = Cadre(t) { cadres[vue] = c }
                 if let t = b.contour[vue.rawValue] { contours[vue] = CheminSVG(t) }
@@ -347,9 +402,17 @@ public enum Mannequin {
                     return Muscle(slug: e.slug, groupe: groupeParSlug[e.slug], traces: traces.map(CheminSVG.init))
                 }
                 ordre[vue] = liste
-                muscles[vue] = liste.filter { $0.slug != "trapezius" } + liste.filter { $0.slug == "trapezius" }
+                let dessines = liste.filter { $0.slug != "rhomboids" }.map { m in
+                    m.slug == "head" || m.slug == "hair" ? Muscle(slug: m.slug, groupe: m.groupe, traces: m.traces.map(\.premierTrace)) : m
+                }
+                muscles[vue] = dessines.filter { $0.slug != "trapezius" } + dessines.filter { $0.slug == "trapezius" }
+                let tete = dessines.filter { $0.slug == "head" || $0.slug == "hair" }.flatMap(\.traces)
+                let silhouette = CheminSVG.reunion((contours[vue].map { [$0] } ?? []) + tete)
+                silhouettes[vue] = silhouette
+                let b = silhouette.boite(pas: 16)
+                sommets[vue] = (b.y, b.y + b.hauteur)
             }
-            return Planche(cadres: cadres, contours: contours, muscles: muscles, musclesDansLOrdre: ordre)
+            return Planche(cadres: cadres, contours: contours, silhouettes: silhouettes, sommets: sommets, muscles: muscles, musclesDansLOrdre: ordre)
         }
         var sortie: [Bool: Planche] = [:]
         if let h = brutes["homme"] { sortie[false] = fabriquer(h, femme: false) }
@@ -374,6 +437,19 @@ public enum Mannequin {
         let base = jambes ? cadreJambes : (haut == .torse ? cadreTorse : cadreBuste)
         guard vue == .dos, let p = planche(femme: femme), let f = p.cadres[.face], let d = p.cadres[.dos] else { return base }
         return Cadre(x: base.x + d.x - f.x, y: base.y, largeur: base.largeur, hauteur: base.hauteur)
+    }
+
+    /// Le cadre que l'app dessine. Le site coupe le corps au cou, et laisse flotter les mains à côté des jambes : ici le buste garde
+    /// toute la tête, et les jambes partent de la taille, sans rien à côté.
+    public static func cadreDessine(jambes: Bool, haut: Haut, vue: Vue, femme: Bool) -> Cadre {
+        guard let p = planche(femme: femme), let c = p.cadres[vue], let s = p.sommets[vue] else { return cadreSilhouette(jambes: jambes, haut: haut, vue: vue, femme: femme) }
+        let axe = c.x + c.largeur / 2
+        if jambes {
+            let taille = femme ? 580.0 : 590.0
+            return Cadre(x: axe - 165, y: taille, largeur: 330, hauteur: s.bas + 4 - taille)
+        }
+        let demi = haut == .torse ? 260.0 : 280.0, bas = haut == .torse ? 850.0 : 820.0
+        return Cadre(x: axe - demi, y: s.haut - 8, largeur: 2 * demi, hauteur: bas - s.haut + 8)
     }
 
     public struct CadrageCorps: Equatable, Sendable {

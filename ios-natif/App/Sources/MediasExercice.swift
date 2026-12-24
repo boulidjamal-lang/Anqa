@@ -69,9 +69,8 @@ struct PictoGroupe: View {
         let sombre = schema == .dark
         if Mannequin.groupeParSlug.values.contains(groupe) {
             let vue: Mannequin.Vue = Mannequin.groupesVueDos.contains(groupe) ? .dos : .face
-            let cadre = Mannequin.cadreSilhouette(jambes: Mannequin.groupesBas.contains(groupe), haut: .torse, vue: vue, femme: femme)
-            FigureMannequin(femme: femme, vue: vue, cadre: cadre, couleurs: [groupe: CouleursCorps.cible(sombre)], neutre: sombre ? UIColor(hexa: 0x4D4F57) : UIColor(hexa: 0xCFD0D6),
-                            contour: sombre ? UIColor(hexa: 0x34353A) : UIColor(hexa: 0xEDEDF0))
+            FigureMannequin(femme: femme, vue: vue, partie: Mannequin.groupesBas.contains(groupe) ? .jambes : .buste(.torse, vignette: true),
+                            couleurs: [groupe: CouleursCorps.cible(sombre)])
         } else {
             SilhouetteSimple(allumee: groupe == "cardio")
         }

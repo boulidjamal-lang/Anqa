@@ -473,9 +473,14 @@ Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester 
   ramène à des segments ; chaque tracé a la longueur, la boîte et les extrémités que le navigateur lui mesure (325 tracés, `MannequinTests`), et
   le cadrage d'un corps (`cadrageCorps` : de face ou de dos, haut du corps ou jambes) est celui de l'appli web (1 600 cas). Utilisé dans « Ta semaine »
   (corps qui pivote, couleurs de zone), la séance du jour, les cartes et l'aperçu des programmes, le détail d'une séance passée, la fiche d'un exercice.
-  Seule exception : les trapèzes du dos, redessinés dans l'app (`Mannequin.trapezes`, `Tests/generer-trapezes.js`) — la planche du site en fait un
+  Les trapèzes du dos sont redessinés dans l'app (`Mannequin.trapezes`, `Tests/generer-trapezes.js`) — la planche du site en fait un
   cerf-volant à bords droits qui découpait les dorsaux en triangles ; ceux de l'app suivent le cou et l'épine de l'omoplate et recouvrent les
   rhomboïdes (symétrie, contour et recouvrement vérifiés par `MannequinTests`).
+  Le dessin est celui de l'app (`RenduMannequin`) : la silhouette entière, tête et cheveux compris (le contour de la planche, qui servait de
+  découpe, s'arrête aux oreilles : `Planche.silhouettes`), chaque muscle à ses vraies limites, en aplat dans sa couleur, puis un relief posé par-dessus en
+  « lumière dure » — volume, fibres, sillons, creux entre les muscles, mèches, visage (images `corps-homme-face`, `-dos`, `corps-femme-face`,
+  `-dos`). Ce relief est calculé d'après les mêmes tracés par `Dessins/corps/relief.py`, à relancer quand la planche ou les trapèzes changent. Les
+  cadres sont ceux de l'app (`Mannequin.cadreDessine`) : un buste montre toute la tête, les jambes partent de la taille, sans les mains.
 - **Vidéos SmartWorkout** (bêta, `VideosSW.swift`, `Tests/generer-videos-sw.js`) : la table `VIDEOS_SMARTWORKOUT` de l'appli web (1 057 exercices,
   `VideosSWTests`). Les fichiers (`assets/videos-sw` du dépôt mon-coach, 92 Mo) sont copiés par la chaîne de compilation dans `ios-natif/App/VideosSW`
   (jamais dans ce dépôt) ; sans eux, l'app compile et montre le corps de chaque exercice. `VideosSW.actif = false` avant toute sortie publique.

@@ -203,6 +203,12 @@ struct EcranSeance: View {
         .animation(.snappy, value: astuce?.astuce.id)
         // « Astuces de la musculation » (Profil › Aide) : la première vient à l'écran.
         .onChange(of: application.astucesRelancees) { _, _ in defilement.montrerAstuce() }
+        .task {
+            // Pour les captures : le corps de la semaine, entier.
+            guard ["seance-corps", "seance-dos", "seance-femme", "seance-femme-dos"].contains(demonstration ?? "") else { return }
+            try? await Task.sleep(for: .milliseconds(800))
+            defilement.scrollTo("semaine", anchor: .center)
+        }
         }
         .listStyle(.insetGrouped)
         .haloOnglet(Theme.seance)
@@ -419,6 +425,7 @@ struct EcranSeance: View {
             HeroSemaineMuscu(corps: corps, femme: modele.femme) { application.progresDemande = "muscu" }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
+                .id("semaine")
         }
     }
 

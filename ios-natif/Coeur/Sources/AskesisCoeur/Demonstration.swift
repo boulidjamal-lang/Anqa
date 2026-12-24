@@ -132,10 +132,10 @@ public enum Demonstration {
     }
 
     /// Le serveur de démonstration, rempli. `accord` : le compte a accepté les conditions.
-    static func serveur(accord: Bool = true) async -> FauxSupabase {
+    static func serveur(accord: Bool = true, femme: Bool = false) async -> FauxSupabase {
         let faux = FauxSupabase()
         await faux.ajouterCompte(email, motDePasse, id: utilisateur, accord: accord)
-        await faux.poser("profil", [["utilisateur": .texte(utilisateur), "donnees": ["height": 178, "age": 29, "gender": "m", "weight": 75, "pasHabituels": 8000, "onboarding": "2026-11-01T09:00:00.000Z", "poidsVise": 72, "accordIA": "2026-11-12T09:30:00.000Z", "mesures": .objet(mesures()), "maj": 1_790_000_000_000], "maj": 1_790_000_000_000]])
+        await faux.poser("profil", [["utilisateur": .texte(utilisateur), "donnees": ["height": 178, "age": 29, "gender": femme ? "f" : "m", "weight": 75, "pasHabituels": 8000, "onboarding": "2026-11-01T09:00:00.000Z", "poidsVise": 72, "accordIA": "2026-11-12T09:30:00.000Z", "mesures": .objet(mesures()), "maj": 1_790_000_000_000], "maj": 1_790_000_000_000]])
         await faux.poser("journees", journees().map { ["utilisateur": .texte(utilisateur), "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
         await faux.poser("pseudos", [["utilisateur": .texte(utilisateur), "pseudo": "alex.fit", "partage_seances": true]])
         await faux.poser("profils", [["utilisateur": .texte(utilisateur), "bio": "Objectif 100 kg au développé. Salle le soir, haltères le week-end.", "avatar": .nul]])
@@ -295,13 +295,15 @@ public enum Demonstration {
     /// L'app branchée sur le serveur de démonstration. `connectee` : le compte est déjà connecté à l'ouverture.
     /// `admin` : le compte est administrateur, avec de quoi remplir l'Administration.
     @MainActor
-    public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true, admin: Bool = false, iaEnLigne: Bool = true) async -> Application {
-        let faux = await serveur(accord: accord)
+    /// `femme` : le corps du compte ; `jour` : un autre jour que celui de la démonstration.
+    public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true, admin: Bool = false, iaEnLigne: Bool = true, femme: Bool = false,
+                                   jour: String = aujourdHui) async -> Application {
+        let faux = await serveur(accord: accord, femme: femme)
         if admin { await preparerAdmin(faux) }
         let heure = await faux.maintenant
         let a = Application(reglages: Reglages(serveur: URL(string: "https://demonstration.invalid")!, clePublique: "demonstration", dossier: dossier),
                             transport: faux, garde: nil, maintenant: { heure })
-        a.aujourdHui = { aujourdHui }
+        a.aujourdHui = { jour }
         a.iaEnLigneCoupee = !iaEnLigne
         if connectee { _ = await a.connecter(email: email, motDePasse: motDePasse) } else { await a.demarrer() }
         return a

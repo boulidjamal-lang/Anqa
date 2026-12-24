@@ -2,11 +2,18 @@ import SwiftUI
 import UIKit
 import AskesisCoeur
 
-/// Les couleurs du corps (celles de l'appli web) : le muscle visé, le muscle au repos, le contour.
+/// Les couleurs du corps : le muscle visé (celle de l'appli web), le muscle au repos, la peau entre les muscles, les cheveux.
 enum CouleursCorps {
     static func cible(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0xF472B6 : 0xDB2777) }
-    static func neutre(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x2C313C : 0xD4D4DA) }
-    static func contour(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x171A21 : 0xE8E8EC) }
+    static func neutre(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x596175 : 0xE2E5EC) }
+    static func peau(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x373D4B : 0xB4BAC8) }
+    static func cheveux(_ sombre: Bool) -> UIColor { UIColor(hexa: sombre ? 0x272B36 : 0x6F768A) }
+
+    /// La force du relief : plus douce sur un corps clair (des ombres pleines le saliraient) et sur une vignette, où elles se
+    /// mélangent. `finesse` : points de l'écran par unité de la planche.
+    static func relief(_ sombre: Bool, finesse: Double) -> CGFloat {
+        (sombre ? 1 : 0.74) * (0.7 + 0.3 * min(1, max(0, (finesse - 0.15) / 0.45)))
+    }
 
     /// `color-mix(in srgb, a part%, b)`.
     static func melange(_ a: UIColor, part: Int, avec b: UIColor) -> UIColor {
@@ -66,42 +73,73 @@ enum RenduMannequin {
         return String(format: "%02X%02X%02X", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
     }
 
-    /// La vue du mannequin, cadrée sur `cadre` (toute la planche si `nil`), dans `taille`, comme un SVG « meet ».
-    static func image(femme: Bool, vue: Mannequin.Vue, cadre: Mannequin.Cadre?, couleurs: [String: UIColor], neutre: UIColor, contour: UIColor,
-                      taille: CGSize, echelle: CGFloat) -> UIImage? {
-        guard taille.width > 1, taille.height > 1, let planche = Mannequin.planche(femme: femme), let zone = cadre ?? planche.cadres[vue],
-              let contourSVG = planche.contours[vue], let muscles = planche.muscles[vue] else { return nil }
-        let cle = [femme ? "f" : "h", vue.rawValue, "\(zone.x),\(zone.y),\(zone.largeur),\(zone.hauteur)", "\(Int(taille.width))x\(Int(taille.height))@\(echelle)",
-                   hexa(neutre), hexa(contour), couleurs.keys.sorted().map { "\($0)=\(hexa(couleurs[$0]!))" }.joined(separator: ";")].joined(separator: "|")
+    /// Ce qu'on montre du corps : tout, le buste, ou les jambes ; en vignette, le bas du buste s'estompe au lieu d'être tranché.
+    enum Partie: Equatable {
+        case entier
+        case buste(Mannequin.Haut, vignette: Bool)
+        case jambes
+    }
+
+    private static func cadre(_ partie: Partie, _ vue: Mannequin.Vue, _ femme: Bool, _ planche: Mannequin.Planche) -> Mannequin.Cadre? {
+        switch partie {
+        case .entier: return planche.cadres[vue]
+        case .buste(let haut, _): return Mannequin.cadreDessine(jambes: false, haut: haut, vue: vue, femme: femme)
+        case .jambes: return Mannequin.cadreDessine(jambes: true, haut: .torse, vue: vue, femme: femme)
+        }
+    }
+
+    /// Le corps dans `taille`, comme un SVG « meet » : la peau, chaque muscle en aplat dans la couleur de son groupe, puis le
+    /// relief par-dessus (`corps-homme-face`… : volume, fibres, creux entre les muscles, cheveux, visage — `Dessins/corps`), qui
+    /// assombrit ou éclaircit ces couleurs sans les changer.
+    static func image(femme: Bool, vue: Mannequin.Vue, partie: Partie, couleurs: [String: UIColor], sombre: Bool, taille: CGSize, echelle: CGFloat) -> UIImage? {
+        guard taille.width > 1, taille.height > 1, let planche = Mannequin.planche(femme: femme), let entier = planche.cadres[vue],
+              let zone = cadre(partie, vue, femme, planche), let silhouette = planche.silhouettes[vue], let muscles = planche.muscles[vue] else { return nil }
+        let cle = [femme ? "f" : "h", vue.rawValue, "\(partie)", "\(Int(taille.width))x\(Int(taille.height))@\(echelle)", sombre ? "s" : "c",
+                   couleurs.keys.sorted().map { "\($0)=\(hexa(couleurs[$0]!))" }.joined(separator: ";")].joined(separator: "|")
         if let image = images.object(forKey: cle as NSString) { return image }
         let format = UIGraphicsImageRendererFormat()
         format.scale = echelle
         format.opaque = false
+        format.preferredRange = .standard
         let rendu = UIGraphicsImageRenderer(size: taille, format: format).image { contexte in
             let g = contexte.cgContext
             let s = min(Double(taille.width) / zone.largeur, Double(taille.height) / zone.hauteur)
             g.translateBy(x: (Double(taille.width) - zone.largeur * s) / 2 - zone.x * s, y: (Double(taille.height) - zone.hauteur * s) / 2 - zone.y * s)
             g.scaleBy(x: s, y: s)
             let base = "\(femme ? "f" : "h")-\(vue.rawValue)"
-            let tour = chemin(base + "-contour", contourSVG)
-            g.setFillColor(contour.cgColor)
-            g.addPath(tour)
-            g.fillPath()
             g.saveGState()
-            g.addPath(tour)
+            // Les jambes seules : rien à côté (les mains y flotteraient).
+            if partie == .jambes { g.clip(to: CGRect(x: zone.x, y: zone.y, width: zone.largeur, height: zone.hauteur)) }
+            g.addPath(chemin(base + "-silhouette", silhouette))
             g.clip()
-            g.setLineWidth(6)
-            g.setLineJoin(.round)
+            let feuille = CGRect(x: entier.x, y: entier.y, width: entier.largeur, height: entier.hauteur)
+            g.setFillColor(CouleursCorps.peau(sombre).cgColor)
+            g.fill(feuille)
+            let neutre = CouleursCorps.neutre(sombre)
             for (i, m) in muscles.enumerated() {
-                let couleur = (m.groupe.flatMap { couleurs[$0] } ?? neutre).cgColor
-                g.setFillColor(couleur)
-                g.setStrokeColor(couleur)
+                g.setFillColor((m.slug == "hair" ? CouleursCorps.cheveux(sombre) : m.groupe.flatMap { couleurs[$0] } ?? neutre).cgColor)
                 for (j, t) in m.traces.enumerated() {
                     g.addPath(chemin("\(base)-\(m.slug)-\(i)-\(j)", t))
-                    g.drawPath(using: .fillStroke)
+                    g.fillPath()
                 }
             }
+            if let relief = UIImage(named: "corps-\(femme ? "femme" : "homme")-\(vue.rawValue)") {
+                g.interpolationQuality = .high
+                relief.draw(in: feuille, blendMode: .hardLight, alpha: CouleursCorps.relief(sombre, finesse: s * Double(echelle)))
+            }
             g.restoreGState()
+            // Là où le corps est coupé, il s'estompe : la taille au-dessus des jambes, le bas d'un buste en vignette.
+            let fondu: (Double, Double)?
+            switch partie {
+            case .jambes: fondu = (zone.y, zone.y + 70)
+            case .buste(_, vignette: true): fondu = (zone.y + zone.hauteur, zone.y + zone.hauteur - 120)
+            default: fondu = nil
+            }
+            if let (debut, fin) = fondu,
+               let degrade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [UIColor.black.withAlphaComponent(0).cgColor, UIColor.black.cgColor] as CFArray, locations: [0, 1]) {
+                g.setBlendMode(.destinationIn)
+                g.drawLinearGradient(degrade, start: CGPoint(x: 0, y: debut), end: CGPoint(x: 0, y: fin), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            }
         }
         images.setObject(rendu, forKey: cle as NSString)
         return rendu
@@ -112,19 +150,15 @@ enum RenduMannequin {
 struct FigureMannequin: View {
     let femme: Bool
     let vue: Mannequin.Vue
-    var cadre: Mannequin.Cadre?
+    var partie: RenduMannequin.Partie = .entier
     var couleurs: [String: UIColor] = [:]
-    /// Les couleurs du muscle au repos et du contour, quand elles ne sont pas celles du thème.
-    var neutre: UIColor?
-    var contour: UIColor?
     @Environment(\.colorScheme) private var schema
     @Environment(\.displayScale) private var echelle
 
     var body: some View {
         GeometryReader { g in
-            let sombre = schema == .dark
-            if let image = RenduMannequin.image(femme: femme, vue: vue, cadre: cadre, couleurs: couleurs, neutre: neutre ?? CouleursCorps.neutre(sombre),
-                                                contour: contour ?? CouleursCorps.contour(sombre), taille: CGSize(width: g.size.width.rounded(), height: g.size.height.rounded()), echelle: echelle) {
+            if let image = RenduMannequin.image(femme: femme, vue: vue, partie: partie, couleurs: couleurs, sombre: schema == .dark,
+                                                taille: CGSize(width: g.size.width.rounded(), height: g.size.height.rounded()), echelle: echelle) {
                 Image(uiImage: image).resizable().frame(width: g.size.width, height: g.size.height)
             }
         }
@@ -142,35 +176,13 @@ struct CorpsDesGroupes: View {
 
     var body: some View {
         let cadrage = Mannequin.cadrage(poids: poids.map { (groupe: $0.groupe, n: $0.n) }, haut: haut, femme: femme)
-        FigureMannequin(femme: femme, vue: cadrage.vue, cadre: cadrage.cadre, couleurs: CouleursCorps.vises(poids.map(\.groupe), sombre: schema == .dark))
+        FigureMannequin(femme: femme, vue: cadrage.vue, partie: cadrage.jambes ? .jambes : .buste(haut, vignette: false),
+                        couleurs: CouleursCorps.vises(poids.map(\.groupe), sombre: schema == .dark))
     }
 
     /// Le programme travaille surtout les jambes : la carte les montre plus bas (`pc-corps--jambes`).
     static func surtout(jambes poids: [Carnet.PoidsGroupe], femme: Bool) -> Bool {
         Mannequin.cadrage(poids: poids.map { (groupe: $0.groupe, n: $0.n) }, haut: .torse, femme: femme).jambes
-    }
-}
-
-/// Le contour d'une vue, pour poser l'ombre du côté qui s'éloigne.
-struct ContourMannequin: Shape {
-    let femme: Bool
-    let vue: Mannequin.Vue
-
-    func path(in rect: CGRect) -> Path {
-        guard let planche = Mannequin.planche(femme: femme), let zone = planche.cadres[vue], let contour = planche.contours[vue] else { return Path() }
-        let s = min(Double(rect.width) / zone.largeur, Double(rect.height) / zone.hauteur)
-        var t = CGAffineTransform(translationX: Double(rect.minX) + (Double(rect.width) - zone.largeur * s) / 2 - zone.x * s, y: Double(rect.minY) + (Double(rect.height) - zone.hauteur * s) / 2 - zone.y * s)
-        t = t.scaledBy(x: s, y: s)
-        var p = Path()
-        for segment in contour.segments {
-            switch segment {
-            case .deplacer(let x, let y): p.move(to: CGPoint(x: x, y: y))
-            case .ligne(let x, let y): p.addLine(to: CGPoint(x: x, y: y))
-            case .cubique(let x1, let y1, let x2, let y2, let x, let y): p.addCurve(to: CGPoint(x: x, y: y), control1: CGPoint(x: x1, y: y1), control2: CGPoint(x: x2, y: y2))
-            case .fermer: p.closeSubpath()
-            }
-        }
-        return p.applying(t)
     }
 }
 
@@ -209,11 +221,13 @@ struct PivotRendu: View, Animatable {
     }
 
     private func vue(_ vue: Mannequin.Vue, ombreGauche: Double, ombreDroite: Double) -> some View {
-        FigureMannequin(femme: femme, vue: vue, couleurs: couleurs)
+        let figure = FigureMannequin(femme: femme, vue: vue, couleurs: couleurs)
+        return figure
             .overlay {
-                ContourMannequin(femme: femme, vue: vue)
-                    .fill(LinearGradient(stops: [.init(color: Color.black.opacity(ombreGauche), location: 0.18), .init(color: Color.black.opacity(0), location: 0.5),
-                                                 .init(color: Color.black.opacity(ombreDroite), location: 0.82)], startPoint: .leading, endPoint: .trailing))
+                // L'ombre du côté qui s'éloigne, découpée sur le corps lui-même.
+                LinearGradient(stops: [.init(color: Color.black.opacity(ombreGauche), location: 0.18), .init(color: Color.black.opacity(0), location: 0.5),
+                                       .init(color: Color.black.opacity(ombreDroite), location: 0.82)], startPoint: .leading, endPoint: .trailing)
+                    .mask { figure }
                     .allowsHitTesting(false)
             }
     }

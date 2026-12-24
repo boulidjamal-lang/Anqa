@@ -6,7 +6,8 @@ extension TeintesZones {
     /// Les mêmes couleurs, pour dessiner le corps (`COULEURS_ZONES`).
     static func uiCouleur(_ zone: String, sombre: Bool) -> UIColor? {
         switch zone {
-        case "sous": return UIColor(hexa: sombre ? 0x6B7385 : 0x9AA3B2)
+        // Plus clair qu'un muscle au repos (en sombre) : « trop peu » se distingue de « rien ».
+        case "sous": return UIColor(hexa: sombre ? 0x9BA5BA : 0x9AA3B2)
         case "mv": return UIColor(hexa: 0x4F7CFF)
         case "mev": return UIColor(hexa: sombre ? 0xC5E34A : 0xA0B81A)
         case "mav": return UIColor(hexa: sombre ? 0x10B981 : 0x0E9F6E)
@@ -16,8 +17,9 @@ extension TeintesZones {
     }
 }
 
-/// « Ta semaine » (Séance › Musculation) : le corps qui pivote, chaque muscle dans la couleur de sa zone de la semaine, le
-/// nombre de séries et de séances, ceux qui sont en zone idéale ou à travailler (`renderVitrineMuscu`).
+/// « Ta semaine » (Séance › Musculation) : le corps qui pivote, des cheveux aux pieds, chaque muscle dans la couleur de sa zone
+/// de la semaine ; à sa gauche, le nombre de séries et de séances, les muscles en zone idéale ou à travailler ; dessous, la
+/// légende et le demi-tour (`renderVitrineMuscu`).
 struct HeroSemaineMuscu: View {
     let corps: Carnet.CorpsSemaine
     let femme: Bool
@@ -40,31 +42,34 @@ struct HeroSemaineMuscu: View {
 
     private func pluriel(_ n: Int, _ mot: String) -> String { "\(n) \(mot)\(n > 1 ? "s" : "")" }
 
+    /// La colonne des chiffres ; le corps prend toute la largeur qui reste.
+    private static let colonne: CGFloat = 172
+
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            fond
-            CorpsPivot(femme: femme, couleurs: couleurs, angle: $angle)
-                .frame(width: 210, height: 300)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .offset(x: 6, y: 26)
-            contenu
-                .allowsHitTesting(false)
-            Button {
-                withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { angle = (angle / 180).rounded() * 180 + 180 }
-            } label: {
-                Label(deFace ? "Dos" : "Face", systemImage: "arrow.triangle.2.circlepath")
-                    .font(.system(size: 12, weight: .bold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(Capsule().fill(Theme.carte.opacity(sombre ? 0.25 : 0.7)))
-                    .foregroundStyle(texte)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 0) {
+                chiffres
+                    .frame(width: Self.colonne, alignment: .leading)
+                    .allowsHitTesting(false)
+                CorpsPivot(femme: femme, couleurs: couleurs, angle: $angle)
+                    .aspectRatio(0.5, contentMode: .fit)
+                    .frame(maxWidth: 190)
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .padding(14)
-            .accessibilityLabel(deFace ? "Voir le dos" : "Voir l'avant")
+            HStack(alignment: .bottom, spacing: 4) {
+                if corps.series > 0 { legende.allowsHitTesting(false).layoutPriority(1) }
+                Spacer(minLength: 0)
+                demiTour
+            }
+            .padding(.trailing, 8)
         }
-        .frame(maxWidth: .infinity, minHeight: 330, alignment: .topLeading)
+        .foregroundStyle(texte)
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+        .padding(.top, 20)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background { fond }
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         // Le relief d'Olive : l'ombre pleine de la tuile, de sa teinte.
         .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Pastel.ciel.ombre).offset(y: 4))
@@ -74,7 +79,24 @@ struct HeroSemaineMuscu: View {
         .accessibilityHint("Ouvre le détail de la musculation dans Progrès")
         .task { await laisserVoirQuilPivote() }
         // Pour les captures : le corps vu de dos.
-        .onAppear { if demonstration == "seance-dos" { angle = 180 } }
+        .onAppear { if ["seance-dos", "seance-femme-dos"].contains(demonstration ?? "") { angle = 180 } }
+    }
+
+    private var demiTour: some View {
+        Button {
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { angle = (angle / 180).rounded() * 180 + 180 }
+        } label: {
+            Label(deFace ? "Dos" : "Face", systemImage: "arrow.triangle.2.circlepath")
+                .font(.system(size: 12, weight: .bold))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(Theme.carte.opacity(sombre ? 0.35 : 0.75)))
+                .foregroundStyle(texte)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel(deFace ? "Voir le dos" : "Voir l'avant")
     }
 
     /// Une seule fois sur l'appareil, il se retourne tout seul puis revient, pour montrer qu'il pivote.
@@ -97,21 +119,29 @@ struct HeroSemaineMuscu: View {
         }
     }
 
-    private var contenu: some View {
+    private var chiffres: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // Plus long que la colonne : il passe à côté de la tête, sans la toucher.
             Text("\(corps.libelle) · Musculation".uppercased())
                 .font(.system(size: 11, weight: .heavy))
                 .tracking(1.6)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(Pastel.ciel.texte)
+                .frame(width: 208, alignment: .leading)
+                .frame(width: Self.colonne, alignment: .leading)
             Text("Ta semaine")
                 .font(.system(size: 34, weight: .heavy, design: .rounded))
                 .tracking(-1.2)
+                .fixedSize()
                 .padding(.top, 4)
             if corps.series > 0 {
                 Text("\(corps.series)")
                     .font(.system(size: 86, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .tracking(-4)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(LinearGradient(colors: [texte, texte.opacity(0.3)], startPoint: .top, endPoint: .bottom))
                     .padding(.top, 14)
                     .contentTransition(.numericText())
@@ -122,29 +152,21 @@ struct HeroSemaineMuscu: View {
             } else if corps.seriesPrecedentes > 0 {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Semaine passée").font(.system(size: 12, weight: .bold)).opacity(0.7)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("\(corps.seriesPrecedentes)").font(.system(size: 44, weight: .heavy, design: .rounded)).monospacedDigit()
-                        Text("\(corps.seriesPrecedentes > 1 ? "séries" : "série") · \(pluriel(corps.seancesPrecedentes, "séance"))")
-                            .font(.system(size: 14, weight: .heavy)).opacity(0.75)
-                    }
+                    Text("\(corps.seriesPrecedentes)").font(.system(size: 44, weight: .heavy, design: .rounded)).monospacedDigit()
+                    Text("\(corps.seriesPrecedentes > 1 ? "séries" : "série") · \(pluriel(corps.seancesPrecedentes, "séance"))")
+                        .font(.system(size: 14, weight: .heavy)).opacity(0.75)
                 }
                 .padding(.top, 18)
             } else {
                 Text("Ta première série de la semaine allume le corps.")
                     .font(.system(size: 14, weight: .bold))
                     .opacity(0.75)
-                    .frame(maxWidth: 190, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 18)
             }
             puces
-                .padding(.top, 22)
-            if corps.series > 0 { legende.padding(.top, 12) }
-            Spacer(minLength: 0)
+                .padding(.top, 20)
         }
-        .foregroundStyle(texte)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 20)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func puce(_ contenu: some View) -> some View {
@@ -164,7 +186,7 @@ struct HeroSemaineMuscu: View {
         VStack(alignment: .leading, spacing: 8) {
             // La phrase d'attente a sa propre ligne : dans la grille des puces elle gardait sa largeur d'une ligne et sortait de la carte.
             if corps.series == 0 && corps.seriesPrecedentes > 0 {
-                puce(Text("Ta semaine démarre à ta première série : le corps s'allume au fil des séances.").multilineTextAlignment(.leading))
+                puce(Text("Ta semaine démarre à ta première série : le corps s'allume au fil des séances.").multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true))
             }
             puces2
         }

@@ -30,7 +30,7 @@ struct FeuilleProgramme: View {
                     .background(alignment: .topTrailing) {
                         CorpsDesGroupes(poids: apercu.poids, femme: modele.femme)
                             .frame(width: 160, height: 210)
-                            .offset(x: 14, y: -6)
+                            .offset(x: 14, y: 8)
                     }
                     .background(TeintesProgrammes.degrade(apercu.rang), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))

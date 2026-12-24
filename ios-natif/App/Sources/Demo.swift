@@ -35,6 +35,9 @@ struct Demo {
             let a = await Demonstration.application(dossier: dossier, iaEnLigne: false)
             await a.majMoteurIA()
             return a
+        case "seance-corps", "seance-dos", "seance-femme", "seance-femme-dos":
+            // Le dimanche : les séances de la semaine colorent le corps, de face ou de dos, homme ou femme.
+            return await Demonstration.application(dossier: dossier, femme: ecran.hasPrefix("seance-femme"), jour: "2026-12-06")
         case let e where e.hasPrefix("admin") || e == "annonce":
             // Le compte est administrateur : l'onglet Administration, ses comptes, ses chiffres, un message à tous.
             return await Demonstration.application(dossier: dossier, admin: true)

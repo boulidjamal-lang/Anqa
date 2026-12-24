@@ -25,7 +25,7 @@ if [[ "$QUOI" == robot* ]]; then
   ECRANS="${ECRANS# }"
   # Tous les écrans des captures, sans ceux qui ne sont que le bas d'un autre (le robot défile lui-même).
   if [ -z "$ECRANS" ]; then
-    ECRANS=$(sed -n 's/^ECRANS_TOUS="\(.*\)"$/\1/p' scripts/captures.sh | tr ' ' '\n' | grep -vxE 'resume2|nutrition2|activite2|muscu2|muscu3|profil-bas|courbe-7j|repas-liste|seance-dos|verrou' | tr '\n' ' ')
+    ECRANS=$(sed -n 's/^ECRANS_TOUS="\(.*\)"$/\1/p' scripts/captures.sh | tr ' ' '\n' | grep -vxE 'resume2|nutrition2|activite2|muscu2|muscu3|profil-bas|courbe-7j|repas-liste|seance-corps|seance-dos|seance-femme|seance-femme-dos|verrou' | tr '\n' ' ')
   fi
   ECRANS=$(echo $ECRANS | tr ' ' '\n' | awk -v p="$PART" -v n="$PARTS" 'NR % n == p % n' | tr '\n' ' ')
   echo "Écrans de cette part : $ECRANS"

@@ -70,16 +70,6 @@ final class MannequinTests: XCTestCase {
             }
             return c
         }
-        func distance(_ p: (x: Double, y: Double), _ poly: [(x: Double, y: Double)]) -> Double {
-            var d = Double.infinity
-            for i in poly.indices.dropFirst() {
-                let a = poly[i - 1], b = poly[i]
-                let dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy
-                let t = l > 0 ? max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0
-                d = min(d, hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)))
-            }
-            return d
-        }
         for femme in [false, true] {
             let planche = try XCTUnwrap(Mannequin.planche(femme: femme))
             let dos = try XCTUnwrap(planche.musclesDansLOrdre[.dos])
@@ -109,6 +99,101 @@ final class MannequinTests: XCTestCase {
                 for p in t.polylignes(pas: 8).flatMap({ $0 }) {
                     XCTAssertTrue(dedans(p, poly) || distance(p, poly) <= 3, "\(femme ? "femme" : "homme") : rhomboïde (\(p.x), \(p.y)) sous le trapèze")
                 }
+            }
+        }
+    }
+
+    /// La distance d'un point à une ligne brisée.
+    private func distance(_ p: (x: Double, y: Double), _ poly: [(x: Double, y: Double)]) -> Double {
+        var d = Double.infinity
+        for i in poly.indices.dropFirst() {
+            let a = poly[i - 1], b = poly[i]
+            let dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy
+            let t = l > 0 ? max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0
+            d = min(d, hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)))
+        }
+        return d
+    }
+
+    /// Le nombre de tours du tracé autour d'un point : non nul, le point est rempli (la règle du dessin).
+    private func tours(_ lignes: [[(x: Double, y: Double)]], _ x: Double, _ y: Double) -> Int {
+        var n = 0
+        for l in lignes {
+            var a = l[l.count - 1]
+            for b in l {
+                defer { a = b }
+                if (a.y <= y) == (b.y <= y) { continue }
+                let cote = (b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)
+                if a.y <= y, b.y > y, cote > 0 { n += 1 } else if a.y > y, b.y <= y, cote < 0 { n -= 1 }
+            }
+        }
+        return n
+    }
+
+    /// La tête et les cheveux font partie du corps : la silhouette couvre le contour, la tête et les cheveux, sans trou là où ils
+    /// se croisent, et rien d'autre ; aucun muscle n'en dépasse.
+    func testLaSilhouetteGardeLaTeteEtLesCheveux() throws {
+        for femme in [false, true] {
+            let planche = try XCTUnwrap(Mannequin.planche(femme: femme))
+            for vue in Mannequin.Vue.allCases {
+                let nom = "\(femme ? "femme" : "homme") \(vue.rawValue)"
+                let muscles = try XCTUnwrap(planche.muscles[vue]), cadre = try XCTUnwrap(planche.cadres[vue]), sommet = try XCTUnwrap(planche.sommets[vue])
+                let silhouette = try XCTUnwrap(planche.silhouettes[vue]), contour = try XCTUnwrap(planche.contours[vue])
+                XCTAssertTrue(muscles.contains { $0.slug == "hair" }, "\(nom) : des cheveux")
+                XCTAssertFalse(muscles.contains { $0.slug == "rhomboids" }, "\(nom) : sous les trapèzes")
+                let formes = ([contour] + muscles.filter { $0.slug == "head" || $0.slug == "hair" }.flatMap(\.traces)).map { $0.polylignes(pas: 5) }
+                let corps = silhouette.polylignes(pas: 5)
+                var dedans = 0
+                for y in stride(from: cadre.y + 1.3, to: cadre.y + cadre.hauteur, by: 17) {
+                    for x in stride(from: cadre.x + 1.7, to: cadre.x + cadre.largeur, by: 17) {
+                        let attendu = formes.contains { tours($0, x, y) != 0 }
+                        XCTAssertEqual(tours(corps, x, y) != 0, attendu, "\(nom) en (\(x), \(y))")
+                        if attendu { dedans += 1 }
+                    }
+                }
+                XCTAssertGreaterThan(dedans, 500, nom)
+                // Toute entière dans la planche, et plus haute que le contour qui coupait la tête.
+                XCTAssertGreaterThanOrEqual(sommet.haut, cadre.y - 0.5, nom)
+                XCTAssertLessThanOrEqual(sommet.bas, cadre.y + cadre.hauteur + 0.5, nom)
+                XCTAssertLessThan(sommet.haut, contour.boite().y - 60, "\(nom) : le haut du crâne")
+                for m in muscles where !["trapezius", "head", "hair"].contains(m.slug) {
+                    for t in m.traces { for p in t.polylignes(pas: 2).flatMap({ $0 }) where tours(corps, p.x, p.y) == 0 {
+                        XCTAssertLessThan(corps.map { distance(p, $0) }.min() ?? .infinity, 4, "\(nom) : \(m.slug) dépasse en (\(p.x), \(p.y))")
+                    } }
+                }
+            }
+        }
+    }
+
+    func testUnTraceALEnvers() {
+        let c = CheminSVG("M0 0L10 0C14 0 14 10 10 10L0 10ZM20 20L30 20L30 30Z")
+        XCTAssertEqual(c.inverse.segments, [.deplacer(0, 10), .ligne(10, 10), .cubique(14, 10, 14, 0, 10, 0), .ligne(0, 0), .fermer,
+                                            .deplacer(30, 30), .ligne(30, 20), .ligne(20, 20), .fermer])
+        XCTAssertEqual(c.inverse.aireOrientee(), -c.aireOrientee(), accuracy: 1e-9)
+        XCTAssertEqual(c.premierTrace.segments.count, 5)
+        XCTAssertEqual(c.inverse.longueur(), c.longueur(), accuracy: 1e-9)
+    }
+
+    /// Les cadres de l'app : le buste montre toute la tête, les jambes les hanches et les pieds, sans les mains.
+    func testLesCadresDeLApp() throws {
+        for femme in [false, true] {
+            let planche = try XCTUnwrap(Mannequin.planche(femme: femme))
+            for vue in Mannequin.Vue.allCases {
+                let sommet = try XCTUnwrap(planche.sommets[vue]), muscles = try XCTUnwrap(planche.muscles[vue])
+                func boites(_ slugs: [String]) -> [(x: Double, y: Double, largeur: Double, hauteur: Double)] { muscles.filter { slugs.contains($0.slug) }.flatMap(\.traces).map { $0.boite(pas: 8) } }
+                for haut in [Mannequin.Haut.buste, .torse] {
+                    let c = Mannequin.cadreDessine(jambes: false, haut: haut, vue: vue, femme: femme)
+                    XCTAssertLessThan(c.y, sommet.haut)
+                    for b in boites(["head", "hair", "chest", "upper-back", "biceps", "triceps", "abs", "lower-back", "deltoids"]) {
+                        XCTAssertTrue(b.x >= c.x && b.x + b.largeur <= c.x + c.largeur && b.y + b.hauteur <= c.y + c.hauteur, "\(femme) \(vue) \(haut)")
+                    }
+                }
+                let j = Mannequin.cadreDessine(jambes: true, haut: .torse, vue: vue, femme: femme)
+                XCTAssertGreaterThan(j.y + j.hauteur, sommet.bas)
+                for b in boites(["quadriceps", "hamstring", "gluteal", "calves", "tibialis", "adductors", "feet"]) {
+                    XCTAssertTrue(b.x >= j.x && b.x + b.largeur <= j.x + j.largeur && b.y + b.hauteur <= j.y + j.hauteur && b.y >= j.y, "\(femme) \(vue) jambes")
+                }
+                for b in boites(["hands"]) { XCTAssertTrue(b.x + b.largeur < j.x || b.x > j.x + j.largeur, "\(femme) \(vue) : une main à côté des jambes") }
             }
         }
     }
