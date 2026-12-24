@@ -137,10 +137,10 @@ struct EcranSeance: View {
                 saisieCardio = exemple
             }
         case "notification":
-            // Des repos de quinze secondes (le plus court) : le test attend leur notification.
+            // Des repos de quinze secondes (le plus court) aux deux premiers exercices : le test attend leur notification.
             ecran.demarrer(programme: "p-haut")
             ecran.appliquerSuggestion(0)
-            ecran.ajusterRepos(0, -600)
+            for ei in 0...1 { ecran.ajusterRepos(ei, -600) }
             enGrand = true
         case "encours", "encours-duo", "exercices", "bilan", "astuces-encours", "verrou", "notifications-coupees":
             ecran.demarrer(programme: "p-haut")

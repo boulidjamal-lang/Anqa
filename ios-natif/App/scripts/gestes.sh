@@ -69,7 +69,7 @@ for ((n = 2; n <= FOIS; n++)); do
   rm -rf "$SORTIE/gestes-$n.xcresult"
 done
 if [ -n "$JOURNAL" ] || [ $code -ne 0 ]; then
-  xcrun simctl spawn "$UDID" log show --style compact --info --last 45m --predicate 'subsystem == "com.jambou.askesis" OR ((process == "usernotificationsd" OR process == "SpringBoard") AND eventMessage CONTAINS "com.jambou.askesis" AND (eventMessage CONTAINS[c] "notif" OR eventMessage CONTAINS[c] "bulletin" OR eventMessage CONTAINS[c] "request"))' > "$SORTIE/notifications.log" 2>&1 || true
+  xcrun simctl spawn "$UDID" log show --style compact --info --last 45m --predicate 'subsystem == "com.jambou.askesis" OR ((process == "usernotificationsd" OR process == "SpringBoard") AND eventMessage CONTAINS "com.jambou.askesis" AND (eventMessage CONTAINS[c] "notif" OR eventMessage CONTAINS[c] "bulletin" OR eventMessage CONTAINS[c] "request" OR eventMessage CONTAINS[c] "activit")) OR (process == "chronod" AND eventMessage CONTAINS "com.jambou.askesis") OR process == "AskesisActivite"' > "$SORTIE/notifications.log" 2>&1 || true
   grep -a "jambou.askesis:notifications\|programmée\|refusée\|retirées\|app ouverte" "$SORTIE/notifications.log" | cut -c1-220 | tail -40
 fi
 grep -E "error:|Test Case .*(passed|failed)|TEST (EXECUTE )?(SUCCEEDED|FAILED)|Executed|^Passe " "$SORTIE/gestes.log" | awk '!deja[$0]++' | cut -c1-400 | head -120

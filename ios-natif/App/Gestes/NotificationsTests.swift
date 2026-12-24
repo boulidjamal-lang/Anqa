@@ -11,8 +11,9 @@ final class NotificationsTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Un repos de quinze secondes, plus ce que le simulateur met parfois à montrer une notification déjà partie : deux étapes
-    /// d'iOS (codes à usage unique, résumé par l'IA) y attendent jusqu'à dix secondes chacune.
+    /// Un repos de quinze secondes, plus ce que le simulateur met parfois à faire son travail : montrer une notification déjà
+    /// partie (deux étapes d'iOS y attendent jusqu'à dix secondes chacune), dessiner la séance en direct, passer un appui de
+    /// l'écran verrouillé à l'app (vu : treize secondes).
     private static let patience: TimeInterval = 60
 
     private func attendre(_ secondes: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(secondes)) }
@@ -150,10 +151,32 @@ final class NotificationsTests: XCTestCase {
         XCTAssertTrue(contenant("Repos terminé", dans: accueil).waitForExistence(timeout: Self.patience))
         attendre(2)
         accueil.buttons["Série faite"].firstMatch.doubleTap()
-        XCTAssertTrue(contenant("3/15 séries", dans: accueil).waitForExistence(timeout: 15), "la série est comptée")
+        XCTAssertTrue(contenant("3/15 séries", dans: accueil).waitForExistence(timeout: Self.patience), "la série est comptée")
         attendre(6)
         photo("verrou-deux-appuis")
         XCTAssertTrue(contenant("3/15 séries", dans: accueil).exists, "une seule série comptée")
+    }
+
+    /// L'écran verrouillé quelques secondes avant la fin du repos : iOS demande encore à l'app s'il faut montrer la notification.
+    /// Elle répondait non, la séance étant à l'écran : le repos finissait en silence. Elle arrive toujours.
+    func testVerrouillerJusteAvantLaFin() {
+        ouvrir()
+        for essai in 1...3 {
+            valider()
+            // (« valider » attend une seconde après l'appui.)
+            let fin = Date().addingTimeInterval(14)
+            attendre(essai == 1 ? 5 : 8)
+            XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+            while app.state == .runningForeground && Date() < fin { attendre(0.2) }
+            // Encore devant à la fin du repos : c'est l'app qui a sonné, cet essai ne dit rien.
+            if Date() < fin {
+                XCTAssertTrue(contenant("Repos terminé", dans: accueil).waitForExistence(timeout: Self.patience), "essai \(essai) : le repos finit en silence")
+                photo("verrou-juste-avant-\(essai)")
+            }
+            app.activate()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+            attendre(1.5)
+        }
     }
 
     /// « Ne pas autoriser », sous la séance en direct : l'app le dit au retour, avec le chemin des réglages. (En dernier dans
@@ -182,7 +205,7 @@ final class NotificationsTests: XCTestCase {
         XCUIDevice.shared.perform(cote)
         attendre(2)
         XCUIDevice.shared.perform(cote)
-        XCTAssertTrue(contenant("Série faite", dans: accueil).waitForExistence(timeout: 8), "la séance en direct n'est pas sur l'écran verrouillé")
+        XCTAssertTrue(contenant("Série faite", dans: accueil).waitForExistence(timeout: Self.patience), "la séance en direct n'est pas sur l'écran verrouillé")
         photo("verrou")
     }
 
