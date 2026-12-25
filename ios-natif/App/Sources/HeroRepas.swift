@@ -90,7 +90,8 @@ struct ResumeRepas: View {
 
     var body: some View {
         // Les anneaux et « Il te reste », dans une carte d'Olive : l'olive pour les calories, trois neutres pour les macros, les
-        // chiffres en police arrondie.
+        // chiffres en police arrondie. Chaque ligne qui peut rétrécir a une hauteur fixe : la liste mesurait la carte avec le texte à sa
+        // taille normale, la dessinait avec le texte rétréci, et la page dépassait de la différence.
         VStack(spacing: 8) {
             HStack(alignment: .center, spacing: 14) {
                 AnneauxConcentriques(kcal: part(modele.totaux.kcal, modele.cibles.cible), proteines: part(modele.totaux.proteines, modele.cibles.proteines),
@@ -113,6 +114,7 @@ struct ResumeRepas: View {
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
+                        .frame(height: 36)
                         .padding(.top, 1)
                     if let prevue = modele.seancePrevueHeros {
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -123,6 +125,7 @@ struct ResumeRepas: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
+                        .frame(height: 14)
                         .padding(.top, 4)
                     }
                     if let semaine = modele.semaineHeros {
@@ -131,6 +134,7 @@ struct ResumeRepas: View {
                             .foregroundStyle(Theme.gris)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
+                            .frame(height: 14)
                             .padding(.top, 4)
                     }
                     if modele.cibles.estime {
@@ -183,7 +187,8 @@ struct ResumeRepas: View {
                     .minimumScaleFactor(0.8)
                     .layoutPriority(1)
             }
-            .padding(.vertical, 4.5)
+            .frame(height: 18)
+            .padding(.vertical, 3)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -204,6 +209,7 @@ struct ResumeRepas: View {
                     .accessibilityLabel("\(ligne.libelle) : \(ligne.valeur), \(ligne.repere)")
             }
         }
+        .frame(height: 14)
     }
 }
 

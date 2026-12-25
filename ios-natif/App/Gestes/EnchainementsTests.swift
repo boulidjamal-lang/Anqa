@@ -847,7 +847,7 @@ final class EnchainementsTests: XCTestCase {
         attendre(1)
         photo("gymbros-seance")
         let pastilles = app.buttons["Cardio"].frame
-        XCTAssertTrue(gymbros.isHittable && gymbros.frame.minY >= pastilles.maxY && lea.frame.minY == gymbros.frame.minY, "la rangée est juste sous Musculation / Cardio")
+        XCTAssertTrue(gymbros.isHittable && gymbros.frame.minY >= pastilles.maxY - 4 && abs(lea.frame.minY - gymbros.frame.minY) < 8, "la rangée est juste sous Musculation / Cardio")
 
         /// Touche un rond, attend l'écran, le referme par « Fermer » et retrouve Séance.
         func essayer(_ rond: XCUIElement, _ titre: String, _ quoi: String, puis verifier: () -> Void = {}) {

@@ -36,7 +36,7 @@ struct EcranRepas: View {
     /// l'autre : l'écran entier se voit alors sans défiler.
     @State private var ouverts: Set<String> = []
     /// La hauteur des cartes qui portent du texte, mesurée : les autres se partagent le reste.
-    @State private var hauteurResume: CGFloat = 184
+    @State private var hauteurResume: CGFloat = 174
     @State private var hauteurHector: CGFloat = 82
 
     var body: some View {

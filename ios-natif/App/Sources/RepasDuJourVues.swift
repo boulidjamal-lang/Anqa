@@ -304,14 +304,16 @@ private struct EtapeFrise: View {
             .animation(.spring(response: 0.45, dampingFraction: 0.6), value: fait)
             // Ouvert : cerclé d'encre, comme un choix.
             .overlay { Circle().strokeBorder(Theme.encre, lineWidth: 2.5).padding(-4).opacity(fait && ouvert ? 1 : 0) }
+            // Des hauteurs fixes : la page compte dessus pour tenir entière à l'écran (`DispositionJour`).
             Text(court)
-                .font(.caption.weight(.bold))
+                .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(fait ? Theme.encre : Theme.gris)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .frame(height: 15)
             HStack(spacing: 2) {
                 Text(fait ? "\(ModeleRepas.nombre(section.kcal)) kcal" : conseil)
-                    .font(.caption2.weight(.medium))
+                    .font(.system(size: 11, weight: .medium))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -321,6 +323,7 @@ private struct EtapeFrise: View {
                         .rotationEffect(.degrees(ouvert ? 180 : 0))
                 }
             }
+            .frame(height: 14)
             .foregroundStyle(Theme.gris)
         }
         .animation(.snappy(duration: 0.25), value: ouvert)

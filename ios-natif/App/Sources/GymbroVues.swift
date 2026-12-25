@@ -79,7 +79,7 @@ struct RangeeGymbros: View {
                 } toucher: { ouvrir(demandes > 0 ? .amis : .activite) }
                 ForEach(amis) { ami in
                     rond(ami.pseudo, ami.quand, ami.enSeance ? Theme.oliveTexte : Theme.gris,
-                         dit: ami.pseudo + (ami.enSeance ? ", en séance" : ami.quand.isEmpty ? "" : ", dernière séance \(ami.quand)")) {
+                         dit: ami.pseudo + (ami.enSeance ? ", en séance" : ami.quand.isEmpty ? "" : ", dernière séance \(ami.quand)"), debord: 14) {
                         BulleGymbro(pseudo: ami.pseudo, taille: Self.taille - 9, avatar: ami.photo)
                             .frame(width: Self.taille, height: Self.taille)
                             .overlay { Circle().strokeBorder(ami.enSeance ? Theme.olive : Pastel.sable.ombre, lineWidth: ami.enSeance ? 3 : 1.5) }
@@ -104,8 +104,9 @@ struct RangeeGymbros: View {
         .accessibilityLabel("Mes gymbros")
     }
 
-    /// Un rond, son nom et ce qu'il y a à en dire (plus larges que lui, sans l'écarter de ses voisins).
-    private func rond(_ nom: String, _ sous: String, _ couleur: Color, dit: String, @ViewBuilder dessin: () -> some View, toucher: @escaping () -> Void) -> some View {
+    /// Un rond, son nom et ce qu'il y a à en dire. Pour un ami, ils sont un peu plus larges que lui, sans l'écarter de ses voisins ; aux
+    /// deux bouts de la rangée, ils gardent sa largeur : la liste coupe ce qui dépasse.
+    private func rond(_ nom: String, _ sous: String, _ couleur: Color, dit: String, debord: CGFloat = 0, @ViewBuilder dessin: () -> some View, toucher: @escaping () -> Void) -> some View {
         Button(action: toucher) {
             VStack(spacing: 0) {
                 dessin()
@@ -118,7 +119,8 @@ struct RangeeGymbros: View {
                     .foregroundStyle(couleur)
             }
             .lineLimit(1)
-            .frame(width: Self.taille + 14)
+            .minimumScaleFactor(0.75)
+            .frame(width: Self.taille + debord)
             .frame(width: Self.taille)
             .contentShape(Rectangle())
         }
