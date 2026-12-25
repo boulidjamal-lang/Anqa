@@ -687,9 +687,10 @@ extension Calculs {
 
         // 11. Poids : rythme, poids visé, stagnation, pesée oubliée.
         if auj {
-            let actuel = dernierPoidsConnu(jour)
+            let mois = Regles.natives ? poidsDuMois() : nil
+            let actuel = mois?.poids ?? dernierPoidsConnu(jour)
             let vise: Double? = { let v = MathJS.nombre(profil["poidsVise"]); return v > 0 ? v : nil }()
-            let rythme = rythmePoidsJours(28)
+            let rythme = Regles.natives ? mois?.rythme : rythmePoidsJours(28)
             var dernierePesee = ""
             for (d, j) in journees where !MathJS.avant(jour, d) && MathJS.avant(dernierePesee, d) && MathJS.nombre(j["weight"]) > 0 { dernierePesee = d }
             let joursSansPesee: Int? = dernierePesee.isEmpty ? nil : Jours.ecart(de: dernierePesee, a: jour)

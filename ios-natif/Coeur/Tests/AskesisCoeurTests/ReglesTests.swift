@@ -833,6 +833,28 @@ final class ReglesTendanceTests: XCTestCase {
         XCTAssertEqual(dedans(0.08, "masse"), [true, true, true, true], "en prise de masse, 8 % de plus y restent")
         XCTAssertTrue(OliveAgent.semaine(compte(0.08, "masse"), aujourdHui: auj).contains("6 dans la cible (au plus 10 % en dessous et 15 % au-dessus"))
     }
+
+    /// Le poids visé tombe à la même date dans Progrès (30 jours) et dans l'analyse d'Hector.
+    func testLaMemeDateDuPoidsVise() throws {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let auj = "2026-12-25"
+        for (graine, pente) in [(1, 0.05), (2, 0.08), (3, 0.03)] {
+            var c = Coffre()
+            c.profil = ["height": 178, "age": 29, "gender": "m", "weight": 78, "poidsVise": 72]
+            c.journees = ["2026-10-01": ["goal": "seche", "meals": [:]]]
+            for k in 0..<80 where k % 3 != 1 {
+                // La balance bouge de 700 g d'un jour à l'autre, sans rien dire de vrai.
+                let bruit = Double((k * 37 + graine * 11) % 15 - 7) / 10
+                c.journees[Jours.decaler(auj, -k)] = ["weight": .nombre(MathJS.arrondi((75 + Double(k) * pente + bruit) * 10) / 10)]
+            }
+            let calculs = Calculs(coffre: c, aujourdHui: auj), s = calculs.seriesProgres()
+            let date = try XCTUnwrap(s.projection(s.bilan(.jours30))?.date)
+            let maintenant = Date(timeIntervalSince1970: 1_798_200_000)
+            let poids = try XCTUnwrap(calculs.constatsCoach(ContexteCoach(jour: auj, carnet: Carnet(coffre: c), aliments: [], maintenant: maintenant)).first { $0.cle == "poids" })
+            XCTAssertTrue(poids.texte.contains("vers le <b>\(Coach.dateLongue(date))</b>"), "\(poids.texte) — Progrès dit \(date)")
+        }
+    }
 }
 
 /// Les séances de sport lues dans Apple Santé.

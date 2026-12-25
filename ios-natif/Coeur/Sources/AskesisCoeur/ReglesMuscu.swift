@@ -144,6 +144,18 @@ extension Calculs {
         return Swift.max(1, Double(n + 1) / 7)
     }
 
+    /// Le poids et le rythme (kg par semaine) dont Hector parle : ceux que Progrès montre sur 30 jours, au bout de la même ligne. Le
+    /// poids visé a ainsi la même date des deux côtés. Rien sans deux pesées dans le mois.
+    func poidsDuMois() -> (poids: Double, rythme: Double)? {
+        let pesees: [Double?] = (0..<365).reversed().map { k in
+            let w = MathJS.nombre(journees[Jours.decaler(aujourdHui, -k)]?["weight"])
+            return w.isFinite && w > 0 ? w : nil
+        }
+        let ligne = Array(Tendance.lisser(pesees).suffix(30))
+        guard let poids = ligne.compactMap({ $0 }).last, let rythme = rythmeTendance(ligne) else { return nil }
+        return (poids, rythme)
+    }
+
     /// Les protéines à viser par kilo de poids, telles que Progrès les juge : 1,6 g, ou l'objectif du jour s'il est plus bas.
     func seuilProteines(_ poids: Double) -> Double {
         guard Regles.natives, poids > 0 else { return 1.6 }
