@@ -148,17 +148,21 @@ struct DirectVue: View {
 
     var body: some View {
         let ami = application.directDe(pseudo)
-        List {
-            if let ami, !ami.fini {
-                TimelineView(.periodic(from: .now, by: 1)) { _ in contenu(ami) }
-            } else {
-                Section {
-                    VStack(spacing: 8) {
-                        Text(ami != nil ? "Séance terminée" : "Plus en séance").font(.headline)
-                        Text(ami != nil ? "Elle arrive dans le fil dans un instant." : "@\(pseudo) n'a pas de séance en cours.").font(.callout).foregroundStyle(Theme.gris)
-                    }.frame(maxWidth: .infinity).padding(.vertical, 8)
+        // L'horloge autour de la liste : dedans, elle en faisait une seule ligne, aux exercices décalés.
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            List {
+                if let ami, !ami.fini {
+                    contenu(ami)
+                } else {
+                    Section {
+                        VStack(spacing: 8) {
+                            Text(ami != nil ? "Séance terminée" : "Plus en séance").font(.headline)
+                            Text(ami != nil ? "Elle arrive dans le fil dans un instant." : "@\(pseudo) n'a pas de séance en cours.").font(.callout).foregroundStyle(Theme.gris)
+                        }.frame(maxWidth: .infinity).padding(.vertical, 8)
+                    }
                 }
             }
+            .listSectionSpacing(14)
         }
         .navigationTitle("@" + pseudo)
         .navigationBarTitleDisplayMode(.inline)
@@ -213,9 +217,12 @@ struct DirectVue: View {
             }
         }
         Section {
-            let il = Int(max(0, ((t - d.maj) / 1000).rounded()))
-            Text("Mis à jour " + (il < 60 ? "il y a \(il) s" : Direct.ilYA(d.maj, maintenant: t))).font(.caption).foregroundStyle(Theme.gris)
             BoutonEncourager(pseudo: d.pseudo, grand: true)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        } footer: {
+            let il = Int(max(0, ((t - d.maj) / 1000).rounded()))
+            Text("Mis à jour " + (il < 60 ? "il y a \(il) s" : Direct.ilYA(d.maj, maintenant: t))).monospacedDigit().frame(maxWidth: .infinity)
         }
     }
 }

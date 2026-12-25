@@ -563,7 +563,7 @@ struct FicheIngredients: View {
                     } header: {
                         Text("\(a.ingredients.count) ingrédient\(a.ingredients.count > 1 ? "s" : "")")
                     } footer: {
-                        Text("Le poids de l'aliment découle de ses ingrédients : ajuste-les, jamais le total.")
+                        Text("Le poids de l'aliment découle de ses ingrédients : ajuste\u{2011}les, jamais le total.")
                     }
                     Section {
                         LabeledContent("Poids", value: a.quantite)

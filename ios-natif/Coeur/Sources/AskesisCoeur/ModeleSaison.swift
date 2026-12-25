@@ -127,6 +127,6 @@ public final class ModeleSaison {
         }
         let prochaine = enCours ? p.prochaineRecompense.map { "Prochaine : \($0.nom) au palier \($0.palier), encore \(Carnet.milliersFr(Double($0.palier * PasseSaisonRegles.xpParPalier - p.xp))) XP." } : nil
         return BilanSaison(saison: saison, palier: p.palier, xp: p.xp, enCours: enCours, chiffres: chiffres, recompenses: p.recompensesGagnees, prochaine: prochaine,
-                           periode: "\(DatesFr.jourEtMois(saison.debut)) → \(DatesFr.jourEtMois(saison.fin))")
+                           periode: "\(DatesFr.apresLe(DatesFr.jourEtMois(saison.debut))) → \(DatesFr.apresLe(DatesFr.jourEtMois(saison.fin)))")
     }
 }

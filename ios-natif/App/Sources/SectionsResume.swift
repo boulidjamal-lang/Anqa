@@ -246,6 +246,7 @@ struct TuileResume: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Theme.gris)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right")
                         .font(.caption2.weight(.bold))

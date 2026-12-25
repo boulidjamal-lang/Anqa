@@ -182,12 +182,12 @@ public enum DatesFr {
         return "\(p.j) \(mois[p.m - 1])"
     }
 
-    /// Une de ces dates après « le », dans une phrase : « le 1er févr. ». L'appli web écrit « le 1 févr. ».
+    /// Une de ces dates après « le », dans une phrase : « le 1er févr. », d'un seul tenant. L'appli web écrit « le 1 févr. ».
     public static func apresLe(_ date: String) -> String {
         guard Regles.natives else { return date }
         var mots = date.components(separatedBy: " ")
         if let i = mots.prefix(2).firstIndex(of: "1") { mots[i] = "1er" }
-        return mots.joined(separator: " ")
+        return mots.joined(separator: "\u{a0}")
     }
 
     /// L'heure d'un instant (millisecondes), au fuseau donné : « 17:30 » (`heureSeance`). Rien sans instant.

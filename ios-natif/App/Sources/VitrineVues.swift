@@ -135,9 +135,9 @@ struct TuileBadge: View {
             Text(badge.nom).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
             Text(badge.detail).font(.system(size: 11.5)).foregroundStyle(Theme.gris).multilineTextAlignment(.center).lineLimit(2)
         }
-        .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .carteOlive(20, fond: fond)
         .accessibilityElement(children: .combine)
         .accessibilityValue(badge.ok ? "gagné" : "pas encore")

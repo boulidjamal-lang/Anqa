@@ -130,8 +130,9 @@ struct FeuilleOlive: View {
             // Une barre pleine : les bulles défilent dessous sans brouiller son nom.
             .toolbarBackground(Theme.fond, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            // iOS passe la barre en blanc sur noir dès qu'une bulle foncée défile dessous ; ici son fond est plein : elle garde le thème.
-            .toolbarColorScheme(schema, for: .navigationBar)
+            // En clair, iOS passe la barre en blanc sur noir dès qu'une bulle foncée défile dessous ; ici son fond est plein : elle garde
+            // le thème. En sombre, rien à lui dire (et le lui dire blanchirait « Fermer »).
+            .toolbarColorScheme(schema == .light ? .light : nil, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {

@@ -70,7 +70,7 @@ struct FeuilleReglagesMuscu: View {
             HStack(spacing: 6) {
                 Text("Muscle").frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(ZonesVolume.ordre, id: \.self) { zone in
-                    Text(Self.court(zone)).frame(width: 54)
+                    Text(Self.court(zone)).frame(width: 46)
                 }
                 Color.clear.frame(width: 28, height: 1)
             }
@@ -155,14 +155,14 @@ private struct LigneZoneReglage: View {
             Text(ligne.nom)
                 .font(.subheadline.weight(ligne.perso ? .bold : .regular))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.65)
                 .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(ZonesVolume.ordre, id: \.self) { zone in
                 TextField("", text: Binding(get: { textes[zone] ?? String(ligne[zone]) }, set: { textes[zone] = $0 }))
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.center)
                     .font(.subheadline.monospacedDigit())
-                    .frame(width: 54, height: 34)
+                    .frame(width: 46, height: 34)
                     .background(Theme.champ, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(TeintesZones.fond(zone), lineWidth: 1.5))
                     .focused($focus, equals: zone)

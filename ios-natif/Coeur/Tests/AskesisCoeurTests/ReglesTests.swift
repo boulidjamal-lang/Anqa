@@ -230,6 +230,32 @@ final class ReglesMoyennesTests: XCTestCase {
         XCTAssertEqual(z.titreSemaine, "7 derniers jours · 15 déc – 21 déc")
     }
 
+    /// Le conseil d'Hector sur les muscles compte comme le corps de Séance : sur 7 jours, le lundi aussi.
+    func testHectorCompteLesMusclesCommeSeance() {
+        // Chaque samedi depuis quatre semaines, trois séries de développé couché ; le dernier samedi, autant qu'on veut.
+        func conseil(_ series: Int) -> (ConstatCoach?, Carnet) {
+            let lundi = "2026-12-21"
+            let samedis = (0..<4).map { k in seance(Jours.decaler("2026-12-19", -7 * k), [("e1", (0..<(k == 0 ? series : 3)).map { _ in serie(60, 8) })], id: "s\(k)") }
+            var c = Coffre()
+            c.seances = samedis
+            // Ce lundi-là, à 10 h.
+            let carnet = Carnet(coffre: c), instant = Date(timeIntervalSince1970: 1_797_811_200 + 10 * 3600)
+            let constats = Calculs(coffre: c, aujourdHui: lundi).constatsCoach(ContexteCoach(jour: lundi, carnet: carnet, aliments: [], maintenant: instant))
+            return (constats.first { $0.cle.hasPrefix("volume") }, carnet)
+        }
+        let (peu, carnet) = conseil(3), auSoir = "2026-12-21"
+        XCTAssertEqual(carnet.corpsSemaine(aujourdHui: auSoir).series, 3)
+        XCTAssertEqual(carnet.series7Jours(auSoir).groupes["epaules"], 1.5)
+        func dit(_ c: ConstatCoach?) -> String { (c?.court ?? "rien").replacingOccurrences(of: "\u{a0}", with: " ") }
+        XCTAssertEqual(dit(peu), "En 7 jours, tes <b>épaules</b> n'ont eu que 1,5 série.")
+        XCTAssertEqual(dit(conseil(30).0), "<b>Pectoraux</b> : 30 séries en 7 jours, c'est trop.")
+        XCTAssertTrue(dit(conseil(0).0).hasSuffix("n'ont pas travaillé."), "rien coché samedi : " + dit(conseil(0).0))
+        // L'appli web compte depuis lundi, et ne dit rien avant le jeudi.
+        Regles.natives = false
+        defer { Regles.natives = true }
+        XCTAssertNil(conseil(3).0)
+    }
+
     // MARK: Moyennes par semaine
 
     private func journeeCardio(_ min: Double) -> JSONValeur { ["workouts": [["type": "course", "time": .nombre(min), "intensite": 2]], "meals": ["lunch": [["name": "Riz", "grams": 200, "kcal": 1800]]]] }
@@ -885,10 +911,11 @@ final class ReglesTendanceTests: XCTestCase {
         XCTAssertEqual(DatesFr.apresLe("1 févr. 2027"), "1 févr. 2027", "comme l'appli web")
         Regles.natives = true
         defer { Regles.natives = false }
-        XCTAssertEqual(DatesFr.apresLe("1 févr. 2027"), "1er févr. 2027")
-        XCTAssertEqual(DatesFr.apresLe("mar. 1 déc."), "mar. 1er déc.")
-        XCTAssertEqual(DatesFr.apresLe("11 févr. 2027"), "11 févr. 2027")
-        XCTAssertEqual(DatesFr.apresLe("lun. 21 déc."), "lun. 21 déc.")
+        func dit(_ date: String) -> String { DatesFr.apresLe(date).replacingOccurrences(of: "\u{a0}", with: " ") }
+        XCTAssertEqual(DatesFr.apresLe("1 févr. 2027"), "1er\u{a0}févr.\u{a0}2027", "d'un seul tenant")
+        XCTAssertEqual(dit("mar. 1 déc."), "mar. 1er déc.")
+        XCTAssertEqual(dit("11 févr. 2027"), "11 févr. 2027")
+        XCTAssertEqual(dit("lun. 21 déc."), "lun. 21 déc.")
         // La projection de Progrès, jusqu'au 1er février.
         var c = Coffre()
         c.profil = ["height": 178, "age": 29, "gender": "m", "weight": 74, "poidsVise": 72]
@@ -897,7 +924,7 @@ final class ReglesTendanceTests: XCTestCase {
             c.journees = [:]
             for k in 0..<30 { c.journees[Jours.decaler("2026-12-08", -k)] = ["weight": .nombre(74 + Double(k) * (0.02 + Double(graine) * 0.001))] }
             let s = Calculs(coffre: c, aujourdHui: "2026-12-08").seriesProgres(), p = s.projection(s.bilan(.jours30))
-            if p?.date?.hasSuffix("-01") == true { vus += 1; XCTAssertTrue(s.texte(p).contains("vers le 1er "), s.texte(p)) }
+            if p?.date?.hasSuffix("-01") == true { vus += 1; XCTAssertTrue(s.texte(p).contains("vers le 1er\u{a0}"), s.texte(p)) }
         }
         XCTAssertGreaterThan(vus, 0, "aucun premier du mois parmi les essais")
     }

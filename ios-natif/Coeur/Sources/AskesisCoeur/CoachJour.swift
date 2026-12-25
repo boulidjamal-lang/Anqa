@@ -629,24 +629,27 @@ extension Calculs {
                     court: "Ta séance <b>\(echapper(nomPrevu(prevue)))</b> n'est pas faite.")
         }
 
-        // 8. Volume de la semaine par muscle (à partir du jeudi) : trop peu, ou trop.
+        // 8. Volume de la semaine par muscle (à partir du jeudi) : trop peu, ou trop. Dans l'app, les 7 derniers jours, comme le
+        // corps de Séance : le lundi n'efface rien, et le conseil vaut tous les jours.
         if auj && !histo.isEmpty {
+            let natif = Regles.natives
             var semaine = Carnet.SeriesCumulees(), repere: [String: Double] = [:]
-            let lundi = Calculs.lundiDe(aujourdHui), dimanche = Jours.decaler(lundi, 6)
+            let lundi = natif ? Jours.decaler(aujourdHui, -6) : Calculs.lundiDe(aujourdHui), dimanche = Jours.decaler(lundi, 6)
             for s in histo where !MathJS.avant(date(s), lundi) && !MathJS.avant(dimanche, date(s)) {
                 carnet.ajouterSeriesParGroupe(&semaine, Carnet.exercices(s), jour: date(s), repere: &repere, profil: carnet.profil)
             }
             if let active = c.seanceActive { carnet.ajouterSeriesParGroupe(&semaine, Carnet.exercices(active), jour: aujourdHui, repere: &repere, profil: carnet.profil) }
             let series = semaine.groupes
-            let quatreSem = groupesDe(histo.filter { !MathJS.avant(date($0), Jours.decaler(jour, -28)) && MathJS.avant(date($0), Calculs.lundiDe(jour)) }).groupes
+            let quatreSem = groupesDe(histo.filter { !MathJS.avant(date($0), Jours.decaler(jour, -28)) && MathJS.avant(date($0), natif ? lundi : Calculs.lundiDe(jour)) }).groupes
+            let duree = natif ? "en 7 jours" : "cette semaine"
             let seuils: (String) -> ZonesVolume.Seuils? = { ZonesVolume.seuils($0, profil: carnet.profil) }
             let trop = Coach.groupesPrincipaux.filter { g in seuils(g).map { (series[g] ?? 0) >= $0.mrv } ?? false }
             if let g = trop.first, let s = seuils(g) {
                 let m = muscles([g])
                 ajouter("volume-trop", 38, "volume",
-                        "\(m.pluriel ? "Tes" : "Ton") <b>\(m.noms)</b> en \(m.pluriel ? "sont" : "est") à \(ZonesVolume.formatSeries(series[g] ?? 0)) séries cette semaine, au-delà de ce que tu récupères (\(JSONValeur.chaineJS(s.mrv))) : allège la prochaine séance.",
-                        court: "<b>\(echapper(Bibliotheque.nomGroupe(g)))</b> : \(ZonesVolume.formatSeries(series[g] ?? 0)) séries cette semaine, c'est trop.")
-            } else if jourSemaineMaintenant >= 3 {
+                        "\(m.pluriel ? "Tes" : "Ton") <b>\(m.noms)</b> en \(m.pluriel ? "sont" : "est") à \(ZonesVolume.formatSeries(series[g] ?? 0)) séries \(duree), au-delà de ce que tu récupères (\(JSONValeur.chaineJS(s.mrv))) : allège la prochaine séance.",
+                        court: "<b>\(echapper(Bibliotheque.nomGroupe(g)))</b> : \(ZonesVolume.formatSeries(series[g] ?? 0)) séries \(duree), c'est trop.")
+            } else if natif || jourSemaineMaintenant >= 3 {
                 let peu = Coach.groupesPrincipaux.filter { g in seuils(g).map { (quatreSem[g] ?? 0) > 0 && (series[g] ?? 0) < $0.mev } ?? false }
                     .enumerated().sorted { a, b in
                         let ra = (series[a.element] ?? 0) / seuils(a.element)!.mev, rb = (series[b.element] ?? 0) / seuils(b.element)!.mev
@@ -654,12 +657,12 @@ extension Calculs {
                     }.map(\.element)
                 if let g = peu.first, let s = seuils(g) {
                     let n = series[g] ?? 0, m = muscles([g]), v = m.pluriel ? "ont" : "a"
-                    let travail = n != 0 ? "n'\(v) eu que \(ZonesVolume.formatSeries(n)) série\(n > 1 ? "s" : "")" : "n'\(v) pas encore travaillé"
+                    let travail = n != 0 ? "n'\(v) eu que \(ZonesVolume.formatSeries(n)) série\(natif ? ZonesVolume.pluriel(n) : n > 1 ? "s" : "")" : natif ? "n'\(v) pas travaillé" : "n'\(v) pas encore travaillé"
                     let aussi = peu.count > 1 ? " (\(echapper(Coach.liste(peu.dropFirst().prefix(2).map { Bibliotheque.nomGroupe($0).lowercased() }))) aussi)" : ""
                     ajouter("volume", 26, "volume",
-                            "Cette semaine, \(m.det) <b>\(m.noms)</b> \(travail) : vise au moins \(JSONValeur.chaineJS(s.mev)) séries pour progresser\(aussi).",
+                            "\(natif ? "En 7 jours" : "Cette semaine"), \(m.det) <b>\(m.noms)</b> \(travail) : vise au moins \(JSONValeur.chaineJS(s.mev)) séries pour progresser\(aussi).",
                             ActionCoach(libelle: "Voir mes muscles", geste: .voirMuscles),
-                            court: "Cette semaine, \(m.det) <b>\(m.noms)</b> \(travail).")
+                            court: "\(natif ? "En 7 jours" : "Cette semaine"), \(m.det) <b>\(m.noms)</b> \(travail).")
                 }
             }
         }

@@ -189,6 +189,7 @@ struct FeuilleExercice: View {
                 TuileFiche(titre: "Séries", valeur: String(fiche.series))
                 TuileFiche(titre: "Dernière fois", valeur: fiche.derniere)
             }
+            .memeHauteur()
             .ligneDeCartes()
         }
         if fiche.seances > 0 {
@@ -321,9 +322,9 @@ struct TuileFiche: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
-        .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
         .padding(.horizontal, 11)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .carteOlive(18)
         .accessibilityElement(children: .combine)
     }

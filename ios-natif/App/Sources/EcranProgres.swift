@@ -787,7 +787,8 @@ struct SectionsRepas: View {
         Section {
             Picker("Courbe affichée", selection: $courbe) {
                 ForEach(repas.courbes) { c in
-                    Text(c.onglet).tag(c.cle)
+                    // « Calories » ne tenait pas sur un petit iPhone.
+                    Text(c.cle == "kcal" ? "kcal" : c.onglet).tag(c.cle)
                 }
             }
             .pickerStyle(.segmented)

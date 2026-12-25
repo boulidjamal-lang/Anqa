@@ -61,6 +61,7 @@ struct CarteDefi: View {
             HStack {
                 Button("Refuser") { Task { await modele.repondreAuDefi(defi, accepter: false) } }
                     .buttonStyle(.bordered)
+                    .controlSize(.small)
                 Spacer()
                 Button("Relever le défi") { Task { await modele.repondreAuDefi(defi, accepter: true) } }
                     .buttonStyle(.petit)

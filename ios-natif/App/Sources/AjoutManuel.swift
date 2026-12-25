@@ -30,7 +30,7 @@ struct AjoutManuel: View {
     private var apercu: String? {
         guard let aliment = Repas.alimentManuel(saisie) else { return nil }
         func valeur(_ cle: String) -> String { ModeleRepas.nombre(aliment[cle]?.nombreOuZero ?? 0) }
-        return "\(valeur("kcal")) kcal · protéines \(valeur("p")) g · glucides \(valeur("c")) g · lipides \(valeur("f")) g"
+        return "\(valeur("kcal")) kcal · protéines\u{a0}\(valeur("p"))\u{a0}g · glucides\u{a0}\(valeur("c"))\u{a0}g · lipides\u{a0}\(valeur("f"))\u{a0}g"
     }
 
     var body: some View {

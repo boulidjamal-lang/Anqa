@@ -325,8 +325,10 @@ extension Calculs {
             }.prefix(2).map(\.element)
             if let premier = faibles.first {
                 let noms = faibles.map { Bibliotheque.nomGroupe($0) }, v = moyenne[premier] ?? 0
+                let serie = "\(ZonesVolume.formatSeries(v)) série\(v >= 2 ? "s" : "")", minimum = js(seuils(premier)?.mev ?? 0)
                 faits.append(ProgresResume.Fait(icone: "⚠️", teinte: "rouge", gras: noms.joined(separator: " et "), suite: " en retrait",
-                                                sous: "\(ZonesVolume.formatSeries(v)) série\(v >= 2 ? "s" : "") / semaine en moyenne pour \(noms[0].lowercased()) : vise au moins \(js(seuils(premier)?.mev ?? 0))."))
+                                                sous: Regles.natives ? "\(noms[0]) : \(serie) par semaine en moyenne. Vise au moins \(minimum)."
+                                                    : "\(serie) / semaine en moyenne pour \(noms[0].lowercased()) : vise au moins \(minimum)."))
             }
         }
         if let proteines = b.protParKg {

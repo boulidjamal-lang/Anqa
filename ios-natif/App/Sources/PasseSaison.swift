@@ -373,12 +373,13 @@ struct FeuilleBilanSaison: View {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         ForEach(bilan.chiffres) { c in
                             VStack(alignment: .leading, spacing: 4) {
-                                Image(systemName: c.symbole).font(.subheadline).foregroundStyle(Theme.gris)
+                                // Les symboles n'ont pas tous la même hauteur : une place égale, pour des tuiles alignées.
+                                Image(systemName: c.symbole).font(.subheadline).foregroundStyle(Theme.gris).frame(height: 20)
                                 Text(c.valeur).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
                                 Text(c.libelle).font(.caption).foregroundStyle(Theme.gris)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(14)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                             .carteOlive(18)
                             .accessibilityElement(children: .combine)
                         }
