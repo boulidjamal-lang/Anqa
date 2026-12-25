@@ -200,6 +200,7 @@ struct EcranSeance: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
+                    .id("haut")
             }
             // L'écart avec la suite est au bas de la rangée des gymbros.
             .listSectionSpacing(0)
@@ -229,6 +230,8 @@ struct EcranSeance: View {
             }
         }
         .animation(.snappy, value: astuce?.astuce.id)
+        // Musculation / Cardio se change même au bas de la page : l'autre commence par son début.
+        .onChange(of: modeAffiche.wrappedValue) { _, _ in defilement.scrollTo("haut", anchor: .top) }
         // « Astuces de la musculation » (Profil › Aide) : la première vient à l'écran.
         .onChange(of: application.astucesRelancees) { _, _ in defilement.montrerAstuce() }
         .task {

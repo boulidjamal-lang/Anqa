@@ -759,6 +759,16 @@ final class EnchainementsTests: XCTestCase {
             XCTAssertEqual(e.frame.midY, rond.midY, accuracy: 5, "\(nom) sur la ligne du rond")
             XCTAssertLessThanOrEqual(e.frame.maxX, rond.minX, "\(nom) à gauche du rond")
         }
+        // Le choix Musculation / Cardio est gardé d'une ouverture à l'autre : si ce test s'arrête sur le cardio, il rend la
+        // musculation à ceux d'après.
+        addTeardownBlock { @MainActor in
+            guard (self.testRun?.totalFailureCount ?? 0) > 0 else { return }
+            self.app.terminate()
+            self.app.launchArguments = ["-demo", "seance"]
+            self.app.launch()
+            let muscu = self.app.buttons["Musculation"].firstMatch
+            if muscu.waitForExistence(timeout: 60) { muscu.tap() }
+        }
         ouvrir("seance", "Séance du jour")
         photo("haut-seance")
         XCTAssertFalse(app.navigationBars["Séance"].exists, "plus de grand titre")
@@ -776,6 +786,11 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertTrue(contenant("Minutes actives").waitForExistence(timeout: 5), "le cardio s'ouvre")
         attendre(1)
         photo("haut-cardio")
+        XCTAssertTrue(app.buttons["Gymbros, 1 demande à accepter"].isHittable, "par son début, même demandé au bas de la page")
+        app.swipeUp()
+        attendre(1)
+        app.buttons["Musculation"].firstMatch.tap()
+        XCTAssertTrue(contenant("Séance du jour").waitForExistence(timeout: 5), "et la musculation aussi")
         app.buttons["Progrès"].firstMatch.tap()
         attendre(1.5)
         photo("haut-progres")
