@@ -144,8 +144,8 @@ struct EcranRepas: View {
             if let annonce = application.annonce {
                 Section {
                     BandeauAnnonce(annonce: annonce) { withAnimation(.snappy) { application.fermerAnnonce() } }
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                        .padding(.top, 8)
+                        .ligneDeCartes()
                 }
             }
             // Les premiers pas, tant qu'ils ne sont pas masqués : des étapes qui se cochent toutes seules.

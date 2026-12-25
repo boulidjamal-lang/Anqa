@@ -182,6 +182,14 @@ public enum DatesFr {
         return "\(p.j) \(mois[p.m - 1])"
     }
 
+    /// Une de ces dates après « le », dans une phrase : « le 1er févr. ». L'appli web écrit « le 1 févr. ».
+    public static func apresLe(_ date: String) -> String {
+        guard Regles.natives else { return date }
+        var mots = date.components(separatedBy: " ")
+        if let i = mots.prefix(2).firstIndex(of: "1") { mots[i] = "1er" }
+        return mots.joined(separator: " ")
+    }
+
     /// L'heure d'un instant (millisecondes), au fuseau donné : « 17:30 » (`heureSeance`). Rien sans instant.
     public static func heure(_ ms: JSONValeur?, fuseau: TimeZone) -> String {
         guard MathJS.vrai(ms), let t = ms?.nombreJS, t.isFinite, abs(t) <= 8.64e15 else { return "" }
@@ -1092,7 +1100,7 @@ public final class Entrainement {
         if derniere == 0 || t - derniere <= SeanceEnCours.inactiviteMs || oubliVu == derniere { return nil }
         oubliVu = derniere
         let jour = DatesFr.jour(derniere, fuseau: fuseau), auj = depot.aujourdHui(), heure = DatesFr.heure(derniere, fuseau: fuseau)
-        let quand = jour == auj ? heure : jour == Jours.decaler(auj, -1) ? "hier " + heure : "le \(DatesFr.jourEtMois(jour)) à \(heure)"
+        let quand = jour == auj ? heure : jour == Jours.decaler(auj, -1) ? "hier " + heure : "le \(DatesFr.apresLe(DatesFr.jourEtMois(jour))) à \(heure)"
         if s.seriesFaites > 0 {
             let min = MathJS.max(1, MathJS.arrondi(s.duree(t) / 60000))
             return Oubli(question: "Ta séance « \(s.nom) » est en pause depuis \(quand).\n\nLa terminer ? Elle comptera \(JSONValeur.nombreFr(min)) \(abs(min) >= 2 ? "minutes" : "minute") : le temps passé sans rien toucher n'est pas compté.",

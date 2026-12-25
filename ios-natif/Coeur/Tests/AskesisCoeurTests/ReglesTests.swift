@@ -220,6 +220,11 @@ final class ReglesMoyennesTests: XCTestCase {
         XCTAssertEqual(corps.series, 3)
         XCTAssertEqual(corps.seriesPrecedentes, 1)
         XCTAssertEqual(corps.libelle, "7 derniers jours")
+        // Rien depuis lundi : la séance à faire reste devant « Ta semaine ». Une série le lundi, et c'est l'inverse.
+        XCTAssertFalse(corps.commencee)
+        XCTAssertFalse(carnet([seance("2026-12-20", [("e1", [serie(60, 8)])])]).corpsSemaine(aujourdHui: "2026-12-21").commencee, "le dimanche est la semaine d'avant")
+        XCTAssertTrue(carnet([seance("2026-12-21", [("e1", [serie(60, 8)])])]).corpsSemaine(aujourdHui: "2026-12-24").commencee)
+        XCTAssertFalse(carnet([seance("2026-12-21", [("e1", [serie(60, 8, false)])])]).corpsSemaine(aujourdHui: "2026-12-24").commencee, "aucune série cochée")
         let z = c.progresZones(aujourdHui: "2026-12-21")
         XCTAssertEqual(z.principales.first { $0.groupe == "pectoraux" }?.cases.last?.texte, "3")
         XCTAssertEqual(z.titreSemaine, "7 derniers jours · 15 déc – 21 déc")
@@ -874,6 +879,27 @@ final class ReglesTendanceTests: XCTestCase {
             let poids = try XCTUnwrap(calculs.constatsCoach(ContexteCoach(jour: auj, carnet: Carnet(coffre: c), aliments: [], maintenant: maintenant)).first { $0.cle == "poids" })
             XCTAssertTrue(poids.texte.contains("vers le <b>\(Coach.dateLongue(date))</b>"), "\(poids.texte) — Progrès dit \(date)")
         }
+    }
+
+    func testLePremierDuMoisSEcrit1er() {
+        XCTAssertEqual(DatesFr.apresLe("1 févr. 2027"), "1 févr. 2027", "comme l'appli web")
+        Regles.natives = true
+        defer { Regles.natives = false }
+        XCTAssertEqual(DatesFr.apresLe("1 févr. 2027"), "1er févr. 2027")
+        XCTAssertEqual(DatesFr.apresLe("mar. 1 déc."), "mar. 1er déc.")
+        XCTAssertEqual(DatesFr.apresLe("11 févr. 2027"), "11 févr. 2027")
+        XCTAssertEqual(DatesFr.apresLe("lun. 21 déc."), "lun. 21 déc.")
+        // La projection de Progrès, jusqu'au 1er février.
+        var c = Coffre()
+        c.profil = ["height": 178, "age": 29, "gender": "m", "weight": 74, "poidsVise": 72]
+        var vus = 0
+        for graine in 0..<60 {
+            c.journees = [:]
+            for k in 0..<30 { c.journees[Jours.decaler("2026-12-08", -k)] = ["weight": .nombre(74 + Double(k) * (0.02 + Double(graine) * 0.001))] }
+            let s = Calculs(coffre: c, aujourdHui: "2026-12-08").seriesProgres(), p = s.projection(s.bilan(.jours30))
+            if p?.date?.hasSuffix("-01") == true { vus += 1; XCTAssertTrue(s.texte(p).contains("vers le 1er "), s.texte(p)) }
+        }
+        XCTAssertGreaterThan(vus, 0, "aucun premier du mois parmi les essais")
     }
 }
 

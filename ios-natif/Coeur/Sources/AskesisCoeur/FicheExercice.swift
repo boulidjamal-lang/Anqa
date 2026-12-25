@@ -167,8 +167,11 @@ extension Carnet {
                          note: "Fais au moins une série de cet exercice pour te situer. Repères pour ton poids (\(corps) kg), en charge maximale sur 1 répétition :")
         }
         let jour = best.date?.texte ?? MathJS.cle(best.date)
+        // Dans l'app : « 60 kg × 12 hier », pas « le Hier ».
+        let proche = DatesFr.proche(jour, aujourdHui: aujourdHui), recent = jour == aujourdHui || jour == Jours.decaler(aujourdHui, -1)
+        let quand = Regles.natives && recent ? proche.lowercased() : "le " + DatesFr.apresLe(proche)
         return Jauge(paliers: paliers, position: n.position, rang: n.rang, titre: "\(n.nom ?? "") · plus fort que ~\(JSONValeur.chaineJS(centile)) % des pratiquants",
-                     note: "1RM estimé \(JSONValeur.chaineJS(MathJS.arrondi(best.valeur))) kg (\(JSONValeur.nombreFr(MathJS.nombre(best.poids))) kg × \(MathJS.cle(best.reps)) le \(DatesFr.proche(jour, aujourdHui: aujourdHui))) · "
+                     note: "1RM estimé \(JSONValeur.chaineJS(MathJS.arrondi(best.valeur))) kg (\(JSONValeur.nombreFr(MathJS.nombre(best.poids))) kg × \(MathJS.cle(best.reps)) \(quand)) · "
                         + "\(MathJS.fixe(ratio, 2).replacingOccurrences(of: ".", with: ",")) × ton poids de corps (\(corps) kg)")
     }
 }

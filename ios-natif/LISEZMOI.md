@@ -532,9 +532,10 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
 - **Conseil des repas** : ce qui reste aujourd'hui, partagé entre les repas encore vides.
 - **Pesées** (`Pesees.swift`, `PeseesVues.swift`) : la première du matin (dès 4 h) ; à plus de 3 kg de l'habitude, une question ; une pesée effacée n'est
   jamais reprise de la balance ni de Santé (`profil.peseesRetirees`). La courbe : `Tendance.swift`, relue dans les deux sens, sans le retard d'une moyenne.
-- **Séances** (`ReglesMuscu.swift`, `EditionSeance.swift`) : seules les séries cochées comptent ; les 7 derniers jours au lieu de la semaine du lundi ; les
-  étirements ne sont pas des séries ; la barre de chaque exercice (10, 15 ou 20 kg, 10 d'office pour une EZ, `profil.barres`) ; la progression d'un
-  exercice en 1RM estimé. Une séance finie se corrige, une séance oubliée se note après coup ; supprimée, ses calories partent du jour avec elle.
+- **Séances** (`ReglesMuscu.swift`, `EditionSeance.swift`) : seules les séries cochées comptent ; les 7 derniers jours au lieu de la semaine du lundi (qui ne
+  dit plus que l'ordre dans Séance : rien depuis lundi, la séance à faire passe devant « Ta semaine ») ; les étirements ne sont pas des séries ; la
+  barre de chaque exercice (10, 15 ou 20 kg, 10 d'office pour une EZ, `profil.barres`) ; la progression d'un exercice en 1RM estimé. Une séance finie
+  se corrige, une séance oubliée se note après coup ; supprimée, ses calories partent du jour avec elle.
 - **Moyennes par semaine** : sur les semaines vécues, sans celle en cours.
 - **Séances d'Apple Santé** (`SanteSeances.swift`) : la montre, Strava… rejoignent le cardio à leur jour, avec durée, distance et intensité (cœur moyen). Ni
   la marche (les pas la comptent), ni la musculation (l'app la note), ni une séance déjà notée à la main ; retirée, elle ne revient pas.

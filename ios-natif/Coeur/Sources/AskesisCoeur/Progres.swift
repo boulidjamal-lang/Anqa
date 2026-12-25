@@ -464,7 +464,7 @@ extension SeriesProgres {
         if p.eloigne { return "Attention : à ce rythme, tu t'éloignes de ton objectif de \(kg) kg." }
         if p.stable { return "Objectif \(kg) kg : il reste \(JSONValeur.nombreFr(abs(p.reste ?? 0))) kg." }
         if (p.jours ?? 0) > 730 { return "À ce rythme, ton objectif de \(kg) kg est encore loin (plus de 2 ans)." }
-        return "À ce rythme, objectif \(kg) kg vers le \(DatesFr.courtePg(p.date ?? "", aujourdHui: aujourdHui))."
+        return "À ce rythme, objectif \(kg) kg vers le \(DatesFr.apresLe(DatesFr.courtePg(p.date ?? "", aujourdHui: aujourdHui)))."
     }
 
     /// Progrès › Corps sur une période (`afficherChiffresClesPoids`, `renderChartsPoids`, `renderExtrasCorps`).

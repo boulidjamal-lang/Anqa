@@ -366,7 +366,7 @@ struct EcranSeance: View {
     @ViewBuilder
     private func musculation(_ modele: ModeleSeance, astuce: AstuceAffichee?, defiler: @escaping () -> Void) -> some View {
             // Une semaine commencée : « Ta semaine » d'abord ; sinon la séance à faire passe devant (`renderVitrineMuscu`).
-            if let corps = modele.corps, corps.series > 0 {
+            if let corps = modele.corps, corps.commencee {
                 SectionAstuce(affichee: astuce, id: "seance-corps", defiler: defiler)
                 heroSemaine(modele, corps)
             }
@@ -383,7 +383,7 @@ struct EcranSeance: View {
                         .ligneDeCartes()
                 }
             }
-            if let corps = modele.corps, corps.series == 0 {
+            if let corps = modele.corps, !corps.commencee {
                 SectionAstuce(affichee: astuce, id: "seance-corps", defiler: defiler)
                 heroSemaine(modele, corps)
             }

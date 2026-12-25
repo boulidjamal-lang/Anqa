@@ -75,7 +75,7 @@ struct RangeeGymbros: View {
                         .frame(width: Self.taille, height: Self.taille)
                         .background(Theme.carte, in: Circle())
                         .background(Circle().fill(Theme.ombreCarte).offset(y: 3))
-                        .overlay(alignment: .topTrailing) { if demandes > 0 { pastille(demandes) } }
+                        .overlay(alignment: .topTrailing) { if demandes > 0 { PastilleNombre(demandes).offset(x: 3, y: -3) } }
                 } toucher: { ouvrir(demandes > 0 ? .amis : .activite) }
                 ForEach(amis) { ami in
                     rond(ami.pseudo, ami.quand, ami.enSeance ? Theme.oliveTexte : Theme.gris,
@@ -128,16 +128,6 @@ struct RangeeGymbros: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(dit)
-    }
-
-    private func pastille(_ n: Int) -> some View {
-        Text("\(n)")
-            .font(.system(size: 11.5, weight: .black, design: .rounded))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 5)
-            .frame(minWidth: 19, minHeight: 19)
-            .background(Capsule().fill(Theme.corail).stroke(Theme.fond, lineWidth: 2.5))
-            .offset(x: 3, y: -3)
     }
 }
 
@@ -217,9 +207,9 @@ struct EcranGymbro: View {
     private func contenu(_ modele: ModeleGymbro) -> some View {
         @Bindable var m = modele
         VStack(spacing: 0) {
-            Pastilles(choix: ModeleGymbro.Onglet.allCases.map { o in
-                (o, o == .amis && !modele.demandesRecues.isEmpty ? "\(o.libelle) · \(modele.demandesRecues.count)" : o.libelle)
-            }, selection: $m.onglet, libelle: "Gymbro")
+            let recues = modele.demandesRecues.count
+            Pastilles(choix: ModeleGymbro.Onglet.allCases.map { ($0, $0.libelle) }, selection: $m.onglet, libelle: "Gymbro",
+                      attente: recues > 0 ? [.amis: (nombre: recues, dit: "\(recues) demande\(recues > 1 ? "s" : "") à accepter")] : [:])
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             switch modele.onglet {
@@ -425,6 +415,14 @@ struct EcranGymbro: View {
 
     // MARK: Mes gymbros
 
+    /// Répondre à une demande.
+    private func reponses(_ modele: ModeleGymbro, _ pseudo: String) -> some View {
+        HStack(spacing: 10) {
+            Button("Accepter") { Task { await modele.repondre(pseudo, accepter: true) } }.buttonStyle(.petit)
+            Button("Refuser") { Task { await modele.repondre(pseudo, accepter: false) } }.buttonStyle(.bordered).controlSize(.small).fixedSize()
+        }
+    }
+
     private func amis(_ modele: ModeleGymbro) -> some View {
         List {
             Section {
@@ -452,12 +450,23 @@ struct EcranGymbro: View {
             if !modele.demandesRecues.isEmpty {
                 Section {
                     ForEach(modele.demandesRecues) { l in
-                        HStack(spacing: 12) {
-                            BulleGymbro(pseudo: l.pseudo, taille: 38)
-                            Text("@" + l.pseudo).font(.system(size: 16, weight: .semibold))
-                            Spacer()
-                            Button("Accepter") { Task { await modele.repondre(l.pseudo, accepter: true) } }.buttonStyle(.petit)
-                            Button("Refuser") { Task { await modele.repondre(l.pseudo, accepter: false) } }.buttonStyle(.bordered).controlSize(.small)
+                        let nom = Text("@" + l.pseudo).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                        // Un nom long prend sa ligne, les boutons passent dessous.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 12) {
+                                BulleGymbro(pseudo: l.pseudo, taille: 38)
+                                nom.fixedSize()
+                                Spacer(minLength: 0)
+                                reponses(modele, l.pseudo)
+                            }
+                            HStack(alignment: .top, spacing: 12) {
+                                BulleGymbro(pseudo: l.pseudo, taille: 38)
+                                VStack(alignment: .leading, spacing: 8) {
+                                    nom.minimumScaleFactor(0.7)
+                                    reponses(modele, l.pseudo)
+                                }
+                                Spacer(minLength: 0)
+                            }
                         }
                     }
                 } header: { Text("Demandes reçues") }

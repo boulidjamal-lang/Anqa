@@ -30,6 +30,9 @@ extension Carnet {
         public let zones: [String: String]
         public let series: Int
         public let seances: Int
+        /// Une série faite depuis lundi : « Ta semaine » passe devant la séance à faire. C'est la semaine du calendrier, même
+        /// quand les chiffres portent sur les 7 derniers jours ; sinon la séance à faire ne serait presque jamais la première.
+        public let commencee: Bool
         /// La semaine d'avant, pour une semaine encore vide.
         public let seriesPrecedentes: Int
         public let seancesPrecedentes: Int
@@ -46,7 +49,8 @@ extension Carnet {
         var zones: [String: String] = [:]
         for (g, n) in cumul where n > 0 { if let cle = ZonesVolume.cle(g, n, profil: profil) { zones[g] = cle } }
         func date(_ h: JSONValeur) -> String { MathJS.cle(h["date"]) }
-        let cetteSemaine = historique.filter { !MathJS.avant(date($0), lundi) && !MathJS.avant(auj, date($0)) }
+        func depuis(_ debut: String) -> [JSONValeur] { historique.filter { !MathJS.avant(date($0), debut) && !MathJS.avant(auj, date($0)) } }
+        let cetteSemaine = depuis(lundi)
         let precedente = historique.filter { !MathJS.avant(date($0), lundiPrecedent) && MathJS.avant(date($0), lundi) }
         func series(_ l: [JSONValeur]) -> Int { l.reduce(0) { $0 + Calculs.seriesFaites($1) } }
         let toutes = ZonesVolume.defauts.keys.map { ZonesVolume.cle($0, cumul[$0] ?? 0, profil: profil) ?? "sous" }
@@ -60,6 +64,7 @@ extension Carnet {
             if let b = meilleur(id, dans: duMois), (meilleur(id, dans: avant).map { b.valeur > $0.valeur } ?? true) { records += 1 }
         }
         return CorpsSemaine(libelle: natif ? "7 derniers jours" : Cardio.libelleSemaine(auj), zones: zones, series: series(cetteSemaine), seances: cetteSemaine.count,
+                            commencee: series(depuis(Calculs.lundiDe(auj))) > 0,
                             seriesPrecedentes: series(precedente), seancesPrecedentes: precedente.count,
                             enZoneIdeale: toutes.filter { $0 == "mav" }.count, aTravailler: toutes.filter { $0 == "sous" || $0 == "mv" }.count, records: records)
     }

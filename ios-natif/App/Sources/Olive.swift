@@ -180,6 +180,8 @@ struct BoutonOlivePetit: ButtonStyle {
                 .font(.system(size: 14.5, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white)
                 .lineLimit(1)
+                // Son mot en entier : c'est le texte d'à côté qui se serre.
+                .fixedSize()
                 .padding(.horizontal, 14)
                 .frame(minHeight: 34)
                 .background(Theme.corail, in: Capsule())
@@ -612,6 +614,21 @@ enum ChiffresTouches {
     }
 }
 
+/// Le nombre de choses qui attendent, posé sur le coin d'un rond ou d'un onglet.
+struct PastilleNombre: View {
+    let n: Int
+    init(_ n: Int) { self.n = n }
+
+    var body: some View {
+        Text("\(n)")
+            .font(.system(size: 11.5, weight: .black, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 19, minHeight: 19)
+            .background(Capsule().fill(Theme.corail).stroke(Theme.fond, lineWidth: 2.5))
+    }
+}
+
 /// Un choix en pastilles (à la place des segments du système) : la pastille choisie à l'encre, les autres blanches en relief.
 /// Elles se resserrent pour tenir toutes : la dernière de Progrès (« Muscu ») dépassait, et sa partie dans la marge ne répondait
 /// pas au doigt. Au plus étroit, elles défilent, coupées là où elles cessent de répondre.
@@ -619,6 +636,8 @@ struct Pastilles<Valeur: Hashable>: View {
     let choix: [(valeur: Valeur, titre: String)]
     @Binding var selection: Valeur
     var libelle: String = ""
+    /// Ce qui attend dans un onglet (des demandes) : combien, dans son coin, et la phrase que dit VoiceOver.
+    var attente: [Valeur: (nombre: Int, dit: String)] = [:]
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -649,9 +668,11 @@ struct Pastilles<Valeur: Hashable>: View {
                         .frame(height: 40)
                         .background(choisi ? Theme.encre : Theme.carte, in: Capsule())
                         .background(Capsule().fill(choisi ? Color.clear : Theme.ombreCarte).offset(y: 3))
+                        .overlay(alignment: .topTrailing) { if let a = attente[c.valeur] { PastilleNombre(a.nombre).offset(x: 1, y: -2) } }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(c.titre + (attente[c.valeur].map { ", " + $0.dit } ?? ""))
                 .accessibilityAddTraits(choisi ? .isSelected : [])
             }
         }

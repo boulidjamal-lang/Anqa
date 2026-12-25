@@ -45,7 +45,7 @@ struct EcranConnexion: View {
                         .foregroundStyle(Theme.encre)
                         .multilineTextAlignment(.center)
                     Text(creation ? "Crée ton compte : un compte par personne. Je t'aide à manger juste et à progresser à la salle."
-                                  : "Tes repas, tes séances, tes progrès. Un petit pas par jour.")
+                                  : "Tes repas, tes séances, tes progrès.\nUn petit pas par jour.")
                         .font(.system(size: 16, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.gris)
                         .multilineTextAlignment(.center)

@@ -98,7 +98,7 @@ struct CadranZone: View {
                 Text(cadran.texteSemaine).font(.system(size: 15, weight: .heavy, design: .rounded)).monospacedDigit()
             }
             .frame(width: 66, height: 66)
-            Text(cadran.nom).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+            Text(cadran.nom).font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
             Text(cadran.zoneCourt).font(.system(size: 10, weight: .bold)).foregroundStyle(TeintesZones.texte(cadran.zone)).lineLimit(1)
             if !cadran.texteAujourdHui.isEmpty {
                 Text(cadran.texteAujourdHui).font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.gris)

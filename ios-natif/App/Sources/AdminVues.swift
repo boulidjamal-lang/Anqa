@@ -252,7 +252,7 @@ private struct SectionComptesAdmin: View {
         Section {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.gris)
-                TextField("Rechercher un compte (email ou @pseudo)", text: $modele.recherche)
+                TextField("Email ou @pseudo", text: $modele.recherche)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.emailAddress)

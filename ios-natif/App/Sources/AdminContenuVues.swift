@@ -677,7 +677,7 @@ struct FeuilleMessageAdmin: View {
                     Toggle("Date de fin", isOn: $avecFin)
                     if avecFin { DatePicker("Jusqu'au", selection: $fin, displayedComponents: .date) }
                 }
-                Section("Aperçu") { BandeauAnnonce(annonce: modele.apercu, fermer: nil) }
+                Section("Aperçu") { BandeauAnnonce(annonce: modele.apercu, fermer: nil).ligneDeCartes() }
                 Section {
                     Button(modele.titrePublier) {
                         if let e = modele.empechement { message = e; return }
@@ -689,7 +689,7 @@ struct FeuilleMessageAdmin: View {
                 Section("En ce moment") {
                     if let a = modele.actuel {
                         Text(modele.enLigne).font(.caption).foregroundStyle(Theme.gris)
-                        BandeauAnnonce(annonce: a, fermer: nil)
+                        BandeauAnnonce(annonce: a, carte: false, fermer: nil)
                         Button("Retirer ce message", role: .destructive) { Task { message = await modele.retirer() } }
                     } else if let m = modele.message {
                         Text(m).foregroundStyle(Theme.gris)
@@ -710,10 +710,23 @@ struct FeuilleMessageAdmin: View {
 /// bouton, et la croix qui le ferme pour de bon sur cet appareil.
 struct BandeauAnnonce: View {
     let annonce: Annonce
+    /// Sans sa carte, dans une ligne de liste déjà blanche.
+    var carte = true
     let fermer: (() -> Void)?
     @Environment(\.openURL) private var ouvrir
 
     var body: some View {
+        if carte {
+            contenu
+                .padding(14)
+                .carteOlive(22)
+                .overlay { if annonce.important { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.alerte.opacity(0.45), lineWidth: 1.5) } }
+        } else {
+            contenu
+        }
+    }
+
+    private var contenu: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "megaphone.fill")
                 .font(.subheadline)
@@ -734,8 +747,5 @@ struct BandeauAnnonce: View {
                     .accessibilityLabel("Fermer le message")
             }
         }
-        .padding(12)
-        .background((annonce.important ? Theme.alerte : Theme.encre).opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder((annonce.important ? Theme.alerte : Theme.encre).opacity(0.3), lineWidth: 1))
     }
 }

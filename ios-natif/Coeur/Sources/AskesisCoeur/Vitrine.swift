@@ -201,7 +201,7 @@ extension Calculs {
     public func badgesDeVictoire() -> [Vitrine.Badge] {
         defisGagnes.suffix(12).reversed().map { v in
             Vitrine.Badge(cle: "victoire-" + v.id, nom: "Vainqueur", detail: v.exercice + " · " + DatesFr.courte(v.fin), ok: true, valeur: "1er",
-                          explication: "Premier du défi entre gymbros sur \(v.exercice), terminé le \(DatesFr.courte(v.fin)).", seuils: [], niveau: 0, progres: nil, unite: "",
+                          explication: "Premier du défi entre gymbros sur \(v.exercice), terminé le \(DatesFr.apresLe(DatesFr.courte(v.fin))).", seuils: [], niveau: 0, progres: nil, unite: "",
                           couleurs: Calculs.couleursVictoire)
         }
     }

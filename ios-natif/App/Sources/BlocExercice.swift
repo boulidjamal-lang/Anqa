@@ -231,7 +231,11 @@ struct Pastille: View {
     let vide: Bool
 
     var body: some View {
-        Label(texte, systemImage: icone)
+        // Pas un `Label` : dans une liste, il range son symbole dans une colonne et l'écarte du mot.
+        HStack(spacing: 6) {
+            Image(systemName: icone).accessibilityHidden(true)
+            Text(texte)
+        }
             .font(.footnote.weight(.medium))
             .foregroundStyle(vide ? Theme.gris : Theme.encre)
             .padding(.horizontal, 10)
