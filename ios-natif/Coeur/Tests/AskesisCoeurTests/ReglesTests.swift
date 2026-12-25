@@ -884,6 +884,22 @@ final class ReglesSeancesSanteTests: XCTestCase {
         XCTAssertEqual(sports(d).count, 3)
     }
 
+    func testLaMemeSortieDUneAutreSource() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        // Strava est débranché : il ne reste que la montre, pour la même sortie.
+        let d = depot()
+        d.rangerSeances([course("strava", 7, 49, km: 9.98)], aujourdHui: auj)
+        d.rangerSeances([course("montre", 7, 50)], aujourdHui: auj)
+        XCTAssertEqual(sports(d), [["type": "course", "time": 49, "intensite": 2, "distance": 9.98, "sante": "montre"]])
+        XCTAssertEqual(d.rangerSeances([course("montre", 7, 50)], aujourdHui: auj), [])
+        // Deux trajets pareils le même jour restent deux séances, même lus l'un après l'autre.
+        let v = depot()
+        v.rangerSeances([course("matin", 8, 30)], aujourdHui: auj)
+        v.rangerSeances([course("matin", 8, 30), course("soir", 18, 31)], aujourdHui: auj)
+        XCTAssertEqual(sports(v).map { $0["sante"] }, ["matin", "soir"])
+    }
+
     func testUneSeanceSupprimeeNeRevientPas() async {
         Regles.natives = true
         defer { Regles.natives = false }

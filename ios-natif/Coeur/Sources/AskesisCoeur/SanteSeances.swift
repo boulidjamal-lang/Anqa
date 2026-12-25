@@ -65,13 +65,13 @@ extension Depot {
         }
     }
 
-    /// Range les séances lues dans Santé. Une sortie déjà tapée à la main n'est pas doublée : elle prend la distance qui lui manque.
-    /// Rend les jours complétés.
+    /// Range les séances lues dans Santé. Une sortie déjà tapée à la main n'est pas doublée : elle prend la distance qui lui manque ; celle
+    /// d'une source que Santé n'a plus (Strava débranché, la montre reste) non plus. Rend les jours complétés.
     @discardableResult
     func rangerSeances(_ lues: [Sante.Seance], aujourdHui: String) -> Set<String> {
         var connues = Set<String>()
         for j in coffre.journees.values { for w in j["workouts"]?.liste ?? [] { if let id = w["sante"]?.texte { connues.insert(id) } } }
-        let retirees = seancesRetirees
+        let retirees = seancesRetirees, vues = Set(lues.map(\.id))
         // Une seule par sortie : celle que l'app connaît déjà, sinon celle qui a la distance, sinon la plus longue.
         func rang(_ s: Sante.Seance) -> [Double] { [connues.contains(s.id) || retirees[s.id] != nil ? 0 : 1, (s.km ?? 0) > 0 ? 0 : 1, -s.minutes, s.debut] }
         var gardees: [Sante.Seance] = []
@@ -87,7 +87,7 @@ extension Depot {
                     // Une vitesse impossible (un trajet en voiture oublié) : la durée seule.
                     let km = s.km.flatMap { d in Cardio.unites[s.type] != nil && d > 0 && d / (s.minutes / 60) <= (Cardio.vitessesMax[s.type] ?? .infinity) ? MathJS.arrondi(d * 1000) / 1000 : nil }
                     let deja = ws.firstIndex { w in
-                        w["sante"] == nil && w["type"] == .texte(s.type) && Cardio.estCardio(w) && abs(MathJS.nombre(w["time"], ou: 0) - minutes) <= Swift.max(10, minutes / 4)
+                        !(w["sante"]?.texte.map(vues.contains) ?? false) && w["type"] == .texte(s.type) && Cardio.estCardio(w) && abs(MathJS.nombre(w["time"], ou: 0) - minutes) <= Swift.max(10, minutes / 4)
                     }
                     var w = deja.flatMap { ws[$0].objet } ?? ["type": .texte(s.type), "time": .nombre(minutes), "intensite": .nombre(s.intensite(age: age))]
                     if let km, !(MathJS.nombre(w["distance"]) > 0) { w["distance"] = .nombre(km) }
