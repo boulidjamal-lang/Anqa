@@ -159,8 +159,8 @@ l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réd
 - Les muscles, eux, sont en couleurs (`TeintesZones`) : doré (trop peu), terre (entretien), olive claire (progression), olive (zone idéale), rouge
   (trop). Le doré se voit dès la première série : en gris, un muscle travaillé se confondait avec un muscle au repos. Les muscles visés
   d'un programme ou d'une séance sont corail (`CouleursCorps.cible`).
-- Les lignes des listes gardent le fond du système en clair (`Theme.carte` est la même couleur). En sombre, il est d'un gris froid qui jurait avec les
-  cartes brunes : `FondDeLigne` (posé par la `List` et la `Form` de l'app) met le brun, et garde l'éclat d'une ligne qu'on appuie. Aucun écran n'a à y penser.
+- Les lignes des listes ont la couleur des cartes : `FondDeLigne`, posé par la `List` et la `Form` de l'app, garde l'éclat d'une ligne qu'on appuie. Le
+  fond d'iOS virait au gris froid en sombre, et au gris beige dans une feuille à mi-hauteur. Aucun écran n'a à y penser.
 - Au lancement, iOS montre le fond et le logo (`LogoLancement`, `FondLancement`, faits par `Dessins/logo/lancement.py`), puis `EcranDeLancement` les reprend au même endroit : pas d'éclair blanc.
 - Pas d'encre posée sur toute l'app : un `.foregroundStyle` à la racine éteint la teinte corail des boutons. Les textes
   gardent la couleur du système ; `Color.primary` et `Color.secondary` ne s'emploient plus (`Theme.encre`, `Theme.gris`).

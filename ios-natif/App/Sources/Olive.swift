@@ -218,8 +218,8 @@ extension View {
     }
 }
 
-/// Le fond d'une ligne en sombre : le brun des cartes, plus clair le temps qu'on la touche (iOS n'éclaircit que ses propres
-/// fonds). En clair, le blanc d'iOS convient : il reste.
+/// Le fond d'une ligne : la couleur des cartes, nuancée le temps qu'on la touche (iOS ne nuance que ses propres fonds). Le sien vire au
+/// gris froid en sombre, et au gris beige dans une feuille à mi-hauteur.
 private struct FondDeLigne: UIViewRepresentable {
     func makeUIView(context: Context) -> Vue { Vue() }
     func updateUIView(_ vue: Vue, context: Context) {}
@@ -276,7 +276,6 @@ private struct FondDeLigne: UIViewRepresentable {
 /// la place de la barre d'Olive quand elles sont dans un onglet.
 /// Ce nom cache celui de SwiftUI dans ce module : chaque `List { … }` de l'app passe par ici.
 struct List<Contenu: View>: View {
-    @Environment(\.colorScheme) private var apparence
     @Environment(\.margeBarreOlive) private var marge
     private let contenu: Contenu
 
@@ -286,13 +285,12 @@ struct List<Contenu: View>: View {
 
     var body: some View {
         // Une ligne qui a déjà son fond (un titre sans carte, une teinte) le garde.
-        SwiftUI.List { contenu.listRowBackground(apparence == .dark ? FondDeLigne() : nil) }.fondOlive().margeBas(marge)
+        SwiftUI.List { contenu.listRowBackground(FondDeLigne()) }.fondOlive().margeBas(marge)
     }
 }
 
 /// Les formulaires de l'app, sur le même fond sable (même principe que `List`).
 struct Form<Contenu: View>: View {
-    @Environment(\.colorScheme) private var apparence
     @Environment(\.margeBarreOlive) private var marge
     private let contenu: Contenu
 
@@ -301,7 +299,7 @@ struct Form<Contenu: View>: View {
     }
 
     var body: some View {
-        SwiftUI.Form { contenu.listRowBackground(apparence == .dark ? FondDeLigne() : nil) }.fondOlive().margeBas(marge)
+        SwiftUI.Form { contenu.listRowBackground(FondDeLigne()) }.fondOlive().margeBas(marge)
     }
 }
 

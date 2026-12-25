@@ -16,10 +16,11 @@ struct FeuilleJournee: View {
             List {
                 Section {
                     ForEach(modele.detail.lignes) { ligne in
-                        HStack(alignment: .center, spacing: 12) {
+                        HStack(alignment: .center, spacing: 8) {
                             TuileIcone(symbole: FeuilleJournee.icone(ligne.libelle), taille: 28)
-                            Text(ligne.libelle)
-                            Spacer(minLength: 12)
+                                .padding(.trailing, 4)
+                            Text(ligne.libelle.replacingOccurrences(of: " %", with: "\u{a0}%"))
+                            Spacer(minLength: 0)
                             Text(ligne.valeur).monospacedDigit().foregroundStyle(ligne.total ? Theme.encre : Theme.gris)
                         }
                         .fontWeight(ligne.total ? .semibold : .regular)

@@ -94,6 +94,9 @@ final class ConversationDemo: ConversationIA {
         self.ajout = ajout
     }
 
+    /// Le point du moment arrive à part, comme pour le vrai modèle.
+    func repondre(_ message: String, etat: String) async throws -> String { try await repondre(message) }
+
     func repondre(_ message: String) async throws -> String {
         // L'analyse d'une période (Progrès) : la consigne de l'app, ses chiffres dedans.
         if message.hasPrefix("Tu es un coach nutrition et préparateur physique.") {

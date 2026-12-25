@@ -10,9 +10,9 @@ final class SaisiesTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func ouvrir(_ ecran: String, _ repere: String) {
+    private func ouvrir(_ ecran: String, _ repere: String, avec reglages: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-demo", ecran]
+        app.launchArguments = ["-demo", ecran] + reglages
         app.launch()
         XCTAssertTrue(contenant(repere).waitForExistence(timeout: 90), "l'écran « \(ecran) » ne s'ouvre pas")
         attendre(2)
@@ -173,7 +173,7 @@ final class SaisiesTests: XCTestCase {
         ouvrir("passee", "Volume total")
         let volume = contenant("Volume total").label
         app.buttons["Corriger"].tap()
-        XCTAssertTrue(app.navigationBars["Corriger la séance"].waitForExistence(timeout: 8), "la correction ne s'ouvre pas")
+        XCTAssertTrue(app.navigationBars["Corriger"].waitForExistence(timeout: 8), "la correction ne s'ouvre pas")
         attendre(1)
         let reps = champ("Répétitions de la série 1")
         amener(reps)
@@ -183,7 +183,7 @@ final class SaisiesTests: XCTestCase {
         app.buttons["Enregistrer"].firstMatch.tap()
         attendre(2)
         photo("correction-faite")
-        XCTAssertFalse(app.navigationBars["Corriger la séance"].exists)
+        XCTAssertFalse(app.navigationBars["Corriger"].exists)
         XCTAssertNotEqual(contenant("Volume total").label, volume, "le volume suit la correction")
     }
 
@@ -192,11 +192,11 @@ final class SaisiesTests: XCTestCase {
         ouvrir("seance", "Séance du jour")
         amener(bouton("Séances passées"))
         let avant = bouton("Séances passées").label
-        ouvrir("seance-deja-faite", "Séance déjà faite")
+        ouvrir("seance-deja-faite", "Séance passée")
         photo("deja-faite")
         app.buttons["Enregistrer"].firstMatch.tap()
         attendre(2)
-        XCTAssertFalse(app.navigationBars["Séance déjà faite"].exists, "la séance n'est pas enregistrée")
+        XCTAssertFalse(app.navigationBars["Séance passée"].exists, "la séance n'est pas enregistrée")
         amener(bouton("Séances passées"))
         photo("deja-faite-apres")
         XCTAssertNotEqual(bouton("Séances passées").label, avant, "l'historique compte la séance")
@@ -283,5 +283,56 @@ final class SaisiesTests: XCTestCase {
         let quantite = champ("Quantité de Huile d'olive")
         for _ in 0..<4 where !quantite.exists { app.swipeDown(velocity: .slow) }
         XCTAssertEqual(quantite.value as? String, "10", "une cuillère à soupe, dans la liste")
+    }
+
+    /// Une ligne touchée se teinte sous le doigt, en clair et en sombre : son fond est celui de l'app (`FondDeLigne`), il doit suivre.
+    func testUneLigneToucheeSeTeinte() {
+        for theme in ["clair", "sombre"] {
+            ouvrir("profil", "Affichage et aide", avec: ["-mc_theme", theme])
+            let ligne = bouton("Affichage et aide")
+            amener(ligne)
+            attendre(1)
+            // Dans la marge de gauche de la ligne : rien que son fond.
+            let point = CGPoint(x: 24, y: ligne.frame.midY)
+            let avant = couleur(XCUIScreen.main.screenshot(), point)
+            let vues = photosPendant { ligne.press(forDuration: 1.5) }.map { couleur($0, point) }
+            let ecart = vues.map { zip($0, avant).map { abs($0 - $1) }.max() ?? 0 }.max() ?? 0
+            print("LIGNE|\(theme)|avant \(avant)|pendant \(vues)")
+            photo("ligne-\(theme)")
+            XCTAssertGreaterThan(ecart, 6, "en \(theme), la ligne ne montre pas qu'on la touche : \(avant), \(vues)")
+        }
+    }
+
+    /// Des photos prises pendant un geste : il occupe le fil principal, elles viennent d'un autre.
+    private func photosPendant(_ geste: () -> Void) -> [XCUIScreenshot] {
+        final class Pellicule: @unchecked Sendable {
+            var photos: [XCUIScreenshot] = []
+            var arret = false, finie = false
+        }
+        let p = Pellicule(), ecran = XCUIScreen.main as NSObject
+        DispatchQueue.global(qos: .userInitiated).async {
+            while !p.arret && p.photos.count < 40 {
+                if let vue = ecran.perform(NSSelectorFromString("screenshot"))?.takeUnretainedValue() as? XCUIScreenshot { p.photos.append(vue) }
+                usleep(120_000)
+            }
+            p.finie = true
+        }
+        geste()
+        p.arret = true
+        for _ in 0..<100 where !p.finie { attendre(0.05) }
+        return p.photos
+    }
+
+    /// La couleur d'un point de l'écran sur une photo.
+    private func couleur(_ vue: XCUIScreenshot, _ point: CGPoint) -> [Int] {
+        guard let entiere = vue.image.cgImage else { return [0, 0, 0] }
+        let echelle = CGFloat(entiere.width) / app.frame.width
+        guard let bout = entiere.cropping(to: CGRect(x: (point.x * echelle).rounded(), y: (point.y * echelle).rounded(), width: 1, height: 1)) else { return [0, 0, 0] }
+        var octets = [UInt8](repeating: 0, count: 4)
+        octets.withUnsafeMutableBytes { place in
+            let toile = CGContext(data: place.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            toile?.draw(bout, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        return octets.prefix(3).map(Int.init)
     }
 }

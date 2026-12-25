@@ -70,8 +70,10 @@ struct FeuilleEditionSeance: View {
                         .focused($noteActive)
                 }
             }
+            // Les séries se suivent de près : un exercice tient d'un coup d'œil.
+            .environment(\.defaultMinListRowHeight, 30)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(edition.nouvelle ? "Séance déjà faite" : "Corriger la séance")
+            .navigationTitle(edition.nouvelle ? "Séance passée" : "Corriger")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { BoutonAnnuler() }
@@ -117,6 +119,7 @@ struct FeuilleEditionSeance: View {
         .font(.caption.weight(.semibold))
         .foregroundStyle(Theme.gris)
         .listRowSeparator(.hidden, edges: .bottom)
+        .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 2, trailing: 16))
         .accessibilityHidden(true)
     }
 
@@ -145,6 +148,7 @@ struct FeuilleEditionSeance: View {
             .accessibilityAddTraits(s.wrappedValue.faite ? .isSelected : [])
         }
         .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
     }
 
     private func champ(_ texte: Binding<String>, clavier: UIKeyboardType, nom: String) -> some View {
