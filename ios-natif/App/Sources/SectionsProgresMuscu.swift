@@ -23,8 +23,7 @@ struct SectionsProgresMuscu: View {
                     TuileChiffre(titre: cle.titre, valeur: cle.valeur, evolution: cle.evolution, sens: Self.sens(cle.sens))
                 }
             }
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
+            .ligneDeCartes()
         }
         Section {
             if let vide = muscu.forceVide {

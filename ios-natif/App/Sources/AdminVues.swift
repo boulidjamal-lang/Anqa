@@ -157,8 +157,7 @@ private struct AccueilAdmin: View {
                     TuileVeilleVue(titre: "Erreurs", symbole: "ladybug.fill", tuile: modele.tuileErreurs) { feuille = .erreurs }
                     TuileVeilleVue(titre: "Serveur et SQL", symbole: "server.rack", tuile: modele.tuileServeur) { feuille = .serveur }
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                .ligneDeCartes()
             }
             SectionComptesAdmin(modele: modele)
             Section("Contenu") {
@@ -168,8 +167,7 @@ private struct AccueilAdmin: View {
                     TuileContenuAdmin(titre: "Exercices", sous: "Vidéos, muscles, faisceaux", symbole: "dumbbell.fill") { feuille = .exercices }
                     TuileContenuAdmin(titre: "Message à tous", sous: "Un bandeau chez chacun", symbole: "megaphone.fill") { feuille = .message }
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                .ligneDeCartes()
             }
             Section {
                 Button { feuille = .ia } label: { LigneVers(symbole: "sparkles", titre: "IA", precision: "La fonction serveur et ses limites") }

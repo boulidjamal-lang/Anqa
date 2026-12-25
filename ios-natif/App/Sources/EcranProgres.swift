@@ -259,8 +259,7 @@ struct SectionsCorps: View {
                         TuileCle(cle: cle)
                     }
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                .ligneDeCartes()
             }
         }
         Section(ProgresCorps.titreCourbe) {
@@ -767,8 +766,7 @@ struct SectionsRepas: View {
                         TuileCle(cle: cle)
                     }
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                .ligneDeCartes()
             }
         }
         if let constat = repas.constat {

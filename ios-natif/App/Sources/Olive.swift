@@ -206,6 +206,14 @@ extension View {
             .background(forme.fill(ombre).offset(y: 4))
     }
 
+    /// Des cartes posées dans une ligne de liste, d'un bord à l'autre et sans le fond de la ligne : la place de leur ombre en bas, que la
+    /// ligne couperait.
+    func ligneDeCartes() -> some View {
+        self.padding(.bottom, 4)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+    }
+
     /// Une tuile teintée (un chiffre, ce que dit Hector, ce qui est fini) : son fond et son ombre de la même teinte.
     func tuilePastel(_ pastel: Pastel, rayon: CGFloat = 24) -> some View {
         carteOlive(rayon, fond: pastel.fond, ombre: pastel.ombre)

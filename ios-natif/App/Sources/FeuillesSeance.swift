@@ -189,8 +189,7 @@ struct FeuilleSeancePassee: View {
                         TuileStat(symbole: "scalemass.fill", valeur: detail.volume, libelle: "Volume total")
                         TuileStat(symbole: "trophy.fill", valeur: String(detail.records), libelle: detail.records > 1 ? "Records" : "Record")
                     }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                    .ligneDeCartes()
                 }
                 if !detail.groupes.isEmpty {
                     Section {

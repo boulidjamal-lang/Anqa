@@ -44,8 +44,7 @@ struct FeuilleTableauAdmin: View {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                             ForEach(t.tuiles) { TuileTableauAdmin(tuile: $0) }
                         }
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                        .ligneDeCartes()
                     }
                     if !t.usage.isEmpty {
                         Section {

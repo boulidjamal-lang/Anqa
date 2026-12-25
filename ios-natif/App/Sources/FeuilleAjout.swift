@@ -208,8 +208,7 @@ struct FeuilleAjout: View {
                         }
                         .accessibilityLabel("Choisir une recette")
                     }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                    .ligneDeCartes()
                 }
             }
 
@@ -242,6 +241,7 @@ struct FeuilleAjout: View {
                                 }
                             }
                         }
+                        .padding(.bottom, 4)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)

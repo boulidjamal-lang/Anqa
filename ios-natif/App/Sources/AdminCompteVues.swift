@@ -41,8 +41,7 @@ struct FicheCompteAdmin: View {
             Section { EnteteCompteAdmin(modele: modele) }
                 .listRowBackground(Color.clear)
             Section { FaitsCompteAdmin(faits: modele.faits) }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                .ligneDeCartes()
             Section("Diagnostic") { DiagnosticCompteAdmin(modele: modele) { erreurs = true } }
             Section("Données") { donnees }
             Section("Abonnement") { abonnement }

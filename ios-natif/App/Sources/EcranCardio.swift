@@ -296,8 +296,7 @@ struct SectionsCardio: View {
     var body: some View {
         Section {
             CarteCardio(ecran: ecran)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                .ligneDeCartes()
         }
         Section {
             Button(action: ajouter) {
@@ -319,8 +318,7 @@ struct SectionsCardio: View {
                     }
                     BarresCardio(barres: ecran.barres)
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                .ligneDeCartes()
             }
         }
         Section(Calculs.EcranCardio.dernieres) {

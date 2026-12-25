@@ -224,8 +224,7 @@ struct EcranSeance: View {
                             CarteSeanceEnCours(vue: vue)
                         }
                         .buttonStyle(.plain)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                        .ligneDeCartes()
                     }
                 }
             }
@@ -378,12 +377,10 @@ struct EcranSeance: View {
                     } demarrer: {
                         demarrer(duJour.programme.id, modele)
                     }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                    .ligneDeCartes()
                 } else {
                     CartePremiereSeance { demarrer(nil, modele) }
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                        .ligneDeCartes()
                 }
             }
             if let corps = modele.corps, corps.series == 0 {

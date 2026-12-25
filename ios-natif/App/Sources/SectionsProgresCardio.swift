@@ -46,8 +46,7 @@ struct SectionsProgresCardio: View {
                     TuileChiffre(titre: tuile.titre, valeur: tuile.valeur, unite: tuile.unite, evolution: tuile.evolution, sens: tuile.sens)
                 }
             }
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
+            .ligneDeCartes()
         }
         Section(ProgresCardio.titreSemaines) {
             BarresSemaines(barres: cardio.barres, objectif: cardio.objectif)
@@ -84,8 +83,7 @@ struct SectionsProgresCardio: View {
                     TuileRecord(record: record)
                 }
             }
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
+            .ligneDeCartes()
             .id("suite-cardio")
         }
         Section(ProgresCardio.titrePas) {

@@ -49,8 +49,7 @@ struct SectionsResume: View {
                     TuileResume(tuile: tuile) { ouvrir(tuile.onglet) }
                 }
             }
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
+            .ligneDeCartes()
         }
         Section {
             Button { expliquer(resume.maintenance.explication) } label: {
