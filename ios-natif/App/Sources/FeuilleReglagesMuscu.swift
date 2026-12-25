@@ -76,6 +76,8 @@ struct FeuilleReglagesMuscu: View {
             }
             .font(.caption2.weight(.semibold))
             .foregroundStyle(Theme.gris)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             ForEach(modele.zones) { ligne in
                 LigneZoneReglage(ligne: ligne) { zone, valeur in modele.modifierZone(ligne.groupe, zone, valeur) } reinitialiser: { modele.reinitialiserZones(ligne.groupe) }
             }

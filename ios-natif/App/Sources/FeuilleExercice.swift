@@ -315,7 +315,7 @@ struct TuileFiche: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text(titre).font(.caption).foregroundStyle(Theme.gris)
+            Text(titre).font(.caption).foregroundStyle(Theme.gris).lineLimit(1).minimumScaleFactor(0.7)
             Text(valeur)
                 .font(.system(.title3, design: .rounded).weight(.bold))
                 .monospacedDigit()
@@ -493,6 +493,7 @@ struct CourbeExercice: View {
     @Binding var cochees: Set<String>
     /// L'endroit de la courbe qu'on touche, compté en séances.
     @State private var touchee: Double?
+    @Environment(\.dynamicTypeSize) private var tailleDuTexte
 
     /// La séance la plus proche de l'endroit touché.
     private var choisie: Int? {
@@ -521,9 +522,9 @@ struct CourbeExercice: View {
         return (bas - marge)...(haut + marge)
     }
 
-    /// Les séances dont la date s'écrit sous l'axe : six au plus, sans qu'elles se touchent.
+    /// Les séances dont la date s'écrit sous l'axe : six au plus (quatre quand l'iPhone écrit gros), sans qu'elles se touchent.
     private var reperes: [Double] {
-        AxeCourbe.reperes(courbe.dates.count, auPlus: 6).map(Double.init)
+        AxeCourbe.reperes(courbe.dates.count, auPlus: tailleDuTexte >= .xLarge ? 4 : 6).map(Double.init)
     }
 
     var body: some View {
