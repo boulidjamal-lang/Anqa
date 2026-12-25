@@ -106,6 +106,16 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertFalse(contenant("Développé couché avec barre").exists, "c'est la nouvelle séance")
     }
 
+    /// Écrit dans un champ dont le clavier s'ouvre seul. Quand le test bloque l'app plusieurs secondes (un Mac à bout de souffle),
+    /// iOS retire le clavier : un toucher le rend, comme le ferait un doigt.
+    private func taper(_ texte: String, dans champ: XCUIElement) {
+        if !app.keyboards.firstMatch.exists {
+            champ.tap()
+            attendre(1)
+        }
+        champ.typeText(texte)
+    }
+
     /// Un tempo illisible : la feuille le dit et reste ouverte ; corrigé, il est pris.
     func testUnTempoIllisible() {
         ouvrir("edition", "Développé couché avec barre")
@@ -115,13 +125,13 @@ final class EnchainementsTests: XCTestCase {
         let champ = app.textFields.matching(NSPredicate(format: "placeholderValue CONTAINS '3010'")).firstMatch
         XCTAssertTrue(champ.waitForExistence(timeout: 5))
         attendre(1)
-        champ.typeText("3")
+        taper("3", dans: champ)
         app.buttons["OK"].firstMatch.tap()
         attendre(1)
         photo("tempo-refus")
         XCTAssertTrue(contenant("Le tempo s'écrit avec 4 caractères").exists, "pourquoi il est refusé")
         XCTAssertTrue(champ.exists, "la feuille reste ouverte")
-        champ.typeText("010")
+        taper("010", dans: champ)
         app.buttons["OK"].firstMatch.tap()
         attendre(1.5)
         photo("tempo-pris")
@@ -332,14 +342,17 @@ final class EnchainementsTests: XCTestCase {
         let accueil = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Bonjour' OR label BEGINSWITH 'Bonsoir'")).firstMatch
         XCTAssertTrue(defis.firstMatch.waitForExistence(timeout: 90), "les défis se montrent au lancement")
         photo("lancement-1")
+        // Le mot d'accueil ne reste que trois secondes et demie : sur un Mac lent, il est déjà parti quand le test regarde de
+        // nouveau. L'avoir vu une fois suffit.
+        var salue = false
         for _ in 0..<20 {
             let mot = accueil.exists
-            if defis.count == 0 { break }
+            if defis.count == 0 { salue = mot; break }
             XCTAssertFalse(mot, "le mot d'accueil s'écrit par-dessus les défis")
             attendre(0.2)
         }
         XCTAssertEqual(defis.count, 0, "ils rentrent tout seuls dans le palier")
-        XCTAssertTrue(accueil.waitForExistence(timeout: 4), "le mot d'accueil prend leur place")
+        XCTAssertTrue(salue || accueil.exists || accueil.waitForExistence(timeout: 4), "le mot d'accueil prend leur place")
         photo("lancement-2")
         for _ in 0..<20 where accueil.exists { attendre(0.4) }
         XCTAssertFalse(accueil.exists, "puis s'efface")
