@@ -155,11 +155,12 @@ struct FeuilleNouveauDefi: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { fermer() } }
+                ToolbarItem(placement: .cancellationAction) { BoutonAnnuler() }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Lancer") { Task { await modele.lancerDefi() } }.disabled(!modele.peutLancer)
                 }
             }
         }
+        .gardeLaSaisie(modele.brouillon.map { $0.exerciceId != nil || !$0.amis.isEmpty } ?? false, question: "Abandonner ce défi ?", detail: "Il n'est pas encore lancé.")
     }
 }

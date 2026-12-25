@@ -24,6 +24,11 @@ struct EcranCodeBarres: View {
     @State private var numero = 0
     @State private var produit: ProduitScanne?
     @State private var quantite = "100"
+    /// D'où vient la quantité proposée : « comme la dernière fois », « une portion, d'après l'étiquette ».
+    @State private var origine = ""
+    /// Les codes lus par la caméra (l'iPhone vibre à chacun) ; la lampe.
+    @State private var lectures = 0
+    @State private var lampe = false
     @State private var question: String?
     @State private var aCompleter: Repas.Saisie?
     @State private var camera = false
@@ -42,13 +47,28 @@ struct EcranCodeBarres: View {
         Form {
             if camera {
                 Section {
-                    LecteurDeCodes(actif: produit == nil && !cherche && question == nil && aCompleter == nil) { lu in
+                    LecteurDeCodes(actif: produit == nil && !cherche && question == nil && aCompleter == nil, lampe: lampe) { lu in
                         code = lu
+                        lectures += 1
                         chercher()
                     }
                     .frame(height: 220)
                     .listRowInsets(EdgeInsets())
                     .accessibilityLabel("Caméra : vise le code-barres du produit")
+                    .overlay(alignment: .bottomTrailing) {
+                        if LecteurDeCodes.aUneLampe {
+                            Button { lampe.toggle() } label: {
+                                Image(systemName: lampe ? "flashlight.on.fill" : "flashlight.off.fill")
+                                    .font(.system(size: 18, weight: .semibold))
+                                    .foregroundStyle(lampe ? Theme.encre : .white)
+                                    .frame(width: 44, height: 44)
+                                    .background(lampe ? Color.white : Color.black.opacity(0.45), in: Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .padding(12)
+                            .accessibilityLabel(lampe ? "Éteindre la lampe" : "Allumer la lampe")
+                        }
+                    }
                 } footer: {
                     Text("Vise le code-barres du produit.")
                 }
@@ -81,16 +101,22 @@ struct EcranCodeBarres: View {
                         Text(p.provenance).font(.caption).foregroundStyle(Theme.gris)
                     }
                     .accessibilityElement(children: .combine)
-                    HStack {
-                        Text("Quantité")
-                        Spacer()
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Quantité")
+                            if !origine.isEmpty { Text(origine).font(.caption).foregroundStyle(Theme.gris) }
+                        }
+                        Spacer(minLength: 4)
+                        RondReglage(symbole: "minus", libelle: "Moins") { pas(-1, p) }
                         TextField("100", text: $quantite)
                             .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: 90)
+                            .multilineTextAlignment(.center)
+                            .monospacedDigit()
+                            .frame(width: 62)
                             .focused($champ, equals: .quantite)
                             .accessibilityLabel("Quantité en \(p.uniteMontree == "ml" ? "millilitres" : "grammes")")
-                        Text(p.uniteMontree).foregroundStyle(Theme.gris).frame(width: 28, alignment: .leading)
+                        Text(p.uniteMontree).foregroundStyle(Theme.gris)
+                        RondReglage(symbole: "plus", libelle: "Plus") { pas(1, p) }
                     }
                     Button {
                         ajouterAuRepas(p)
@@ -119,6 +145,10 @@ struct EcranCodeBarres: View {
                 Text("Rien ne correspond à ce code-barres ? Note le produit à la main, avec son code : il sera reconnu la prochaine fois.")
             }
         }
+        // Le code est lu : l'iPhone le fait sentir, sans attendre le produit.
+        .sensoryFeedback(.impact(weight: .medium), trigger: lectures)
+        .sensoryFeedback(.success, trigger: produit?.code) { _, nouveau in nouveau != nil }
+        .sensoryFeedback(.error, trigger: question) { _, nouvelle in nouvelle != nil }
         .navigationTitle("Code-barres")
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
@@ -190,7 +220,9 @@ struct EcranCodeBarres: View {
             cherche = false
             switch suite {
             case .trouve(let p):
-                quantite = "100"
+                let proposee = modele.quantiteProposee(p)
+                quantite = SaisieDeQuantite.texte(proposee.quantite)
+                origine = proposee.origine
                 withAnimation { produit = p }
             case .introuvable(let texte):
                 question = texte
@@ -198,8 +230,16 @@ struct EcranCodeBarres: View {
         }
     }
 
+    /// − ou + : le même pas que dans la feuille d'ajout, plus fin pour les petites quantités.
+    private func pas(_ sens: Int, _ p: ProduitScanne) {
+        let q = Repas.nombreSaisi(quantite)
+        quantite = SaisieDeQuantite.texte(Habitudes.suivante(q > 0 ? q : 100, sens: sens, unite: p.uniteMontree))
+        origine = ""
+    }
+
     private func ajouterAuRepas(_ p: ProduitScanne) {
         champ = nil
+        lampe = false
         switch modele.ajouter(p, quantite: quantite) {
         case .ajoute: ajoute()
         case .aCompleter(let remplie): aCompleter = remplie
@@ -207,11 +247,27 @@ struct EcranCodeBarres: View {
     }
 }
 
+/// Une quantité dans un champ : sans espace de milliers, la virgule française.
+enum SaisieDeQuantite {
+    static func texte(_ q: Double) -> String { JSONValeur.chaineJS((q * 10).rounded() / 10).replacingOccurrences(of: ".", with: ",") }
+}
+
 /// La caméra qui lit les codes-barres (EAN-13, EAN-8, UPC-E, Code 128).
 struct LecteurDeCodes: UIViewControllerRepresentable {
     /// La caméra lit tant que c'est vrai.
     let actif: Bool
+    /// La lampe de l'iPhone, pour un placard ou un sac mal éclairé.
+    var lampe = false
     let lu: (String) -> Void
+
+    /// L'appareil a une lampe (un iPad n'en a pas toujours).
+    static var aUneLampe: Bool { AVCaptureDevice.default(for: .video)?.hasTorch == true }
+
+    static func allumer(_ oui: Bool) {
+        guard let camera = AVCaptureDevice.default(for: .video), camera.hasTorch, camera.isTorchAvailable, (camera.torchMode == .on) != oui, (try? camera.lockForConfiguration()) != nil else { return }
+        camera.torchMode = oui ? .on : .off
+        camera.unlockForConfiguration()
+    }
 
     /// La caméra peut lire des codes sur cet appareil, et l'accès est accordé (demandé la première fois).
     @MainActor
@@ -237,9 +293,12 @@ struct LecteurDeCodes: UIViewControllerRepresentable {
         } else if lecteur.isScanning {
             lecteur.stopScanning()
         }
+        // La lampe ne tient que pendant que la caméra tourne.
+        Self.allumer(lampe && actif)
     }
 
     static func dismantleUIViewController(_ lecteur: DataScannerViewController, coordinator: Coordinateur) {
+        allumer(false)
         lecteur.stopScanning()
     }
 

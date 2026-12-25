@@ -325,6 +325,7 @@ struct FeuilleCardio: View {
     @Environment(Application.self) private var application
     @Environment(\.dismiss) private var fermer
     @State private var avis: Avis?
+    @State private var depart: SaisieCardio?
     @FocusState private var champ: Champ?
 
     private enum Champ { case duree, distance, note }
@@ -412,9 +413,7 @@ struct FeuilleCardio: View {
             .navigationTitle(saisie.titre)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Annuler") { fermer() }
-                }
+                ToolbarItem(placement: .topBarLeading) { BoutonAnnuler() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Enregistrer") { enregistrer() }
                         .fontWeight(.semibold)
@@ -441,6 +440,8 @@ struct FeuilleCardio: View {
                 Text(avis.texte)
             }
         }
+        .onAppear { if depart == nil { depart = saisie } }
+        .gardeLaSaisie(depart.map { $0 != saisie } ?? false)
     }
 
     /// Le jour de la séance, pour le sélecteur de date (jamais après aujourd'hui).

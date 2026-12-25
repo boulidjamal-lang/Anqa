@@ -511,6 +511,19 @@ public final class ModeleAjout: Identifiable {
         return suite
     }
 
+    /// La quantité proposée pour un produit scanné, et d'où elle vient : celle de la dernière fois (à ce repas, sinon la dernière tout
+    /// court), sinon la portion de l'étiquette, sinon 100.
+    public func quantiteProposee(_ p: ProduitScanne) -> (quantite: Double, origine: String) {
+        guard Regles.natives else { return (100, "") }
+        let connus = Habitudes(coffre: application.depot?.coffre ?? Coffre(), nomsParCode: application.nomsParCode).aliments
+        if let deja = connus.first(where: { !p.code.isEmpty && $0.code == p.code }) {
+            let g = MathJS.nombre(Habitudes.portionHabituelle(deja, repas: repas)["grams"])
+            if g > 0 { return (MathJS.arrondi(g * 10) / 10, "comme la dernière fois") }
+        }
+        if let portion = p.portion { return (portion, "une portion, d'après l'étiquette") }
+        return (100, "")
+    }
+
     /// Ajoute au repas le produit trouvé par son code-barres (`ajouterAlimentBarcode`) : la quantité tapée, 100 si
     /// rien n'est tapé. Une fiche sans calories n'est pas notée : elle rend la saisie à la main, déjà remplie.
     public func ajouter(_ produit: ProduitScanne, quantite texte: String) -> SuiteAjoutScanne {

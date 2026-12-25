@@ -19,6 +19,12 @@ struct FeuillePhotos: View {
     @State private var choix: [PhotosPickerItem] = []
     @State private var appareil = false
     @State private var asupprimer: PhotoProgression?
+    /// Une photo en grand ; l'avant et l'après l'un sur l'autre.
+    @State private var ouverte: PhotoProgression?
+    @State private var comparer = false
+    /// L'avant et l'après choisis, gardés sur l'iPhone.
+    @AppStorage("photos_avant") private var avant = ""
+    @AppStorage("photos_apres") private var apres = ""
 
     private var date: Binding<Date> {
         Binding(get: { FeuillePhotos.format.date(from: modele.date) ?? Date() }, set: { modele.date = FeuillePhotos.format.string(from: $0) })
@@ -50,12 +56,21 @@ struct FeuillePhotos: View {
                     Section { Text(m).font(.callout).foregroundStyle(Theme.gris) }
                 }
                 if let ab = modele.avantApres {
-                    Section("Avant / après") {
-                        HStack(alignment: .top, spacing: 10) {
-                            vignette(ab.avant, legende: modele.dateAffichee(ab.avant).isEmpty ? "Avant" : modele.dateAffichee(ab.avant), alt: "Avant")
-                            vignette(ab.apres, legende: modele.dateAffichee(ab.apres).isEmpty ? "Après" : modele.dateAffichee(ab.apres), alt: "Après")
+                    Section {
+                        Button { comparer = true } label: {
+                            HStack(alignment: .top, spacing: 10) {
+                                vignette(ab.avant, legende: modele.dateAffichee(ab.avant).isEmpty ? "Avant" : modele.dateAffichee(ab.avant), alt: "Avant")
+                                vignette(ab.apres, legende: modele.dateAffichee(ab.apres).isEmpty ? "Après" : modele.dateAffichee(ab.apres), alt: "Après")
+                            }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Comparer l'avant et l'après")
                         .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    } header: {
+                        Text("Avant / après")
+                    } footer: {
+                        Text("Touche-les pour les comparer en grand. Pour en choisir d'autres, ouvre une photo.")
                     }
                 }
                 if !modele.photos.isEmpty {
@@ -63,7 +78,9 @@ struct FeuillePhotos: View {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                             ForEach(modele.photos) { p in
                                 ZStack(alignment: .topTrailing) {
-                                    vignette(p, legende: modele.dateAffichee(p), alt: "Photo du \(p.date)")
+                                    Button { ouverte = p } label: { vignette(p, legende: modele.dateAffichee(p), alt: "Photo du \(p.date)") }
+                                        .buttonStyle(.plain)
+                                        .accessibilityHint("Ouvre la photo en grand")
                                     Button { asupprimer = p } label: {
                                         Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.55)).font(.title3).toucherLarge(8)
                                     }
@@ -87,7 +104,16 @@ struct FeuillePhotos: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Terminé") { fermer() }.fontWeight(.semibold) }
             }
-            .task { await modele.charger() }
+            .task {
+                (modele.choixAvant, modele.choixApres) = (avant, apres)
+                await modele.charger()
+            }
+            .onChange(of: modele.choixAvant) { _, c in avant = c }
+            .onChange(of: modele.choixApres) { _, c in apres = c }
+            .fullScreenCover(item: $ouverte) { p in VisionneusePhotos(modele: modele, ouverte: p.chemin) }
+            .fullScreenCover(isPresented: $comparer) {
+                if let ab = modele.avantApres { ComparateurPhotos(modele: modele, avant: ab.avant, apres: ab.apres) }
+            }
             .onChange(of: choix) { _, items in
                 guard !items.isEmpty else { return }
                 Task {
@@ -116,15 +142,11 @@ struct FeuillePhotos: View {
 
     private func vignette(_ p: PhotoProgression, legende: String, alt: String) -> some View {
         VStack(spacing: 4) {
-            AsyncImage(url: p.url) { phase in
-                switch phase {
-                case .success(let image): image.resizable().scaledToFill()
-                case .failure: Theme.creux.overlay(Image(systemName: "photo").foregroundStyle(Theme.gris))
-                default: Theme.creux.overlay(ProgressView())
-                }
-            }
-            .aspectRatio(3 / 4, contentMode: .fit)
-            .frame(maxWidth: .infinity)
+            // Le cadre d'abord, la photo dedans : une photo plus haute que son cadre ne pousse plus sa voisine.
+            Color.clear
+                .aspectRatio(3 / 4, contentMode: .fit)
+                .overlay { ImageProgression(photo: p) }
+                .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .accessibilityLabel(alt)
             Text(legende).font(.caption2).foregroundStyle(Theme.gris).lineLimit(1)

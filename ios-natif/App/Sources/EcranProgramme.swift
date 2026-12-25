@@ -10,6 +10,7 @@ struct EcranProgramme: View {
     @State private var choix: ChoixDExercice?
     @State private var fiche: ExerciceOuvert?
     @State private var reordre = Reordre()
+    @State private var abandon = false
 
     var body: some View {
         NavigationStack {
@@ -125,7 +126,9 @@ struct EcranProgramme: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Annuler") { modele.fermerEdition() }
+                Button("Annuler") {
+                    if modele.editionModifiee || nom.trimmingCharacters(in: .whitespaces) != edition.nomSaisi.trimmingCharacters(in: .whitespaces) { abandon = true } else { modele.fermerEdition() }
+                }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Enregistrer") { modele.enregistrerProgramme() }
@@ -156,6 +159,12 @@ struct EcranProgramme: View {
             }
         }
         .animation(.default, value: modele.annulationProgramme)
+        .alert("Abandonner tes changements ?", isPresented: $abandon) {
+            Button("Abandonner", role: .destructive) { modele.fermerEdition() }
+            Button("Continuer", role: .cancel) {}
+        } message: {
+            Text("Le programme restera comme avant.")
+        }
     }
 }
 

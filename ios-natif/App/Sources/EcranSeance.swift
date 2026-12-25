@@ -36,6 +36,9 @@ struct EcranSeance: View {
     @State private var saisieCardio: SaisieCardio?
     /// « Ajouter une séance » : un programme déjà créé, ou une nouvelle séance.
     @State private var ajoutOuvert = false
+    /// Une séance déjà faite, à noter après coup ; et le choix du programme dont elle vient.
+    @State private var dejaFaite: EditionSeance?
+    @State private var choixPassee = false
     /// Les réglages musculation ouverts sur une de leurs pages.
     @State private var reglages: FeuilleReglagesMuscu.Page?
     /// Gymbro, ouvert par la rangée du haut (l'activité, un ami, ou l'ajout d'un nom).
@@ -112,6 +115,9 @@ struct EcranSeance: View {
             mode = "muscu"
             ecran.rafraichir()
             if ecran.enCours { enGrand = true }
+        } else if demande == "ajout" {
+            mode = "muscu"
+            ajoutOuvert = true
         } else if demande == "muscu" || demande == "cardio-onglet" {
             mode = demande == "muscu" ? "muscu" : "cardio"
         } else if demande.hasPrefix("programme:") {
@@ -130,6 +136,10 @@ struct EcranSeance: View {
             ecran.modifierProgramme("p-haut")
         case "passee":
             if let d = ecran.detail(0) { passee = SeancePassee(rang: 0, detail: d) }
+        case "correction":
+            dejaFaite = ecran.correction(seance: 0)
+        case "seance-deja-faite":
+            dejaFaite = ecran.seancePassee(programme: "p-haut")
         case "fiche":
             fiche = ExerciceOuvert(id: "e1", onglet: .resume)
         case "consignes":
@@ -304,7 +314,20 @@ struct EcranSeance: View {
                 refermerLAjout { modele.creerProgramme() }
             } parIA: {
                 refermerLAjout { programmeIA = true }
+            } dejaFaite: { seance in
+                refermerLAjout { dejaFaite = seance }
             }
+        }
+        .sheet(item: $dejaFaite) { FeuilleEditionSeance(modele: modele, edition: $0) }
+        .sheet(isPresented: $choixPassee, onDismiss: passerALaSuite) {
+            NavigationStack {
+                ChoixSeancePassee(modele: modele) { seance in
+                    suite = { dejaFaite = seance }
+                    choixPassee = false
+                }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { choixPassee = false } } }
+            }
+            .presentationDetents([.medium, .large])
         }
         .sheet(item: $apercu, onDismiss: passerALaSuite) { programme in
             FeuilleProgramme(modele: modele, apercu: programme) {
@@ -316,7 +339,7 @@ struct EcranSeance: View {
             }
         }
         .sheet(item: $passee, onDismiss: passerALaSuite) { seance in
-            FeuilleSeancePassee(detail: seance.detail) {
+            FeuilleSeancePassee(detail: seance.detail, modele: modele) {
                 suite = { if let id = seance.detail.id { modele.demanderSuppression(seance: id) } }
                 passee = nil
             }
@@ -458,6 +481,7 @@ struct EcranSeance: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(seancesDepliees ? "Replie la liste" : "Déplie la liste")
                 if seancesDepliees {
+                    Button { choixPassee = true } label: { Label("Noter une séance déjà faite", systemImage: "plus") }
                     if modele.seances.isEmpty {
                         Text("Tes séances terminées s'afficheront ici.")
                             .font(.subheadline)

@@ -42,13 +42,8 @@ final class ActiviteEnDirect {
 
     /// Un bouton de l'écran verrouillé, et les séries déjà faites sur la carte touchée.
     private func faire(_ geste: GesteSeance, _ faites: Int?, _ demarrage: Demarrage) async {
-        await demarrage.preparer()
-        guard let application = demarrage.application else { return }
         // Relancée en arrière-plan, l'app relit d'abord le compte gardé sur l'iPhone.
-        for _ in 0..<25 where application.entrainement == nil {
-            try? await Task.sleep(for: .milliseconds(200))
-        }
-        guard application.entrainement != nil else { return }
+        guard let application = await demarrage.compteLocal(), application.entrainement != nil else { return }
         let m = modele ?? ModeleSeance(application: application)
         modele = m
         m.rafraichir()

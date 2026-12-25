@@ -652,6 +652,7 @@ struct FeuilleMesures: View {
     @State var saisie: SaisieMesures
     var mensurationsDabord = false
     let enregistrer: (SaisieMesures) -> Void
+    @State private var depart: SaisieMesures?
     @Environment(\.dismiss) private var fermer
     @FocusState private var champ: String?
 
@@ -677,9 +678,7 @@ struct FeuilleMesures: View {
             .navigationTitle("Mesures")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Annuler") { fermer() }
-                }
+                ToolbarItem(placement: .topBarLeading) { BoutonAnnuler() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Enregistrer") {
                         champ = nil
@@ -694,6 +693,8 @@ struct FeuilleMesures: View {
                 }
             }
         }
+        .onAppear { if depart == nil { depart = saisie } }
+        .gardeLaSaisie(depart.map { $0 != saisie } ?? false)
     }
 
     private var mensurations: some View {

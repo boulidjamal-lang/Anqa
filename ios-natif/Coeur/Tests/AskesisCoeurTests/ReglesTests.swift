@@ -552,3 +552,144 @@ final class ReglesHectorTests: XCTestCase {
         XCTAssertEqual(m.messages.last?.texte, "C'est noté : Frites, 40 g au dîner d'hier (125 kcal).")
     }
 }
+
+/// Corriger une séance finie, en noter une déjà faite : l'historique, et le sport de sa journée, suivent.
+@MainActor
+final class ReglesEditionSeanceTests: XCTestCase {
+    private func depot() -> Depot {
+        var c = Coffre()
+        c.programmes = [["id": "p", "nom": "Haut", "exercices": [["exerciceId": "e1", "supersetSuivant": false, "plage": ["min": 8, "max": 12], "series": [["poids": 60, "reps": 8, "technique": .nul], ["poids": 60, "reps": 8, "technique": .nul]]],
+                                                                 ["exerciceId": "e24", "supersetSuivant": false, "series": [["poids": .nul, "reps": .nul, "technique": .nul]]]]]]
+        c.seances = [["id": "h1", "programmeId": "p", "programmeNom": "Haut", "date": "2026-12-20", "debut": 1_797_760_800_000, "fin": 1_797_764_400_000, "dureeMin": 60, "notes": "", "maj": 1,
+                      "exercices": [["exerciceId": "e1", "supersetSuivant": false, "series": [["poids": 60, "reps": 8, "fait": true, "technique": "echauffement"], ["poids": 80, "reps": 6, "fait": true, "record": true, "rir": 2], ["poids": 80, "reps": 6, "fait": false]]]]]]
+        c.journees["2026-12-20"] = ["workouts": [["type": "course", "time": 30], ["type": "musculation", "time": 60, "source": "seance", "nom": "Haut", "seriesFaites": 2, "seance": "h1"]]]
+        let d = Depot(coffre: c)
+        d.maintenant = { 1_798_200_000_000 }
+        d.aujourdHui = { "2026-12-25" }
+        return d
+    }
+
+    func testCorrigerUneSeance() async {
+        let d = depot(), carnet = Carnet(coffre: d.coffre)
+        var e = carnet.edition(seance: 0)!
+        XCTAssertEqual(e.exercices[0].series.map { "\($0.lettre ?? "") \($0.poids)×\($0.reps) \($0.faite)" }, ["W 60×8 true", " 80×6 true", " 80×6 false"])
+        XCTAssertEqual(e.duree, "60")
+        e.exercices[0].series[1].poids = "62,5"
+        e.exercices[0].series[2].faite = true
+        e.duree = "45"
+        XCTAssertNil(d.enregistrer(e))
+        let h = d.coffre.seances[0]
+        let series = h["exercices"]!.liste![0]["series"]!.liste!
+        XCTAssertEqual(series[1]["poids"], 62.5)
+        XCTAssertEqual(series[1]["rir"], 2, "ce que l'éditeur ne montre pas reste")
+        XCTAssertNil(series[1]["record"], "un record noté sur une charge corrigée ne vaut plus")
+        XCTAssertEqual(series[0]["technique"], "echauffement")
+        XCTAssertEqual(h["dureeMin"], 45)
+        XCTAssertEqual(h["fin"], 1_797_763_500_000, "la fin suit la durée")
+        let sports = d.coffre.journees["2026-12-20"]!["workouts"]!.liste!
+        XCTAssertEqual(sports.count, 2)
+        XCTAssertEqual(sports[1]["time"], 45)
+        XCTAssertEqual(sports[1]["seriesFaites"], 3)
+        XCTAssertEqual(sports[0]["type"], "course", "la course ne bouge pas")
+    }
+
+    func testChangerLeJourDeplaceSesCalories() async {
+        let d = depot()
+        var e = Carnet(coffre: d.coffre).edition(seance: 0)!
+        e.jour = "2026-12-22"
+        XCTAssertNil(d.enregistrer(e))
+        XCTAssertEqual(d.coffre.seances[0]["date"], "2026-12-22")
+        XCTAssertEqual(d.coffre.seances[0]["debut"], 1_797_933_600_000)
+        XCTAssertEqual(d.coffre.journees["2026-12-20"]!["workouts"]!.liste!.map { $0["type"] }, ["course"])
+        XCTAssertEqual(d.coffre.journees["2026-12-22"]!["workouts"]!.liste![0]["time"], 60)
+    }
+
+    func testNoterUneSeanceDejaFaite() async {
+        let d = depot(), carnet = Carnet(coffre: d.coffre)
+        var e = carnet.seancePassee(programme: "p", jour: "2026-12-18")
+        XCTAssertEqual(e.exercices.map(\.nom).count, 2)
+        XCTAssertEqual(e.exercices[0].series.count, 3, "comme la dernière fois")
+        XCTAssertTrue(e.exercices[0].series.allSatisfy(\.faite))
+        XCTAssertEqual(e.exercices[1].series[0].reps, "10", "jamais fait, sans plage")
+        carnet.ajouter(exercice: "e42", a: &e)
+        XCTAssertEqual(e.exercices.count, 3)
+        e.retirerExercice(e.exercices[1].id)
+        e.ajouterSerie(e.exercices[0].id)
+        XCTAssertEqual(e.exercices[0].series.count, 4)
+        e.exercices[1].series.forEach { _ in }
+        XCTAssertNil(d.enregistrer(e))
+        XCTAssertEqual(d.coffre.seances.map { $0["date"] }, ["2026-12-20", "2026-12-18"], "rangée à sa date, pas en tête")
+        XCTAssertNil(d.coffre.seances[1]["debut"], "ses heures ne sont pas connues")
+        XCTAssertEqual(d.coffre.journees["2026-12-18"]!["workouts"]!.liste!.count, 1)
+        let id = d.coffre.seances[1]["id"]!.texte!
+        d.supprimerSeance(id)
+        XCTAssertEqual(d.coffre.journees["2026-12-18"]!["workouts"]!.liste!.count, 0)
+    }
+
+    func testCeQuiNeVaPasSeDit() async {
+        let d = depot()
+        var e = Carnet(coffre: d.coffre).edition(seance: 0)!
+        e.duree = "0"
+        XCTAssertEqual(d.enregistrer(e), "La durée se note en minutes, de 1 à 600.")
+        e.duree = "60"
+        for i in e.exercices[0].series.indices { e.exercices[0].series[i].faite = false }
+        XCTAssertEqual(d.enregistrer(e), "Coche au moins une série faite.")
+        e.exercices[0].series[0].faite = true
+        e.exercices[0].series[0].reps = ""
+        XCTAssertTrue(d.enregistrer(e)?.contains("il manque les répétitions") == true)
+        XCTAssertEqual(d.coffre.seances[0]["maj"], 1, "rien n'a changé")
+    }
+}
+
+/// Un aliment qui change de repas, dont on corrige les valeurs ; la quantité proposée pour un produit scanné.
+@MainActor
+final class ReglesAlimentsTests: XCTestCase {
+    private func depot() -> Depot {
+        var c = Coffre()
+        c.journees["2026-12-25"] = ["meals": ["lunch": [["name": "Yaourt", "grams": 125, "unite": "g", "kcal": 100, "p": 5, "c": 15, "f": 2, "fib": 1.25], ["name": "Pomme", "grams": 150, "kcal": 80]]]]
+        return Depot(coffre: c)
+    }
+
+    func testDeplacerUnAliment() async {
+        let d = depot()
+        d.deplacerAliment(jour: "2026-12-25", repas: "lunch", rang: 0, vers: "snack")
+        let m = d.coffre.journees["2026-12-25"]!["meals"]!
+        XCTAssertEqual(m["lunch"]?.liste?.map { $0["name"] }, ["Pomme"])
+        XCTAssertEqual(m["snack"]?.liste?.map { $0["name"] }, ["Yaourt"])
+        d.deplacerAliment(jour: "2026-12-25", repas: "lunch", rang: 4, vers: "snack")
+        XCTAssertEqual(d.coffre.journees["2026-12-25"]!["meals"]!["snack"]?.liste?.count, 1, "un rang qui n'existe pas ne fait rien")
+    }
+
+    func testCorrigerSesValeurs() async {
+        let d = depot()
+        var e = d.edition(jour: "2026-12-25", repas: "lunch", rang: 0)!
+        XCTAssertFalse(e.modifiee)
+        XCTAssertEqual(ValeurAliment.allCases.map { e.pour100($0) }, ["80", "4", "12", "1,6"])
+        e.corriger(.kcal, "62")
+        e.corriger(.proteines, "8,5")
+        XCTAssertEqual(e.pour100(.proteines), "8,5")
+        XCTAssertNil(e.erreurValeurs)
+        XCTAssertEqual(e.apercu?.kcal, 78)
+        e.corriger(.proteines, "")
+        XCTAssertEqual(e.pour100(.proteines), "4", "laissée vide, elle revient")
+        d.changerQuantite(e, jour: "2026-12-25")
+        let a = d.coffre.journees["2026-12-25"]!["meals"]!["lunch"]!.liste![0]
+        XCTAssertEqual(MathJS.nombre(a["kcal"]), 77.5, accuracy: 0.001)
+        XCTAssertEqual(MathJS.nombre(a["p"]), 5, accuracy: 0.001)
+        XCTAssertEqual(a["fib"], 1.25)
+        e.corriger(.kcal, "1200")
+        XCTAssertNotNil(e.erreurValeurs)
+        e.corriger(.kcal, "400")
+        e.corriger(.glucides, "102")
+        XCTAssertNotNil(e.erreurValeurs, "plus de 100 g pour 100 g")
+    }
+
+    func testLaPortionDeLEtiquette() {
+        func produit(_ q: JSONValeur) -> Double? { RechercheAliments.portionOFF(["serving_quantity": q]) }
+        XCTAssertEqual(produit(30), 30)
+        XCTAssertEqual(produit("125"), 125)
+        XCTAssertNil(produit(0))
+        XCTAssertNil(produit("une tasse"))
+        XCTAssertNil(RechercheAliments.portionOFF([:]))
+    }
+}

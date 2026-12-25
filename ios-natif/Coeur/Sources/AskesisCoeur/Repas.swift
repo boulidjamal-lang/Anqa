@@ -204,18 +204,27 @@ public struct EditionQuantite: Equatable, Sendable, Identifiable {
     let depart: Double
     var facteur = 1.0
     private let nomBrut: String
+    /// Le repas où il sera noté : un autre que le sien, et il s'y déplace.
+    public var vers: String
+    /// Ses valeurs de départ pour une unité, et ce qui est tapé pour les corriger (pour 100 g ou 100 ml).
+    private let origine: [ValeurAliment: Double]
+    private var corriges: [ValeurAliment: String] = [:]
+    private let champDepart: String
 
     init?(_ aliment: JSONValeur?, repas: String, rang: Int) {
         guard let a = aliment, a.estObjetSimple else { return nil }
         let g0 = MathJS.nombre(a["grams"]), g = g0 > 0 ? g0 : 100
         self.repas = repas
         self.rang = rang
+        vers = repas
         nomBrut = a["name"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? ""
         nom = nomBrut.isEmpty ? "Aliment" : nomBrut
         unite = a["unite"] == .texte("ml") ? "ml" : "g"
         depart = g
         (kcal, p, c, f) = (MathJS.nombre(a["kcal"], ou: 0) / g, MathJS.nombre(a["p"], ou: 0) / g, MathJS.nombre(a["c"], ou: 0) / g, MathJS.nombre(a["f"], ou: 0) / g)
         champ = JSONValeur.chaineJS(MathJS.arrondi(g))
+        champDepart = champ
+        origine = [.kcal: kcal, .proteines: p, .glucides: c, .lipides: f]
     }
 
     /// Change l'unité (`choisirUnitePoids`).
@@ -225,6 +234,40 @@ public struct EditionQuantite: Equatable, Sendable, Identifiable {
         (kcal, p, c, f) = (kcal * k, p * k, c * k, f * k)
         facteur *= k
         unite = nouvelle
+        // Les valeurs montrées sont pour 100 de la nouvelle unité.
+        corriges = [:]
+    }
+
+    /// Quelque chose est à enregistrer, en plus du repas : la quantité, l'unité ou une valeur.
+    var modifiee: Bool { champ != champDepart || facteur != 1 || !corriges.isEmpty }
+
+    /// Une valeur pour 100 g (ou 100 ml) : ce qui est tapé, sinon ce qui est noté.
+    public func pour100(_ v: ValeurAliment) -> String {
+        if let t = corriges[v] { return t }
+        let x = (v == .kcal ? kcal : v == .proteines ? p : v == .glucides ? c : f) * 100
+        return SaisieRapide.texte(v == .kcal ? MathJS.arrondi(x) : MathJS.arrondi(x * 10) / 10)
+    }
+
+    /// Corrige une valeur pour 100 g (ou 100 ml), d'après l'étiquette ; laissée vide, elle revient à ce qu'elle était.
+    public mutating func corriger(_ v: ValeurAliment, _ texte: String) {
+        corriges[v] = texte
+        let vide = Repas.rogner(texte).isEmpty
+        let x = vide ? (origine[v] ?? 0) * facteur : MathJS.max(0, Repas.nombreSaisi(texte)) / 100
+        if vide { corriges[v] = nil }
+        switch v {
+        case .kcal: kcal = x
+        case .proteines: p = x
+        case .glucides: c = x
+        case .lipides: f = x
+        }
+    }
+
+    /// Ce qui ne va pas dans les valeurs tapées ; `nil` quand elles sont possibles.
+    public var erreurValeurs: String? {
+        guard !corriges.isEmpty else { return nil }
+        if kcal * 100 > 950 { return "Au plus 900 kcal pour 100 \(unite) : vérifie l'étiquette." }
+        if (p + c + f) * 100 > 105 { return "Protéines, glucides et lipides font plus de 100 g pour 100 \(unite) : vérifie l'étiquette." }
+        return nil
     }
 
     /// La quantité tapée (`poidsSaisi`) : au plus 5 000 ; `nil` si ce n'est pas une quantité.
@@ -239,7 +282,37 @@ public struct EditionQuantite: Equatable, Sendable, Identifiable {
     }
 }
 
+/// Les quatre valeurs d'un aliment qu'on peut corriger.
+public enum ValeurAliment: String, Sendable, CaseIterable, Identifiable {
+    case kcal, proteines, glucides, lipides
+
+    public var id: String { rawValue }
+    public var nom: String {
+        switch self {
+        case .kcal: return "Calories"
+        case .proteines: return "Protéines"
+        case .glucides: return "Glucides"
+        case .lipides: return "Lipides"
+        }
+    }
+    public var unite: String { self == .kcal ? "kcal" : "g" }
+}
+
 extension Depot {
+    /// Passe un aliment d'un repas à un autre du même jour (à la fin de celui-ci). L'eau du jour ne change pas.
+    public func deplacerAliment(jour: String, repas: String, rang: Int, vers: String) {
+        guard vers != repas, Repas.ordre.contains(vers), (coffre.journees[jour]?["meals"]?[repas]?.liste ?? []).indices.contains(rang) else { return }
+        modifierJournee(jour) { j in
+            var m = j["meals"]?.objet ?? [:]
+            var l = m[repas]?.liste ?? []
+            guard l.indices.contains(rang) else { return }
+            let a = l.remove(at: rang)
+            m[repas] = .liste(l)
+            m[vers] = .liste((m[vers]?.liste ?? []) + [a])
+            j["meals"] = .objet(m)
+        }
+    }
+
     /// La fiche de la quantité d'un aliment noté, prête à être modifiée.
     public func edition(jour: String, repas: String, rang: Int) -> EditionQuantite? {
         let liste = coffre.journees[jour]?["meals"]?[repas]?.liste ?? []

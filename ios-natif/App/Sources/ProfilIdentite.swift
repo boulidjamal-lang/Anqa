@@ -158,6 +158,7 @@ struct FeuilleProfilPerso: View {
             Button("OK", role: .cancel) {}
         } message: { Text(message ?? "") }
         .sheet(isPresented: $feuillePseudo) { FeuillePseudo() }
+        .gardeLaSaisie(enregistre.map { bio.trimmingCharacters(in: .whitespacesAndNewlines) != $0.bio } ?? false, question: "Abandonner ta bio ?", detail: "Touche « Terminé » pour l'enregistrer.")
     }
 
     /// La bio est enregistrée en quittant (comme le site, quand on sort du champ).

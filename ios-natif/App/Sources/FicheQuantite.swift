@@ -10,6 +10,7 @@ struct FicheQuantite: View {
     @Environment(\.dismiss) private var fermer
     @Environment(\.ecranDeDemonstration) private var demonstration
     @FocusState private var actif: Bool
+    @State private var valeursOuvertes = false
 
     init(fiche: EditionQuantite, modele: ModeleRepas) {
         self.modele = modele
@@ -46,6 +47,32 @@ struct FicheQuantite: View {
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
                     .listRowBackground(Color.clear)
                 }
+                Section {
+                    Picker("Repas", selection: $fiche.vers) {
+                        ForEach(Repas.ordre, id: \.self) { Text(Repas.libelles[$0] ?? $0).tag($0) }
+                    }
+                    DisclosureGroup("Corriger les valeurs", isExpanded: $valeursOuvertes) {
+                        ForEach(ValeurAliment.allCases) { v in
+                            HStack(spacing: 6) {
+                                Text(v.nom)
+                                Spacer(minLength: 8)
+                                TextField("0", text: Binding(get: { fiche.pour100(v) }, set: { if $0 != fiche.pour100(v) { fiche.corriger(v, $0) } }))
+                                    .keyboardType(.decimalPad)
+                                    .multilineTextAlignment(.trailing)
+                                    .monospacedDigit()
+                                    .frame(maxWidth: 90)
+                                    .accessibilityLabel("\(v.nom) pour 100 \(fiche.unite == "ml" ? "millilitres" : "grammes")")
+                                Text(v.unite).foregroundStyle(Theme.gris).frame(width: 34, alignment: .leading)
+                            }
+                        }
+                    }
+                } footer: {
+                    if let erreur = fiche.erreurValeurs {
+                        Text(erreur).foregroundStyle(Theme.alerte)
+                    } else if valeursOuvertes {
+                        Text("Pour 100\u{a0}\(fiche.unite), comme sur l'étiquette. La prochaine fois, l'aliment reprendra ces valeurs.")
+                    }
+                }
             }
             .navigationTitle(fiche.nom)
             .navigationBarTitleDisplayMode(.inline)
@@ -59,7 +86,7 @@ struct FicheQuantite: View {
                         if modele.changerQuantite(fiche), modele.question == nil { fermer() }
                     }
                     .fontWeight(.semibold)
-                    .disabled(fiche.quantite == nil)
+                    .disabled(fiche.quantite == nil || fiche.erreurValeurs != nil)
                 }
             }
             .scrollDismissesKeyboard(.interactively)

@@ -230,6 +230,10 @@ public final class ModeleEditionRecette {
 
     private let application: Application
     private var base: [String: JSONValeur]
+    /// La recette telle qu'elle était à l'ouverture.
+    @ObservationIgnored private var depart: JSONValeur = .nul
+    /// Quelque chose a été tapé, ajouté ou retiré depuis l'ouverture.
+    public var modifiee: Bool { recette != depart }
     public let existante: Bool
     public var nom: String
     /// Le nombre de portions tel qu'il est tapé.
@@ -260,6 +264,7 @@ public final class ModeleEditionRecette {
         ingredients = liste
         cles = Array(0..<liste.count)
         prochaineCle = liste.count
+        depart = self.recette
     }
 
     private static func texte(_ x: Double) -> String { JSONValeur.chaineJS(x).replacingOccurrences(of: ".", with: ",") }

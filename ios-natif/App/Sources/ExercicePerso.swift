@@ -8,6 +8,7 @@ struct FeuilleExercicePerso: View {
     @State var exercice: ModeleSeance.ExercicePerso
     @Environment(\.dismiss) private var fermer
     @State private var refus: String?
+    @State private var depart: ModeleSeance.ExercicePerso?
     @FocusState private var nomActif: Bool
 
     private var nouveau: Bool { exercice.id == nil }
@@ -59,11 +60,11 @@ struct FeuilleExercicePerso: View {
                         .autocorrectionDisabled()
                 }
             }
-            .navigationTitle(nouveau ? "Exercice personnalisé" : "Modifier l'exercice")
+            .navigationTitle(nouveau ? "Nouvel exercice" : "Modifier l'exercice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Annuler") { fermer() }
+                    BoutonAnnuler()
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(nouveau ? "Ajouter" : "Enregistrer") { enregistrer() }
@@ -80,6 +81,8 @@ struct FeuilleExercicePerso: View {
                 Text(refus ?? "")
             }
         }
+        .onAppear { if depart == nil { depart = exercice } }
+        .gardeLaSaisie(depart.map { $0 != exercice } ?? false)
     }
 
     private func secondaire(_ cle: String) -> some View {

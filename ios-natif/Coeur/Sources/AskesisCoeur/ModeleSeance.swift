@@ -342,6 +342,8 @@ public final class ModeleSeance {
             question = Question(texte: Entrainement.questionProgrammeDepuisSeance, ok: "Créer le programme", refus: "Non merci", danger: false, suite: .programmeDepuisSeance(b.entree))
         }
     }
+    public var editionModifiee: Bool { moteur?.editionModifiee ?? false }
+
     public func fermerEdition() {
         annulationProgramme = nil
         geste { $0.fermerEdition() }

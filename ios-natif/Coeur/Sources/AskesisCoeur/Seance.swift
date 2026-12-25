@@ -298,7 +298,12 @@ public final class Entrainement {
     /// La série dont on demande les répétitions en réserve.
     public private(set) var rirDemande: (ei: Int, si: Int)?
     /// Le programme en cours de création ou de modification (voir Programmes.swift).
-    public internal(set) var edition: EditionProgramme?
+    public internal(set) var edition: EditionProgramme? {
+        didSet { if oldValue?.jeton != edition?.jeton { editionDepart = edition?.json } }
+    }
+    private var editionDepart: JSONValeur?
+    /// Le programme ouvert dans l'éditeur a changé depuis son ouverture (son nom, à part, est encore dans son champ).
+    public var editionModifiee: Bool { edition?.json != editionDepart }
     var reposSignales: Set<String> = []
     /// L'app est prévenue quand la séance change (pour la publier à mes gymbros) et quand elle se termine ou est abandonnée.
     public var apresChangement: (() -> Void)?

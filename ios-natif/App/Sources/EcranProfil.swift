@@ -313,7 +313,7 @@ private struct FeuilleSignalement: View {
             .navigationTitle("Signaler un problème")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(envoye ? "Fermer" : "Annuler") { fermer() } }
+                ToolbarItem(placement: .cancellationAction) { BoutonAnnuler(titre: envoye ? "Fermer" : "Annuler") }
                 if !envoye {
                     ToolbarItem(placement: .confirmationAction) {
                         if envoi { ProgressView() } else {
@@ -333,6 +333,7 @@ private struct FeuilleSignalement: View {
             }
             .onAppear { champ = true }
         }
+        .gardeLaSaisie(!envoye && !texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, question: "Abandonner ton message ?", detail: "Il n'est pas encore parti.")
         .presentationDetents([.medium, .large])
     }
 }

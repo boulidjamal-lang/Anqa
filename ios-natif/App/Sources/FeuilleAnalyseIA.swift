@@ -145,6 +145,8 @@ struct FeuilleAnalyseIA: View {
         } message: {
             Text(modele.question ?? "")
         }
+        // Des aliments reconnus et pas encore ajoutés : un glissement les perdait, avec l'attente de l'analyse.
+        .gardeLaSaisie(modele.etat == .resultat, question: "Quitter sans ajouter ce repas ?", detail: "Les aliments reconnus seront perdus.", abandonner: "Quitter", quitter: termine)
     }
 
     /// La photo choisie ; son fichier d'origine donne la mesure de l'assiette quand l'iPhone a pris la profondeur.
@@ -445,7 +447,8 @@ private struct LigneAlimentAnalyse: View {
                     .accessibilityLabel("Retirer \(ligne.nom)")
             }
             HStack(spacing: 8) {
-                Button { modele.pas(rang, sens: -1); texte = nil } label: { Image(systemName: "minus").frame(width: 34, height: 34).background(Theme.fond, in: Circle()) }
+                Button { modele.pas(rang, sens: -1); texte = nil } label: { Image(systemName: "minus").frame(width: 34, height: 34).background(Theme.fond, in: Circle()).toucherLarge(5) }
+                    .buttonRepeatBehavior(.enabled)
                     .accessibilityLabel("Moins")
                 // Le poids tapé compte à mesure : « Ajouter » touché sans fermer le clavier le garde. Laissé vide, l'ancien revient.
                 TextField("0", text: Binding(get: { texte ?? poids }, set: { nouveau in
@@ -465,7 +468,8 @@ private struct LigneAlimentAnalyse: View {
                     }
                     .accessibilityLabel("Quantité de \(ligne.nom), en grammes")
                 Text("g").font(.subheadline).foregroundStyle(Theme.gris)
-                Button { modele.pas(rang, sens: 1); texte = nil } label: { Image(systemName: "plus").frame(width: 34, height: 34).background(Theme.fond, in: Circle()) }
+                Button { modele.pas(rang, sens: 1); texte = nil } label: { Image(systemName: "plus").frame(width: 34, height: 34).background(Theme.fond, in: Circle()).toucherLarge(5) }
+                    .buttonRepeatBehavior(.enabled)
                     .accessibilityLabel("Plus")
                 Spacer()
                 Text(JSONValeur.nombreFr(ligne.kcal, decimales: 0)).font(.title3.weight(.semibold)).monospacedDigit()

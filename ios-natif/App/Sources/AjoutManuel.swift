@@ -16,7 +16,11 @@ struct AjoutManuel: View {
     @Environment(\.ecranDeDemonstration) private var demonstration
     @FocusState private var nomActif: Bool
 
+    /// La saisie à l'ouverture : tant qu'elle n'a pas changé, il n'y a rien à perdre.
+    private let depart: Repas.Saisie
+
     init(depart: Repas.Saisie, repas: String, noter: @escaping (Repas.Saisie) -> String?) {
+        self.depart = depart
         self.repas = repas
         self.noter = noter
         _saisie = State(initialValue: depart)
@@ -95,6 +99,7 @@ struct AjoutManuel: View {
         .onAppear {
             if saisie.nom.isEmpty && demonstration == nil { nomActif = true }
         }
+        .gardeLaSaisie(saisie != depart)
     }
 
     private func valider() {

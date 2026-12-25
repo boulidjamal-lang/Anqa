@@ -4,6 +4,7 @@ import AskesisCoeur
 
 @main
 struct AskesisApp: App {
+    @UIApplicationDelegateAdaptor(DelegueApp.self) private var delegue
     @State private var demarrage = Demarrage.partage
     @Environment(\.scenePhase) private var phase
     @AppStorage(ThemeChoisi.cle) private var theme = "auto"
@@ -12,6 +13,7 @@ struct AskesisApp: App {
         // Les règles de l'app là où elles s'écartent de l'appli web, avant le premier calcul.
         Regles.natives = true
         ApparenceOlive.installer()
+        ChiffresTouches.installer()
         // Avant la fin du lancement : une notification touchée peut être ce qui ouvre l'app, et iOS la donne à ce moment-là.
         _ = CentreNotifications.partage
         // Les boutons de l'écran verrouillé (séance en cours) : branchés dès le lancement, même en arrière-plan.
@@ -83,8 +85,29 @@ final class Demarrage {
         application = a
         Task { await SuiviNotifications.partage.relire() }
         await a.demarrer()
+        noterLEauDuWidget()
         // L'activité en direct suit la séance gardée sur l'iPhone (ou s'efface si elle s'est finie ailleurs).
         ActiviteEnDirect.partagee.maj(a.entrainement?.etatActivite())
+    }
+
+    /// L'app relancée en arrière-plan (bouton de l'écran verrouillé, Siri) : le compte gardé sur l'iPhone, sans attendre le réseau.
+    /// `nil` : personne n'est connecté.
+    func compteLocal() async -> Application? {
+        if application?.depot == nil { Task { await preparer() } }
+        for _ in 0..<60 {
+            if let application, application.depot != nil {
+                noterLEauDuWidget()
+                return application
+            }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return nil
+    }
+
+    /// L'eau bue depuis le widget pendant que l'app dormait.
+    private func noterLEauDuWidget() {
+        guard let depot = application?.depot else { return }
+        for verre in EauEnAttente.prendre() { depot.ajouterEau(verre.ml, jour: verre.jour, verifie: true) }
     }
 
     /// Les notifications de l'iPhone, et ce qu'ouvre chacune quand on la touche.
@@ -103,6 +126,7 @@ final class Demarrage {
         switch nouvelle {
         case .active:
             finirEnvoi()
+            noterLEauDuWidget()
             ActiviteEnDirect.partagee.auPremierPlan(application.entrainement?.etatActivite())
             Task { await application.auPremierPlan() }
         case .background:
@@ -193,6 +217,8 @@ struct Onglets: View {
     @State private var demandeDuNom = false
     /// Une analyse de repas retrouvée au serveur, ouverte pour validation.
     @State private var reprise: AnalyseOuverte?
+    /// La pesée ouverte par un appui long sur le +, l'icône de l'app ou Siri.
+    @State private var pesee: SaisieRapide?
     /// Une invitation à s'entraîner à deux, ouverte pour la rejoindre.
     @State private var invitationOuverte: DuoGymbro?
     /// La hauteur des bandeaux posés au-dessus de la barre (0 : aucun).
@@ -245,7 +271,7 @@ struct Onglets: View {
                 .tag("progres")
         }
         .overlay(alignment: .bottom) {
-            BarreOnglets(onglet: $onglet) { ajouts[onglet, default: 0] += 1 }
+            BarreOnglets(onglet: $onglet, ouvrir: ouvrir) { ajouts[onglet, default: 0] += 1 }
             // Derrière la barre, le contenu qui défile s'efface dans le fond, de juste au-dessus d'elle jusqu'au bord de l'écran.
             // (Sans hauteur fixe : avec elle, le fondu s'arrêtait à la barre et le contenu réapparaissait dessous, coupé net.)
             .background {
@@ -261,6 +287,24 @@ struct Onglets: View {
         }
         // Le rond du profil, un seul pour les trois onglets : la même taille et la même place partout.
         .overlay(alignment: .topTrailing) { RondProfil().scenePadding(.trailing) }
+    }
+
+    /// Une action demandée d'un geste, de n'importe quel onglet.
+    private func ouvrir(_ action: ActionRapide) {
+        switch action {
+        case .peser:
+            let auj = application.aujourdHui()
+            var s = application.depot?.saisieRapide(.poids, jour: auj, aujourdHui: auj)
+            if let kg = ActionsRapides.partage.poidsDit { s?.champ = SaisieDeQuantite.texte(kg) }
+            ActionsRapides.partage.poidsDit = nil
+            pesee = s
+        case .repas, .scanner:
+            ActionsRapides.partage.scanner = action == .scanner
+            onglet = "repas"
+            ajouts["repas", default: 0] += 1
+        case .seance: application.seanceDemandee = application.entrainement?.seance != nil ? "encours" : "ajout"
+        case .cardio: application.seanceDemandee = "cardio"
+        }
     }
 
     /// Ce qui suit l'app pendant qu'elle est ouverte : gymbros, administration, séances en direct, notifications touchées.
@@ -291,6 +335,15 @@ struct Onglets: View {
             if type == "defi" { application.defisSortis = true }
             application.rappelTouche = nil
         }
+        .onChange(of: ActionsRapides.partage.demandee, initial: true) { _, action in
+            // L'icône de l'app ou Siri : les feuilles de la racine se referment, puis l'action s'ouvre.
+            guard let action else { return }
+            ActionsRapides.partage.demandee = nil
+            profilOuvert = false
+            hector.ouverte = false
+            gymbro = nil
+            Task { await attendreLesFeuillesRefermees(); ouvrir(action) }
+        }
         .onChange(of: application.seanceDemandee, initial: true) { _, demande in
             // Le coach de Repas ouvre un programme ou la saisie du cardio dans Séance (Gymbro, une séance à deux ;
             // la fin d'un repos touchée sur l'écran verrouillé, la séance en cours : elle peut avoir ouvert l'app).
@@ -308,6 +361,12 @@ struct Onglets: View {
         .sheet(isPresented: $profilOuvert) { EcranProfil() }
         .sheet(isPresented: $hector.ouverte) { if let modele = hector.modele { FeuilleOlive(modele: modele) } }
         .sheet(item: $gymbro) { EcranGymbro(ouvrir: $0) }
+        .sheet(item: $pesee) { saisie in
+            FeuilleSaisieRapide(saisie: saisie) { saisie, verifie in
+                let auj = application.aujourdHui()
+                return application.depot?.valider(saisie, jour: auj, aujourdHui: auj, verifie: verifie) ?? .invalide
+            }
+        }
         .fullScreenCover(isPresented: $adminOuvert) { EcranAdmin() }
         // La première connexion : le questionnaire (sexe, âge, taille, poids, activité, objectif), une fois le profil relu au serveur et le nom choisi.
         .fullScreenCover(isPresented: questionnaireOuvert) {
@@ -380,7 +439,7 @@ struct Onglets: View {
         .onAppear {
             if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
             if ["corps", "compo", "mesures", "photos", "courbe-7j", "regularite", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres", "ajout-mesure", "pesees"].contains(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-corps", "seance-dos", "seance-femme", "seance-femme-dos", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-corps", "seance-dos", "seance-femme", "seance-femme-dos", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

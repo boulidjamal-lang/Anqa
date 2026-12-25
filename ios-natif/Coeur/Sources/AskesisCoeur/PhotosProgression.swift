@@ -77,9 +77,29 @@ public final class ModelePhotosProgression {
         date = application.aujourdHui()
     }
 
-    /// La photo la plus ancienne et la plus récente, quand il y en a deux ou plus.
+    /// Les photos choisies comme « avant » et « après » (leur chemin) ; vide, ou une photo effacée : la plus ancienne et la plus récente.
+    public var choixAvant = ""
+    public var choixApres = ""
+
+    /// L'avant et l'après, quand il y a deux photos ou plus.
     public var avantApres: (avant: PhotoProgression, apres: PhotoProgression)? {
-        photos.count >= 2 ? (photos[photos.count - 1], photos[0]) : nil
+        guard photos.count >= 2 else { return nil }
+        func choisie(_ chemin: String) -> PhotoProgression? { photos.first { $0.chemin == chemin } }
+        let apres = choisie(choixApres) ?? photos.first { $0.chemin != choixAvant } ?? photos[0]
+        let avant = choisie(choixAvant).flatMap { $0 == apres ? nil : $0 } ?? photos.last { $0 != apres } ?? photos[photos.count - 1]
+        return (avant, apres)
+    }
+
+    /// Choisit une photo comme « avant » (ou « après ») ; celle qui l'était déjà de l'autre côté prend sa place.
+    public func choisir(_ p: PhotoProgression, avant: Bool) {
+        guard let ab = avantApres else { return }
+        if avant {
+            if ab.apres == p { choixApres = ab.avant.chemin } else { choixApres = ab.apres.chemin }
+            choixAvant = p.chemin
+        } else {
+            if ab.avant == p { choixAvant = ab.apres.chemin } else { choixAvant = ab.avant.chemin }
+            choixApres = p.chemin
+        }
     }
 
     /// « Aujourd'hui », « mar. 8 déc. » ; vide si la photo n'a pas de date.

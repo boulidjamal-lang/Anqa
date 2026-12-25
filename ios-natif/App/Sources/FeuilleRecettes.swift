@@ -295,10 +295,12 @@ struct FicheRecette: View {
         VStack(spacing: 12) {
             HStack(spacing: 20) {
                 Button { modele.changerPortions(-0.5) } label: { Image(systemName: "minus.circle.fill").font(.title) }
+                    .buttonRepeatBehavior(.enabled)
                     .disabled(!f.peutDiminuer)
                     .accessibilityLabel("Une demi-portion de moins")
                 Text(f.nbTexte).font(.headline).monospacedDigit().frame(minWidth: 110)
                 Button { modele.changerPortions(0.5) } label: { Image(systemName: "plus.circle.fill").font(.title) }
+                    .buttonRepeatBehavior(.enabled)
                     .disabled(!f.peutAugmenter)
                     .accessibilityLabel("Une demi-portion de plus")
             }
@@ -409,7 +411,7 @@ struct EditeurRecette: View {
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { fermer() } }
+                ToolbarItem(placement: .cancellationAction) { BoutonAnnuler() }
                 ToolbarItem(placement: .confirmationAction) {
                     if enCours { ProgressView() } else { Button("Enregistrer") { enregistrer() }.fontWeight(.semibold) }
                 }
@@ -426,6 +428,7 @@ struct EditeurRecette: View {
                 Button("Annuler", role: .cancel) {}
             }
         }
+        .gardeLaSaisie(modele.modifiee, question: "Abandonner tes changements ?", detail: "La recette restera comme avant.")
     }
 
     private func enregistrer() {

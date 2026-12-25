@@ -61,6 +61,17 @@ final class PhotosProgressionTests: XCTestCase {
         // L'avant / après : la plus ancienne face à la plus récente.
         XCTAssertEqual(m.avantApres?.avant.chemin, "u1/2026-10-01_aaa0.jpg")
         XCTAssertEqual(m.avantApres?.apres.chemin, "u1/sans-date.webp")
+        // Choisies par la personne ; celle qui l'était déjà de l'autre côté change de place.
+        m.choisir(m.photos[2], avant: true)
+        XCTAssertEqual([m.avantApres?.avant.date, m.avantApres?.apres.date], ["2026-11-15", ""])
+        m.choisir(m.photos[1], avant: false)
+        XCTAssertEqual([m.avantApres?.avant.date, m.avantApres?.apres.date], ["2026-11-15", "2026-12-07"])
+        m.choisir(m.photos[2], avant: false)
+        XCTAssertEqual([m.avantApres?.avant.date, m.avantApres?.apres.date], ["2026-12-07", "2026-11-15"])
+        // Un choix qui n'existe plus (photo effacée) : la plus ancienne et la plus récente.
+        m.choixAvant = "u1/partie.jpg"
+        m.choixApres = "u1/partie-aussi.jpg"
+        XCTAssertEqual([m.avantApres?.avant.date, m.avantApres?.apres.date], ["2026-10-01", ""])
     }
 
     @MainActor

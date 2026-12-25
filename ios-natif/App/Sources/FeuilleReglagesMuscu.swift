@@ -14,6 +14,7 @@ struct FeuilleReglagesMuscu: View {
     @State private var modele: ModeleReglagesMuscu?
     @State private var page: Page
     @State private var confirmation = false
+    @AppStorage(EcranAllume.cle) private var garderAllume = true
 
     init(page: Page = .zones) { _page = State(initialValue: page) }
 
@@ -118,6 +119,11 @@ struct FeuilleReglagesMuscu: View {
             Text("Repos entre les séries")
         } footer: {
             Text("Par défaut pour chaque exercice. En séance, ajuste un exercice avec −15 / +15 : il garde son repos la fois suivante.")
+        }
+        Section {
+            Toggle("Garder l'écran allumé", isOn: $garderAllume)
+        } footer: {
+            Text("Pendant la séance, l'iPhone ne se verrouille pas entre deux séries.")
         }
         SectionEcranVerrouille()
         Section {

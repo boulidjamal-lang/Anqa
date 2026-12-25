@@ -18,9 +18,10 @@ struct FeuilleProgrammeIA: View {
             .background(Theme.fond)
             .navigationTitle("Programme par IA")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fermer") { fermer() }.fontWeight(.semibold) } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { BoutonAnnuler(titre: "Fermer").fontWeight(.semibold) } }
             .scrollDismissesKeyboard(.interactively)
         }
+        .gardeLaSaisie(modele.map { $0.etape > 1 || $0.etat == .resultats } ?? false, question: "Abandonner ce programme ?", detail: "Tes réponses ne seront pas gardées.")
         .accordIA()
         .alerteIA(modele?.alerteIA) { modele?.oublierAlerteIA() }
         .alert("Programme par IA", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {

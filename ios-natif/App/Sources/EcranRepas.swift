@@ -426,6 +426,18 @@ struct EcranRepas: View {
                     Label("Régler les ingrédients", systemImage: "list.bullet")
                 }
             }
+            Menu {
+                ForEach(Repas.ordre.filter { $0 != aliment.repas }, id: \.self) { vers in
+                    Button {
+                        withAnimation { modele.deplacer(repas: aliment.repas, rang: aliment.rang, vers: vers) }
+                        touches += 1
+                    } label: {
+                        Label(Repas.libelles[vers] ?? vers, systemImage: IconeRepas.symbole(vers))
+                    }
+                }
+            } label: {
+                Label("Déplacer vers", systemImage: "arrow.turn.up.right")
+            }
             Button {
                 dupliquer(aliment, modele)
             } label: {
@@ -624,7 +636,7 @@ extension ResumeWidget {
     static func publier(_ modele: ModeleRepas) {
         guard modele.estAujourdHui else { return }
         let r = ResumeWidget(jour: modele.jour, objectif: modele.cibles.cible, mange: modele.totaux.kcal, proteines: modele.totaux.proteines,
-                             proteinesObjectif: modele.cibles.proteines, eauBue: modele.eau.bu, eauBesoin: modele.eau.besoin, pas: modele.pas.nombre)
+                             proteinesObjectif: modele.cibles.proteines, eauBue: modele.eau.bu + EauEnAttente.attente(modele.jour), eauBesoin: modele.eau.besoin, pas: modele.pas.nombre)
         if r.ecrire() { WidgetCenter.shared.reloadTimelines(ofKind: "resume-jour") }
     }
 }

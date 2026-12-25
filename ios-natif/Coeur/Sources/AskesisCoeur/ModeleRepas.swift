@@ -503,15 +503,22 @@ public final class ModeleRepas {
     /// valeur hors de l'ordinaire pose la question : garder, ou revenir à la quantité d'avant.
     @discardableResult
     public func changerQuantite(_ fiche: EditionQuantite) -> Bool {
-        guard let depot = application.depot, fiche.quantite != nil else { return false }
-        if let avant = depot.changerQuantite(fiche, jour: jour),
+        guard let depot = application.depot, fiche.quantite != nil, fiche.erreurValeurs == nil else { return false }
+        if fiche.modifiee || fiche.vers == fiche.repas, let avant = depot.changerQuantite(fiche, jour: jour),
            let liste = depot.coffre.journees[jour]?["meals"]?[fiche.repas]?.liste, liste.indices.contains(fiche.rang),
            case let apres = liste[fiche.rang],
            let texte = Repas.questionQuantite(avant: avant, apres: apres) {
-            question = QuestionAliment(texte: texte, jour: jour, repas: fiche.repas, aliment: apres, avant: avant)
+            question = QuestionAliment(texte: texte, jour: jour, repas: fiche.vers, aliment: apres, avant: avant)
         }
+        depot.deplacerAliment(jour: jour, repas: fiche.repas, rang: fiche.rang, vers: fiche.vers)
         rafraichir()
         return true
+    }
+
+    /// Passe un aliment à un autre repas du jour.
+    public func deplacer(repas: String, rang: Int, vers: String) {
+        application.depot?.deplacerAliment(jour: jour, repas: repas, rang: rang, vers: vers)
+        rafraichir()
     }
 
     /// Change le poids d'un ingrédient d'un aliment venu d'une recette (`modifierPoidsIngredientAliment`) : le poids de

@@ -123,6 +123,12 @@ struct FeuilleAjout: View {
                 }
         }
         .onChange(of: application.version) { _, _ in modele.rafraichir() }
+        // « Scanner un produit » (appui long sur le +, icône de l'app) : le lecteur s'ouvre avec la feuille.
+        .onAppear {
+            guard ActionsRapides.partage.scanner else { return }
+            ActionsRapides.partage.scanner = false
+            codeBarres = true
+        }
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
         .alert("Valeur inhabituelle", isPresented: Binding(get: { modele.question != nil }, set: { _ in })) {
             Button("Garder") { modele.repondre(garder: true) }
@@ -582,6 +588,7 @@ struct PanneauPortion: View {
                     Image(systemName: "minus.circle.fill").font(.title).symbolRenderingMode(.hierarchical)
                 }
                 .buttonStyle(.borderless)
+                .buttonRepeatBehavior(.enabled)
                 .accessibilityLabel("Moins")
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     TextField("0", text: champ)
@@ -598,6 +605,7 @@ struct PanneauPortion: View {
                     Image(systemName: "plus.circle.fill").font(.title).symbolRenderingMode(.hierarchical)
                 }
                 .buttonStyle(.borderless)
+                .buttonRepeatBehavior(.enabled)
                 .accessibilityLabel("Plus")
                 Spacer(minLength: 8)
                 Text("\(portion.kcal) kcal")

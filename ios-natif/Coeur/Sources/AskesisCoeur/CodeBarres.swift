@@ -18,6 +18,8 @@ public struct ProduitScanne: Equatable, Sendable {
     public let source: String
     /// Déjà dans notre base : rien à y envoyer.
     public let dansNotreBase: Bool
+    /// Une portion d'après l'étiquette (« 30 g »), quand OpenFoodFacts la donne.
+    public var portion: Double? = nil
 
     /// Le nom montré : avec la marque, quand il y en a une.
     public var titre: String { nom + (marque.isEmpty ? "" : " — " + marque) }
@@ -140,7 +142,13 @@ extension RechercheAliments {
         let marques = p["brands"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? ""
         let marque = Repas.rogner(marques.components(separatedBy: ",").first ?? "")
         return ProduitScanne(nom: nom, code: code, marque: marque, kcal100: kcal.map { $0.estVraiJS ? MathJS.arrondi($0.nombreJS) : 0 } ?? 0, p100: nombre("proteins_100g"),
-                             c100: nombre("carbohydrates_100g"), f100: nombre("fat_100g"), unite: uniteOFF(p), sansDonnees: kcal == nil, source: "OpenFoodFacts", dansNotreBase: false)
+                             c100: nombre("carbohydrates_100g"), f100: nombre("fat_100g"), unite: uniteOFF(p), sansDonnees: kcal == nil, source: "OpenFoodFacts", dansNotreBase: false, portion: Regles.natives ? portionOFF(p) : nil)
+    }
+
+    /// La portion que l'étiquette conseille, en g ou en ml (`serving_quantity`), si elle est plausible.
+    static func portionOFF(_ p: JSONValeur) -> Double? {
+        let q = p["serving_quantity"].map { $0.texte.map(JSONValeur.nombreDepuisTexte) ?? $0.nombreJS } ?? .nan
+        return q >= 5 && q <= 1000 ? MathJS.arrondi(q) : nil
     }
 
     /// Ce qu'on a déjà mangé avec ce code-barres (`chercherHistoriqueParCode`) : le plus rapide, et sans réseau.

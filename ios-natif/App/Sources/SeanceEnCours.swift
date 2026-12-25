@@ -70,8 +70,14 @@ struct EcranSeanceEnCours: View {
     @State private var touches = 0
     @State private var reordre = Reordre()
     /// Le dernier battement du chrono (dans un objet : le changer ne redessine pas la séance chaque seconde).
-    private final class Battement { var dernier = Date.distantPast }
+    private final class Battement {
+        var dernier = Date.distantPast
+        /// La dernière fois qu'on a touché à la séance : l'écran reste allumé quelques minutes après.
+        var touchee = Date()
+    }
     @State private var battement = Battement()
+    @AppStorage(EcranAllume.cle) private var garderAllume = true
+    @Environment(\.scenePhase) private var phase
     private let horloge = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -93,7 +99,13 @@ struct EcranSeanceEnCours: View {
         .onReceive(horloge) { _ in battre() }
         // La séance à l'écran sonne elle-même à la fin d'un repos ; ailleurs, c'est la notification.
         .onAppear { CentreNotifications.partage.seanceALEcran = true }
-        .onDisappear { CentreNotifications.partage.seanceALEcran = false }
+        .onDisappear {
+            CentreNotifications.partage.seanceALEcran = false
+            EcranAllume.garder(false)
+        }
+        // Une série cochée, une charge changée, le retour dans l'app : l'écran repart pour quelques minutes.
+        .onChange(of: modele.ecran) { _, _ in battement.touchee = Date() }
+        .onChange(of: phase) { _, nouvelle in if nouvelle == .active { battement.touchee = Date() } }
         .questionDeSeance(modele, active: true)
         .alert("Séance", isPresented: Binding(get: { modele.message != nil }, set: { _ in modele.message = nil })) {
             Button("OK", role: .cancel) { modele.message = nil }
@@ -131,6 +143,7 @@ struct EcranSeanceEnCours: View {
         modele.tic()
         if modele.sonneries != avant, Date().timeIntervalSince(battement.dernier) < 3 { SonFinDeRepos.jouer() }
         battement.dernier = Date()
+        EcranAllume.garder(garderAllume && modele.bilan == nil && Date().timeIntervalSince(battement.touchee) < EcranAllume.duree)
     }
 
     private func appliquer(_ saisie: ValeurASaisir, _ texte: String) -> String? {
@@ -430,14 +443,14 @@ struct FeuilleValeur: View {
             .navigationTitle(valeur.titre)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Annuler") { fermer() }
-                }
+                ToolbarItem(placement: .topBarLeading) { BoutonAnnuler() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("OK", action: terminer).fontWeight(.semibold)
                 }
             }
         }
+        // Une note écrite ; un simple nombre, lui, se retape.
+        .gardeLaSaisie(valeur.longue && texte != valeur.depart && actif)
         // Plus haute quand elle a quelque chose à dire : la phrase tient sous le champ.
         .presentationDetents(valeur.longue ? [.medium] : [.height(refus == nil ? 230 : 290)])
         .onAppear {
@@ -636,5 +649,17 @@ struct ChoixExercice: View {
         let suite = exercice.secondaires.isEmpty ? "" : " · " + exercice.secondaires
         return (Text(exercice.principal).fontWeight(.semibold).foregroundStyle(Theme.encre.opacity(0.8)) + Text(suite).foregroundStyle(Theme.gris))
             .font(.footnote)
+    }
+}
+
+/// L'écran qui reste allumé pendant la séance : les mains prises ou en sueur, on ne déverrouille pas entre deux séries. Huit
+/// minutes sans rien toucher (séance oubliée), il s'éteint comme d'habitude.
+@MainActor
+enum EcranAllume {
+    static let cle = "ecran_allume_seance"
+    static let duree: TimeInterval = 8 * 60
+
+    static func garder(_ oui: Bool) {
+        if UIApplication.shared.isIdleTimerDisabled != oui { UIApplication.shared.isIdleTimerDisabled = oui }
     }
 }

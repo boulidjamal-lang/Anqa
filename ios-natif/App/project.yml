@@ -49,6 +49,23 @@ targets:
       properties:
         # L'app « Askēsis » (com.jambou.askesis) : elle a pris la place de l'app web emballée, devenue « Askēsis web ».
         CFBundleDisplayName: Askēsis
+        # Siri l'entend aussi sans l'accent.
+        INAlternativeAppNames:
+          - INAlternativeAppName: Askesis
+        # L'appui long sur l'icône de l'app (`ActionsRapides`).
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: peser
+            UIApplicationShortcutItemTitle: Me peser
+            UIApplicationShortcutItemIconSymbolName: scalemass
+          - UIApplicationShortcutItemType: repas
+            UIApplicationShortcutItemTitle: Ajouter un repas
+            UIApplicationShortcutItemIconSymbolName: fork.knife
+          - UIApplicationShortcutItemType: scanner
+            UIApplicationShortcutItemTitle: Scanner un produit
+            UIApplicationShortcutItemIconSymbolName: barcode.viewfinder
+          - UIApplicationShortcutItemType: seance
+            UIApplicationShortcutItemTitle: Faire une séance
+            UIApplicationShortcutItemIconSymbolName: dumbbell
         NSCameraUsageDescription: L'appareil photo sert à lire le code-barres d'un produit et à photographier un repas pour l'analyser.
         NSHealthShareUsageDescription: Askēsis lit tes pas, ton poids et ta masse grasse dans Santé pour compléter tes journées. Rien n'est écrit dans Santé.
         NSHealthUpdateUsageDescription: Askēsis n'écrit rien dans Santé, il lit seulement tes pas, ton poids et ta masse grasse.

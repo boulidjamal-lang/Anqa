@@ -83,14 +83,26 @@ struct VueWidgetResume: View {
         .frame(width: taille, height: taille)
     }
 
-    private func ligneEau(_ r: ResumeWidget) -> some View {
+    /// L'eau du jour ; `jauge` : sa barre, quand il y a la place.
+    private func ligneEau(_ r: ResumeWidget, jauge: Bool) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "drop.fill").foregroundStyle(CouleursWidget.eau)
-            ProgressView(value: r.partEau).tint(CouleursWidget.eau)
+            if jauge { ProgressView(value: r.partEau).tint(CouleursWidget.eau) }
             Text("\(ResumeWidget.litres(r.eauBue)) / \(ResumeWidget.litres(r.eauBesoin)) L")
                 .monospacedDigit()
                 .foregroundStyle(CouleursWidget.encre)
                 .fixedSize()
+            if !jauge { Spacer(minLength: 0) }
+            // Un verre de plus, sans ouvrir l'app.
+            Button(intent: BoireIntent()) {
+                Image(systemName: "plus")
+                    .font(.system(size: 13, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(CouleursWidget.eau, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ajouter 250 millilitres d'eau")
         }
         .font(.system(size: 12, weight: .bold, design: .rounded))
     }
@@ -107,8 +119,8 @@ struct VueWidgetResume: View {
     private var petit: some View {
         if let r {
             VStack(spacing: 8) {
-                anneau(r, taille: 96, epaisseur: 9)
-                ligneEau(r)
+                anneau(r, taille: 92, epaisseur: 9)
+                ligneEau(r, jauge: false)
             }
         } else { attente }
     }
@@ -127,7 +139,7 @@ struct VueWidgetResume: View {
                         Text("Protéines \(ResumeWidget.nombre(r.proteines)) / \(ResumeWidget.nombre(r.proteinesObjectif)) g")
                             .font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(CouleursWidget.encre).monospacedDigit()
                     }
-                    ligneEau(r)
+                    ligneEau(r, jauge: true)
                 }
             }
         } else { attente }

@@ -375,6 +375,8 @@ struct BarreOnglets: View {
     static let hauteur: CGFloat = 68 + fondu
 
     @Binding var onglet: String
+    /// L'appui long sur le + : une pesée, un repas, un produit à scanner, une séance, du cardio, de n'importe quel onglet.
+    var ouvrir: (ActionRapide) -> Void = { _ in }
     var ajouter: () -> Void
     @Namespace private var espace
 
@@ -388,15 +390,23 @@ struct BarreOnglets: View {
             .padding(5)
             .frame(height: 62)
             .carteOlive(31)
-            Button(action: ajouter) {
+            Menu {
+                ForEach(ActionRapide.allCases) { action in
+                    Button { ouvrir(action) } label: { Label(action.titre, systemImage: action.symbole) }
+                }
+            } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 26, weight: .heavy))
                     .foregroundStyle(.white)
                     .frame(width: 62, height: 62)
                     .background(Theme.corail, in: Circle())
                     .background(Circle().fill(Theme.corailOmbre).offset(y: 4))
+            } primaryAction: {
+                ajouter()
             }
+            .menuStyle(.button)
             .buttonStyle(BoutonRond())
+            .menuOrder(.fixed)
             .accessibilityLabel(["seance": "Ajouter une séance", "progres": "Ajouter une mesure ou un bilan"][onglet] ?? "Ajouter un repas")
         }
         .padding(.horizontal, 16)
@@ -480,6 +490,28 @@ enum ApparenceOlive {
         segments.selectedSegmentTintColor = Theme.uiEncre
         segments.setTitleTextAttributes([.font: arrondie(13, .semibold), .foregroundColor: Theme.uiEncre], for: .normal)
         segments.setTitleTextAttributes([.font: arrondie(13, .heavy), .foregroundColor: Theme.uiFond], for: .selected)
+    }
+}
+
+/// Un champ de chiffres touché se choisit tout entier : le nouveau nombre remplace l'ancien, sans l'effacer d'abord. Partout dans
+/// l'app, d'un seul endroit ; un champ de texte (un nom, une note) garde son curseur là où on le pose.
+@MainActor
+enum ChiffresTouches {
+    private static var suivi: NSObjectProtocol?
+
+    static func installer() {
+        guard suivi == nil else { return }
+        suivi = NotificationCenter.default.addObserver(forName: UITextField.textDidBeginEditingNotification, object: nil, queue: .main) { n in
+            MainActor.assumeIsolated {
+                guard let champ = n.object as? UITextField, [.decimalPad, .numberPad, .numbersAndPunctuation].contains(champ.keyboardType), !champ.isSecureTextEntry else { return }
+                // Après le toucher : iOS pose d'abord le curseur sous le doigt.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(30))
+                    guard champ.isFirstResponder, champ.text?.isEmpty == false else { return }
+                    champ.selectedTextRange = champ.textRange(from: champ.beginningOfDocument, to: champ.endOfDocument)
+                }
+            }
+        }
     }
 }
 

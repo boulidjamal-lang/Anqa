@@ -97,6 +97,8 @@ struct FeuilleAjoutSeance: View {
     let modifier: (String) -> Void
     let creer: () -> Void
     let parIA: () -> Void
+    /// Une séance déjà faite, à noter après coup.
+    let dejaFaite: (EditionSeance) -> Void
     @Environment(Application.self) private var application
     @Environment(\.dismiss) private var fermer
     @State private var apercu: Carnet.ApercuProgramme?
@@ -133,13 +135,18 @@ struct FeuilleAjoutSeance: View {
                         }
                     }
                 }
+                Section {
+                    NavigationLink { ChoixSeancePassee(modele: modele, choisir: dejaFaite) } label: {
+                        LibelleReglage(symbole: "clock.arrow.circlepath", titre: "Une séance déjà faite", precision: "Oubliée : elle rejoint ton historique, à sa date")
+                    }
+                }
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Ajouter une séance")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } } }
         }
-        .presentationDetents(modele.programmes.isEmpty ? [.medium, .large] : [.fraction(0.68), .large])
+        .presentationDetents(modele.programmes.isEmpty ? [.medium, .large] : [.fraction(0.78), .large])
         .sheet(item: $apercu) { programme in
             FeuilleProgramme(modele: modele, apercu: programme) { demarrer(programme.id) } modifier: { modifier(programme.id) }
         }
@@ -148,13 +155,19 @@ struct FeuilleAjoutSeance: View {
 
 /// Le détail d'une séance passée : ses chiffres, puis chaque exercice série par série.
 struct FeuilleSeancePassee: View {
+    /// La séance à l'ouverture ; corrigée d'ici, la feuille montre la nouvelle.
     let detail: Carnet.DetailSeance
+    /// De quoi la corriger ; `nil` : elle se regarde seulement.
+    var modele: ModeleSeance? = nil
     /// Rien : la séance ne se supprime pas d'ici (ouverte depuis la fiche d'un exercice).
     let supprimer: (() -> Void)?
     @Environment(\.dismiss) private var fermer
     @Environment(Application.self) private var application
+    @State private var corrigee: Carnet.DetailSeance?
+    @State private var edition: EditionSeance?
 
     var body: some View {
+        let detail = corrigee ?? detail
         NavigationStack {
             List {
                 Section {
@@ -228,8 +241,21 @@ struct FeuilleSeancePassee: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Fermer") { fermer() }
                 }
+                if let modele, let id = detail.id {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Corriger") { edition = modele.rang(seance: id).flatMap(modele.correction) }
+                    }
+                }
+            }
+            .sheet(item: $edition, onDismiss: relire) { e in
+                if let modele { FeuilleEditionSeance(modele: modele, edition: e) }
             }
         }
+    }
+
+    private func relire() {
+        guard let modele, let id = detail.id, let rang = modele.rang(seance: id) else { return }
+        corrigee = modele.detail(rang)
     }
 }
 

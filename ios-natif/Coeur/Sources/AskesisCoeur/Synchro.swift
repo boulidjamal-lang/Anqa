@@ -691,7 +691,7 @@ public final class Depot {
 
     /// L'historique retrié par date de séance (puis heure de fin), la plus récente en tête. Le tri garde l'ordre des
     /// séances à égalité.
-    private func trierSeances() {
+    func trierSeances() {
         func date(_ s: JSONValeur) -> String {
             guard let d = s["date"], d.estVraiJS else { return "" }
             return d.chaineJS
