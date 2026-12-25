@@ -31,6 +31,24 @@ public enum Rappels {
         case inconnue, accordee, refusee
     }
 
+    /// Que faire d'une notification quand iOS demande à l'app s'il faut la montrer (il ne le demande que s'il croit l'app devant).
+    public enum Affichage: Equatable, Sendable {
+        /// Rien : l'écran s'en charge lui-même, ou elle n'a pas sa place dans l'app.
+        case tue
+        /// Un bandeau et le son.
+        case bandeau
+        /// Comme app fermée : le bandeau, le son, et l'écran verrouillé la garde.
+        case complete
+    }
+
+    /// App active, seule la fin d'un repos se montre, et seulement hors de la séance (dedans, l'écran sonne et vibre lui-même).
+    /// Mais iOS demande aussi quand l'écran se verrouille au moment où le repos finit : l'app n'est plus active et ne sonnera
+    /// pas. Elle répondait « rien », la séance étant à l'écran : le repos finissait en silence.
+    public static func affichage(finDeRepos: Bool, appActive: Bool, seanceALEcran: Bool) -> Affichage {
+        if !appActive { return .complete }
+        return finDeRepos && !seanceALEcran ? .bandeau : .tue
+    }
+
     /// Les numéros : un repos par exercice et par série (41 000 + 100 × exercice + série), la séance laissée en plan,
     /// et une plage par sorte de rappel du jour.
     public static let baseRepos = 41000

@@ -16,7 +16,7 @@ JOURNAL=
 SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests -only-testing:AskesisGestes/NotificationsTests)
 # « gestes testUn testDeux » : seulement ces tests-là, pour vérifier vite une correction.
 if [[ "$QUOI" == "gestes "* ]]; then
-  SUITES=()
+  CHOISIS=()
   for t in ${QUOI#gestes }; do
     case "$t" in
       fois:*) FOIS="${t#fois:}"; continue ;;
@@ -24,8 +24,10 @@ if [[ "$QUOI" == "gestes "* ]]; then
     esac
     f=$(grep -lE "func $t\(\)" Gestes/*.swift | head -1)
     [ -n "$f" ] || { echo "test inconnu : $t"; exit 1; }
-    SUITES+=("-only-testing:AskesisGestes/$(basename "$f" .swift)/$t")
+    CHOISIS+=("-only-testing:AskesisGestes/$(basename "$f" .swift)/$t")
   done
+  # Aucun test nommé (« gestes journal ») : tous ceux d'habitude.
+  if [ ${#CHOISIS[@]} -gt 0 ]; then SUITES=("${CHOISIS[@]}"); fi
 fi
 if [[ "$QUOI" == robot* ]]; then
   SUITES=(-only-testing:AskesisGestes/RobotBoutonsTests)

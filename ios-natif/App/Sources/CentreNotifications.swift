@@ -96,10 +96,13 @@ final class CentreNotifications: NSObject, CentreDeRappels, UNUserNotificationCe
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let repos = Self.rappel(notification) == Self.repos, id = notification.request.identifier
         surLeFilPrincipal {
-            // iOS demande aussi quand l'écran se verrouille juste comme le repos finit : l'app n'est plus active et ne sonnera
-            // pas. Taire la notification parce que la séance était à l'écran, c'était un repos fini en silence.
             let etat = UIApplication.shared.applicationState
-            let options: UNNotificationPresentationOptions = etat != .active ? [.banner, .list, .sound] : repos && !self.seanceALEcran ? [.banner, .sound] : []
+            let options: UNNotificationPresentationOptions
+            switch Rappels.affichage(finDeRepos: repos, appActive: etat == .active, seanceALEcran: self.seanceALEcran) {
+            case .tue: options = []
+            case .bandeau: options = [.banner, .sound]
+            case .complete: options = [.banner, .list, .sound]
+            }
             self.journal.notice("app ouverte : \(id, privacy: .public) \(options.isEmpty ? "tue" : "montrée", privacy: .public), état \(etat.rawValue)")
             completionHandler(options)
         }

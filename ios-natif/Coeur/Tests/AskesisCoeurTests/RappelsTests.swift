@@ -365,4 +365,18 @@ final class RappelsAppTests: XCTestCase {
         let questions = await centre.questions
         XCTAssertEqual(questions, 0, "refusé dans les Réglages : l'iPhone ne repose pas la question")
     }
+
+    /// iOS demande à l'app s'il faut montrer une notification : elle n'est tue que si l'app est active. Écran qui se verrouille
+    /// juste comme le repos finit, la séance encore « à l'écran » : elle se montre en entier.
+    func testUneNotificationNEstTueQuAppActive() {
+        for finDeRepos in [true, false] {
+            for seance in [true, false] {
+                XCTAssertEqual(Rappels.affichage(finDeRepos: finDeRepos, appActive: false, seanceALEcran: seance), .complete)
+            }
+        }
+        XCTAssertEqual(Rappels.affichage(finDeRepos: true, appActive: true, seanceALEcran: true), .tue, "la séance sonne elle-même")
+        XCTAssertEqual(Rappels.affichage(finDeRepos: true, appActive: true, seanceALEcran: false), .bandeau)
+        XCTAssertEqual(Rappels.affichage(finDeRepos: false, appActive: true, seanceALEcran: false), .tue)
+        XCTAssertEqual(Rappels.affichage(finDeRepos: false, appActive: true, seanceALEcran: true), .tue)
+    }
 }

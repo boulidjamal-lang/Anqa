@@ -1,6 +1,7 @@
 import ActivityKit
 import AskesisCoeur
 import Foundation
+import OSLog
 import SwiftUI
 
 extension SeanceAttributs.ContentState {
@@ -16,6 +17,8 @@ extension SeanceAttributs.ContentState {
 @MainActor
 final class ActiviteEnDirect {
     static let partagee = ActiviteEnDirect()
+    /// Dans le journal de l'iPhone : la carte demandée ou refusée, et ce que portait la carte touchée (des nombres seulement).
+    private static let journal = Logger(subsystem: "com.jambou.askesis", category: "seance-en-direct")
 
     /// Le dernier état envoyé, pour ne mettre l'activité à jour que quand il change (l'app le donne chaque seconde).
     private var envoye: SeanceAttributs.ContentState?
@@ -51,8 +54,10 @@ final class ActiviteEnDirect {
         m.rafraichir()
         switch geste {
         case .valider:
+            let seance = m.etatActivite()?.faites ?? -1, comptee = m.validerSerieAFaire(faites: faites)
+            Self.journal.notice("série faite : carte à \(faites ?? -1), séance à \(seance), \(comptee ? "comptée" : "carte dépassée", privacy: .public)")
             // Une carte dépassée (déjà touchée, ou en retard sur l'app) ne compte rien : elle est redessinée.
-            if !m.validerSerieAFaire(faites: faites) {
+            if !comptee {
                 envoye = nil
                 maj(m.etatActivite())
             }
@@ -107,10 +112,12 @@ final class ActiviteEnDirect {
         do {
             _ = try Activity.request(attributes: SeanceAttributs(titre: titre), content: nouveau, pushType: nil)
             SuiviNotifications.partage.refusActivite = nil
+            journal.notice("carte demandée")
             return true
         } catch {
             // Les réglages musculation le disent : sans cela, rien n'expliquait l'écran verrouillé vide.
             SuiviNotifications.partage.refusActivite = "Refusée par l'iPhone : " + error.localizedDescription
+            journal.error("carte refusée : \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
             return false
         }
     }
