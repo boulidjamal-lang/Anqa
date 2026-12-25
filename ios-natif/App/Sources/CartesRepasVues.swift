@@ -170,7 +170,6 @@ struct VueChaussure: View {
     /// Le repère du dessin : 300 × 562.
     fileprivate static let largeur: CGFloat = 300
     fileprivate static let hauteur: CGFloat = 562
-    private static let papier = Color(uiColor: UIColor(hexa: 0xFFFDF8))
     private var ailee: Bool { part >= 1 }
 
     var body: some View {
@@ -180,7 +179,7 @@ struct VueChaussure: View {
                 aile(k)
                 aile(k).scaleEffect(x: -1, y: 1)
                 FormeChaussure(partie: .semelle).fill(Pastel.sable.ombre).offset(y: 18 * k)
-                FormeChaussure(partie: .semelle).fill(Self.papier)
+                FormeChaussure(partie: .semelle).fill(Encre.papier)
                 VagueChaussure(part: part)
                     .fill(Theme.olive.opacity(0.45 + 0.55 * part))
                     .clipShape(FormeChaussure(partie: .tige))

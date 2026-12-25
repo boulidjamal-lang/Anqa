@@ -71,4 +71,19 @@ final class GymbroTests: XCTestCase {
         XCTAssertEqual(Gymbro.valeurClassement(1200, mesure: "volume").unite, "t")
         XCTAssertEqual(Gymbro.valeurClassement(1, mesure: "seances").unite, "séance")
     }
+
+    /// La rangée de Séance : qui s'entraîne d'abord, puis du plus récemment entraîné au plus ancien ; ni les demandes, ni les envois.
+    func testLaRangeeDeSeance() {
+        func lien(_ p: String, acceptee: Bool = true) -> LienGymbro { LienGymbro(pseudo: p, recue: false, acceptee: acceptee) }
+        let ronds = Gymbro.ronds([lien("zoe"), lien("Bob"), lien("Lea.Muscu"), lien("ana"), lien("sam", acceptee: false), lien("tom")],
+                                 photos: ["lea.muscu": "data:image/jpeg;base64,AA=="], dernieres: ["bob": "2026-12-05", "tom": "2026-12-07", "lea.muscu": "2026-11-28"],
+                                 enSeance: ["lea.muscu"], aujourdHui: "2026-12-08")
+        XCTAssertEqual(ronds.map(\.pseudo), ["Lea.Muscu", "tom", "Bob", "ana", "zoe"])
+        XCTAssertEqual(ronds.map(\.quand), ["en séance", "hier", "samedi", "", ""])
+        XCTAssertEqual(ronds.map(\.enSeance), [true, false, false, false, false])
+        XCTAssertEqual(ronds[0].photo, "data:image/jpeg;base64,AA==")
+        XCTAssertNil(ronds[1].photo)
+        XCTAssertEqual(["2026-12-08", "2026-12-07", "2026-12-02", "2026-12-01", "2026-11-28"].map { Gymbro.quand($0, aujourdHui: "2026-12-08") },
+                       ["aujourd'hui", "hier", "mercredi", "1 déc.", "28 nov."])
+    }
 }

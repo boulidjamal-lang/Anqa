@@ -73,20 +73,11 @@ struct LigneVers: View {
     var ton: TonIcone = .neutre
     let titre: String
     var precision: String? = nil
-    var badge: Int = 0
 
     var body: some View {
         HStack(spacing: 8) {
             LibelleReglage(symbole: symbole, ton: ton, titre: titre, precision: precision)
             Spacer(minLength: 8)
-            if badge > 0 {
-                Text("\(badge)")
-                    .font(.system(size: 12, weight: .heavy))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(Theme.corail))
-            }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(uiColor: .tertiaryLabel))
         }
         .contentShape(Rectangle())

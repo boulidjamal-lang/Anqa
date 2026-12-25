@@ -45,9 +45,14 @@ public final class ModeleGymbro {
     @ObservationIgnored let application: Application
     @ObservationIgnored private var biblio: (perso: [JSONValeur], communaute: [JSONValeur], corrections: [JSONValeur], biblio: Bibliotheque)?
 
-    public init(application: Application) {
+    public init(application: Application, ouvrir: OuvertureGymbro = .activite) {
         self.application = application
         monPseudo = application.pseudo ?? "toi"
+        switch ouvrir {
+        case .activite, .direct: onglet = .activite
+        case .classement: onglet = .classement
+        case .amis, .ajouter, .fiche: onglet = .amis
+        }
     }
 
     // MARK: Ce qu'on lit
@@ -104,15 +109,18 @@ public final class ModeleGymbro {
         await application.publierMaSaison(serveur)
         do {
             liens = try await serveur.gymbroLiens()
-            application.gymbroDemandes = demandesRecues.count
-            application.gymbroAmis = amis.count
+            application.gymbroLiens = liens
         } catch { message = Gymbro.message(error) }
         await application.chargerDefis(force: true)
-        if let lus = try? await serveur.gymbroProfils() { profils = Dictionary(lus.map { ($0.pseudo.lowercased(), $0) }, uniquingKeysWith: { a, _ in a }) }
+        if let lus = try? await serveur.gymbroProfils() {
+            profils = Dictionary(lus.map { ($0.pseudo.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+            application.noterPhotos(lus)
+        }
         if let lues = try? await serveur.gymbroSaisons() { saisons = lues }
         do {
             let r = try await serveur.gymbroFil()
             fil = r.fil
+            application.noterDernieres(r.fil)
             respectsRecus = r.respects
         } catch { fil = nil }
         charge = true

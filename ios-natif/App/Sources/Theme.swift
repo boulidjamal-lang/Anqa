@@ -53,6 +53,14 @@ enum Theme {
     static let surAccent = couleur(clair: 0xFFFFFF, sombre: 0x2B0E06)
 }
 
+/// Le papier et l'encre des dessins (Hector, la chaussure, la gourde, le corps) : les mêmes en clair et en sombre, comme un autocollant.
+/// (Hector seul s'inverse en sombre : ses images ont leur version.) Les outils qui les dessinent sont dans `Dessins`.
+enum Encre {
+    static let uiPapier = UIColor(hexa: 0xFFFDF8)
+    static let papier = Color(uiColor: uiPapier)
+    static let noir = Color(uiColor: UIColor(hexa: 0x17121F))
+}
+
 /// Les trois teintes de tuile, et leur ombre pleine : le sable (un chiffre ou une réponse posés sur une carte), l'ocre pâle d'Hector
 /// (ce qu'il dit) et l'olive (ce qui vient d'être fini).
 struct Pastel {

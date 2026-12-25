@@ -59,49 +59,16 @@ struct VignetteExercice: View {
 }
 
 /// Le corps cadré sur un groupe musculaire (haut du corps ou jambes, de face ou de dos), le groupe en couleur cible
-/// (`svgSilhouetteGroupe`). Le cardio, qui ne vise aucune zone, allume toute la silhouette.
+/// (`svgSilhouetteGroupe`). Le cardio, qui ne vise aucune zone, allume tous les muscles ; un groupe inconnu, aucun.
 struct PictoGroupe: View {
     let groupe: String
     let femme: Bool
     @Environment(\.colorScheme) private var schema
 
     var body: some View {
-        let sombre = schema == .dark
-        if Mannequin.groupeParSlug.values.contains(groupe) {
-            let vue: Mannequin.Vue = Mannequin.groupesVueDos.contains(groupe) ? .dos : .face
-            FigureMannequin(femme: femme, vue: vue, partie: Mannequin.groupesBas.contains(groupe) ? .jambes : .buste(.torse, vignette: true),
-                            couleurs: [groupe: CouleursCorps.cible(sombre)])
-        } else {
-            SilhouetteSimple(allumee: groupe == "cardio")
-        }
-    }
-}
-
-/// L'ancien schéma, pour le cardio et les groupes que le mannequin ne connaît pas : une silhouette de traits.
-struct SilhouetteSimple: View {
-    let allumee: Bool
-    @Environment(\.colorScheme) private var schema
-
-    var body: some View {
-        Canvas { contexte, taille in
-            let s = min(taille.width / 100, taille.height / 160)
-            let dx = (taille.width - 100 * s) / 2, dy = (taille.height - 160 * s) / 2
-            func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: dx + x * s, y: dy + y * s) }
-            let couleur: Color = allumee ? Color(uiColor: CouleursCorps.cible(schema == .dark)) : Theme.gris
-            contexte.fill(Path(ellipseIn: CGRect(x: p(37, 4).x, y: p(37, 4).y, width: 26 * s, height: 26 * s)), with: .color(couleur))
-            contexte.fill(Path(roundedRect: CGRect(x: p(33, 32).x, y: p(33, 32).y, width: 34 * s, height: 50 * s), cornerRadius: 15 * s), with: .color(couleur))
-            func trait(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, _ largeur: Double) {
-                var chemin = Path()
-                chemin.move(to: p(x1, y1))
-                chemin.addLine(to: p(x2, y2))
-                contexte.stroke(chemin, with: .color(couleur), style: StrokeStyle(lineWidth: largeur * s, lineCap: .round))
-            }
-            trait(35, 38, 18, 80, 10)
-            trait(65, 38, 82, 80, 10)
-            trait(42, 82, 38, 150, 13)
-            trait(58, 82, 62, 150, 13)
-        }
-        .accessibilityHidden(true)
+        FigureMannequin(femme: femme, vue: Mannequin.groupesVueDos.contains(groupe) ? .dos : .face,
+                        partie: Mannequin.groupesBas.contains(groupe) ? .jambes : .buste(.torse, vignette: true),
+                        couleurs: CouleursCorps.exercice(groupe, sombre: schema == .dark))
     }
 }
 
@@ -180,41 +147,26 @@ struct CorpsExercice: View {
     let femme: Bool
     @Environment(\.colorScheme) private var schema
 
-    private var connus: Bool { Mannequin.groupeParSlug.values.contains(groupe) }
-
-    /// Ce que dit la mention sous le corps (ou sous le schéma d'un groupe que le mannequin ne connaît pas).
+    /// Ce que dit la mention sous le corps.
     static func legende(_ groupe: String, _ secondaires: [String]) -> String {
         guard Mannequin.groupeParSlug.values.contains(groupe) else { return "Pas de photo pour cet exercice précis : schéma du groupe musculaire ciblé." }
         let aussi = secondaires.contains { $0 != groupe && Mannequin.groupeParSlug.values.contains($0) }
         return aussi ? "En vif, le muscle principal ; atténués, ceux qui travaillent aussi." : "En vif, le muscle travaillé."
     }
 
-    private var couleurs: [String: UIColor] {
-        let sombre = schema == .dark
-        var c: [String: UIColor] = [:]
-        for g in secondaires where g != groupe { c[g] = CouleursCorps.melange(CouleursCorps.cible(sombre), part: 38, avec: CouleursCorps.neutre(sombre)) }
-        c[groupe] = CouleursCorps.cible(sombre)
-        return c
-    }
-
     var body: some View {
-        VStack(spacing: 6) {
-            if connus {
-                HStack(spacing: 8) {
-                    VStack(spacing: 2) {
-                        FigureMannequin(femme: femme, vue: .face, couleurs: couleurs)
-                        Text("Face").font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris)
-                    }
-                    VStack(spacing: 2) {
-                        FigureMannequin(femme: femme, vue: .dos, couleurs: couleurs)
-                        Text("Dos").font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris)
-                    }
-                }
-                .frame(height: 230)
-            } else {
-                SilhouetteSimple(allumee: groupe == "cardio").frame(height: 160)
+        let couleurs = CouleursCorps.exercice(groupe, secondaires: secondaires, sombre: schema == .dark)
+        HStack(spacing: 8) {
+            VStack(spacing: 2) {
+                FigureMannequin(femme: femme, vue: .face, couleurs: couleurs)
+                Text("Face").font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris)
+            }
+            VStack(spacing: 2) {
+                FigureMannequin(femme: femme, vue: .dos, couleurs: couleurs)
+                Text("Dos").font(.caption2.weight(.semibold)).foregroundStyle(Theme.gris)
             }
         }
+        .frame(height: 230)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
     }

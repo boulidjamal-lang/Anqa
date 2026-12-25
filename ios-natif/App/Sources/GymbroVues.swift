@@ -53,8 +53,94 @@ enum CadreAvatar {
     }
 }
 
+/// Mes gymbros en haut de Séance : « Gymbros » (leur activité, le classement et les défis ; les demandes reçues en pastille), un rond
+/// par ami, cerclé d'olive pendant qu'il s'entraîne, puis « Ajouter ». Toucher un ami ouvre sa séance en direct, sinon sa fiche.
+struct RangeeGymbros: View {
+    let ouvrir: (OuvertureGymbro) -> Void
+    @Environment(Application.self) private var application
+    @Environment(\.scenePhase) private var phase
+
+    private static let taille: CGFloat = 54
+
+    var body: some View {
+        let amis = application.rondsGymbros, demandes = application.gymbroDemandes
+        let recues = demandes > 0 ? "\(demandes) demande\(demandes > 1 ? "s" : "")" : ""
+        ScrollView(.horizontal, showsIndicators: false) {
+            // Jusqu'à trois amis, tout tient à l'écran ; au-delà, un rond coupé au bord dit que la rangée défile.
+            HStack(alignment: .top, spacing: amis.count > 3 ? 14 : 23) {
+                rond("Gymbros", recues, Theme.accent, dit: "Gymbros" + (demandes > 0 ? ", \(recues) à accepter" : "")) {
+                    Image(systemName: "person.2.fill")
+                        .font(.system(size: 19, weight: .bold))
+                        .foregroundStyle(Theme.encre)
+                        .frame(width: Self.taille, height: Self.taille)
+                        .background(Theme.carte, in: Circle())
+                        .background(Circle().fill(Theme.ombreCarte).offset(y: 3))
+                        .overlay(alignment: .topTrailing) { if demandes > 0 { pastille(demandes) } }
+                } toucher: { ouvrir(demandes > 0 ? .amis : .activite) }
+                ForEach(amis) { ami in
+                    rond(ami.pseudo, ami.quand, ami.enSeance ? Theme.oliveTexte : Theme.gris,
+                         dit: ami.pseudo + (ami.enSeance ? ", en séance" : ami.quand.isEmpty ? "" : ", dernière séance \(ami.quand)")) {
+                        BulleGymbro(pseudo: ami.pseudo, taille: Self.taille - 9, avatar: ami.photo)
+                            .frame(width: Self.taille, height: Self.taille)
+                            .overlay { Circle().strokeBorder(ami.enSeance ? Theme.olive : Pastel.sable.ombre, lineWidth: ami.enSeance ? 3 : 1.5) }
+                    } toucher: { ouvrir(ami.enSeance ? .direct(ami.pseudo) : .fiche(ami.pseudo)) }
+                }
+                rond("Ajouter", "", Theme.gris, dit: "Ajouter un gymbro") {
+                    Image(systemName: "plus")
+                        .font(.system(size: 19, weight: .bold))
+                        .foregroundStyle(Theme.encre)
+                        .frame(width: Self.taille, height: Self.taille)
+                        .overlay { Circle().strokeBorder(Theme.gris.opacity(0.55), style: StrokeStyle(lineWidth: 1.8, dash: [4.2, 4.2])) }
+                } toucher: { ouvrir(.ajouter) }
+            }
+            .padding(.top, 9)
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .animation(.snappy, value: amis)
+        .task(id: "\(phase == .active) \(application.gymbroAmis)") {
+            if phase == .active { await application.chargerRondsGymbros() }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Mes gymbros")
+    }
+
+    /// Un rond, son nom et ce qu'il y a à en dire (plus larges que lui, sans l'écarter de ses voisins).
+    private func rond(_ nom: String, _ sous: String, _ couleur: Color, dit: String, @ViewBuilder dessin: () -> some View, toucher: @escaping () -> Void) -> some View {
+        Button(action: toucher) {
+            VStack(spacing: 0) {
+                dessin()
+                Text(nom)
+                    .font(.system(size: 11.5, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.encre)
+                    .padding(.top, 4)
+                Text(sous.isEmpty ? " " : sous)
+                    .font(.system(size: 10.5, weight: .heavy, design: .rounded))
+                    .foregroundStyle(couleur)
+            }
+            .lineLimit(1)
+            .frame(width: Self.taille + 14)
+            .frame(width: Self.taille)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(dit)
+    }
+
+    private func pastille(_ n: Int) -> some View {
+        Text("\(n)")
+            .font(.system(size: 11.5, weight: .black, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 19, minHeight: 19)
+            .background(Capsule().fill(Theme.corail).stroke(Theme.fond, lineWidth: 2.5))
+            .offset(x: 3, y: -3)
+    }
+}
+
 /// « Gymbro » : l'activité de mes amis, le classement, mes amis et leurs demandes.
 struct EcranGymbro: View {
+    /// Ce qu'il montre en s'ouvrant.
+    var ouvrir: OuvertureGymbro = .activite
     @Environment(Application.self) private var application
     @Environment(\.dismiss) private var fermer
     @Environment(\.ecranDeDemonstration) private var demonstration
@@ -66,6 +152,8 @@ struct EcranGymbro: View {
     @State private var ficheOuverte: String?
     @State private var directOuvert: String?
     @State private var invitation: DuoGymbro?
+    /// Le champ qui cherche un nom, sous le doigt quand on vient ajouter un gymbro.
+    @FocusState private var chercheUnNom: Bool
 
     var body: some View {
         NavigationStack {
@@ -75,23 +163,27 @@ struct EcranGymbro: View {
             .navigationTitle("Gymbro")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(item: $ficheOuverte) { p in
-                if let modele { FicheGymbroVue(modele: modele, pseudo: p) }
+                if let modele { FicheGymbroVue(modele: modele, pseudo: p).toolbar { boutonFermer } }
             }
             .navigationDestination(item: $directOuvert) { p in
-                if let modele { DirectVue(modele: modele, pseudo: p) }
+                if let modele { DirectVue(modele: modele, pseudo: p).toolbar { boutonFermer } }
             }
             .sheet(item: $invitation) { inv in FeuilleInvitationDuo(invitation: inv) { application.seanceDemandee = "encours"; fermer() } }
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { fermer() } } }
+            .toolbar { boutonFermer }
         }
         .task {
             if modele == nil {
-                modele = ModeleGymbro(application: application)
+                modele = ModeleGymbro(application: application, ouvrir: ouvrir)
+                switch ouvrir {
+                case .fiche(let p): ficheOuverte = p
+                case .direct(let p): directOuvert = p
+                default: break
+                }
                 if demonstration == "gymbro-classement" || demonstration == "gymbro-defi" { modele?.onglet = .classement }
                 if demonstration == "gymbro-fiche" { modele?.onglet = .amis }
                 if demonstration == "gymbro-direct" { modele?.onglet = .activite }
                 if demonstration == "gymbro-amis" { modele?.onglet = .amis }
             }
-            if let o = application.ouvrirGymbro { modele?.onglet = o == "classement" ? .classement : .activite; application.ouvrirGymbro = nil }
             await modele?.charger()
             await application.chargerDirect(force: true)
             if demonstration == "gymbro-direct" { directOuvert = "lea.muscu" }
@@ -99,11 +191,21 @@ struct EcranGymbro: View {
             if demonstration == "gymbro-defi" { modele?.ouvrirNouveauDefi() }
             if demonstration == "gymbro-fiche" { ficheOuverte = "lea.muscu" }
         }
+        .task {
+            // La feuille d'abord ouverte, puis le clavier : ensemble, iOS perd le second.
+            guard ouvrir == .ajouter else { return }
+            try? await Task.sleep(for: .milliseconds(550))
+            chercheUnNom = true
+        }
         .onAppear { application.directRapide = true }
         .onDisappear { application.directRapide = false }
         .onChange(of: modele?.onglet) { _, onglet in
             if onglet == .classement || onglet == .activite { Task { await modele?.chargerSeancesAmis() } }
         }
+    }
+
+    private var boutonFermer: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) { Button("Fermer") { fermer() } }
     }
 
     @ViewBuilder
@@ -326,6 +428,7 @@ struct EcranGymbro: View {
                     TextField("Chercher un nom d'utilisateur", text: Binding(get: { modele.recherche }, set: { t in Task { await modele.rechercher(t) } }))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .focused($chercheUnNom)
                 }
                 ForEach(modele.resultats, id: \.self) { pseudo in
                     HStack(spacing: 12) {

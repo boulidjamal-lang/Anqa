@@ -3,12 +3,12 @@ import UIKit
 import CoreMotion
 import AskesisCoeur
 
-/// La gourde de l'hydratation : une bouteille de sport en verre, dessinée image par image comme dans l'appli web. Le verre a de
-/// l'épaisseur (bords qui accrochent la lumière, reflets, fond épais), l'eau monte avec ce qui a été bu, sa surface est une vraie
-/// simulation (une rangée de ressorts qui se tirent : une éclaboussure fait des ondes qui rebondissent sur les parois), elle penche avec
-/// le téléphone et clapote quand on le secoue. Quand on ajoute de l'eau, le bouchon se dévisse, un filet tombe en accélérant et frappe
-/// la surface (ondes, gouttes, bulles), le niveau monte, puis le bouchon revient (le versement lui-même : `VersementEau`, dans le
-/// cœur, où plusieurs appuis de suite font une seule montée sans arrêt). Retirer de l'eau coupe le filet : le niveau descend, c'est tout.
+/// La gourde de l'hydratation, à l'encre comme la chaussure et Hector, animée image par image. L'eau monte avec ce qui a été bu, sa
+/// surface est une vraie simulation (une rangée de ressorts qui se tirent : une éclaboussure fait des ondes qui rebondissent sur les
+/// parois), elle penche avec le téléphone et clapote quand on le secoue. Quand on ajoute de l'eau, le bouchon se dévisse, un filet tombe
+/// en accélérant et frappe la surface (ondes, gouttes, bulles), le niveau monte, puis le bouchon revient (le versement lui-même :
+/// `VersementEau`, dans le cœur, où plusieurs appuis de suite font une seule montée sans arrêt). Retirer de l'eau coupe le filet : le
+/// niveau descend, c'est tout.
 /// Repère : le coin haut gauche de la gourde (60 × 86), la toile déborde au-dessus (le filet) et autour (l'ombre).
 final class MoteurGourde {
     static let vide = VersementEau.vide, x0 = 30.0, source = VersementEau.source
@@ -49,7 +49,6 @@ final class MoteurGourde {
     }
     static let exterieur: Path = { var p = MoteurGourde.forme(0); p.closeSubpath(); return p }()
     static let interieur: Path = { var p = MoteurGourde.forme(1.6); p.closeSubpath(); return p }()
-    static let bordInterieur: Path = MoteurGourde.forme(1.6)
 
     static func ySurface(_ part: Double) -> Double { VersementEau.surface(part) }
 
@@ -250,276 +249,172 @@ final class CapteursGourde {
     }
 }
 
-/// Les couleurs de la gourde, une série par thème (le dessin est celui de l'appli web, l'eau est au bleu de l'app).
-struct CouleursGourde {
-    let ombre, verreHaut, verreBas, paroi, bordEau, plan, trait, traitInt, strie, biseau, refletBouchon: Color
-    let eau: [Color], face: [Color], bouchon: [Color], bague: [Color]
-    let lumiere: Double
-    let sombre: Bool
-
-    static func c(_ hex: UInt32, _ a: Double = 1) -> Color {
-        Color(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255, opacity: a)
-    }
-
-    static func pour(sombre: Bool, atteint: Bool) -> CouleursGourde {
-        let base: CouleursGourde = sombre
-            ? CouleursGourde(ombre: c(0x000000, 0.6), verreHaut: c(0xFFFFFF, 0.075), verreBas: c(0xFFFFFF, 0.035), paroi: c(0x000000, 0.28), bordEau: c(0x04141B, 0.42), plan: c(0xCBEAF2, 0.45),
-                             trait: c(0xFFFFFF, 0.36), traitInt: c(0xFFFFFF, 0.2), strie: c(0x000000, 0.4), biseau: c(0xFFFFFF, 0.2), refletBouchon: c(0xFFFFFF, 0.18),
-                             eau: [c(0xA5DBE9), c(0x5BB2CB), c(0x358AA6), c(0x1A4E62)], face: [c(0xBCE4EE, 0.7), c(0x62B4CB, 0.9)],
-                             bouchon: [c(0x2A2623), c(0x4F4943), c(0x776E65), c(0x413B36), c(0x221E1B)], bague: [c(0x221E1B), c(0x4A433D), c(0x2B2623)], lumiere: 0.55, sombre: true)
-            : CouleursGourde(ombre: c(0x3A3226, 0.26), verreHaut: c(0xFFFFFF, 0.7), verreBas: c(0xEAF1F1, 0.6), paroi: c(0x3E5259, 0.12), bordEau: c(0x0B2F3C, 0.32), plan: c(0xFFFFFF, 0.8),
-                             trait: c(0x211A1D, 0.38), traitInt: c(0xFFFFFF, 0.8), strie: c(0x3A322C, 0.13), biseau: c(0xFFFFFF, 0.95), refletBouchon: c(0xFFFFFF, 0.75),
-                             eau: [c(0xA9DBE7), c(0x5FB0C6), c(0x2F7E98), c(0x1B5266)], face: [c(0xE9F6F9, 0.95), c(0x8AC9DA, 0.95)],
-                             bouchon: [c(0xCBC3B7), c(0xF1EDE6), c(0xFFFFFF), c(0xE4DED4), c(0xBAB1A3)], bague: [c(0xC1B8AB), c(0xECE7DF), c(0xCAC2B6)], lumiere: 0.95, sombre: false)
-        guard atteint else { return base }
-        return CouleursGourde(ombre: base.ombre, verreHaut: base.verreHaut, verreBas: base.verreBas, paroi: base.paroi, bordEau: base.bordEau, plan: base.plan,
-                              trait: sombre ? c(0xA6BA55, 0.85) : c(0x7F9437, 0.85), traitInt: base.traitInt, strie: base.strie, biseau: base.biseau, refletBouchon: base.refletBouchon,
-                              eau: base.eau, face: base.face, bouchon: base.bouchon, bague: base.bague, lumiere: base.lumiere, sombre: sombre)
-    }
-}
-
 extension MoteurGourde {
-    /// Dessine la gourde (`dessinerGourde`), dans un repère de 60 × 86 décalé par les marges.
-    func dessiner(_ contexte: GraphicsContext, now: Double, sombre: Bool) {
-        let C = CouleursGourde.pour(sombre: sombre, atteint: atteint)
-        let k = C.lumiere
-        func blanc(_ a: Double) -> Color { Color.white.opacity(a * k) }
-        func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
-        func lineaire(_ couleurs: [(Double, Color)], de a: CGPoint, a b: CGPoint) -> GraphicsContext.Shading {
-            .linearGradient(Gradient(stops: couleurs.map { .init(color: $0.1, location: $0.0) }), startPoint: a, endPoint: b)
+    /// L'eau, en aplat ; sa surface vue un peu d'en haut, plus claire.
+    private static let bleu = Color(uiColor: UIColor(hexa: 0x4FA6C0)), clair = Color(uiColor: UIColor(hexa: 0xB0D7E3))
+
+    /// Un trait de pinceau le long d'une ligne : fin à ses deux bouts, `plein` au milieu.
+    private static func pinceau(_ ligne: [CGPoint], fin: Double, plein: Double) -> Path {
+        var dessus: [CGPoint] = [], dessous: [CGPoint] = []
+        for (i, m) in ligne.enumerated() {
+            let demi: Double = (fin + (plein - fin) * sin(Double.pi * Double(i) / Double(max(1, ligne.count - 1)))) / 2
+            dessus.append(CGPoint(x: Double(m.x), y: Double(m.y) - demi))
+            dessous.append(CGPoint(x: Double(m.x), y: Double(m.y) + demi))
         }
+        var p = Path()
+        p.addLines(dessus + dessous.reversed())
+        p.closeSubpath()
+        return p
+    }
+
+    /// Dessine la gourde dans un repère de 60 × 86 décalé par les marges, à l'encre comme la chaussure : le papier et l'eau, sa
+    /// surface, ses bulles et le filet cernés d'un trait, puis les images de l'encre (la bouteille, sa bague corail, le bouchon) qui
+    /// viennent de `Dessins/gourde`. Les mêmes couleurs en clair et en sombre.
+    func dessiner(_ contexte: GraphicsContext, now: Double) {
+        func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+        func rond(_ x: Double, _ y: Double, _ r: Double, _ plat: Double = 1) -> Path { Path(ellipseIn: CGRect(x: x - r, y: y - r * plat, width: 2 * r, height: 2 * r * plat)) }
         func trait(_ l: Double) -> StrokeStyle { StrokeStyle(lineWidth: l, lineCap: .round, lineJoin: .round) }
+        /// Du haut du filet, où il naît, à la couleur pleine.
+        func naissant(_ c: Color) -> GraphicsContext.Shading {
+            .linearGradient(Gradient(stops: [.init(color: c.opacity(0), location: 0), .init(color: c, location: 0.16), .init(color: c, location: 1)]), startPoint: pt(0, Self.source), endPoint: pt(0, Self.vide))
+        }
         var ctx = contexte
         ctx.translateBy(x: Self.marges.cote, y: Self.marges.haut)
-        let ext = Self.exterieur, int = Self.interieur
 
-        // 1. Ombre portée, douce et aplatie.
-        do {
-            var o = ctx
-            o.translateBy(x: 30, y: 85.2); o.scaleBy(x: 1, y: 0.17)
-            o.fill(Path(ellipseIn: CGRect(x: -21, y: -21, width: 42, height: 42)),
-                   with: .radialGradient(Gradient(colors: [C.ombre, Color.black.opacity(0)]), center: .zero, startRadius: 0, endRadius: 21))
-        }
-        // 2. Le verre, derrière l'eau.
-        ctx.fill(ext, with: lineaire([(0, C.verreHaut), (1, C.verreBas)], de: pt(0, 19), a: pt(0, 84)))
-        ctx.fill(ext, with: lineaire([(0, C.paroi), (0.16, .clear), (0.84, .clear), (1, C.paroi)], de: pt(11, 0), a: pt(49, 0)))
+        // 1. L'ombre pleine, puis le papier.
+        ctx.fill(Self.exterieur.applying(CGAffineTransform(translationX: 0, y: 2.6)), with: .color(Pastel.sable.ombre))
+        ctx.fill(Self.exterieur, with: .color(Encre.papier))
 
-        // 3. L'eau.
+        // 2. L'eau, un peu décalée vers la droite, comme une couleur imprimée : un liseré de papier reste dans la lumière.
         let ySurf = Self.ySurface(part), pts = surface(ySurf), haut: Double = pts.map { Double($0.y) }.min() ?? ySurf
-        func courbe(_ p: inout Path, _ pts: [CGPoint]) {
-            if pts.count > 2 {
-                for i in 1..<(pts.count - 1) { p.addQuadCurve(to: CGPoint(x: (pts[i].x + pts[i + 1].x) / 2, y: (pts[i].y + pts[i + 1].y) / 2), control: pts[i]) }
-            }
-            if let dernier = pts.last { p.addLine(to: dernier) }
-        }
         do {
             var e = ctx
-            e.clip(to: int)
+            e.clip(to: Self.interieur)
             var eau = Path()
-            eau.move(to: pt(Self.xg - 2, 92)); eau.addLine(to: pt(Self.xg - 2, Double(pts[0].y))); eau.addLine(to: pts[0])
-            courbe(&eau, pts)
-            eau.addLine(to: pt(Self.xd + 2, Double(pts[Self.n].y))); eau.addLine(to: pt(Self.xd + 2, 92)); eau.closeSubpath()
-            e.fill(eau, with: lineaire([(0, C.eau[0]), (0.13, C.eau[1]), (0.55, C.eau[2]), (1, C.eau[3])], de: pt(0, haut - 1), a: pt(0, 82)))
-            do {
-                var d = e
-                d.clip(to: eau)
-                // La bouteille est ronde : l'eau s'assombrit contre les parois, s'éclaire au milieu.
-                d.fill(Path(CGRect(x: 0, y: haut - 3, width: 60, height: 92)),
-                       with: lineaire([(0, C.bordEau), (0.24, .clear), (0.46, Color.white.opacity(0.08)), (0.7, .clear), (1, C.bordEau)], de: pt(Self.xg, 0), a: pt(Self.xd, 0)))
-                // Des reflets de lumière qui dansent au fond (caustiques).
-                let sec = t / 1000
-                for i in 0..<5 {
-                    let cx = 16 + Double(i) * 7 + 2.2 * sin(sec * (0.55 + Double(i) * 0.12) + Double(i) * 1.7)
-                    let cy = 77.5 - Double(i % 2) * 2.4 + 0.7 * sin(sec * 0.8 + Double(i) * 2.1)
-                    if cy < haut + 5 { continue }
-                    let r = 3.6 + 1.4 * sin(sec * 0.7 + Double(i))
-                    var c = d
-                    c.translateBy(x: cx, y: cy); c.scaleBy(x: 1, y: 0.3)
-                    c.fill(Path(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r)),
-                           with: .radialGradient(Gradient(colors: [Color.white.opacity(0.26), Color.white.opacity(0)]), center: .zero, startRadius: 0, endRadius: r))
+            eau.move(to: pt(Self.xg - 3, 92))
+            eau.addLine(to: pt(Self.xg - 3, Double(pts[0].y)))
+            for p in pts { eau.addLine(to: p) }
+            eau.addLine(to: pt(Self.xd + 3, Double(pts[Self.n].y)))
+            eau.addLine(to: pt(Self.xd + 3, 92))
+            eau.closeSubpath()
+            e.fill(eau.applying(CGAffineTransform(translationX: 0.7, y: 0)), with: .color(Self.bleu))
+            let prof = min(3.2, (Self.vide - ySurf) * 0.5)
+            let fond = pts.map { p -> CGPoint in pt(Double(p.x), Double(p.y) - prof * sin(Double.pi * (Double(p.x) - Self.xg) / (Self.xd - Self.xg))) }
+            var face = Path()
+            face.addLines(pts + fond.reversed())
+            face.closeSubpath()
+            e.fill(face, with: .color(Self.clair))
+            e.fill(Self.pinceau(Array(fond.dropFirst(2).dropLast(2)), fin: 0.1, plein: 0.5), with: .color(Encre.noir))
+            e.fill(Self.pinceau(pts, fin: 0.5, plein: 1.1), with: .color(Encre.noir))
+            // Deux vaguelettes sous la surface, qui dérivent doucement, quand il y a assez d'eau pour elles.
+            let sec = t / 1000
+            for (x, creux, l, seuil) in [(18.5, 6.0, 10.0, 11.0), (33.5, 9.4, 6.5, 15.0)] where Self.vide - ySurf > seuil {
+                let cx = x + 1.3 * sin(sec * 0.5 + x), cy = ySurf + creux + 0.4 * sin(sec * 0.9 + x)
+                let vague = (0...12).map { i -> CGPoint in
+                    let u = Double(i) / 12
+                    return pt(cx + (u - 0.5) * l, cy + 0.55 * sin(u * Double.pi * l / 5))
                 }
-                // Les bulles : un fin cercle clair, un point de lumière en haut à gauche.
-                for b in bulles {
-                    let cercle = Path(ellipseIn: CGRect(x: b.x - b.r, y: b.y - b.r, width: 2 * b.r, height: 2 * b.r))
-                    d.fill(cercle, with: .color(Color.white.opacity(0.13)))
-                    d.stroke(cercle, with: .color(Color.white.opacity(0.65)), lineWidth: 0.35)
-                    let r2 = b.r * 0.26
-                    d.fill(Path(ellipseIn: CGRect(x: b.x - b.r * 0.35 - r2, y: b.y - b.r * 0.38 - r2, width: 2 * r2, height: 2 * r2)), with: .color(Color.white.opacity(0.85)))
-                }
+                e.fill(Self.pinceau(vague, fin: 0.08, plein: 0.6), with: .color(Encre.noir))
             }
-            // La surface vue un peu d'en haut : une face claire entre le bord du fond et le bord de devant, puis le liseré du ménisque.
-            var ligne = Path()
-            ligne.move(to: pts[0]); courbe(&ligne, pts)
-            if part > 0.01 {
-                let prof = min(3.4, (Self.vide - ySurf) * 0.5)
-                let fond = pts.map { p -> CGPoint in CGPoint(x: p.x, y: Double(p.y) - prof * sin(Double.pi * (Double(p.x) - Self.xg) / (Self.xd - Self.xg))) }
-                var face = Path()
-                face.move(to: pts[0]); courbe(&face, fond)
-                for i in stride(from: Self.n, through: 0, by: -1) { face.addLine(to: pts[i]) }
-                face.closeSubpath()
-                e.fill(face, with: lineaire([(0, C.face[0]), (1, C.face[1])], de: pt(0, haut - prof), a: pt(0, haut + 1)))
-                var bord = Path()
-                bord.move(to: fond[0]); courbe(&bord, fond)
-                e.stroke(bord, with: .color(C.plan), lineWidth: 0.5)
-            }
-            e.stroke(ligne, with: lineaire([(0, Color.white.opacity(0.25)), (0.16, Color.white.opacity(0.95)), (0.84, Color.white.opacity(0.95)), (1, Color.white.opacity(0.25))], de: pt(Self.xg, 0), a: pt(Self.xd, 0)),
-                     style: trait(0.75))
-            // Les gouttes lancées par le filet, au-dessus de la surface.
-            for d in gouttes {
-                e.fill(Path(ellipseIn: CGRect(x: d.x - d.r, y: d.y - d.r, width: 2 * d.r, height: 2 * d.r)),
-                       with: .radialGradient(Gradient(stops: [.init(color: .white, location: 0), .init(color: C.eau[1], location: 0.35), .init(color: C.eau[2], location: 1)]),
-                                             center: pt(d.x - d.r * 0.3, d.y - d.r * 0.3), startRadius: 0, endRadius: d.r * 1.4))
+            for b in bulles where b.y > haut {
+                e.fill(rond(b.x, b.y, b.r), with: .color(Encre.papier))
+                e.stroke(rond(b.x, b.y, b.r), with: .color(Encre.noir), lineWidth: 0.5)
             }
         }
 
-        // 4. Les filets qui coulent, du haut jusqu'à la surface (le nouveau suit la fin du précédent).
+        // 3. Le goulot, vu quand le bouchon est ôté ; les filets qui coulent, du haut jusqu'à la surface (le nouveau suit la fin du
+        // précédent) et les gouttes qu'ils lancent.
+        if bouchon > 0.02 { ctx.fill(rond(Self.x0, 17.3, 7.6, 0.16), with: .color(Encre.noir)) }
         for filet in anim?.filets ?? [] where now >= filet.depart {
             // Coupé par un retrait, il s'efface.
             var ctx = ctx
             ctx.opacity = filet.opacite(now)
-            let hauteP = filet.queue ?? Self.source
-            let basse = min(filet.arrive ? Double.infinity : filet.tete, ySurf + 1.2)
-            if basse - hauteP > 0.6 {
-                func larg(_ y: Double) -> Double { 3.3 - 1.1 * min(1, max(0, (y - Self.source) / 95)) }
-                func centre(_ y: Double) -> Double { Self.x0 + 0.32 * sin(now / 60 + y * 0.4) * min(1, max(0, (y - Self.source) / 30)) }
-                var gauchePts: [CGPoint] = [], droitePts: [CGPoint] = []
-                var y = hauteP
-                while y < basse { gauchePts.append(pt(centre(y) - larg(y) / 2, y)); droitePts.insert(pt(centre(y) + larg(y) / 2, y), at: 0); y += 2.5 }
-                if let premier = gauchePts.first {
-                    let lb = larg(basse), xb = centre(basse)
-                    var f = Path()
-                    f.move(to: premier)
-                    for p in gauchePts { f.addLine(to: p) }
-                    f.addLine(to: pt(xb - lb / 2, basse)); f.addQuadCurve(to: pt(xb + lb / 2, basse), control: pt(xb, basse + lb * 0.7))
-                    for p in droitePts { f.addLine(to: p) }
-                    f.closeSubpath()
-                    ctx.fill(f, with: lineaire([(0, C.eau[0].opacity(0)), (0.18, C.eau[0].opacity(0.85)), (1, C.eau[1])],
-                                               de: pt(0, Self.source), a: pt(0, ySurf)))
-                    // Un reflet continu le long du filet, qui scintille doucement.
-                    var reflet = Path()
-                    var yr = hauteP + 1.5
-                    var premierPoint = true
-                    while yr < basse - 1 {
-                        let p = pt(centre(yr) - larg(yr) * 0.22, yr)
-                        if premierPoint { reflet.move(to: p); premierPoint = false } else { reflet.addLine(to: p) }
-                        yr += 2
-                    }
-                    ctx.stroke(reflet, with: lineaire([(0, Color.white.opacity(0)), (0.25, Color.white.opacity(0.55 + 0.25 * sin(now / 90))), (1, Color.white.opacity(0.35))], de: pt(0, hauteP), a: pt(0, basse)),
-                               style: trait(0.6))
-                    // À l'impact : une couronne d'écume qui palpite.
-                    if filet.arrive && basse >= ySurf {
-                        let r = 2.6 + 0.9 * sin(now / 55)
-                        var c = ctx
-                        c.translateBy(x: centre(ySurf), y: ySurf + 0.4); c.scaleBy(x: 1, y: 0.32)
-                        c.fill(Path(ellipseIn: CGRect(x: -(r + 1.6), y: -(r + 1.6), width: 2 * (r + 1.6), height: 2 * (r + 1.6))),
-                               with: .radialGradient(Gradient(stops: [.init(color: Color.white.opacity(0.75), location: 0), .init(color: Color.white.opacity(0.35), location: 0.6), .init(color: Color.white.opacity(0), location: 1)]),
-                                                     center: .zero, startRadius: r * 0.3, endRadius: r + 1.6))
-                    }
+            let hauteP = filet.queue ?? Self.source, basse = min(filet.arrive ? Double.infinity : filet.tete, ySurf + 0.8)
+            guard basse - hauteP > 0.6 else { continue }
+            func demi(_ y: Double) -> Double { 1.9 - 0.55 * min(1, max(0, (y - Self.source) / 95)) }
+            func centre(_ y: Double) -> Double { Self.x0 + 0.34 * sin(now / 60 + y * 0.4) * min(1, max(0, (y - Self.source) / 30)) }
+            let ys = Array(stride(from: hauteP, to: basse, by: 2)) + [basse]
+            let gauche = ys.map { pt(centre($0) - demi($0), $0) }, droite = ys.map { pt(centre($0) + demi($0), $0) }
+            var f = Path()
+            f.addLines(gauche)
+            f.addQuadCurve(to: droite[droite.count - 1], control: pt(centre(basse), basse + demi(basse) * 1.4))
+            for p in droite.reversed() { f.addLine(to: p) }
+            f.closeSubpath()
+            ctx.fill(f, with: naissant(Self.bleu))
+            var bords = Path()
+            bords.addLines(gauche)
+            ctx.stroke(bords, with: naissant(Encre.noir), style: trait(0.6))
+            bords = Path()
+            bords.addLines(droite)
+            ctx.stroke(bords, with: naissant(Encre.noir), style: trait(0.9))
+            if !filet.arrive {
+                var pointe = Path()
+                pointe.move(to: gauche[gauche.count - 1])
+                pointe.addQuadCurve(to: droite[droite.count - 1], control: pt(centre(basse), basse + demi(basse) * 1.4))
+                ctx.stroke(pointe, with: naissant(Encre.noir), style: trait(0.8))
+            } else if filet.verse {
+                // À l'impact : une couronne qui palpite.
+                let x = centre(ySurf), p = 1 + 0.22 * sin(now / 55)
+                ctx.fill(rond(x, ySurf + 0.3, 3.4 * p, 0.3), with: .color(Encre.papier))
+                for cote in [-1.0, 1] {
+                    var crete = Path()
+                    crete.move(to: pt(x + cote * 5.4 * p, ySurf + 0.7))
+                    crete.addQuadCurve(to: pt(x + cote * 3.4, ySurf - 2 * p), control: pt(x + cote * 4, ySurf + 0.2))
+                    crete.addQuadCurve(to: pt(x + cote * 2.2, ySurf + 0.4), control: pt(x + cote * 3, ySurf - 0.2))
+                    ctx.fill(crete, with: .color(Self.clair))
+                    ctx.stroke(crete, with: .color(Encre.noir), style: trait(0.6))
                 }
             }
         }
+        for d in gouttes {
+            ctx.fill(rond(d.x, d.y, d.r * 1.15), with: .color(Self.bleu))
+            ctx.stroke(rond(d.x, d.y, d.r * 1.15), with: .color(Encre.noir), lineWidth: 0.5)
+        }
 
-        // 5. Le verre, devant : ses bords accrochent la lumière, de longs reflets.
-        do {
-            var v = ctx
-            v.clip(to: ext)
-            v.fill(Path(CGRect(x: 0, y: 17, width: 60, height: 70)),
-                   with: lineaire([(0, blanc(0.6)), (0.06, blanc(0.15)), (0.13, Color.white.opacity(0)), (0.87, Color.white.opacity(0)), (0.94, blanc(0.13)), (1, blanc(0.5))], de: pt(11, 0), a: pt(49, 0)))
-            // Objectif atteint : un éclat de lumière traverse la bouteille.
-            let dEclat = now - eclat
-            if eclat > 0 && dEclat < 1100 {
-                var e = v
-                e.translateBy(x: -20 + 100 * VersementEau.adoucir(dEclat / 1100), y: 0)
-                e.concatenate(CGAffineTransform(a: 1, b: 0, c: -0.35, d: 1, tx: 0, ty: 0))
-                e.fill(Path(CGRect(x: -8, y: 0, width: 16, height: 100)),
-                       with: lineaire([(0, Color.white.opacity(0)), (0.5, Color.white.opacity(0.75)), (1, Color.white.opacity(0))], de: pt(-8, 0), a: pt(8, 0)))
-            }
+        // 4. Objectif atteint : un éclat traverse la bouteille.
+        let depuis = now - eclat
+        if eclat > 0 && depuis < 1100 {
+            var e = ctx
+            e.clip(to: Self.interieur)
+            e.translateBy(x: -20 + 100 * VersementEau.adoucir(depuis / 1100), y: 0)
+            e.concatenate(CGAffineTransform(a: 1, b: 0, c: -0.35, d: 1, tx: 0, ty: 0))
+            e.fill(Path(CGRect(x: -6, y: 0, width: 9, height: 100)), with: .color(Encre.papier.opacity(0.85)))
+            e.fill(Path(CGRect(x: 5, y: 0, width: 2.6, height: 100)), with: .color(Encre.papier.opacity(0.85)))
         }
-        ctx.stroke(ext, with: .color(C.trait), style: trait(0.9))
-        ctx.stroke(Self.bordInterieur, with: .color(C.traitInt), style: trait(0.55))
-        func reflet(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, _ l: Double, _ opacite: Double) {
-            var p = Path()
-            p.move(to: pt(x1, y1)); p.addLine(to: pt(x2, y2))
-            ctx.stroke(p, with: lineaire([(0, Color.white.opacity(0)), (0.2, blanc(opacite)), (0.75, blanc(opacite * 0.8)), (1, Color.white.opacity(0))], de: pt(x1, y1), a: pt(x2, y2)), style: trait(l))
-        }
-        reflet(14.6, 38, 14.6, 52, 4, 0.22)      // le halo du grand reflet, au-dessus de la taille
-        reflet(14.6, 38, 14.6, 52, 1.8, 0.9)     // le grand reflet, à gauche
-        reflet(15.4, 64, 14.6, 79, 1.4, 0.55)    // sa suite, sous la taille
-        reflet(46.6, 40, 46.6, 52, 0.9, 0.5)     // le liseré, à droite
-        reflet(46.6, 66, 46.6, 77, 0.9, 0.4)
-        // Les graduations : un quart, la moitié, trois quarts de l'objectif.
-        for q in [0.25, 0.5, 0.75] {
-            let y = Self.ySurface(q)
-            var p = Path()
-            p.move(to: pt(q == 0.5 ? 39.5 : 41.5, y)); p.addLine(to: pt(44.6, y))
-            ctx.stroke(p, with: .color(C.trait), style: trait(0.6))
-        }
-        reflet(25.3, 20.2, 25.3, 23.8, 0.8, 0.7)  // le col
-        var epaule = Path()
-        epaule.move(to: pt(13.4, 35)); epaule.addCurve(to: pt(24.4, 26.6), control1: pt(13.8, 30.4), control2: pt(18.8, 28.6))
-        ctx.stroke(epaule, with: lineaire([(0, blanc(0.05)), (0.5, blanc(0.75)), (1, blanc(0.1))], de: pt(14, 37), a: pt(25, 27)), style: trait(1.1))
-        var fond = Path()
-        fond.move(to: pt(17, 82.1)); fond.addQuadCurve(to: pt(43, 82.1), control: pt(30, 83.2))
-        ctx.stroke(fond, with: .color(blanc(0.4)), style: trait(0.8))
 
-        // 6. La bague du col, puis le bouchon (dévissé et posé de côté pendant le versement).
-        func cylindre(_ x0: Double, _ x1: Double, _ couleurs: [Color]) -> GraphicsContext.Shading {
-            lineaire(couleurs.enumerated().map { (Double($0.offset) / Double(couleurs.count - 1), $0.element) }, de: pt(x0, 0), a: pt(x1, 0))
-        }
-        var bague = Path()
-        bague.move(to: pt(22.3, 17.5)); bague.addLine(to: pt(37.7, 17.5)); bague.addQuadCurve(to: pt(38.5, 18.3), control: pt(38.5, 17.5)); bague.addLine(to: pt(38.5, 19.1))
-        bague.addQuadCurve(to: pt(37.7, 19.9), control: pt(38.5, 19.9)); bague.addLine(to: pt(22.3, 19.9)); bague.addQuadCurve(to: pt(21.5, 19.1), control: pt(21.5, 19.9)); bague.addLine(to: pt(21.5, 18.3))
-        bague.addQuadCurve(to: pt(22.3, 17.5), control: pt(21.5, 17.5))
-        ctx.fill(bague, with: cylindre(21.5, 38.5, C.bague))
-        let e = VersementEau.adoucir(bouchon)
+        // 5. L'encre de la bouteille, puis le bouchon (dévissé et posé de côté pendant le versement).
+        ctx.draw(Image("gourde-encre").interpolation(.high), in: CGRect(x: 0, y: 0, width: 60, height: 86))
         do {
+            let e = VersementEau.adoucir(bouchon)
             var b = ctx
-            b.translateBy(x: 30 + 15 * e, y: 10.75 - 12 * e)
+            b.translateBy(x: 30 + 15 * e, y: 10.6 - 12 * e)
             b.rotate(by: .radians(0.55 * e))
-            var corps = Path()
-            corps.move(to: pt(-7.6, -6.75)); corps.addLine(to: pt(7.6, -6.75)); corps.addQuadCurve(to: pt(9.9, -4.45), control: pt(9.9, -6.75)); corps.addLine(to: pt(9.9, 5.55))
-            corps.addQuadCurve(to: pt(8.7, 6.75), control: pt(9.9, 6.75)); corps.addLine(to: pt(-8.7, 6.75)); corps.addQuadCurve(to: pt(-9.9, 5.55), control: pt(-9.9, 6.75)); corps.addLine(to: pt(-9.9, -4.45))
-            corps.addQuadCurve(to: pt(-7.6, -6.75), control: pt(-9.9, -6.75)); corps.closeSubpath()
-            // Bouchon de gourde de sport : une anse pour la porter, un bec pour boire.
-            var anse = Path()
-            anse.move(to: pt(-5.4, -6.4)); anse.addCurve(to: pt(5.4, -6.4), control1: pt(-5.4, -13.2), control2: pt(5.4, -13.2))
-            b.stroke(anse, with: cylindre(-6, 6, C.bouchon), style: trait(1.7))
-            var reflAnse = Path()
-            reflAnse.move(to: pt(-4.9, -7.6)); reflAnse.addCurve(to: pt(1.8, -11.6), control1: pt(-4.6, -11.6), control2: pt(0, -12.2))
-            b.stroke(reflAnse, with: .color(C.refletBouchon), style: trait(0.5))
-            var bec = Path()
-            bec.move(to: pt(-3.3, -6.75)); bec.addLine(to: pt(-2.6, -9.2)); bec.addQuadCurve(to: pt(2.6, -9.2), control: pt(0, -10)); bec.addLine(to: pt(3.3, -6.75)); bec.closeSubpath()
-            b.fill(bec, with: cylindre(-3.3, 3.3, C.bouchon))
-            b.fill(corps, with: cylindre(-9.9, 9.9, C.bouchon))
-            do {
-                var m = b
-                m.clip(to: corps)
-                // Le moletage : de fines stries, qui défilent quand on le dévisse.
-                var x = -9.9 + (e * 9).truncatingRemainder(dividingBy: 1.15)
-                var stries = Path()
-                while x <= 9.9 { stries.move(to: pt(x, -4.2)); stries.addLine(to: pt(x, 6.1)); x += 1.15 }
-                m.stroke(stries, with: .color(C.strie), style: trait(0.45))
-                var lum = Path()
-                lum.move(to: pt(-6.4, -5)); lum.addLine(to: pt(-6.4, 5.9))
-                m.stroke(lum, with: .color(C.refletBouchon), style: trait(1.1))
+            b.draw(Image("gourde-bouchon").interpolation(.high), in: CGRect(x: -12, y: -14, width: 24, height: 22))
+            // Ses crans : plus épais du côté de l'ombre, ils défilent quand on le dévisse.
+            let pas = 1.93, glisse = (e * 9).truncatingRemainder(dividingBy: pas)
+            for k in 0..<9 {
+                let x = -7.7 + pas * Double(k) + glisse
+                if x > 8.6 { continue }
+                let l = 0.36 + 0.045 * (x + 7.7)
+                var cran = Path()
+                cran.move(to: pt(x, -3.6))
+                cran.addQuadCurve(to: pt(x, 4.8), control: pt(x - l, 0.6))
+                cran.addQuadCurve(to: pt(x, -3.6), control: pt(x + l, 0.6))
+                b.fill(cran, with: .color(Encre.noir))
+                b.stroke(cran, with: .color(Encre.noir), lineWidth: 0.18)
             }
-            var biseau = Path()
-            biseau.move(to: pt(-7.8, -6.1)); biseau.addLine(to: pt(7.8, -6.1))
-            b.stroke(biseau, with: .color(C.biseau), style: trait(0.7))
-            var ombre = Path()
-            ombre.move(to: pt(-9.2, 6.4)); ombre.addLine(to: pt(9.2, 6.4))
-            b.stroke(ombre, with: .color(Color.black.opacity(0.18)), style: trait(0.7))
         }
 
-        // 7. Objectif atteint : la pastille olive, qui apparaît en rebondissant.
+        // 6. Objectif atteint : la pastille olive, qui apparaît en rebondissant.
         if ok > 0.02 {
             var p = ctx
-            p.translateBy(x: 47.5, y: 79.5); p.scaleBy(x: ok, y: ok)
-            p.fill(Path(ellipseIn: CGRect(x: -7.4, y: -7.4, width: 14.8, height: 14.8)), with: .color(C.sombre ? Color(.sRGB, red: 28 / 255, green: 28 / 255, blue: 30 / 255) : .white))
-            p.fill(Path(ellipseIn: CGRect(x: -6.2, y: -6.2, width: 12.4, height: 12.4)), with: .color(CouleursGourde.c(C.sombre ? 0x879C41 : 0x7F9437)))
+            p.translateBy(x: 47.6, y: 78.4)
+            p.scaleBy(x: ok, y: ok)
+            p.fill(rond(0, 0, 6.8), with: .color(Theme.olive))
+            p.stroke(rond(0, 0, 6.8), with: .color(Encre.noir), lineWidth: 1.5)
             var coche = Path()
-            coche.move(to: pt(-2.7, 0)); coche.addLine(to: pt(-0.6, 2.1)); coche.addLine(to: pt(3, -1.8))
-            p.stroke(coche, with: .color(.white), style: trait(1.6))
+            coche.addLines([pt(-2.9, 0.1), pt(-0.7, 2.3), pt(3.1, -2.1)])
+            p.stroke(coche, with: .color(Theme.surOlive), style: trait(1.7))
         }
     }
 }
@@ -530,7 +425,6 @@ struct VueGourde: View {
     /// Le total noté, dessiné tel quel quand les animations sont réduites.
     let part: Double
     let atteint: Bool
-    @Environment(\.colorScheme) private var schema
     @Environment(\.accessibilityReduceMotion) private var sansMouvement
     @Environment(\.scenePhase) private var phase
 
@@ -543,7 +437,7 @@ struct VueGourde: View {
                 c.scaleBy(x: echelle, y: echelle)
                 let now = ligne.date.timeIntervalSinceReferenceDate * 1000
                 if sansMouvement { moteur.poser(part, atteint: atteint) } else { moteur.avancer(now) }
-                moteur.dessiner(c, now: now, sombre: schema == .dark)
+                moteur.dessiner(c, now: now)
             }
         }
         .aspectRatio(MoteurGourde.largeur / MoteurGourde.hauteur, contentMode: .fit)

@@ -52,7 +52,44 @@ public struct ParticipantClassement: Equatable, Sendable, Identifiable {
     public let cadre: String?
 }
 
+/// Un gymbro dans la rangée de Séance : son nom, sa photo, et s'il s'entraîne.
+public struct RondGymbro: Equatable, Sendable, Identifiable {
+    public var id: String { pseudo.lowercased() }
+    public let pseudo: String
+    public let photo: String?
+    public let enSeance: Bool
+    /// « en séance », sinon le jour de sa dernière séance partagée : « aujourd'hui », « hier », « samedi », « 28 nov. » (vide : aucune
+    /// ces 14 derniers jours).
+    public let quand: String
+}
+
+/// Ce que Gymbro montre en s'ouvrant : un de ses onglets, la recherche d'un nom, la fiche d'un gymbro ou sa séance en direct.
+public enum OuvertureGymbro: Hashable, Sendable, Identifiable {
+    case activite, classement, amis, ajouter, fiche(String), direct(String)
+    public var id: Self { self }
+}
+
 public enum Gymbro {
+    /// La rangée de Séance : mes gymbros acceptés ; ceux qui s'entraînent d'abord, puis du plus récemment entraîné au plus ancien.
+    static func ronds(_ liens: [LienGymbro], photos: [String: String], dernieres: [String: String], enSeance: Set<String>, aujourdHui: String) -> [RondGymbro] {
+        func rang(_ l: LienGymbro) -> String { enSeance.contains(l.id) ? "~" : dernieres[l.id] ?? "" }
+        return liens.filter(\.acceptee)
+            .sorted { rang($0) != rang($1) ? rang($0) > rang($1) : $0.pseudo.localizedCompare($1.pseudo) == .orderedAscending }
+            .map { l in
+                let direct = enSeance.contains(l.id)
+                return RondGymbro(pseudo: l.pseudo, photo: photos[l.id], enSeance: direct, quand: direct ? "en séance" : dernieres[l.id].map { quand($0, aujourdHui: aujourdHui) } ?? "")
+            }
+    }
+
+    /// Un jour en un mot : « aujourd'hui », « hier », « samedi » (moins d'une semaine), puis « 28 nov. ».
+    static func quand(_ jour: String, aujourdHui: String) -> String {
+        let n = Jours.ecart(de: jour, a: aujourdHui) ?? 0
+        if n <= 0 { return "aujourd'hui" }
+        if n == 1 { return "hier" }
+        if n < 7, let j = Calculs.jourSemaine(jour) { return Calculs.nomsJours[j] }
+        return dateRelative(jour, aujourdHui: aujourdHui)
+    }
+
     /// Les messages du serveur, dans l'ordre de l'appli web : le premier dont le nom est dans l'erreur l'emporte (`ERREURS_GYMBRO`).
     static let erreurs: [(cle: String, texte: String)] = [
         ("pseudo_inconnu", "Ce nom d'utilisateur n'existe plus."),

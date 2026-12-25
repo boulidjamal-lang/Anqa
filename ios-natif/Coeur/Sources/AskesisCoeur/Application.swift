@@ -180,9 +180,13 @@ public final class Application {
     /// L'heure de la dernière synchronisation réussie (secondes).
     @ObservationIgnored public internal(set) var derniereSynchroReussie: Double?
 
-    /// Les demandes de gymbros à accepter, et les gymbros acceptés (lus du serveur : pastille de Profil, badge « En équipe »).
-    public internal(set) var gymbroDemandes = 0
-    public internal(set) var gymbroAmis = 0
+    /// Mes liens avec les autres comptes (gymbros, demandes), la photo de chacun et le jour de sa dernière séance partagée (par nom en
+    /// minuscules) : la rangée de Séance (`rondsGymbros`).
+    public internal(set) var gymbroLiens: [LienGymbro] = []
+    public internal(set) var gymbroPhotos: [String: String] = [:]
+    public internal(set) var gymbroDernieres: [String: String] = [:]
+    @ObservationIgnored var gymbrosLusLe = -1e12
+    @ObservationIgnored var gymbrosLus: Set<String> = []
     @ObservationIgnored var saisonPubliee = ""
 
     /// Ma photo et ma bio, visibles par mes gymbros (`monProfil`) ; `nil` tant qu'elles ne sont pas lues.
@@ -221,8 +225,6 @@ public final class Application {
     public internal(set) var defis: [DefiGymbro] = []
     public var defiDepasse: DefiDepasse?
     public var defiGagne: DefiGagne?
-    /// Un écran demande d'ouvrir Gymbro sur cet onglet (« classement ») : Profil l'ouvre, Gymbro le lit.
-    public var ouvrirGymbro: String?
     /// Le serveur n'a pas encore le SQL des défis.
     public internal(set) var defisIndisponibles = false
     @ObservationIgnored var defisChargesA: Double = 0
@@ -941,6 +943,7 @@ public final class Application {
         annonce = nil
         annonceChargeeLe = 0
         appareilNoteLe = 0
+        oublierLesGymbros()
         pseudo = nil
         pseudoAChoisir = false
         pseudoIndisponible = false

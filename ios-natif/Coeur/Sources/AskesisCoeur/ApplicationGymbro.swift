@@ -4,15 +4,62 @@ extension Application {
     /// Lit mes liens (demandes à accepter, gymbros acceptés) et publie ma saison pour mes gymbros. Sans réseau, rien ne change.
     public func actualiserGymbro() async {
         guard etat == .connectee, let serveur = try? await compte.serveur() else { return }
-        if let liens = try? await serveur.gymbroLiens() {
-            gymbroDemandes = liens.filter { $0.recue && !$0.acceptee }.count
-            gymbroAmis = liens.filter(\.acceptee).count
-        }
+        if let liens = try? await serveur.gymbroLiens() { gymbroLiens = liens }
         await publierMaSaison(serveur)
         await chargerDefis()
         await chargerProfilSocial()
         await chargerDirect()
         await rafraichirWithings()
+    }
+
+    /// Les demandes à accepter, et les gymbros acceptés (badge « En équipe »).
+    public var gymbroDemandes: Int { gymbroLiens.filter { $0.recue && !$0.acceptee }.count }
+    public var gymbroAmis: Int { gymbroLiens.filter(\.acceptee).count }
+
+    /// La rangée de Séance : mes gymbros, ceux qui s'entraînent en ce moment d'abord.
+    public var rondsGymbros: [RondGymbro] {
+        Gymbro.ronds(gymbroLiens, photos: gymbroPhotos, dernieres: gymbroDernieres, enSeance: Set(directVisibles.map { $0.pseudo.lowercased() }), aujourdHui: aujourdHui())
+    }
+
+    /// La photo et la dernière séance de mes gymbros, pour leur rangée : relues au plus toutes les cinq minutes, ou dès qu'un gymbro
+    /// arrive ou s'en va. Sans réseau, rien ne change et la prochaine fois réessaie.
+    public func chargerRondsGymbros() async {
+        let noms = Set(gymbroLiens.filter(\.acceptee).map(\.id)), moi = utilisateur
+        guard etat == .connectee, !noms.isEmpty, noms != gymbrosLus || horloge() - gymbrosLusLe > 300 else { return }
+        gymbrosLus = noms
+        gymbrosLusLe = horloge()
+        guard let serveur = try? await compte.serveur() else { gymbrosLus = []; return }
+        async let profils = try? serveur.gymbroProfils()
+        async let fil = try? serveur.gymbroFil()
+        let (lus, seances) = await (profils, fil)
+        guard utilisateur == moi else { return }
+        if let lus { noterPhotos(lus) }
+        if let seances { noterDernieres(seances.fil) }
+        if lus == nil || seances == nil { gymbrosLus = [] }
+    }
+
+    func noterPhotos(_ profils: [ProfilAmi]) {
+        gymbroPhotos = profils.reduce(into: [:]) { photos, p in photos[p.pseudo.lowercased()] = p.avatar }
+    }
+
+    func noterDernieres(_ fil: [SeanceAmi]) {
+        gymbroDernieres = fil.reduce(into: [:]) { jours, s in
+            let nom = s.pseudo.lowercased(), jour = s.donnees["date"]?.texte ?? ""
+            if jour > jours[nom] ?? "" { jours[nom] = jour }
+        }
+    }
+
+    /// Le compte se ferme : rien de ses gymbros ni de son profil partagé ne reste pour le suivant.
+    func oublierLesGymbros() {
+        gymbroLiens = []
+        gymbroPhotos = [:]
+        gymbroDernieres = [:]
+        gymbrosLus = []
+        directAmis = []
+        duos = []
+        defis = []
+        profilSocial = nil
+        saisonPubliee = ""
     }
 
     /// Mon cadre : celui que j'ai choisi, sinon le plus beau débloqué ; « aucun » l'enlève (`monCadre`).

@@ -198,7 +198,7 @@ struct Onglets: View {
     /// « Mon profil », ouvert par le rond en haut des onglets.
     @State private var profilOuvert = false
     /// Gymbro, ouvert par une alerte de défi.
-    @State private var gymbroOuvert = false
+    @State private var gymbro: OuvertureGymbro?
     /// Le + de la barre touché, compté par onglet : chaque écran ouvre ce qu'on y ajoute (un repas, une séance, une mesure ou un bilan).
     @State private var ajouts: [String: Int] = [:]
 
@@ -290,7 +290,7 @@ struct Onglets: View {
             application.rappelTouche = nil
         }
         .onChange(of: application.seanceDemandee, initial: true) { _, demande in
-            // Le coach de Repas ouvre un programme ou la saisie du cardio dans Séance (Gymbro, sous le profil, une séance à deux ;
+            // Le coach de Repas ouvre un programme ou la saisie du cardio dans Séance (Gymbro, une séance à deux ;
             // la fin d'un repos touchée sur l'écran verrouillé, la séance en cours : elle peut avoir ouvert l'app).
             if demande != nil { profilOuvert = false; onglet = "seance" }
         }
@@ -305,7 +305,7 @@ struct Onglets: View {
         base
         .sheet(isPresented: $profilOuvert) { EcranProfil() }
         .sheet(isPresented: $hector.ouverte) { if let modele = hector.modele { FeuilleOlive(modele: modele) } }
-        .sheet(isPresented: $gymbroOuvert) { EcranGymbro() }
+        .sheet(item: $gymbro) { EcranGymbro(ouvrir: $0) }
         .fullScreenCover(isPresented: $adminOuvert) { EcranAdmin() }
         // La première connexion : le questionnaire (sexe, âge, taille, poids, activité, objectif), une fois le profil relu au serveur et le nom choisi.
         .fullScreenCover(isPresented: questionnaireOuvert) {
@@ -366,9 +366,8 @@ struct Onglets: View {
         .alert("Tu t'es fait dépasser", isPresented: Binding(get: { application.defiDepasse != nil && application.defiGagne == nil }, set: { if !$0 { application.defiDepasse = nil } })) {
             Button("Voir") {
                 application.defiDepasse = nil
-                application.ouvrirGymbro = "classement"
                 // L'alerte se referme d'abord : iOS n'ouvre rien avant.
-                Task { await attendreLesFeuillesRefermees(); gymbroOuvert = true }
+                Task { await attendreLesFeuillesRefermees(); gymbro = .classement }
             }
             Button("Plus tard", role: .cancel) { application.defiDepasse = nil }
         } message: { Text("@\(application.defiDepasse?.devant ?? "") t'a dépassé : \(application.defiDepasse?.exercice ?? "")") }
@@ -381,9 +380,9 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
+            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
             if ["corps", "compo", "mesures", "photos", "courbe-7j", "regularite", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres", "ajout-mesure"].contains(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-corps", "seance-dos", "seance-femme", "seance-femme-dos", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-corps", "seance-dos", "seance-femme", "seance-femme-dos", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

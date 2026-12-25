@@ -2,7 +2,7 @@ import SwiftUI
 import AskesisCoeur
 import UniformTypeIdentifiers
 
-/// « Mon profil », ouvert par le rond en haut à droite des onglets : toi d'abord (vitrine, Gymbro, objectif, corps ; les badges sont sous le palier de l'écran du jour), puis une seule
+/// « Mon profil », ouvert par le rond en haut à droite des onglets : toi d'abord (vitrine, objectif, corps ; les badges sont sous le palier de l'écran du jour), puis une seule
 /// section de réglages qui ouvre une page par sujet (rappels, santé, IA, affichage, compte).
 struct EcranProfil: View {
     private enum Champ: Hashable {
@@ -13,7 +13,6 @@ struct EcranProfil: View {
     @Environment(\.ecranDeDemonstration) private var demonstration
     @Environment(\.dismiss) private var fermer
     @State private var modele: ModeleProfil?
-    @State private var gymbro = false
     @State private var administration = false
     /// La page de réglages ouverte (« rappels », « sante », « ia », « affichage », « compte »).
     @State private var chemin: [String] = []
@@ -27,13 +26,9 @@ struct EcranProfil: View {
             let defiler = { proxy.montrerAstuce() }
             List {
                 SectionVitrineProfil()
-                Section {
-                    Button { gymbro = true } label: {
-                        LigneVers(symbole: "person.2.fill", titre: "Gymbro", precision: "Tes amis, leur activité, le classement", badge: application.gymbroDemandes)
-                    }
-                    .accessibilityValue(application.gymbroDemandes > 0 ? "\(application.gymbroDemandes) demande\(application.gymbroDemandes > 1 ? "s" : "") à accepter" : "")
-                    // Seulement pour le compte que le serveur reconnaît comme administrateur.
-                    if application.estAdmin {
+                // Seulement pour le compte que le serveur reconnaît comme administrateur.
+                if application.estAdmin {
+                    Section {
                         Button { administration = true } label: {
                             LigneVers(symbole: "crown.fill", titre: "Administration", precision: "Comptes, contenu, erreurs, outils")
                         }
@@ -84,10 +79,7 @@ struct EcranProfil: View {
             }
             }
         }
-        .sheet(isPresented: $gymbro) { EcranGymbro() }
         .fullScreenCover(isPresented: $administration) { EcranAdmin() }
-        // Pour les captures : l'écran Gymbro ouvert.
-        .task { if (demonstration ?? "").hasPrefix("gymbro") { try? await Task.sleep(for: .milliseconds(900)); gymbro = true } }
         .task {
             if modele == nil { modele = ModeleProfil(application: application) }
         }

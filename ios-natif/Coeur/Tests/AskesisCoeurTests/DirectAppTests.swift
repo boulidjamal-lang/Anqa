@@ -127,4 +127,40 @@ final class DirectAppTests: XCTestCase {
         let appels6 = await faux.compter("rpc/gymbro_encourager")
         XCTAssertEqual(appels6, 1)
     }
+
+    /// Les ronds de Séance, de l'app entière : lus une fois, relus quand un gymbro arrive, oubliés avec le compte.
+    @MainActor
+    func testLesRondsDeSeance() async throws {
+        let faux = await serveur()
+        let seance: (String, String) -> JSONValeur = { pseudo, jour in
+            ["pseudo": .texte(pseudo), "seance_id": .texte(pseudo + jour), "respects": 0, "mon_respect": false, "donnees": ["id": "s", "date": .texte(jour), "exercices": []]]
+        }
+        await faux.repondre("gymbro_mes_liens", [["pseudo": "lea.muscu", "sens": "envoyee", "statut": "acceptee"], ["pseudo": "tom_fit", "sens": "recue", "statut": "acceptee"],
+                                                  ["pseudo": "sam.run", "sens": "recue", "statut": "attente"]])
+        await faux.repondre("gymbro_profils", [["pseudo": "Tom_Fit", "bio": "", "avatar": "data:image/jpeg;base64,AAAA"]])
+        await faux.repondre("gymbro_fil", [seance("tom_fit", "2026-12-02"), seance("tom_fit", "2026-12-05"), seance("lea.muscu", "2026-12-07")])
+        let a = app(faux)
+        _ = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        await a.actualiserGymbro()
+        XCTAssertEqual(a.gymbroDemandes, 1)
+        XCTAssertEqual(a.rondsGymbros.map(\.quand), ["en séance", ""], "le direct est déjà là, les séances pas encore")
+        await a.chargerRondsGymbros()
+        XCTAssertEqual(a.rondsGymbros.map(\.pseudo), ["lea.muscu", "tom_fit"])
+        XCTAssertEqual(a.rondsGymbros.map(\.quand), ["en séance", "samedi"], "la plus récente des séances de tom")
+        XCTAssertEqual(a.rondsGymbros[1].photo, "data:image/jpeg;base64,AAAA")
+
+        // Aussitôt après : rien à relire. Un gymbro de plus : tout de suite.
+        await a.chargerRondsGymbros()
+        let lectures = await faux.compter("rpc/gymbro_fil")
+        XCTAssertEqual(lectures, 1)
+        await faux.repondre("gymbro_mes_liens", [["pseudo": "lea.muscu", "sens": "envoyee", "statut": "acceptee"], ["pseudo": "sam.run", "sens": "recue", "statut": "acceptee"]])
+        await a.actualiserGymbro()
+        await a.chargerRondsGymbros()
+        let relectures = await faux.compter("rpc/gymbro_fil")
+        XCTAssertEqual(relectures, 2)
+        XCTAssertEqual(a.rondsGymbros.map(\.pseudo), ["lea.muscu", "sam.run"])
+
+        await a.deconnecter()
+        XCTAssertTrue(a.rondsGymbros.isEmpty && a.gymbroDemandes == 0 && a.directAmis.isEmpty, "rien ne reste pour le compte suivant")
+    }
 }

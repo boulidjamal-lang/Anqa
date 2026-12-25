@@ -838,19 +838,53 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertFalse(bouton("Comptes, contenu, erreurs, outils").exists, "un autre compte n'a pas l'Administration")
     }
 
-    /// Ce qui part du profil : Gymbro s'ouvre par-dessus, « Revoir les premiers pas » mène à Jour, se déconnecter à la connexion.
+    /// Mes gymbros en haut de Séance, sous Musculation / Cardio : leur rangée ouvre l'activité ou les demandes, la séance en direct de
+    /// celui qui s'entraîne, la fiche d'un autre, la recherche d'un nom. « Fermer » ramène à Séance d'où qu'on soit.
+    func testLesGymbrosDansSeance() {
+        ouvrir("seance", "Séance du jour")
+        let gymbros = app.buttons["Gymbros, 1 demande à accepter"], lea = app.buttons["lea.muscu, en séance"], tom = app.buttons["tom_fit, dernière séance samedi"]
+        XCTAssertTrue(lea.waitForExistence(timeout: 20) && tom.waitForExistence(timeout: 20), "mes gymbros ne sont pas dans Séance")
+        attendre(1)
+        photo("gymbros-seance")
+        let pastilles = app.buttons["Cardio"].frame
+        XCTAssertTrue(gymbros.isHittable && gymbros.frame.minY >= pastilles.maxY && lea.frame.minY == gymbros.frame.minY, "la rangée est juste sous Musculation / Cardio")
+
+        /// Touche un rond, attend l'écran, le referme par « Fermer » et retrouve Séance.
+        func essayer(_ rond: XCUIElement, _ titre: String, _ quoi: String, puis verifier: () -> Void = {}) {
+            rond.tap()
+            let barre = app.navigationBars[titre]
+            XCTAssertTrue(barre.waitForExistence(timeout: 10), quoi)
+            attendre(1.5)
+            verifier()
+            barre.buttons["Fermer"].tap()
+            attendre(1.5)
+            XCTAssertTrue(gymbros.isHittable, "de retour sur Séance (\(quoi))")
+        }
+        essayer(lea, "@lea.muscu", "sa séance en direct") {
+            photo("gymbros-direct")
+            XCTAssertTrue(contenant("Développé militaire").exists, "l'exercice en cours")
+        }
+        essayer(tom, "@tom_fit", "sa fiche") { photo("gymbros-fiche") }
+        essayer(gymbros, "Gymbro", "les demandes à accepter") {
+            photo("gymbros-demandes")
+            XCTAssertTrue(app.staticTexts["@sam.run"].exists && app.buttons["Accepter"].firstMatch.isHittable, "la demande de sam.run")
+        }
+        essayer(app.buttons["Ajouter un gymbro"], "Gymbro", "la recherche d'un nom") {
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15), "le clavier, prêt à écrire un nom")
+            photo("gymbros-ajouter")
+        }
+        app.buttons["Cardio"].tap()
+        attendre(1)
+        XCTAssertTrue(gymbros.isHittable, "la rangée est aussi sur Cardio")
+        photo("gymbros-cardio")
+    }
+
+    /// Ce qui part du profil : plus de Gymbro (il est dans Séance), « Revoir les premiers pas » mène à Jour, se déconnecter à la connexion.
     func testDepuisLeProfil() {
         ouvrir("corps", "Période analysée")
         app.buttons["Mon profil"].tap()
-        let gymbro = bouton("Tes amis, leur activité, le classement")
-        XCTAssertTrue(gymbro.waitForExistence(timeout: 5))
-        attendre(1)
-        gymbro.tap()
-        XCTAssertTrue(app.navigationBars["Gymbro"].waitForExistence(timeout: 6), "Gymbro ne s'ouvre pas")
-        attendre(1)
-        photo("profil-gymbro")
-        app.navigationBars["Gymbro"].buttons["Fermer"].tap()
-        attendre(1.5)
+        XCTAssertTrue(contenant("Ma vitrine").waitForExistence(timeout: 5))
+        XCTAssertFalse(bouton("Tes amis, leur activité, le classement").exists, "Gymbro n'est plus dans le profil")
         let affichage = bouton("Affichage et aide")
         amener(affichage)
         affichage.tap()

@@ -38,6 +38,8 @@ struct EcranSeance: View {
     @State private var ajoutOuvert = false
     /// Les réglages musculation ouverts sur une de leurs pages.
     @State private var reglages: FeuilleReglagesMuscu.Page?
+    /// Gymbro, ouvert par la rangée du haut (l'activité, un ami, ou l'ajout d'un nom).
+    @State private var gymbro: OuvertureGymbro?
     @State private var programmeIA = false
     @State private var aideRoutine = false
     /// Les séances passées : repliées à l'ouverture de l'app, dépliées d'un toucher.
@@ -73,6 +75,8 @@ struct EcranSeance: View {
             if demonstration == "reglages-seance" { reglages = .seance }
             if (demonstration ?? "").hasPrefix("programme-ia") { programmeIA = true }
         }
+        // Pour les captures : l'écran Gymbro ouvert.
+        .task { if (demonstration ?? "").hasPrefix("gymbro") { try? await Task.sleep(for: .milliseconds(900)); gymbro = .activite } }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
         .onChange(of: application.seanceDemandee) { _, _ in if let modele { ouvrirDemande(modele) } }
         .auPlusDeLaBarre(ajoutDemande, pret: modele != nil, ouvrir: ajouterUneSeance)
@@ -192,9 +196,15 @@ struct EcranSeance: View {
             SectionAstuce(affichee: astuce, id: "seance-mode", defiler: defiler)
             Section {
                 Pastilles(choix: [("muscu", "Musculation"), ("cardio", "Cardio")], selection: modeAffiche, libelle: "Type de séance")
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                RangeeGymbros { gymbro = $0 }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
+            .listSectionSpacing(14)
             // Son chrono change chaque seconde : à part, sinon l'écran entier se referait, et la séance ouverte par-dessus avec lui.
             MorceauVivant {
                 if let vue = modele.vue {
@@ -238,6 +248,7 @@ struct EcranSeance: View {
                     .accessibilityLabel("Réglages musculation")
             }
         }
+        .sheet(item: $gymbro) { EcranGymbro(ouvrir: $0) }
         .sheet(item: $reglages) { page in FeuilleReglagesMuscu(page: page) }
         .sheet(isPresented: $programmeIA) { FeuilleProgrammeIA() }
         .sheet(isPresented: $apercuVerrou) { ApercuVerrou(etat: modele.etatActivite()) }
