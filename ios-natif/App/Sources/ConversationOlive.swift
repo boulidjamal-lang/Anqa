@@ -1,6 +1,67 @@
 import SwiftUI
 import AskesisCoeur
 
+/// La conversation avec Hector, la même dans toute l'app (sa carte de Jour, l'analyse d'une période dans Progrès), gardée tant que
+/// l'app est ouverte sur ce compte.
+@MainActor
+@Observable
+final class DiscussionHector {
+    private(set) var modele: ModeleOlive?
+    /// Sa feuille est à l'écran.
+    var ouverte = false
+
+    /// Ouvre la conversation ; Hector connaît la journée telle qu'elle est maintenant.
+    func ouvrir(_ application: Application, jour: ModeleRepas) {
+        _ = conversation(application, jour)
+        ouverte = true
+    }
+
+    /// Hector analyse la période affichée dans Progrès : la question part toute seule, et on en reparle dans le fil.
+    func analyser(_ application: Application, periode: ModeleProgres) {
+        guard let demande = periode.demandeAnalyse() else { return }
+        let modele = conversation(application, ModeleRepas(application: application))
+        ouverte = true
+        Task {
+            await modele.demander(demande.question, demande.preparation) { try await application.reponseOlive($0, tache: "periode") }
+        }
+    }
+
+    private func conversation(_ application: Application, _ jour: ModeleRepas) -> ModeleOlive {
+        let contexte = Self.contexte(application, jour)
+        if let modele {
+            modele.mettreAJour(contexte)
+            return modele
+        }
+        let nouvelle = ModeleOlive(contexte: contexte, graine: Self.graineDuJour(application),
+                                   ouvrirConversation: { salut, proposer in await application.conversationOlive(contexte, salut: salut, proposer: proposer) },
+                                   noter: { p in
+                                       // Ce qu'Hector a proposé, noté au repas d'aujourd'hui quand on touche « Ajouter ».
+                                       guard let depot = application.depot else { return false }
+                                       depot.ajouterAliment(p.aliment, jour: application.aujourdHui(), repas: p.repas)
+                                       return true
+                                   }) { consigne in
+            try await application.reponseOlive(consigne)
+        }
+        modele = nouvelle
+        return nouvelle
+    }
+
+    /// Ce qu'Hector sait de la journée : calories, protéines, repas notés, pas, eau, séance prévue, série de jours.
+    static func contexte(_ application: Application, _ jour: ModeleRepas) -> OliveParle.Contexte {
+        let heure = Calendar.current.component(.hour, from: application.maintenant)
+        let serie = application.depot.map { Calculs(coffre: $0.coffre, aujourdHui: application.aujourdHui()).chiffresVitrine().dAffilee } ?? 0
+        return OliveParle.Contexte(pseudo: application.pseudo, heure: heure,
+                                   kcalMange: jour.totaux.kcal, kcalCible: jour.cibles.cible,
+                                   proteinesMange: jour.totaux.proteines, proteinesCible: jour.cibles.proteines,
+                                   repasNotes: jour.sections.filter { !$0.aliments.isEmpty }.map(\.titre), repasTotal: jour.sections.count,
+                                   pas: jour.pas.nombre, eauBue: jour.eau.bu, eauBesoin: jour.eau.besoin,
+                                   seancePrevue: jour.seancePrevueHeros?.moment, serie: serie)
+    }
+
+    /// La tournure du salut d'Hector : le jour de l'année (elle change d'un jour à l'autre, pas à chaque ouverture).
+    static func graineDuJour(_ application: Application) -> Int { Calendar.current.ordinality(of: .day, in: .year, for: application.maintenant) ?? 0 }
+}
+
 /// Discuter avec Hector : ses bulles à gauche (avec sa tête casquée), les tiennes à droite en corail, des questions toutes prêtes au
 /// début, et le champ pour lui écrire en bas. Elle répond par l'IA choisie dans Profil, en connaissant ta journée.
 struct FeuilleOlive: View {

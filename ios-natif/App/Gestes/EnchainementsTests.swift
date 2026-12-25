@@ -363,18 +363,116 @@ final class EnchainementsTests: XCTestCase {
         photo("lancement-4")
     }
 
-    /// Le « + » de la barre ouvre l'ajout d'un repas, de n'importe quel onglet.
-    func testLePlusDepuisUnAutreOnglet() {
+    /// Le bouton qu'on peut toucher : le même texte est parfois aussi dans l'écran caché sous la feuille.
+    private func touchable(_ texte: String) -> XCUIElement {
+        let tous = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", texte))
+        _ = tous.firstMatch.waitForExistence(timeout: 8)
+        return tous.allElementsBoundByIndex.first { $0.isHittable } ?? tous.firstMatch
+    }
+
+    /// Le « + » de la barre, dans Séance › Musculation : un programme déjà créé (son aperçu, puis la séance), une séance vide, un
+    /// nouveau programme ; dans Séance › Cardio, la fiche d'une séance cardio.
+    func testLePlusDeSeance() {
         ouvrir("seance", "Séance du jour")
-        app.buttons["Ajouter un repas"].tap()
-        XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 8), "l'app s'est ouverte sur Séance : Jour n'était pas encore prêt")
-        app.buttons["Terminé"].tap()
+        app.buttons["Ajouter une séance"].tap()
+        XCTAssertTrue(app.navigationBars["Ajouter une séance"].waitForExistence(timeout: 8))
+        attendre(1)
+        photo("plus-seance")
+        for ligne in ["Séance vide", "Nouveau programme"] { XCTAssertTrue(touchable(ligne).isHittable, "\(ligne) se voit sans défiler") }
+        touchable("Jambes").tap()
+        XCTAssertTrue(app.buttons["Commencer la séance"].waitForExistence(timeout: 8), "l'aperçu du programme s'ouvre")
+        attendre(1)
+        app.buttons["Commencer la séance"].tap()
+        XCTAssertTrue(app.buttons["Réduire la séance"].waitForExistence(timeout: 10), "la séance commence, les deux feuilles refermées")
+        attendre(1)
+        photo("plus-seance-commencee")
+        app.buttons["Réduire la séance"].tap()
+        XCTAssertTrue(contenant("Reprendre").waitForExistence(timeout: 5))
+        attendre(1)
+        app.buttons["Ajouter une séance"].tap()
         attendre(1.5)
-        app.buttons["Progrès"].tap()
+        touchable("Séance vide").tap()
+        XCTAssertTrue(app.alerts["Séance"].waitForExistence(timeout: 8), "une séance est déjà en cours : l'app demande")
+        photo("plus-seance-deja")
+        app.alerts["Séance"].buttons["Annuler"].tap()
+        attendre(1.5)
+        app.buttons["Ajouter une séance"].tap()
+        attendre(1.5)
+        touchable("Nouveau programme").tap()
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 8), "l'éditeur s'ouvre")
+        attendre(1)
+        photo("plus-seance-programme")
+    }
+
+    func testLePlusDuCardio() {
+        ouvrir("cardio", "Minutes actives")
+        app.buttons["Ajouter une séance"].tap()
+        XCTAssertTrue(app.navigationBars["Séance cardio"].waitForExistence(timeout: 8), "la fiche s'ouvre directement")
+        attendre(1)
+        photo("plus-cardio")
+    }
+
+    /// Le « + » de la barre, dans Progrès : la pesée, l'import de la balance, les mensurations. Dans Jour, un repas.
+    func testLePlusDeProgres() {
+        ouvrir("corps", "Période analysée")
+        app.buttons["Ajouter une mesure ou un bilan"].tap()
+        XCTAssertTrue(app.navigationBars["Mesure ou bilan"].waitForExistence(timeout: 8))
+        attendre(1)
+        photo("plus-progres")
+        touchable("Pesée").tap()
+        XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 8), "la pesée s'ouvre")
+        attendre(1)
+        photo("plus-progres-pesee")
+        app.buttons["Annuler"].tap()
+        attendre(1.5)
+        app.buttons["Ajouter une mesure ou un bilan"].tap()
+        attendre(1.5)
+        touchable("Mensurations").tap()
+        XCTAssertTrue(app.navigationBars["Mesures"].waitForExistence(timeout: 8), "les mensurations s'ouvrent")
+        attendre(1)
+        photo("plus-progres-mensurations")
+        let taille = app.textFields.element(boundBy: 0)
+        XCTAssertTrue(contenant("Au mètre ruban").exists && taille.isHittable, "les mensurations d'abord")
+        app.buttons["Annuler"].tap()
+        attendre(1.5)
+        app.buttons["Ajouter une mesure ou un bilan"].tap()
+        attendre(1.5)
+        touchable("Importer de Withings").tap()
+        XCTAssertTrue(app.alerts["Balance Withings"].waitForExistence(timeout: 15), "l'import dit ce qu'il a trouvé")
+        photo("plus-progres-withings")
+        app.alerts["Balance Withings"].buttons["OK"].tap()
+        attendre(1.5)
+        XCTAssertFalse(app.navigationBars["Mesure ou bilan"].exists, "puis rend Progrès")
+        app.buttons["Jour"].tap()
         attendre(1.5)
         app.buttons["Ajouter un repas"].tap()
-        XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 8))
-        photo("plus-depuis-progres")
+        XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 8), "dans Jour, un repas")
+        photo("plus-jour")
+    }
+
+    /// « Analyser ma période », dans le + de Progrès : la conversation avec Hector s'ouvre, l'analyse y arrive, et on en reparle.
+    func testLAnalyseDeLaPeriodeAvecHector() {
+        ouvrir("ajout-mesure", "Mesure ou bilan")
+        photo("bilan-plus")
+        touchable("Analyser ma période").tap()
+        XCTAssertTrue(app.navigationBars["Hector"].waitForExistence(timeout: 8), "la conversation s'ouvre")
+        XCTAssertTrue(contenant("Analyse ma période : 9 nov. → 8 déc.").waitForExistence(timeout: 5), "la question est partie toute seule")
+        XCTAssertTrue(contenant("Ton poids descend doucement").waitForExistence(timeout: 10), "Hector répond dans la conversation")
+        attendre(1)
+        photo("bilan-hector")
+        let champ = app.textFields["Écris à Hector…"].exists ? app.textFields["Écris à Hector…"] : app.textViews.firstMatch
+        champ.tap()
+        champ.typeText("Et ce soir ?")
+        app.buttons["Envoyer à Hector"].tap()
+        XCTAssertTrue(contenant("J'ai jeté un œil à ta journée").waitForExistence(timeout: 10), "on en reparle dans le même fil")
+        XCTAssertTrue(contenant("Ton poids descend doucement").exists)
+        photo("bilan-hector-suite")
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        XCTAssertTrue(app.buttons["Progrès"].isSelected, "de retour sur Progrès")
+        app.buttons["Résumé"].firstMatch.tap()
+        attendre(1.5)
+        XCTAssertFalse(contenant("Bilan de la période").exists, "plus de bouton dans Résumé")
     }
 
     /// L'invitation d'un gymbro ne cache aucun bouton : la période se choisit toujours, et la fin de la page se lit.
@@ -382,7 +480,7 @@ final class EnchainementsTests: XCTestCase {
         ouvrir("corps", "t'invite à sa séance")
         photo("invitation")
         let invitation = contenant("t'invite à sa séance").frame
-        for nom in ["Jour", "Séance", "Ajouter un repas", "Progrès"] { XCTAssertFalse(app.buttons[nom].frame.intersects(invitation), nom) }
+        for nom in ["Jour", "Séance", "Ajouter une mesure ou un bilan", "Progrès"] { XCTAssertFalse(app.buttons[nom].frame.intersects(invitation), nom) }
         bouton("Période analysée").tap()
         XCTAssertTrue(app.buttons["3 mois"].waitForExistence(timeout: 5), "le choix de la période s'ouvre")
         photo("invitation-periode")
@@ -638,12 +736,12 @@ final class EnchainementsTests: XCTestCase {
     /// Le compte administrateur (« annonce ») n'a pas d'onglet de plus.
     func testLaMemeBarrePourTous() {
         var places: [[CGRect]] = []
-        for (ecran, repere) in [("seance", "Séance du jour"), ("annonce", "Palier")] {
+        for (ecran, repere, ajout) in [("seance", "Séance du jour", "Ajouter une séance"), ("annonce", "Palier", "Ajouter un repas")] {
             ouvrir(ecran, repere)
             let onglets = ["Jour", "Séance", "Progrès"].map { app.buttons[$0].firstMatch }
             for o in onglets { XCTAssertTrue(o.waitForExistence(timeout: 5) && o.isHittable, "\(o)") }
             XCTAssertFalse(app.buttons["Admin"].exists)
-            let cadres = onglets.map(\.frame), plus = app.buttons["Ajouter un repas"].frame
+            let cadres = onglets.map(\.frame), plus = app.buttons[ajout].frame
             XCTAssertLessThan((cadres.map(\.width).max() ?? 0) - (cadres.map(\.width).min() ?? 0), 1.5, "\(cadres)")
             XCTAssertGreaterThanOrEqual(cadres.map(\.width).min() ?? 0, 60)
             XCTAssertGreaterThan(plus.minX, cadres[2].maxX, "le + est à droite des onglets")

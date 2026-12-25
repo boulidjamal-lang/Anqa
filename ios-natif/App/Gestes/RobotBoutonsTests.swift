@@ -90,7 +90,9 @@ final class RobotBoutonsTests: XCTestCase {
 
     /// Ce qui n'appartient pas à l'app (le clavier, la poignée d'une feuille) ou se juge une fois pour toutes.
     private static let systeme: Set<String> = ["Poignée de feuille", "Clavier suivant", "Dicter", "Effacer le texte", "fermer le pop-up", "Sheet Grabber", "Next keyboard", "Dictate", "Clear text", "dismiss popup"]
-    private static let onglets: Set<String> = ["Jour", "Séance", "Ajouter un repas", "Progrès", "Admin"]
+    /// Le + de la barre porte le nom de ce qu'il ajoute dans l'onglet ouvert.
+    private static let plus: Set<String> = ["Ajouter un repas", "Ajouter une séance", "Ajouter une mesure ou un bilan"]
+    private static let onglets: Set<String> = plus.union(["Jour", "Séance", "Progrès", "Admin"])
     /// Les boutons déjà touchés, tous écrans confondus : la barre d'onglets ou « Fermer » se jugent deux fois, pas quarante.
     private var dejaVus: [String: Int] = [:]
     /// Un bouton, sans ses chiffres : les lignes d'une même liste se ressemblent.
@@ -99,7 +101,7 @@ final class RobotBoutonsTests: XCTestCase {
     /// Les boutons à toucher sur ce qui se voit : loin des bords pour ce qui défile, partout pour les barres (première page).
     private func aToucher(_ e: Ecran, page: Int, vus: inout Set<String>) -> [Element] {
         let haut: CGFloat = 116, bas = e.taille.height - 116
-        let barre = e.boutons.contains { $0.texte == "Ajouter un repas" }
+        let barre = e.boutons.contains { Self.plus.contains($0.texte) }
         return e.boutons.filter { b in
             guard b.cadre.midX > 2, b.cadre.midX < e.taille.width - 2, b.cadre.midY > 50, b.cadre.midY < e.taille.height - 12 else { return false }
             let dansLaPage = b.cadre.midY > haut && b.cadre.midY < bas

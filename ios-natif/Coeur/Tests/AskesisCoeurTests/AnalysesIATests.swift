@@ -61,28 +61,38 @@ final class AnalysesIATests: XCTestCase {
         }
     }
 
-    // MARK: Analyser ma période
+    // MARK: Analyser ma période, dans la conversation avec Hector
+
+    /// La période demandée à Hector depuis Progrès (sans Apple Intelligence : par l'IA en ligne) ; rend la conversation.
+    @MainActor
+    private func analyserLaPeriode(_ a: Application, dans discussion: ModeleOlive? = nil) async throws -> ModeleOlive {
+        let c = OliveParle.Contexte(pseudo: "moi.fit", heure: 18, kcalMange: 0, kcalCible: 2000, proteinesMange: 0, proteinesCible: 140, repasNotes: [],
+                                    repasTotal: 4, pas: 0, eauBue: 0, eauBesoin: 2500, seancePrevue: nil, serie: 0)
+        let hector = discussion ?? ModeleOlive(contexte: c) { try await a.reponseOlive($0) }
+        let demande = try XCTUnwrap(ModeleProgres(application: a).demandeAnalyse())
+        XCTAssertEqual(demande.question, "Analyse ma période : 9 nov. → 8 déc.")
+        await hector.demander(demande.question, demande.preparation) { try await a.reponseOlive($0, tache: "periode") }
+        XCTAssertFalse(hector.reflechit)
+        return hector
+    }
 
     @MainActor
     func testLIAPasPretePourLaPeriode() async throws {
         let (a, faux) = await connecte(pret: false)
         try remplir(a)
-        let m = ModeleProgres(application: a)
-        await m.analyser()
-        XCTAssertEqual(m.alerteIA, "L'IA n'est pas activée sur ton compte.")
-        XCTAssertEqual(m.analyse, .repos)
+        let hector = try await analyserLaPeriode(a)
+        XCTAssertEqual(hector.messages.last?.texte.hasPrefix("Pour discuter avec moi, active Apple Intelligence"), true)
+        XCTAssertEqual(hector.messages.last?.erreur, true)
         let aucune = await faux.demandesRecues()
         XCTAssertEqual(aucune.count, 0)
-        m.oublierAlerteIA()
-        XCTAssertNil(m.alerteIA)
     }
 
     @MainActor
     func testRienAAnalyserSurLaPeriode() async throws {
         let (a, faux) = await connecte()
-        let m = ModeleProgres(application: a)
-        await m.analyser()
-        XCTAssertEqual(m.analyse, .texte(AnalysePeriode.sansJournee))
+        let hector = try await analyserLaPeriode(a)
+        XCTAssertEqual(hector.messages.map(\.texte).suffix(2), ["Analyse ma période : 9 nov. → 8 déc.", AnalysePeriode.sansJournee])
+        XCTAssertEqual(hector.messages.map(\.deMoi).suffix(2), [true, false])
         let aucune = await faux.demandesRecues()
         XCTAssertEqual(aucune.count, 0)
     }
@@ -91,41 +101,48 @@ final class AnalysesIATests: XCTestCase {
     func testLIAAnalyseLaPeriode() async throws {
         let (a, faux) = await connecte()
         try remplir(a)
-        let m = ModeleProgres(application: a)
         _ = repondreALAccord(a, true)
         await faux.scripterIA([reponse("  Belle régularité, continue.\n")])
-        await m.analyser()
-        XCTAssertEqual(m.analyse, .texte("Belle régularité, continue."))
-        let demandes = await faux.demandesRecues()
+        let hector = try await analyserLaPeriode(a)
+        XCTAssertEqual(hector.messages.map(\.texte).suffix(2), ["Analyse ma période : 9 nov. → 8 déc.", "Belle régularité, continue."])
+        var demandes = await faux.demandesRecues()
         XCTAssertEqual(demandes.count, 1)
         XCTAssertEqual(demandes[0]["tache"]?.texte, "periode")
         XCTAssertNil(demandes[0]["candidats"])
         XCTAssertNil(demandes[0]["suivi"])
         XCTAssertTrue(demandes[0]["parts"]?.liste?.first?["text"]?.texte?.hasPrefix("Tu es un coach nutrition et préparateur physique.") ?? false)
         XCTAssertNotNil(a.accordIADonne)
+        // On en reparle : la question suivante part avec ce qui vient d'être dit.
+        await faux.scripterIA([reponse("Vise un skyr au goûter.")])
+        await hector.envoyer("Et pour les protéines ?")
+        demandes = await faux.demandesRecues()
+        XCTAssertEqual(demandes.last?["tache"]?.texte, "journee")
+        let suite = try XCTUnwrap(demandes.last?["parts"]?.liste?.first?["text"]?.texte)
+        XCTAssertTrue(suite.contains("Hector : Belle régularité, continue."), suite)
+        XCTAssertEqual(hector.messages.last?.texte, "Vise un skyr au goûter.")
     }
 
     @MainActor
     func testLesRefusDeLIAPourLaPeriode() async throws {
         let (a, faux) = await connecte()
         try remplir(a)
-        let m = ModeleProgres(application: a)
         // L'accord refusé : rien n'est envoyé.
         let refus = repondreALAccord(a, false)
-        await m.analyser()
+        let hector = try await analyserLaPeriode(a)
         await refus.value
-        XCTAssertEqual(m.analyse, .texte("Analyse annulée : rien n'a été envoyé."))
+        XCTAssertEqual(hector.messages.last?.texte, "Analyse annulée : rien n'a été envoyé.")
+        XCTAssertEqual(hector.messages.last?.erreur, true)
         var demandes = await faux.demandesRecues()
         XCTAssertEqual(demandes.count, 0)
         // Les essais du mois utilisés.
         _ = repondreALAccord(a, true)
         await faux.scripterIA([(402, ["erreur": "Tes 3 essais IA du mois sont utilisés.", "code": "pro_requis", "restant": 0])])
-        await m.analyser()
-        XCTAssertEqual(m.analyse, .texte("Tes 3 essais IA du mois sont utilisés : ils reviennent le mois prochain."))
+        _ = try await analyserLaPeriode(a, dans: hector)
+        XCTAssertEqual(hector.messages.last?.texte, "Tes 3 essais IA du mois sont utilisés : ils reviennent le mois prochain.")
         // Une panne : dite avec le préfixe de l'appli web.
         await faux.scripterIA([(500, ["erreur": "panne"])])
-        await m.analyser()
-        XCTAssertEqual(m.analyse, .texte("Erreur Gemini : panne"))
+        _ = try await analyserLaPeriode(a, dans: hector)
+        XCTAssertEqual(hector.messages.last?.texte, "Erreur Gemini : panne")
         demandes = await faux.demandesRecues()
         XCTAssertEqual(demandes.count, 2)
     }

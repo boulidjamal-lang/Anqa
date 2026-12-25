@@ -37,7 +37,7 @@ struct Demo {
             return a
         case "connexion", "creation", "oubli": return await Demonstration.application(dossier: dossier, connectee: false)
         case "accord": return await Demonstration.application(dossier: dossier, accord: false)
-        case "profil-ia", "analyse-apple", "ia-serveur", "olive", "olive-ajout", "olive-ajouts":
+        case "profil-ia", "analyse-apple", "ia-serveur", "olive", "olive-ajout", "olive-ajouts", "analyse-periode", "ajout-mesure":
             // Apple Intelligence est « là » : un faux moteur répond à sa place (un simulateur n'en a pas). « ia-serveur » : avec
             // le modèle des serveurs privés d'Apple. L'IA en ligne est coupée, comme dans l'app.
             let a = await Demonstration.application(dossier: dossier, iaEnLigne: false)
@@ -95,6 +95,10 @@ final class ConversationDemo: ConversationIA {
     }
 
     func repondre(_ message: String) async throws -> String {
+        // L'analyse d'une période (Progrès) : la consigne de l'app, ses chiffres dedans.
+        if message.hasPrefix("Tu es un coach nutrition et préparateur physique.") {
+            return "Ton poids descend doucement, à peu près comme tes calories le laissaient prévoir : tout est cohérent. Ta vraie force, c'est la régularité, presque tous tes jours sont notés et tes séances reviennent chaque semaine. Deux choses à viser maintenant : 15 g de protéines de plus par jour (un skyr au goûter suffit), et 1 500 pas de plus les jours sans séance. On commence par laquelle ?"
+        }
         // « Ajoute… » : la carte à confirmer, comme le vrai modèle l'appellerait.
         if message.lowercased().hasPrefix("ajoute"), let ajout {
             _ = await ajout.proposer(DemandeAjout(nom: "Frites", grammes: 150, repas: "déjeuner", kcal100: 312, proteines100: 3.4, glucides100: 41, lipides100: 15))

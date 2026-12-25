@@ -88,6 +88,64 @@ struct FeuilleProgramme: View {
     }
 }
 
+/// Le + de la barre, dans Séance › Musculation : reprendre une séance déjà créée (un programme, avec son aperçu avant de
+/// commencer), ou en faire une nouvelle. Ce qu'on choisit s'ouvre une fois cette feuille refermée.
+struct FeuilleAjoutSeance: View {
+    let modele: ModeleSeance
+    /// Commence la séance d'un programme, ou une séance vide (`nil`).
+    let demarrer: (String?) -> Void
+    let modifier: (String) -> Void
+    let creer: () -> Void
+    let parIA: () -> Void
+    @Environment(Application.self) private var application
+    @Environment(\.dismiss) private var fermer
+    @State private var apercu: Carnet.ApercuProgramme?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if !modele.programmes.isEmpty {
+                    Section("Une séance déjà créée") {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(modele.programmes) { programme in
+                                    Button { apercu = modele.apercu(programme.rang) } label: {
+                                        VignetteProgramme(programme: programme, femme: modele.femme)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 2)
+                        }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                    }
+                }
+                Section("Une nouvelle séance") {
+                    Button { demarrer(nil) } label: {
+                        LibelleReglage(symbole: "play.fill", titre: "Séance vide", precision: "Tu ajoutes les exercices au fil de la séance")
+                    }
+                    Button(action: creer) { LibelleReglage(symbole: "plus", titre: "Nouveau programme") }
+                    if application.iaPourProgramme {
+                        Button(action: parIA) {
+                            LibelleReglage(symbole: "sparkles", titre: "Programme par IA", precision: "Construit d'après tes objectifs et ton emploi du temps")
+                        }
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle("Ajouter une séance")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } } }
+        }
+        .presentationDetents(modele.programmes.isEmpty ? [.medium, .large] : [.fraction(0.68), .large])
+        .sheet(item: $apercu) { programme in
+            FeuilleProgramme(modele: modele, apercu: programme) { demarrer(programme.id) } modifier: { modifier(programme.id) }
+        }
+    }
+}
+
 /// Le détail d'une séance passée : ses chiffres, puis chaque exercice série par série.
 struct FeuilleSeancePassee: View {
     let detail: Carnet.DetailSeance

@@ -199,8 +199,11 @@ struct Onglets: View {
     @State private var profilOuvert = false
     /// Gymbro, ouvert par une alerte de défi.
     @State private var gymbroOuvert = false
-    /// Le + de la barre touché : l'écran du jour ouvre l'ajout du repas du moment.
-    @State private var ajoutDemande = 0
+    /// Le + de la barre touché, compté par onglet : chaque écran ouvre ce qu'on y ajoute (un repas, une séance, une mesure ou un bilan).
+    @State private var ajouts: [String: Int] = [:]
+
+    /// La conversation avec Hector, ouverte de Jour ou de Progrès.
+    @State private var hector = DiscussionHector()
 
     /// Pour les captures : l'Administration, ouverte sans passer par le profil.
     @State private var adminOuvert = false
@@ -222,29 +225,25 @@ struct Onglets: View {
 
     var body: some View {
         // Découpé en quatre (onglets, suivi, feuilles, alertes) : le compilateur vérifie chaque morceau à part, bien plus vite.
-        avecAlertes(avecFeuilles(avecSuivi(ongletsEtBarre)))
+        avecAlertes(avecFeuilles(avecSuivi(ongletsEtBarre))).environment(hector)
     }
 
     /// Les onglets, sous la barre d'Olive.
     private var ongletsEtBarre: some View {
         TabView(selection: $onglet) {
             // La barre du système est cachée : celle d'Hector (Jour · Séance · Progrès, et le + à part) est posée par-dessus.
-            EcranRepas(ajoutDemande: ajoutDemande)
+            EcranRepas(ajoutDemande: ajouts["repas", default: 0])
                 .avecBarreOlive()
                 .tag("repas")
-            EcranSeance()
+            EcranSeance(ajoutDemande: ajouts["seance", default: 0])
                 .avecBarreOlive()
                 .tag("seance")
-            EcranProgres()
+            EcranProgres(ajoutDemande: ajouts["progres", default: 0])
                 .avecBarreOlive()
                 .tag("progres")
         }
         .overlay(alignment: .bottom) {
-            BarreOnglets(onglet: $onglet) {
-                // Le + : le repas du moment, sur l'écran du jour.
-                onglet = "repas"
-                ajoutDemande += 1
-            }
+            BarreOnglets(onglet: $onglet) { ajouts[onglet, default: 0] += 1 }
             // Derrière la barre, le contenu qui défile s'efface dans le fond, un peu au-dessus d'elle et jusqu'au bord de l'écran.
             // (Sans hauteur fixe : avec elle, le fondu s'arrêtait à la barre et le contenu réapparaissait dessous, coupé net.)
             .background {
@@ -303,6 +302,7 @@ struct Onglets: View {
     private func avecFeuilles<V: View>(_ base: V) -> some View {
         base
         .sheet(isPresented: $profilOuvert) { EcranProfil() }
+        .sheet(isPresented: $hector.ouverte) { if let modele = hector.modele { FeuilleOlive(modele: modele) } }
         .sheet(isPresented: $gymbroOuvert) { EcranGymbro() }
         .fullScreenCover(isPresented: $adminOuvert) { EcranAdmin() }
         // La première connexion : le questionnaire (sexe, âge, taille, poids, activité, objectif), une fois le profil relu au serveur et le nom choisi.
@@ -380,8 +380,8 @@ struct Onglets: View {
         }
         .onAppear {
             if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
-            if ["corps", "compo", "mesures", "photos", "courbe-7j", "regularite", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres"].contains(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-corps", "seance-dos", "seance-femme", "seance-femme-dos", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["corps", "compo", "mesures", "photos", "courbe-7j", "regularite", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres", "ajout-mesure"].contains(demonstration ?? "") { onglet = "progres" }
+            if ["seance", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-corps", "seance-dos", "seance-femme", "seance-femme-dos", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

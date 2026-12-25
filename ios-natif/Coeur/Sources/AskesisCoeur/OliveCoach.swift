@@ -309,7 +309,23 @@ public final class ModeleOlive {
     public func mettreAJour(_ c: OliveParle.Contexte) { contexte = c }
 
     /// Envoie un message à Hector et attend sa réponse.
-    public func envoyer(_ texte: String) async {
+    public func envoyer(_ texte: String) async { await envoyer(texte, consigne: nil, par: repondre) }
+
+    /// L'analyse d'une période (Progrès) : la personne voit sa question, l'IA reçoit la consigne et ses chiffres ; elle reste dans le
+    /// fil, on peut en reparler. Rien à analyser : Hector le dit lui-même. `generer` : l'IA hors d'une vraie conversation.
+    public func demander(_ question: String, _ preparation: AnalysePeriode.Preparation, par generer: @escaping @MainActor (String) async throws -> String) async {
+        switch preparation {
+        case .consigne(let consigne):
+            await envoyer(question, consigne: consigne, par: generer)
+        case .rien(let phrase):
+            guard !reflechit else { return }
+            ajouter(deMoi: true, question)
+            ajouter(deMoi: false, phrase)
+        }
+    }
+
+    /// `consigne` : ce que l'IA reçoit à la place du message affiché.
+    private func envoyer(_ texte: String, consigne preparee: String?, par generer: @MainActor (String) async throws -> String) async {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, !reflechit else { return }
         ajouter(deMoi: true, t)
@@ -324,7 +340,7 @@ public final class ModeleOlive {
             reflechit = true
             defer { reflechit = false }
             do {
-                let reponse = OliveParle.nettoyer(try await conversation.repondre(t))
+                let reponse = OliveParle.nettoyer(try await conversation.repondre(preparee ?? t))
                 ajouter(deMoi: false, reponse.isEmpty ? "Oups, j'ai perdu le fil… Tu peux redire ?" : reponse)
                 return
             } catch {
@@ -333,15 +349,15 @@ public final class ModeleOlive {
             }
         }
         // Son nom, un salut, un merci : Hector répond lui-même, sans IA.
-        if let locale = OliveParle.reponseLocale(t, graine: suivant) {
+        if preparee == nil, let locale = OliveParle.reponseLocale(t, graine: suivant) {
             ajouter(deMoi: false, locale)
             return
         }
         reflechit = true
         defer { reflechit = false }
-        let consigne = OliveParle.consigne(contexte, conversation: messages.filter { !$0.erreur })
+        let consigne = preparee ?? OliveParle.consigne(contexte, conversation: messages.filter { !$0.erreur })
         do {
-            let reponse = OliveParle.nettoyer(try await repondre(consigne))
+            let reponse = OliveParle.nettoyer(try await generer(consigne))
             ajouter(deMoi: false, reponse.isEmpty ? "Oups, je n'ai rien trouvé à dire… Tu peux reformuler ?" : reponse)
         } catch let e as ErreurIA {
             ajouter(deMoi: false, e.affiche, erreur: true)
@@ -358,14 +374,15 @@ public final class ModeleOlive {
 
 extension Application {
     /// Une réponse d'Hector, par l'IA choisie dans Profil : Apple Intelligence sur l'iPhone quand c'est elle, sinon l'IA en
-    /// ligne (avec l'accord de la personne, comme pour l'analyse de la journée).
-    public func reponseOlive(_ consigne: String) async throws -> String {
+    /// ligne (avec l'accord de la personne, comme pour l'analyse de la journée). `tache` : « journee », ou « periode » pour
+    /// l'analyse d'une période.
+    public func reponseOlive(_ consigne: String, tache: String = "journee") async throws -> String {
         guard let client = clientIA else {
             throw ErreurIA.lisible("Je ne peux pas te répondre hors connexion. Reviens quand tu as du réseau !")
         }
-        guard await client.pretPour(tache: "journee") else {
+        guard await client.pretPour(tache: tache) else {
             throw ErreurIA.lisible("Pour discuter avec moi, active Apple Intelligence ou l'IA en ligne dans ton profil › Intelligence artificielle.")
         }
-        return try await client.generer(consigne, tache: "journee")
+        return try await client.generer(consigne, tache: tache)
     }
 }

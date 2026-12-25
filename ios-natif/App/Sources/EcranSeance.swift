@@ -11,6 +11,8 @@ struct SeancePassee: Identifiable {
 
 /// L'onglet « Séance » : la séance à faire, les programmes, les séances passées — et la séance en cours.
 struct EcranSeance: View {
+    /// Le + de la barre d'onglets touché ici (un compteur) : la séance à ajouter s'ouvre, musculation ou cardio selon ce qu'on regarde.
+    var ajoutDemande = 0
     @Environment(Application.self) private var application
     @Environment(\.scenePhase) private var phase
     @Environment(\.ecranDeDemonstration) private var demonstration
@@ -32,6 +34,8 @@ struct EcranSeance: View {
     @State private var modeDeDemonstration: String?
     /// La séance cardio ouverte dans sa fenêtre.
     @State private var saisieCardio: SaisieCardio?
+    /// « Ajouter une séance » : un programme déjà créé, ou une nouvelle séance.
+    @State private var ajoutOuvert = false
     /// Les réglages musculation ouverts sur une de leurs pages.
     @State private var reglages: FeuilleReglagesMuscu.Page?
     @State private var programmeIA = false
@@ -71,11 +75,17 @@ struct EcranSeance: View {
         }
         .onChange(of: application.version) { _, _ in modele?.rafraichir() }
         .onChange(of: application.seanceDemandee) { _, _ in if let modele { ouvrirDemande(modele) } }
+        .auPlusDeLaBarre(ajoutDemande, pret: modele != nil, ouvrir: ajouterUneSeance)
         .onChange(of: phase) { _, nouvelle in
             guard nouvelle == .active else { return }
             modele?.rafraichir()
             modele?.auRetour()
         }
+    }
+
+    /// La fiche d'une séance cardio quand on regarde le cardio, sinon le choix de la séance de musculation.
+    private func ajouterUneSeance() {
+        if modeAffiche.wrappedValue == "cardio" { saisieCardio = modele?.saisieCardio() } else { ajoutOuvert = true }
     }
 
     /// Ce que le coach de Repas demande d'ouvrir ici : le programme à faire, ou la saisie du cardio.
@@ -162,6 +172,8 @@ struct EcranSeance: View {
             enGrand = true
         case "astuces-seance":
             application.relancerAstuces(groupe: "muscu", ouvrir: false)
+        case "ajout-seance":
+            ajoutOuvert = true
         default:
             break
         }
@@ -258,6 +270,17 @@ struct EcranSeance: View {
         .animation(.default, value: modele.annulationCardio)
         .sheet(item: $saisieCardio) { saisie in
             FeuilleCardio(modele: modele, saisie: saisie)
+        }
+        .sheet(isPresented: $ajoutOuvert, onDismiss: passerALaSuite) {
+            FeuilleAjoutSeance(modele: modele) { programme in
+                refermerLAjout { demarrer(programme, modele) }
+            } modifier: { programme in
+                refermerLAjout { modele.modifierProgramme(programme) }
+            } creer: {
+                refermerLAjout { modele.creerProgramme() }
+            } parIA: {
+                refermerLAjout { programmeIA = true }
+            }
         }
         .sheet(item: $apercu, onDismiss: passerALaSuite) { programme in
             FeuilleProgramme(modele: modele, apercu: programme) {
@@ -435,6 +458,12 @@ struct EcranSeance: View {
                 .listRowBackground(Color.clear)
                 .id("semaine")
         }
+    }
+
+    /// « Ajouter une séance » se referme, puis ce qu'on y a choisi s'ouvre.
+    private func refermerLAjout(puis faire: @escaping () -> Void) {
+        suite = faire
+        ajoutOuvert = false
     }
 
     /// Ce qui attend qu'une feuille se referme.

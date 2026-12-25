@@ -46,7 +46,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Progrès › Muscu : séries par muscle sur les 8 dernières semaines (une case par semaine, colorée selon sa zone de volume), la semaine en cours muscle par muscle (barre, ce qu'il reste à faire, détail par faisceau et points à surveiller), les quatre zones | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit ; les zones personnalisées (réglages de l'appli web) sont lues, pas encore modifiables |
 | Progrès › Résumé (l'onglet d'abord montré) : la période en une phrase et la courbe de poids avec sa projection, quatre chiffres (poids, calories, volume de muscu, cardio) avec leur petit dessin, la maintenance réelle d'après la balance, ce qui a bougé (records, week-end, muscles en retrait, protéines, jours dans la cible), la régularité sur 35 jours | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit ; l'explication détaillée de la maintenance (fenêtre de l'appli web) reste à faire |
 | Progrès : photos avant / après (liste, ajout par la caméra ou la galerie à la date choisie, suppression, comparaison de la plus ancienne et de la plus récente) | fait, mêmes demandes de stockage que l'appli web (photos réduites, lien signé une heure) ; la caméra reste à essayer sur un iPhone |
-| Analyses par l'IA : « Analyser ma période » (Progrès › Résumé), « Analyser ma journée » (Repas › journée), « Idées de l'IA selon mes macros » (feuille Recettes) | fait, mêmes consignes que l'appli web, vérifiées sur des milliers de comptes (`AnalysesIATests`, `ProgresTests`) |
+| Analyses par l'IA : « Analyser ma période » (le + de Progrès : Hector répond dans sa conversation), « Analyser ma journée » (Repas › journée), « Idées de l'IA selon mes macros » (feuille Recettes) | fait, mêmes consignes que l'appli web, vérifiées sur des milliers de comptes (`AnalysesIATests`, `ProgresTests`) |
 | Passe de saison : saison de deux mois, 50 paliers de 250 XP, XP des séances, records, journées notées, eau, pesées et défis ; les trois défis de la semaine (en haut de Jour, rangés dans le palier) ; bilans de saison (celui d'une saison qui se termine s'ouvre une fois) ; rappel « Défi de la semaine » le week-end | fait : XP, paliers, défis et rappels identiques à ceux de l'appli web sur 360 cas (`SaisonTests`, `generer-saison.js`). Les défis entre gymbros gagnés comptent (+200 XP) ; le classement de la saison entre amis est dans Gymbro. Pas repris : le choix du cadre d'avatar |
 | Réglages musculation : seuils des zones de volume muscle par muscle, RIR après chaque série, repos par défaut, pas de charge de chaque matériel | fait, mêmes règles et mêmes limites que l'appli web (`ReglagesMuscuTests`) |
 | Progrès › Muscu : toucher un programme ouvre sa dernière séance en détail | fait |
@@ -148,7 +148,10 @@ l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réd
   viennent de `Theme`, jamais d'un hexadécimal écrit dans un écran.
 - La barre d'onglets du système est cachée : `BarreOnglets` est posée par-dessus, la même pour tous (administrateur compris) : Jour · Séance ·
   Progrès, à largeur égale dans leur capsule, l'onglet ouvert sur une pastille sable, et le + à part, à droite. Chaque onglet garde sa place en
-  bas (`avecBarreOlive()`). Le + ouvre l'ajout du repas du moment sur l'écran du jour.
+  bas (`avecBarreOlive()`). Le + ajoute ce qu'on regarde (`auPlusDeLaBarre`) : dans Jour, le repas du moment ; dans Séance ›
+  Musculation, une séance déjà créée (un programme) ou une nouvelle (`FeuilleAjoutSeance`) ; dans Séance › Cardio, la fiche d'une
+  séance cardio ; dans Progrès, la pesée, l'import de la balance Withings, les mensurations, ou l'analyse de la période par Hector
+  (`FeuilleAjoutMesure`).
 - `.buttonStyle(BoutonOlive())` (et `BoutonOlive.blanc`) : le gros bouton corail en relief ; `.carteOlive()` et `.tuilePastel()` : les cartes ;
   `Pastilles` : un choix en pastilles (les segments du système en prennent l'allure).
 - L'écran de la séance se dessine d'après `modele.ecran`, qui ne change que si la séance change ; les chiffres qui avancent
@@ -157,6 +160,9 @@ l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réd
 - On discute avec Hector (`OliveCoach.swift` dans le cœur, `ConversationOlive.swift` dans l'app) : « Discuter avec
   Hector » dans sa carte ouvre une conversation. Elle salue selon l'heure et la journée (sans IA), propose quelques
   questions, puis discute.
+  - La même conversation dans toute l'app (`DiscussionHector`), gardée tant que l'app est ouverte sur ce compte. « Analyser ma
+    période », dans le + de Progrès, l'ouvre avec la question déjà partie (`ModeleOlive.demander`) : la personne voit « Analyse ma
+    période : 9 nov. → 8 déc. », l'IA reçoit la consigne et ses chiffres (`AnalysePeriode`), et on en reparle ensuite.
   - Avec Apple Intelligence sur l'iPhone (dès qu'elle est prête, quel que soit le moteur choisi pour les analyses) : une
     vraie conversation de potes (`OliveAgent.swift`, `ConversationApple` dans `MoteurApple.swift`). Une seule séance du
     modèle pour toute la discussion (elle se souvient), et quatre outils qu'elle appelle elle-même pour lire les données :

@@ -13,8 +13,6 @@ struct EcranRepas: View {
     @State private var modele: ModeleRepas?
     /// La feuille d'ajout, ouverte sur un repas.
     @State private var ajout: ModeleAjout?
-    /// Le dernier « + » de la barre déjà suivi : touché d'un autre onglet, il attend que cet écran soit prêt.
-    @State private var ajoutServi = 0
     /// La quantité d'un aliment noté, en cours de modification.
     @State private var quantite: EditionQuantite?
     /// Les ingrédients d'un aliment venu d'une recette, à régler.
@@ -32,9 +30,7 @@ struct EcranRepas: View {
     @State private var coachEcrit = ""
     /// La fiche d'une recette ouverte depuis le coach.
     @State private var recetteCoach: RecetteDuCoach?
-    /// La conversation avec Hector (gardée tant que l'app est ouverte), et sa feuille.
-    @State private var olive: ModeleOlive?
-    @State private var oliveOuverte = false
+    @Environment(DiscussionHector.self) private var hector
     /// Les repas repliés, gardés sur cet appareil d'un jour à l'autre (`mc_repas_replies`).
     @AppStorage("repas-replies") private var repliesTexte = ""
     /// Les mêmes, dans l'état de l'écran : un changement de réglage gardé ne s'anime pas, celui-ci si (la liste des aliments
@@ -59,7 +55,6 @@ struct EcranRepas: View {
                 constats = ecran.constatsCoach()
                 jourDuCoach = ecran.jour
                 modele = ecran
-                ouvrirLAjoutDemande()
                 // Pour les captures : la feuille d'ajout ouverte sur le dîner.
                 if ["ajout", "portion", "manuel", "recherche", "trouve", "code", "recherche-code", "recettes", "idees", "fiche-recette", "editeur-recette", "analyse", "analyse-apple", "analyse-saisie"].contains(demonstration ?? "") {
                     ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
@@ -72,10 +67,10 @@ struct EcranRepas: View {
                 // … ou la conversation avec Hector, une question déjà posée.
                 if let question = ["olive": "Qu'est-ce que je mange ce soir ?", "olive-ajout": "Ajoute les frites que j'ai mangées ce midi",
                                    "olive-ajouts": "Ajoute des frites, un steak haché et une compote à mon déjeuner"][demonstration ?? ""] {
-                    ouvrirOlive(ecran)
+                    hector.ouvrir(application, jour: ecran)
                     Task {
                         try? await Task.sleep(for: .milliseconds(300))
-                        await olive?.envoyer(question)
+                        await hector.modele?.envoyer(question)
                     }
                 }
                 // … ou les astuces, relancées : la première, celle de la semaine.
@@ -98,8 +93,7 @@ struct EcranRepas: View {
             modele?.rafraichir()
             if let modele { ResumeWidget.publier(modele) }
         }
-        .onChange(of: ajoutDemande) { _, _ in ouvrirLAjoutDemande() }
-        .onAppear(perform: ouvrirLAjoutDemande)
+        .auPlusDeLaBarre(ajoutDemande, pret: modele != nil, ouvrir: ajouterLeRepasDuMoment)
         .onChange(of: phase) { _, nouvelle in
             if nouvelle == .active { modele?.rafraichir() }
             // En quittant l'app : le widget garde les derniers chiffres de la journée.
@@ -107,10 +101,8 @@ struct EcranRepas: View {
         }
     }
 
-    /// Le « + » de la barre : l'ajout au repas du moment.
-    private func ouvrirLAjoutDemande() {
-        guard let modele, ajoutDemande != ajoutServi else { return }
-        ajoutServi = ajoutDemande
+    private func ajouterLeRepasDuMoment() {
+        guard let modele else { return }
         let heure = Calendar.current.component(.hour, from: application.maintenant)
         ajout = ModeleAjout(application: application, jour: modele.jour, repas: Calculs.repasDuMoment(heure: heure))
     }
@@ -183,7 +175,7 @@ struct EcranRepas: View {
             if !constats.isEmpty {
                 Section {
                     CarteCoach(constats: constats, dejaEcrit: $coachEcrit, agir: { agirCoach($0, modele) },
-                               discuter: application.iaPourTexte ? { ouvrirOlive(modele) } : nil)
+                               discuter: application.iaPourTexte ? { hector.ouvrir(application, jour: modele) } : nil)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                         .id("coach")
@@ -192,8 +184,8 @@ struct EcranRepas: View {
             // Sans conseil du jour, Hector est quand même là pour discuter.
             if constats.isEmpty && application.iaPourTexte {
                 Section {
-                    CarteHector(discuter: { ouvrirOlive(modele) }) {
-                        Text(OliveParle.accueil(contexteOlive(modele), graine: graineDuJour))
+                    CarteHector(discuter: { hector.ouvrir(application, jour: modele) }) {
+                        Text(OliveParle.accueil(DiscussionHector.contexte(application, modele), graine: DiscussionHector.graineDuJour(application)))
                             .font(.system(size: 14.5, weight: .semibold, design: .rounded))
                             .foregroundStyle(Theme.encre)
                             .fixedSize(horizontal: false, vertical: true)
@@ -295,9 +287,6 @@ struct EcranRepas: View {
             FeuilleAjout(modele: feuille, ecran: modele)
         }
         .sheet(item: $icone) { o in FeuilleIconeAliment(ouverte: o) }
-        .sheet(isPresented: $oliveOuverte) {
-            if let olive { FeuilleOlive(modele: olive) }
-        }
         .sheet(item: $quantite) { fiche in
             FicheQuantite(fiche: fiche, modele: modele)
         }
@@ -329,7 +318,7 @@ struct EcranRepas: View {
             }
         }
         // Une feuille ouverte à minuit garde son jour jusqu'à ce qu'on la ferme.
-        .onChange(of: ajout != nil || quantite != nil || ingredients != nil || saisie != nil || recetteCoach != nil || journee || oliveOuverte) { _, ouverte in
+        .onChange(of: ajout != nil || quantite != nil || ingredients != nil || saisie != nil || recetteCoach != nil || journee || hector.ouverte) { _, ouverte in
             modele.feuilleOuverte = ouverte
         }
         .sheet(isPresented: $journee) {
@@ -341,42 +330,6 @@ struct EcranRepas: View {
             Text(modele.message ?? "")
         }
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
-    }
-
-    /// Ce qu'Hector sait de la journée affichée : calories, protéines, repas notés, pas, eau, séance prévue, série de jours.
-    private func contexteOlive(_ modele: ModeleRepas) -> OliveParle.Contexte {
-        let heure = Calendar.current.component(.hour, from: application.maintenant)
-        let serie = application.depot.map { Calculs(coffre: $0.coffre, aujourdHui: application.aujourdHui()).chiffresVitrine().dAffilee } ?? 0
-        return OliveParle.Contexte(pseudo: application.pseudo, heure: heure,
-                                   kcalMange: modele.totaux.kcal, kcalCible: modele.cibles.cible,
-                                   proteinesMange: modele.totaux.proteines, proteinesCible: modele.cibles.proteines,
-                                   repasNotes: modele.sections.filter { !$0.aliments.isEmpty }.map(\.titre), repasTotal: modele.sections.count,
-                                   pas: modele.pas.nombre, eauBue: modele.eau.bu, eauBesoin: modele.eau.besoin,
-                                   seancePrevue: modele.seancePrevueHeros?.moment, serie: serie)
-    }
-
-    /// La tournure du salut d'Hector : le jour de l'année (elle change d'un jour à l'autre, pas à chaque ouverture).
-    private var graineDuJour: Int { Calendar.current.ordinality(of: .day, in: .year, for: application.maintenant) ?? 0 }
-
-    /// Ouvre la conversation avec Hector ; il connaît la journée telle qu'elle est maintenant.
-    private func ouvrirOlive(_ modele: ModeleRepas) {
-        let contexte = contexteOlive(modele)
-        if let olive {
-            olive.mettreAJour(contexte)
-        } else {
-            let app = application
-            olive = ModeleOlive(contexte: contexte, graine: graineDuJour,
-                                ouvrirConversation: { salut, proposer in await app.conversationOlive(contexte, salut: salut, proposer: proposer) },
-                                noter: { p in
-                                    // Ce qu'Hector a proposé, noté au repas d'aujourd'hui quand on touche « Ajouter ».
-                                    guard let depot = app.depot else { return false }
-                                    depot.ajouterAliment(p.aliment, jour: app.aujourdHui(), repas: p.repas)
-                                    return true
-                                }) { consigne in
-                try await app.reponseOlive(consigne)
-            }
-        }
-        oliveOuverte = true
     }
 
     /// Une étape des premiers pas, faite ou non : on va à ce qu'elle décrit.

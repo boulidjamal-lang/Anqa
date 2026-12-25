@@ -366,7 +366,7 @@ extension Section where Entete == Text, Pied == EmptyView {
 }
 
 /// La barre du bas, la même pour tous : Jour · Séance · Progrès, à largeur égale dans leur capsule, et le + à part, à droite,
-/// sous le pouce. Le profil n'a pas d'onglet : il s'ouvre par le rond en haut à droite (`RondProfil`), et l'Administration y est
+/// sous le pouce : il ajoute ce qu'on regarde, un repas, une séance, une mesure ou un bilan. Le profil n'a pas d'onglet : il s'ouvre par le rond en haut à droite (`RondProfil`), et l'Administration y est
 /// rangée.
 struct BarreOnglets: View {
     /// Le contenu commence à s'effacer un peu au-dessus de la barre.
@@ -398,7 +398,7 @@ struct BarreOnglets: View {
                     .background(Circle().fill(Theme.corailOmbre).offset(y: 4))
             }
             .buttonStyle(BoutonRond())
-            .accessibilityLabel("Ajouter un repas")
+            .accessibilityLabel(["seance": "Ajouter une séance", "progres": "Ajouter une mesure ou un bilan"][onglet] ?? "Ajouter un repas")
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 6)
@@ -434,6 +434,34 @@ struct BarreOnglets: View {
                 .scaleEffect(configuration.isPressed ? 0.94 : 1)
                 .animation(.snappy(duration: 0.12), value: configuration.isPressed)
         }
+    }
+}
+
+/// Ce que le + de la barre ouvre dans un onglet ; touché avant que l'écran soit prêt, il attend.
+private struct AuPlusDeLaBarre: ViewModifier {
+    /// Ses touchers, comptés par la barre.
+    let demande: Int
+    let pret: Bool
+    let ouvrir: () -> Void
+    @State private var servi = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: demande) { _, _ in suivre() }
+            .onChange(of: pret, initial: true) { _, _ in suivre() }
+    }
+
+    private func suivre() {
+        guard pret, demande != servi else { return }
+        servi = demande
+        ouvrir()
+    }
+}
+
+extension View {
+    /// Le + de la barre, dans cet onglet : `demande` compte ses touchers, `ouvrir` montre ce qu'on y ajoute.
+    func auPlusDeLaBarre(_ demande: Int, pret: Bool, ouvrir: @escaping () -> Void) -> some View {
+        modifier(AuPlusDeLaBarre(demande: demande, pret: pret, ouvrir: ouvrir))
     }
 }
 

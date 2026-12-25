@@ -203,6 +203,22 @@ final class OliveAgentTests: XCTestCase {
         XCTAssertFalse(modele.reflechit)
     }
 
+    /// L'analyse d'une période : la conversation reçoit la consigne et ses chiffres, la personne ne voit que sa question ; la suite reste
+    /// dans le même fil.
+    func testLAnalyseDUnePeriodeResteDansLeFil() async {
+        let fausse = FausseConversation()
+        let modele = ModeleOlive(contexte: contexte(), ouvrirConversation: { _, _ in fausse }) { _ in "en ligne" }
+        await modele.demander("Analyse ma période : 9 nov. → 8 déc.", .consigne("La consigne et ses chiffres")) { _ in "en ligne" }
+        await modele.envoyer("Et pour les protéines ?")
+        XCTAssertEqual(fausse.recus, ["La consigne et ses chiffres", "Et pour les protéines ?"])
+        XCTAssertEqual(modele.messages.map(\.texte).suffix(4), ["Analyse ma période : 9 nov. → 8 déc.", "réponse 1", "Et pour les protéines ?", "réponse 2"])
+        // Rien à analyser : Hector le dit, sans déranger l'IA.
+        await modele.demander("Analyse ma période : 8 déc. → 8 déc.", .rien(AnalysePeriode.sansJournee)) { _ in "en ligne" }
+        XCTAssertEqual(fausse.recus.count, 2)
+        XCTAssertEqual(modele.messages.last?.texte, AnalysePeriode.sansJournee)
+        XCTAssertFalse(modele.messages.last?.erreur ?? true)
+    }
+
     func testSansConversationOnGardeLeCheminHabituel() async {
         var consignes: [String] = []
         let modele = ModeleOlive(contexte: contexte(), ouvrirConversation: { _, _ in nil }) { c in consignes.append(c); return "en ligne" }

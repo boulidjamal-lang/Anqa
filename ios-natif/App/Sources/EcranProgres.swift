@@ -15,7 +15,10 @@ enum JourCivil {
 /// L'onglet « Progrès » : une période pour tout l'écran (7 jours, 30 jours, 3 mois… ou une plage choisie), et ce que
 /// le corps en dit — la tendance du poids, la composition, les mensurations.
 struct EcranProgres: View {
+    /// Le + de la barre d'onglets touché ici (un compteur) : « Mesure ou bilan » s'ouvre.
+    var ajoutDemande = 0
     @Environment(Application.self) private var application
+    @Environment(DiscussionHector.self) private var hector
     @State private var photos: PhotosOuvertes?
     @Environment(\.scenePhase) private var phase
     @Environment(\.ecranDeDemonstration) private var demonstration
@@ -23,7 +26,11 @@ struct EcranProgres: View {
     @AppStorage("stats_periode") private var periodeGardee = "30"
     @State private var modele: ModeleProgres?
     @State private var poidsVise: SaisieRapide?
-    @State private var mesures: SaisieMesures?
+    @State private var mesures: MesuresOuvertes?
+    /// « Mesure ou bilan » : la pesée, l'import de la balance, les mensurations, l'analyse d'Hector ; et ce qui la suit, une fois
+    /// refermée.
+    @State private var ajoutOuvert = false
+    @State private var suite: (() -> Void)?
     @State private var programmeOuvert: ProgrammeOuvert?
     @State private var reglagesMuscu = false
     @State private var explication: MaintenanceOuverte?
@@ -33,6 +40,12 @@ struct EcranProgres: View {
         guard let demande = application.progresDemande, let modele, let onglet = ModeleProgres.Onglet(rawValue: demande) else { return }
         modele.onglet = onglet
         application.progresDemande = nil
+    }
+
+    /// « Mesure ou bilan » se referme, puis ce qu'on y a choisi s'ouvre (iOS n'ouvre rien tant qu'elle se referme).
+    private func refermerLAjout(puis faire: @escaping () -> Void) {
+        suite = faire
+        ajoutOuvert = false
     }
 
     var body: some View {
@@ -54,7 +67,9 @@ struct EcranProgres: View {
             ouvrirOngletDemande()
             if ["corps", "compo", "mesures", "photos", "courbe-7j"].contains(demonstration ?? "") { ecran.onglet = .corps }
             if demonstration == "photos" { photos = PhotosOuvertes(modele: ModelePhotosProgression(application: application)) }
-            if demonstration == "mesures" { mesures = ecran.mesures() }
+            if demonstration == "mesures" { mesures = MesuresOuvertes(ecran.mesures()) }
+            if demonstration == "ajout-mesure" { ajoutOuvert = true }
+            if demonstration == "analyse-periode" { hector.analyser(application, periode: ecran) }
             if demonstration == "nutrition" || demonstration == "nutrition2" { ecran.onglet = .repas }
             if demonstration == "activite" || demonstration == "activite2" { ecran.onglet = .cardio }
             if ["muscu", "muscu2", "muscu3", "programme-progres", "reglages-zones"].contains(demonstration ?? "") { ecran.onglet = .muscu }
@@ -69,6 +84,7 @@ struct EcranProgres: View {
         }
         .onChange(of: application.progresDemande) { _, _ in ouvrirOngletDemande() }
         .onAppear { ouvrirOngletDemande() }
+        .auPlusDeLaBarre(ajoutDemande, pret: modele != nil) { ajoutOuvert = true }
     }
 
     @ViewBuilder
@@ -77,7 +93,7 @@ struct EcranProgres: View {
             liste(modele)
                 .task {
                     // Pour les captures : la suite de l'onglet (composition, mensurations ; répartition, aliments ; records, pas).
-                    guard let suite = ["resume2": "suite-resume", "regularite": "regularite", "analyse-periode": "analyse-periode", "compo": "suite-corps","nutrition2": "suite-repas", "activite2": "suite-cardio", "muscu2": "suite-zones", "muscu3": "suite-muscu"][demonstration ?? ""] else { return }
+                    guard let suite = ["resume2": "suite-resume", "regularite": "regularite", "compo": "suite-corps","nutrition2": "suite-repas", "activite2": "suite-cardio", "muscu2": "suite-zones", "muscu3": "suite-muscu"][demonstration ?? ""] else { return }
                     try? await Task.sleep(for: .milliseconds(700))
                     defilement.scrollTo(suite, anchor: .top)
                 }
@@ -111,15 +127,12 @@ struct EcranProgres: View {
                         modele.onglet = ["poids": .corps, "nutrition": .repas, "activite": .cardio, "muscu": .muscu][onglet] ?? .resume
                     }, expliquer: { explication = MaintenanceOuverte(explication: $0) })
                 }
-                if application.iaPourTexte {
-                    SectionAnalysePeriode(modele: modele)
-                }
             case .corps:
                 if let corps = modele.corps {
                     SectionsCorps(corps: corps) {
                         poidsVise = modele.saisiePoidsVise()
                     } mesurer: {
-                        mesures = modele.mesures()
+                        mesures = MesuresOuvertes(modele.mesures())
                     }
                     SectionPhotosProgression { photos = PhotosOuvertes(modele: ModelePhotosProgression(application: application)) }
                 }
@@ -164,8 +177,20 @@ struct EcranProgres: View {
         .sheet(item: $poidsVise) { saisie in
             FeuilleSaisieRapide(saisie: saisie) { saisie, verifie in modele.valider(saisie, verifie: verifie) }
         }
-        .sheet(item: $mesures) { saisie in
-            FeuilleMesures(saisie: saisie) { modele.enregistrer($0) }
+        .sheet(item: $mesures) { ouvertes in
+            FeuilleMesures(saisie: ouvertes.saisie, mensurationsDabord: ouvertes.mensurationsDabord) { modele.enregistrer($0) }
+        }
+        .sheet(isPresented: $ajoutOuvert, onDismiss: {
+            suite?()
+            suite = nil
+        }) {
+            FeuilleAjoutMesure {
+                refermerLAjout { poidsVise = modele.saisiePoids() }
+            } mesurer: {
+                refermerLAjout { mesures = MesuresOuvertes(modele.mesures(), mensurationsDabord: true) }
+            } analyser: {
+                refermerLAjout { hector.analyser(application, periode: modele) }
+            }
         }
         .sheet(item: $photos) { ouvertes in
             FeuillePhotos(modele: ouvertes.modele)
@@ -519,10 +544,92 @@ struct CourbeJours: View {
     }
 }
 
+/// Le + de la barre, dans Progrès : se peser, importer les pesées de la balance Withings, noter ses mensurations, ou demander à
+/// Hector d'analyser la période (dans sa conversation). L'import se fait ici, et dit ce qu'il a trouvé ; le reste s'ouvre une fois cette feuille refermée.
+struct FeuilleAjoutMesure: View {
+    let peser: () -> Void
+    let mesurer: () -> Void
+    let analyser: () -> Void
+    @Environment(Application.self) private var application
+    @Environment(\.dismiss) private var fermer
+    @State private var importEnCours = false
+    @State private var message: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Une nouvelle mesure") {
+                    Button(action: peser) {
+                        LibelleReglage(symbole: "scalemass.fill", titre: "Pesée", precision: "Ton poids du jour, idéalement le matin à jeun")
+                    }
+                    if application.withingsVisible {
+                        Button(action: importer) {
+                            HStack(spacing: 8) {
+                                LibelleReglage(symbole: "square.and.arrow.down.fill", titre: "Importer de Withings",
+                                               precision: application.withingsConnecte ? "Les pesées des 90 derniers jours de ta balance" : "Ta balance n'est pas encore reliée")
+                                Spacer(minLength: 8)
+                                if importEnCours { ProgressView() }
+                            }
+                        }
+                        .disabled(importEnCours)
+                    }
+                    Button(action: mesurer) {
+                        LibelleReglage(symbole: "ruler.fill", titre: "Mensurations", precision: "Taille, bras, cuisses… au mètre ruban")
+                    }
+                }
+                if application.iaPourTexte {
+                    Section("Un bilan avec Hector") {
+                        Button(action: analyser) {
+                            LibelleReglage(symbole: "bubble.left.and.bubble.right.fill", titre: "Analyser ma période", precision: "Tes repas, ton poids et tes séances ; vous en parlez ensuite")
+                        }
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle("Mesure ou bilan")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } } }
+            .alert("Balance Withings", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                // Ce qui vient d'arriver se lit dans Progrès.
+                Button("OK", role: .cancel) { fermer() }
+            } message: {
+                Text(message ?? "")
+            }
+        }
+        .presentationDetents([.fraction(0.64), .large])
+    }
+
+    private func importer() {
+        guard application.withingsConnecte else {
+            message = "Relie ta balance une fois depuis le site (Réglages › Balance Withings) : elle se synchronise ensuite ici."
+            return
+        }
+        importEnCours = true
+        Task {
+            message = await application.importerMaintenantWithings()
+            importEnCours = false
+        }
+    }
+}
+
+/// La fenêtre « Mesures » à ouvrir, les mensurations en premier quand c'est elles qu'on vient noter.
+struct MesuresOuvertes: Identifiable {
+    let saisie: SaisieMesures
+    let mensurationsDabord: Bool
+    var id: String { saisie.id }
+
+    init?(_ saisie: SaisieMesures?, mensurationsDabord: Bool = false) {
+        guard let saisie else { return nil }
+        self.saisie = saisie
+        self.mensurationsDabord = mensurationsDabord
+    }
+}
+
 /// La fenêtre « Mesures » : le poids, la composition du corps (ce que donne une balance à impédance), les
 /// mensurations au mètre ruban. Un champ laissé vide n'est pas noté.
 struct FeuilleMesures: View {
     @State var saisie: SaisieMesures
+    var mensurationsDabord = false
     let enregistrer: (SaisieMesures) -> Void
     @Environment(\.dismiss) private var fermer
     @FocusState private var champ: String?
@@ -530,6 +637,7 @@ struct FeuilleMesures: View {
     var body: some View {
         NavigationStack {
             Form {
+                if mensurationsDabord { mensurations }
                 Section(saisie.date) {
                     ligne("Poids total", unite: "kg", cle: "poids", texte: $saisie.poids, exemple: "70")
                 }
@@ -542,15 +650,7 @@ struct FeuilleMesures: View {
                 } footer: {
                     Text(SaisieMesures.noteComposition)
                 }
-                Section {
-                    ForEach(SaisieMesures.mensurations) { c in
-                        ligne(c.nom, unite: c.unite, cle: c.cle, texte: valeur(c.cle), exemple: "—")
-                    }
-                } header: {
-                    Text("Mensurations")
-                } footer: {
-                    Text(SaisieMesures.noteMensurations)
-                }
+                if !mensurationsDabord { mensurations }
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Mesures")
@@ -572,6 +672,18 @@ struct FeuilleMesures: View {
                     Button("OK") { champ = nil }.fontWeight(.semibold)
                 }
             }
+        }
+    }
+
+    private var mensurations: some View {
+        Section {
+            ForEach(SaisieMesures.mensurations) { c in
+                ligne(c.nom, unite: c.unite, cle: c.cle, texte: valeur(c.cle), exemple: "—")
+            }
+        } header: {
+            Text("Mensurations")
+        } footer: {
+            Text(SaisieMesures.noteMensurations)
         }
     }
 

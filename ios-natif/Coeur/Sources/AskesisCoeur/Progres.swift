@@ -208,7 +208,13 @@ extension SeriesProgres {
     public func resume(_ periode: PeriodeProgres) -> String {
         let (s, e) = bornes(periode), n = e - s + 1
         let suite = periode == .tout ? "tout l’historique" : n == 1 ? "comparé à la veille" : "comparé aux \(n) jours d’avant"
-        return "\(DatesFr.courtePg(jour(s), aujourdHui: aujourdHui)) → \(DatesFr.courtePg(jour(e), aujourdHui: aujourdHui)) · \(suite)"
+        return "\(plage(periode)) · \(suite)"
+    }
+
+    /// « 8 nov. → 8 déc. ».
+    public func plage(_ periode: PeriodeProgres) -> String {
+        let (s, e) = bornes(periode)
+        return "\(DatesFr.courtePg(jour(s), aujourdHui: aujourdHui)) → \(DatesFr.courtePg(jour(e), aujourdHui: aujourdHui))"
     }
 
     /// « 1 jour », « 30 jours » : la durée d'une plage choisie à la main.

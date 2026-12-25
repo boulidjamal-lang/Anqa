@@ -115,44 +115,14 @@ public final class ModeleProgres {
 
     // MARK: Analyser ma période
 
-    /// Où en est l'analyse de la période par l'IA.
-    public enum Analyse: Equatable, Sendable {
-        case repos
-        case enCours
-        /// La réponse de l'IA (ou la phrase qui dit pourquoi il n'y a rien à analyser, ou l'erreur).
-        case texte(String)
-    }
-
-    public private(set) var analyse = Analyse.repos
-    /// « L'IA n'est pas activée sur ton compte. » : à dire dans une alerte.
-    public private(set) var alerteIA: String?
-
-    public func oublierAlerteIA() { alerteIA = nil }
-
-    /// L'IA analyse la période affichée (`lancerAnalysePeriode`) : nutrition, poids, activité, séances de musculation.
-    public func analyser() async {
-        guard let series, let carnet else { return }
-        guard let client = application.clientIA else { return }
-        guard await client.pretPour(tache: "periode") else {
-            alerteIA = "L'IA n'est pas activée sur ton compte."
-            return
-        }
+    /// Ce qu'on demande à Hector sur la période affichée (`lancerAnalysePeriode`) : la question, et la consigne avec ses chiffres
+    /// (nutrition, poids, activité, séances de musculation), ou la phrase qui dit pourquoi il n'y a rien à analyser.
+    public func demandeAnalyse() -> (question: String, preparation: AnalysePeriode.Preparation)? {
+        guard let series, let carnet else { return nil }
         let (s, e) = series.bornes(periode)
         let muscu = e >= 0 && e < series.taille ? carnet.comptePeriode(debut: periode == .tout ? "0000-01-01" : series.jour(s), fin: series.jour(e)) : (seances: 0, series: 0)
-        switch AnalysePeriode.preparer(series, de: s, a: e, seances: muscu.seances, seriesFaites: muscu.series) {
-        case .rien(let phrase):
-            analyse = .texte(phrase)
-        case .consigne(let consigne):
-            analyse = .enCours
-            do {
-                let reponse = try await client.generer(consigne, tache: "periode")
-                analyse = .texte(reponse.trimmingCharacters(in: .whitespacesAndNewlines))
-            } catch let erreur as ErreurIA {
-                analyse = .texte(erreur.affiche)
-            } catch {
-                analyse = .texte("Erreur Gemini : \(error)")
-            }
-        }
+        return ("Analyse ma période : " + series.plage(periode),
+                AnalysePeriode.preparer(series, de: s, a: e, seances: muscu.seances, seriesFaites: muscu.series))
     }
 
     /// Choisit l'exercice dont la progression est suivie (`afficherProgressionExercice`).
