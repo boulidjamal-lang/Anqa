@@ -145,14 +145,14 @@ struct HeroSemaineMuscu: View {
                     .padding(.top, 2)
             } else if corps.seriesPrecedentes > 0 {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Semaine passée").font(.system(size: 12, weight: .bold)).opacity(0.7)
+                    Text("Les 7 jours d'avant").font(.system(size: 12, weight: .bold)).opacity(0.7)
                     Text("\(corps.seriesPrecedentes)").font(.system(size: 44, weight: .heavy, design: .rounded)).monospacedDigit()
                     Text("\(corps.seriesPrecedentes > 1 ? "séries" : "série") · \(pluriel(corps.seancesPrecedentes, "séance"))")
                         .font(.system(size: 14, weight: .heavy)).opacity(0.75)
                 }
                 .padding(.top, 18)
             } else {
-                Text("Ta première série de la semaine allume le corps.")
+                Text("Ta première série allume le corps.")
                     .font(.system(size: 14, weight: .bold))
                     .opacity(0.75)
                     .fixedSize(horizontal: false, vertical: true)
@@ -180,7 +180,7 @@ struct HeroSemaineMuscu: View {
         VStack(alignment: .leading, spacing: 8) {
             // La phrase d'attente a sa propre ligne : dans la grille des puces elle gardait sa largeur d'une ligne et sortait de la carte.
             if corps.series == 0 && corps.seriesPrecedentes > 0 {
-                puce(Text("Ta semaine démarre à ta première série : le corps s'allume au fil des séances.").multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true))
+                puce(Text("Rien ces 7 derniers jours : le corps se rallume à ta prochaine série.").multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true))
             }
             puces2
         }

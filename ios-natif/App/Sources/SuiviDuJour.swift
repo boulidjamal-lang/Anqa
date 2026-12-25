@@ -132,7 +132,12 @@ struct FeuilleSaisieRapide: View {
     @State private var question: String?
     @State private var refus: String?
     @Environment(\.dismiss) private var fermer
+    @Environment(Application.self) private var application
     @FocusState private var actif: Bool
+    /// Une pesée déjà notée ce jour-là, à effacer après confirmation ; la liste de toutes les pesées.
+    @State private var aEffacer: Pesees.Pesee?
+    @State private var toutes = false
+    @State private var peseeVue: Double?
 
     init(saisie: SaisieRapide, modele: ModeleRepas) {
         self.init(saisie: saisie) { saisie, verifie in modele.valider(saisie, verifie: verifie) }
@@ -175,6 +180,8 @@ struct FeuilleSaisieRapide: View {
                 }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
+                // Garder le doigt posé fait défiler la valeur.
+                .buttonRepeatBehavior(.enabled)
                 Text(saisie.note)
                     .font(.footnote)
                     .foregroundStyle(Theme.gris)
@@ -187,6 +194,7 @@ struct FeuilleSaisieRapide: View {
                 .buttonStyle(BoutonOlive())
                 .controlSize(.large)
                 .disabled(!saisie.valide)
+                if saisie.mode == .poids { autourDeLaPesee }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 20)
@@ -219,8 +227,49 @@ struct FeuilleSaisieRapide: View {
             } message: {
                 Text(refus ?? "")
             }
+            .confirmeEffacer($aEffacer) { fermer() }
+            .sheet(isPresented: $toutes, onDismiss: {
+                // Corrigée dans la liste : la nouvelle valeur ; sinon, ce qui était tapé reste.
+                if let kg = application.depot?.pesee(jourPese), kg != peseeVue { saisie.champ = ModeleRepas.nombre(kg, decimales: 1) }
+            }) { FeuillePesees() }
         }
         .presentationDetents([.medium, .large])
+        // Opaque : les chiffres de l'écran dessous se lisaient à travers.
+        .presentationBackground(Theme.fond)
+    }
+
+    private var jourPese: String { saisie.jour ?? application.aujourdHui() }
+
+    /// Le jour de la pesée (hier, si on l'a oubliée), l'effacer si elle est déjà notée, et la liste de toutes.
+    private var autourDeLaPesee: some View {
+        VStack(spacing: 14) {
+            DatePicker("Jour", selection: Binding(get: { JourCivil.date(jourPese) ?? Date() }, set: { changerDeJour(Jours.jour($0)) }),
+                       in: ...(JourCivil.date(application.aujourdHui()) ?? Date()), displayedComponents: .date)
+            HStack {
+                if let kg = application.depot?.pesee(jourPese) {
+                    Button("Effacer", role: .destructive) {
+                        aEffacer = application.depot?.pesees(aujourdHui: application.aujourdHui()).lazy.flatMap(\.pesees).first { $0.jour == jourPese && $0.kg == kg }
+                    }
+                    .tint(Theme.alerte)
+                }
+                Spacer()
+                Button("Toutes tes pesées") {
+                    peseeVue = application.depot?.pesee(jourPese)
+                    toutes = true
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    /// Un autre jour : son poids s'il est noté, sinon ce qui est tapé reste.
+    private func changerDeJour(_ jour: String) {
+        let auj = application.aujourdHui()
+        if let kg = application.depot?.pesee(jour) { saisie.champ = ModeleRepas.nombre(kg, decimales: 1) }
+        saisie.jour = jour == auj ? nil : jour
     }
 
     private func enregistrer(verifie: Bool) {

@@ -208,6 +208,8 @@ public enum OliveParle {
         var t = reponse.trimmingCharacters(in: .whitespacesAndNewlines)
         let brut = t.trimmingCharacters(in: CharacterSet(charactersIn: "«»\"'. ").union(.whitespacesAndNewlines)).lowercased()
         if brut == "hors sujet" || brut == "hors-sujet" { return horsSujet }
+        // Le point de l'app recopié en tête de réponse : il n'est pas pour la personne.
+        if t.hasPrefix("[Point"), let fin = t.firstIndex(of: "]") { t = String(t[t.index(after: fin)...]).trimmingCharacters(in: .whitespacesAndNewlines) }
         for debut in ["Hector :", "Hector:", "**Hector :**", "**Hector:**"] where t.hasPrefix(debut) {
             t = String(t.dropFirst(debut.count)).trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -257,6 +259,8 @@ public final class ModeleOlive {
     public private(set) var propositions: [PropositionAjout] = []
     @ObservationIgnored private let ouvrirConversation: (@MainActor (String, @escaping @MainActor (PropositionAjout) -> Void) async -> ConversationIA?)?
     @ObservationIgnored private let noter: (@MainActor (PropositionAjout) -> Bool)?
+    /// Relit la journée : avant chaque message, Hector sait ce qui vient d'être noté. `nil` : elle reste celle de l'ouverture.
+    @ObservationIgnored private let relire: (@MainActor () -> OliveParle.Contexte)?
     @ObservationIgnored private var conversation: ConversationIA?
     @ObservationIgnored private var conversationCherchee = false
     @ObservationIgnored private var suivant = 1
@@ -268,11 +272,13 @@ public final class ModeleOlive {
     public init(contexte: OliveParle.Contexte, graine: Int = 0,
                 ouvrirConversation: (@MainActor (String, @escaping @MainActor (PropositionAjout) -> Void) async -> ConversationIA?)? = nil,
                 noter: (@MainActor (PropositionAjout) -> Bool)? = nil,
+                relire: (@MainActor () -> OliveParle.Contexte)? = nil,
                 repondre: @escaping @MainActor (String) async throws -> String) {
         self.contexte = contexte
         self.repondre = repondre
         self.ouvrirConversation = ouvrirConversation
         self.noter = noter
+        self.relire = relire
         messages = [Message(id: 0, deMoi: false, texte: OliveParle.accueil(contexte, graine: graine))]
     }
 
@@ -280,7 +286,7 @@ public final class ModeleOlive {
     /// à sa place ; tout autre aliment s'ajoute aux cartes déjà là.
     private func proposer(_ p: PropositionAjout) {
         let nom = OliveParle.normaliser(p.nom)
-        if let i = propositions.firstIndex(where: { $0.repas == p.repas && OliveParle.normaliser($0.nom) == nom }) {
+        if let i = propositions.firstIndex(where: { $0.repas == p.repas && $0.ilYa == p.ilYa && OliveParle.normaliser($0.nom) == nom }) {
             propositions[i] = p
         } else {
             propositions.append(p)
@@ -292,10 +298,25 @@ public final class ModeleOlive {
         guard let i = propositions.firstIndex(where: { $0.id == id }) else { return }
         let p = propositions.remove(at: i)
         if noter?(p) == true {
-            ajouter(deMoi: false, "C'est noté : \(p.nom), \(ModeleRepas.nombre(p.grammes)) g au \(p.libelleRepas.lowercased()) (\(ModeleRepas.nombre(p.kcal)) kcal). ✅")
+            ajouter(deMoi: false, "C'est noté : \(p.nom), \(ModeleRepas.nombre(p.grammes)) g au \(p.destination) (\(ModeleRepas.nombre(p.kcal)) kcal).")
         } else {
             ajouter(deMoi: false, "Oups, je n'ai pas réussi à le noter. Tu peux l'ajouter avec le + en bas de l'écran.", erreur: true)
         }
+    }
+
+    /// − ou + sur une carte : sa quantité, ses calories et ses macros suivent.
+    public func ajusterProposition(_ id: Int, _ sens: Double) {
+        guard let i = propositions.firstIndex(where: { $0.id == id }) else { return }
+        let p = propositions[i]
+        // De 5 en 5, de 10 en 10… sur des nombres ronds : 47 g passe à 50 puis 60.
+        let g = sens > 0 ? (p.grammes / p.pas).rounded(.down) * p.pas + p.pas : (p.grammes / p.pas).rounded(.up) * p.pas - p.pas
+        propositions[i] = p.avec(grammes: Swift.max(5, g))
+    }
+
+    /// La quantité tapée au clavier.
+    public func changerProposition(_ id: Int, grammes: Double) {
+        guard grammes > 0, let i = propositions.firstIndex(where: { $0.id == id }) else { return }
+        propositions[i] = propositions[i].avec(grammes: grammes)
     }
 
     /// « Annuler » sur une carte : cet aliment n'est pas noté ; les autres cartes restent.
@@ -328,6 +349,7 @@ public final class ModeleOlive {
     private func envoyer(_ texte: String, consigne preparee: String?, par generer: @MainActor (String) async throws -> String) async {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, !reflechit else { return }
+        if let relire { contexte = relire() }
         ajouter(deMoi: true, t)
         // Une vraie conversation quand l'IA de l'iPhone la tient (cherchée une fois, au premier message).
         if !conversationCherchee, let ouvrir = ouvrirConversation {
@@ -340,7 +362,8 @@ public final class ModeleOlive {
             reflechit = true
             defer { reflechit = false }
             do {
-                let reponse = OliveParle.nettoyer(try await conversation.repondre(preparee ?? t))
+                let etat = relire == nil || preparee != nil ? "" : OliveAgent.etat(contexte)
+                let reponse = OliveParle.nettoyer(try await conversation.repondre(preparee ?? t, etat: etat))
                 ajouter(deMoi: false, reponse.isEmpty ? "Oups, j'ai perdu le fil… Tu peux redire ?" : reponse)
                 return
             } catch {

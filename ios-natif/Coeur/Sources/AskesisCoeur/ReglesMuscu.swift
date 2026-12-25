@@ -25,12 +25,11 @@ extension Series {
     /// Les barres qu'on peut choisir pour un exercice.
     public static let barres: [Double] = [10, 15, 20]
 
-    /// Les disques à charger de chaque côté d'une barre de ce poids.
+    /// Les disques à charger de chaque côté d'une barre de ce poids (écrit à côté, où il se choisit).
     static func barre(_ total: Double, barre poids: Double) -> Barre {
-        let kg = JSONValeur.nombreFr(poids, decimales: 1) + " kg"
-        if total < poids { return Barre(titre: "Plus léger que la barre (\(kg))", disques: [], reste: "") }
+        if total < poids { return Barre(titre: "Plus léger que la barre", disques: [], reste: "") }
         var reste = MathJS.arrondi((total - poids) / 2 * 100) / 100
-        if reste == 0 { return Barre(titre: "Barre seule (\(kg))", disques: [], reste: "") }
+        if reste == 0 { return Barre(titre: "Barre seule", disques: [], reste: "") }
         var pris: [Double] = []
         for d in disques { while reste >= d - 1e-9 { pris.append(d); reste = MathJS.arrondi((reste - d) * 100) / 100 } }
         return Barre(titre: "Par côté :", disques: pris.map { JSONValeur.nombreFr($0, decimales: 2) }, reste: reste > 0 ? "+ \(JSONValeur.nombreFr(reste, decimales: 2)) kg" : "")

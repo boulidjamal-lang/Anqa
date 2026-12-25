@@ -9,6 +9,8 @@ struct AskesisApp: App {
     @AppStorage(ThemeChoisi.cle) private var theme = "auto"
 
     init() {
+        // Les règles de l'app là où elles s'écartent de l'appli web, avant le premier calcul.
+        Regles.natives = true
         ApparenceOlive.installer()
         // Avant la fin du lancement : une notification touchée peut être ce qui ouvre l'app, et iOS la donne à ce moment-là.
         _ = CentreNotifications.partage
@@ -346,12 +348,7 @@ struct Onglets: View {
     /// Les alertes (gymbros, défis, analyse) et l'onglet ouvert pour une capture d'écran.
     private func avecAlertes<V: View>(_ base: V) -> some View {
         base
-        .alert(application.annonceDirect?.titre ?? "", isPresented: Binding(get: { application.annonceDirect != nil }, set: { if !$0 { application.annonceDirect = nil } })) {
-            Button("OK") { application.annonceDirect = nil }
-        } message: { Text(application.annonceDirect?.sous ?? "") }
-        .alert("Gymbro", isPresented: Binding(get: { application.infoDirect != nil }, set: { if !$0 { application.infoDirect = nil } })) {
-            Button("OK", role: .cancel) { application.infoDirect = nil }
-        } message: { Text(application.infoDirect ?? "") }
+        .annoncesDesGymbros(racine: true)
         .animation(.default, value: application.analysePrete != nil)
         .sheet(item: $reprise) { ouverte in
             NavigationStack {
@@ -371,6 +368,7 @@ struct Onglets: View {
             }
             Button("Plus tard", role: .cancel) { application.defiDepasse = nil }
         } message: { Text("@\(application.defiDepasse?.devant ?? "") t'a dépassé : \(application.defiDepasse?.exercice ?? "")") }
+        .demandeDesPesees()
         .alert("Analyse de ton repas", isPresented: Binding(get: { application.infoIA != nil }, set: { _ in application.infoIA = nil })) {
             Button("OK") { application.infoIA = nil }
         } message: {
@@ -381,7 +379,7 @@ struct Onglets: View {
         }
         .onAppear {
             if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
-            if ["corps", "compo", "mesures", "photos", "courbe-7j", "regularite", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres", "ajout-mesure"].contains(demonstration ?? "") { onglet = "progres" }
+            if ["corps", "compo", "mesures", "photos", "courbe-7j", "regularite", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres", "ajout-mesure", "pesees"].contains(demonstration ?? "") { onglet = "progres" }
             if ["seance", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "seance-corps", "seance-dos", "seance-femme", "seance-femme-dos", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }

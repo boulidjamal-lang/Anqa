@@ -5,6 +5,14 @@ import Foundation
 @MainActor
 public protocol ConversationIA: AnyObject {
     func repondre(_ message: String) async throws -> String
+    /// Le même message, avec la journée telle qu'elle est à cet instant (`OliveAgent.etat`) : elle ne se garde pas dans le fil.
+    func repondre(_ message: String, etat: String) async throws -> String
+}
+
+extension ConversationIA {
+    public func repondre(_ message: String, etat: String) async throws -> String {
+        try await repondre(etat.isEmpty ? message : etat + "\n\n" + message)
+    }
 }
 
 /// Ce qu'Hector peut aller voir pendant la discussion (un « outil » de l'IA) : son nom, à quoi il sert, et ce qu'il rend
@@ -26,14 +34,26 @@ public struct OutilOlive: Sendable {
 public enum OliveAgent {
     private static func nombre(_ x: Double, decimales: Int = 0) -> String { ModeleRepas.nombre(x, decimales: decimales) }
 
-    /// Qui est Hector, comment il parle, et ce qu'il sait déjà en ouvrant la conversation.
-    public static func instructions(_ c: OliveParle.Contexte) -> String {
-        let nom = OliveParle.prenom(c.pseudo)
-        let qui = nom ?? "la personne avec qui tu parles"
+    /// La journée en une phrase : calories, protéines, repas notés, pas, eau, séance, jours suivis.
+    static func resume(_ c: OliveParle.Contexte) -> String {
         let reste = c.kcalCible - c.kcalMange
         let calories = reste >= 0 ? "il lui reste \(nombre(reste)) kcal" : "\(nombre(-reste)) kcal au-dessus de son objectif"
         let repas = c.repasNotes.isEmpty ? "aucun repas noté" : "repas notés : " + c.repasNotes.joined(separator: ", ")
         let seance = c.seancePrevue.map { "séance de musculation prévue \($0)" } ?? "pas de séance prévue"
+        return "\(nombre(c.kcalMange)) kcal mangées sur un objectif de \(nombre(c.kcalCible)) kcal (\(calories)), \(nombre(c.proteinesMange)) g de protéines sur \(nombre(c.proteinesCible)) g, \(repas), \(nombre(c.pas)) pas, \(Repas.texteLitres(c.eauBue)) L d'eau sur \(Repas.texteLitres(c.eauBesoin)) L, \(seance), \(c.serie) jour\(c.serie > 1 ? "s" : "") suivi\(c.serie > 1 ? "s" : "") d'affilée"
+    }
+
+    /// Le point du moment, donné avec chaque message : ce qui a été noté entre-temps y est.
+    public static func etat(_ c: OliveParle.Contexte) -> String { "[Point de l'app, il est \(c.heure) h. Aujourd'hui : \(resume(c)).]" }
+
+    /// Qui est Hector, comment il parle, et ce qu'il sait déjà en ouvrant la conversation. `etatAPart` : la journée n'y est pas, elle
+    /// arrive avec chaque message (`etat`) ; écrite ici une fois pour toutes, elle restait celle du premier message.
+    public static func instructions(_ c: OliveParle.Contexte, etatAPart: Bool = false) -> String {
+        let nom = OliveParle.prenom(c.pseudo)
+        let qui = nom ?? "la personne avec qui tu parles"
+        let journee = etatAPart
+            ? "Chaque message arrive avec un point de l'app entre crochets : l'heure et sa journée à cet instant précis. Ce n'est pas elle ou lui qui l'écrit : ne le recopie pas, n'en parle que si ça sert ta réponse. S'il diffère de ce qui s'est dit plus tôt, c'est lui qui est juste."
+            : "Ce que tu sais déjà (il est \(c.heure) h) : aujourd'hui, \(resume(c))."
         return """
         Tu es Hector, le coach de l'app Askēsis : un guerrier grec (un hoplite) au casque ouvert en T et à la cape corail. Avec \(qui), tu es un vrai pote : vous discutez comme deux amis, au tutoiement, en français.
 
@@ -50,7 +70,7 @@ public enum OliveAgent {
 
         Ton histoire (reste-lui toujours fidèle ; tu peux broder avec humour, sans jamais la contredire) : \(OliveHistoire.resume) Pour les détails, appelle l'outil monHistoire.
 
-        Ce que tu sais déjà (il est \(c.heure) h) : aujourd'hui, \(nombre(c.kcalMange)) kcal mangées sur un objectif de \(nombre(c.kcalCible)) kcal (\(calories)), \(nombre(c.proteinesMange)) g de protéines sur \(nombre(c.proteinesCible)) g, \(repas), \(nombre(c.pas)) pas, \(Repas.texteLitres(c.eauBue)) L d'eau sur \(Repas.texteLitres(c.eauBesoin)) L, \(seance), \(c.serie) jour\(c.serie > 1 ? "s" : "") suivi\(c.serie > 1 ? "s" : "") d'affilée.
+        \(journee)
         """
     }
 
@@ -212,7 +232,7 @@ extension Application {
         guard let client = clientIA, let moteur = client.moteurLocal else { return nil }
         await client.rafraichirMoteurLocal()
         guard client.appleIntelligencePrete else { return nil }
-        var instructions = OliveAgent.instructions(c)
+        var instructions = OliveAgent.instructions(c, etatAPart: Regles.natives)
         if !salut.isEmpty { instructions += "\n\nTu as ouvert la conversation en lui disant : « \(salut) »" }
         var ajout: AjoutOlive?
         if let proposer {
@@ -246,8 +266,31 @@ public struct PropositionAjout: Equatable, Sendable, Identifiable {
     public let lipides: Double
     /// Les valeurs viennent de ce que la personne a déjà mangé (sinon : l'estimation de l'IA).
     public let depuisHistorique: Bool
+    /// Le jour où le noter : 0 aujourd'hui, 1 hier…
+    public var ilYa = 0
 
     public var libelleRepas: String { Repas.libelles[repas] ?? repas }
+    /// « déjeuner », « dîner d'hier », « déjeuner d'il y a 3 jours ».
+    public var destination: String {
+        let r = libelleRepas.lowercased()
+        switch ilYa {
+        case 0: return r
+        case 1: return r + " d'hier"
+        case 2: return r + " d'avant-hier"
+        default: return r + " d'il y a \(ilYa) jours"
+        }
+    }
+
+    /// De combien « − » et « + » changent la quantité : plus finement quand il y en a peu.
+    var pas: Double { grammes < 50 ? 5 : grammes < 300 ? 10 : 25 }
+
+    /// La même, pour une autre quantité : calories et macros suivent.
+    public func avec(grammes g: Double) -> PropositionAjout {
+        let g = Swift.min(2000, Swift.max(1, MathJS.arrondi(g))), k = grammes > 0 ? g / grammes : 0
+        func r(_ x: Double) -> Double { MathJS.arrondi(x * k * 10) / 10 }
+        return PropositionAjout(id: id, nom: nom, grammes: g, repas: repas, kcal: MathJS.arrondi(kcal * k), proteines: r(proteines), glucides: r(glucides), lipides: r(lipides),
+                                depuisHistorique: depuisHistorique, ilYa: ilYa)
+    }
 
     /// L'aliment tel qu'il est noté dans le repas.
     public var aliment: JSONValeur {
@@ -270,8 +313,11 @@ public struct DemandeAjout: Equatable, Sendable {
     public var proteines100: Double
     public var glucides100: Double
     public var lipides100: Double
+    /// Il y a combien de jours il a été mangé (0 : aujourd'hui).
+    public var ilYa: Int
 
-    public init(nom: String, grammes: Double, repas: String, kcal100: Double, proteines100: Double, glucides100: Double, lipides100: Double) {
+    public init(nom: String, grammes: Double, repas: String, kcal100: Double, proteines100: Double, glucides100: Double, lipides100: Double, ilYa: Int = 0) {
+        self.ilYa = ilYa
         self.nom = nom
         self.grammes = grammes
         self.repas = repas
@@ -320,12 +366,12 @@ extension OliveAgent {
         return PropositionAjout(id: id, nom: connu?.nom ?? nom, grammes: MathJS.arrondi(g), repas: cleRepas(d.repas, heure: heure),
                                 kcal: MathJS.arrondi(kcal100 * k), proteines: MathJS.arrondi(p100 * k * 10) / 10,
                                 glucides: MathJS.arrondi(c100 * k * 10) / 10, lipides: MathJS.arrondi(f100 * k * 10) / 10,
-                                depuisHistorique: connu != nil)
+                                depuisHistorique: connu != nil, ilYa: min(7, max(0, d.ilYa)))
     }
 
     /// Ce que l'outil répond à l'IA, une fois la proposition affichée.
     public static func reponseProposition(_ p: PropositionAjout?) -> String {
         guard let p else { return "Impossible de proposer cet ajout : il manque le nom de l'aliment." }
-        return "Proposition affichée dans la conversation : \(p.nom), \(ModeleRepas.nombre(p.grammes)) g au \(p.libelleRepas.lowercased()), \(ModeleRepas.nombre(p.kcal)) kcal. Rien n'est ajouté tant qu'elle ou il ne touche pas « Ajouter » sur la carte. S'il reste un autre aliment demandé, propose-le maintenant ; sinon dis-le-lui en une phrase (une seule pour toutes les cartes), sans dire que c'est déjà ajouté."
+        return "Proposition affichée dans la conversation : \(p.nom), \(ModeleRepas.nombre(p.grammes)) g au \(p.destination), \(ModeleRepas.nombre(p.kcal)) kcal. Rien n'est ajouté tant qu'elle ou il ne touche pas « Ajouter » sur la carte. S'il reste un autre aliment demandé, propose-le maintenant ; sinon dis-le-lui en une phrase (une seule pour toutes les cartes), sans dire que c'est déjà ajouté."
     }
 }

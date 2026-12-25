@@ -128,10 +128,15 @@ func fermerLeClavier() {
 @MainActor
 func attendreLesFeuillesRefermees() async {
     for _ in 0..<30 {
-        let racines = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }
-        guard racines.contains(where: { $0.presentedViewController != nil }) else { return }
+        guard uneFeuilleEstOuverte() else { return }
         try? await Task.sleep(for: .milliseconds(100))
     }
+}
+
+/// Une feuille, une fenêtre ou une alerte est posée par-dessus l'app.
+@MainActor
+func uneFeuilleEstOuverte() -> Bool {
+    UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.contains { $0.presentedViewController != nil }
 }
 
 extension View {

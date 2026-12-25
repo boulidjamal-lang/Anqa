@@ -444,8 +444,9 @@ struct PaveSerie: View {
                         Text(disques.reste).font(.caption).foregroundStyle(Theme.gris)
                     }
                     Spacer(minLength: 0)
+                    if let barre = pave.barre { ChoixBarre(modele: modele, ei: ei, kg: barre) }
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .contain)
             }
             Button {
                 modele.valider(ei, si)
@@ -459,6 +460,33 @@ struct PaveSerie: View {
         }
         .padding(14)
         .tuilePastel(.sable, rayon: 22)
+    }
+}
+
+/// La barre utilisée : 20 kg en salle, 10 pour une barre EZ, 15 parfois. Le choix vaut pour cet exercice, cette fois et les suivantes.
+struct ChoixBarre: View {
+    let modele: ModeleSeance
+    let ei: Int
+    let kg: Double
+
+    var body: some View {
+        MenuFixe(cle: ["barre", "\(ei)", "\(kg)"]) {
+            ForEach(Series.barres, id: \.self) { b in
+                Button { modele.choisirBarre(ei, b) } label: {
+                    if b == kg { Label("Barre de \(Int(b)) kg", systemImage: "checkmark") } else { Text("Barre de \(Int(b)) kg") }
+                }
+            }
+        } bouton: {
+            HStack(spacing: 3) {
+                Text("Barre \(JSONValeur.nombreFr(kg, decimales: 1)) kg")
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold))
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Theme.gris)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Poids de la barre : \(JSONValeur.nombreFr(kg, decimales: 1)) kilos")
     }
 }
 

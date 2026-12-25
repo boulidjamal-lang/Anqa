@@ -17,6 +17,8 @@ public struct SaisieRapide: Equatable, Sendable, Identifiable {
     public var id: String { mode.rawValue }
     /// Ce qui est tapé : « 74,3 ».
     public var champ: String
+    /// Le jour d'une pesée ; `nil` : aujourd'hui.
+    public var jour: String?
 
     public var titre: String {
         switch mode {
@@ -164,9 +166,13 @@ extension Depot {
         case .poids:
             guard v > 0 else { return nil }
             if v < 30 || v > 300 { return .init(texte: fr(v) + " kg, ce n'est pas possible : vérifie la saisie (le poids est en kg).", refus: true) }
-            guard let prec = Calculs(coffre: coffre, aujourdHui: aujourdHui).dernierePeseeAvant(aujourdHui), let jours = Jours.ecart(de: prec.jour, a: aujourdHui) else { return nil }
+            let lePesee = s.jour ?? aujourdHui
+            guard let prec = Calculs(coffre: coffre, aujourdHui: aujourdHui).dernierePeseeAvant(lePesee), let jours = Jours.ecart(de: prec.jour, a: lePesee) else { return nil }
             let ecart = v - prec.poids
             if jours <= 14 && abs(ecart) > 3 {
+                if lePesee != aujourdHui {
+                    return .init(texte: fr(v) + " kg, soit " + fr(abs(ecart)) + " kg de " + (ecart > 0 ? "plus" : "moins") + " que ta pesée du " + DatesFr.jourCourt(prec.jour) + " (" + fr(prec.poids) + " kg). Tu la gardes ?", refus: false)
+                }
                 return .init(texte: fr(v) + " kg, soit " + fr(abs(ecart)) + " kg de " + (ecart > 0 ? "plus" : "moins") + " que ta dernière pesée (" + fr(prec.poids) + " kg, "
                     + (jours == 1 ? "hier" : "il y a " + String(jours) + " jours") + "). Tu la gardes ?", refus: false)
             }
@@ -216,14 +222,7 @@ extension Depot {
         switch s.mode {
         case .poids:
             guard v > 0 else { return .faite }
-            modifierJournee(aujourdHui) { j in j["weight"] = .nombre(v) }
-            modifierProfil { p in
-                var mesures = p["mesures"].flatMap { $0.estVraiJS ? $0.objet : nil } ?? [:]
-                var duJour = mesures[aujourdHui]?.objet ?? [:]
-                duJour["poids"] = .nombre(v)
-                mesures[aujourdHui] = .objet(duJour)
-                p["mesures"] = .objet(mesures)
-            }
+            noterPesee(v, jour: s.jour ?? aujourdHui)
         case .pas:
             modifierJournee(jour) { j in j["steps"] = .nombre(MathJS.arrondi(v)) }
         case .eau:

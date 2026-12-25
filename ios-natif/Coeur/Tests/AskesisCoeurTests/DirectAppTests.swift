@@ -107,7 +107,7 @@ final class DirectAppTests: XCTestCase {
         // (Une lecture lancée par l'invitation peut encore courir : on relit jusqu'à voir la réponse.)
         for _ in 0..<50 where a.duoAccepte == nil { await a.chargerDirect(force: true); try await Task.sleep(nanoseconds: 20_000_000) }
         XCTAssertEqual(a.duoAccepte?.statut, .acceptee)
-        XCTAssertEqual(a.annonceDirect?.titre, "@lea.muscu te rejoint 💪")
+        XCTAssertEqual(a.annonceDirect?.titre, "@lea.muscu te rejoint")
         // Il refuse ensuite : le statut n'avance que dans un sens, mais « terminée » passe.
         await faux.repondre("gymbro_direct", ["direct": [], "duos": [["id": "duo-9", "pseudo": "lea.muscu", "statut": "terminee", "hote": true, "cree_le": "2026-12-08T09:59:00Z"]]])
         for _ in 0..<50 where a.duoEnCours?.statut != .terminee { await a.chargerDirect(force: true); try await Task.sleep(nanoseconds: 20_000_000) }

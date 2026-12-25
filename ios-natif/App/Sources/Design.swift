@@ -67,6 +67,29 @@ struct LibelleReglage: View {
     }
 }
 
+/// Un petit rond « − » ou « + » ; garder le doigt posé répète.
+struct RondReglage: View {
+    let symbole: String
+    let libelle: String
+    var taille: CGFloat = 36
+    var fond: Color = Theme.creux
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbole)
+                .font(.system(size: taille * 0.42, weight: .bold))
+                .foregroundStyle(Theme.encre)
+                .frame(width: taille, height: taille)
+                .background(fond, in: Circle())
+                .toucherLarge(6)
+        }
+        .buttonStyle(.plain)
+        .buttonRepeatBehavior(.enabled)
+        .accessibilityLabel(libelle)
+    }
+}
+
 /// Une ligne qui mène ailleurs : son libellé et un chevron.
 struct LigneVers: View {
     let symbole: String

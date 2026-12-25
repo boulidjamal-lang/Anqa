@@ -332,7 +332,7 @@ struct OutilOliveApple: Tool {
 @available(iOS 26.0, *)
 struct OutilAjoutApple: Tool {
     let name = "proposerAjout"
-    let description = "Propose d'ajouter un aliment ou un plat à un repas d'aujourd'hui : une carte s'affiche, et il n'est noté que quand la personne touche « Ajouter ». Un seul aliment par appel : un appel pour chacun s'il y en a plusieurs."
+    let description = "Propose d'ajouter un aliment ou un plat à un repas d'aujourd'hui, ou d'un jour passé s'il est dit (hier, avant-hier…) : une carte s'affiche, et il n'est noté que quand la personne touche « Ajouter ». Un seul aliment par appel : un appel pour chacun s'il y en a plusieurs."
     let ajout: AjoutOlive
 
     @Generable
@@ -351,12 +351,14 @@ struct OutilAjoutApple: Tool {
         var glucides100: Double
         @Guide(description: "Lipides pour 100 g, en grammes", .range(0...100))
         var lipides100: Double
+        @Guide(description: "Il y a combien de jours il a été mangé : 0 pour aujourd'hui (si rien n'est dit), 1 pour hier, 2 pour avant-hier…", .range(0...7))
+        var ilYaJours: Int
     }
 
     func call(arguments: Arguments) async throws -> String {
         await ajout.proposer(DemandeAjout(nom: arguments.nom, grammes: Double(arguments.grammes), repas: arguments.repas,
                                           kcal100: Double(arguments.kcal100), proteines100: arguments.proteines100,
-                                          glucides100: arguments.glucides100, lipides100: arguments.lipides100))
+                                          glucides100: arguments.glucides100, lipides100: arguments.lipides100, ilYa: arguments.ilYaJours))
     }
 }
 
@@ -407,9 +409,12 @@ final class ConversationApple: ConversationIA {
                                            outils: outils, serveur: serveur)
     }
 
-    func repondre(_ message: String) async throws -> String {
+    func repondre(_ message: String) async throws -> String { try await repondre(message, etat: "") }
+
+    /// L'état de la journée part avec le message, sans rester dans le fil repris par une nouvelle séance.
+    func repondre(_ message: String, etat: String) async throws -> String {
         do {
-            return try await demander(message)
+            return try await demander(message, etat: etat)
         } catch {
             let deborde = String(describing: error).contains("exceededContextWindowSize")
             if surServeur && !deborde && ServeurApple.repliUtile(error) {
@@ -419,15 +424,15 @@ final class ConversationApple: ConversationIA {
             } else {
                 throw ErreurMoteurLocal(MoteurApple.message(error))
             }
-            do { return try await demander(message) } catch { throw ErreurMoteurLocal(MoteurApple.message(error)) }
+            do { return try await demander(message, etat: etat) } catch { throw ErreurMoteurLocal(MoteurApple.message(error)) }
         }
     }
 
-    private func demander(_ message: String) async throws -> String {
+    private func demander(_ message: String, etat: String) async throws -> String {
         let serveur = surServeur
         if serveur { ServeurApple.debutAppel() }
         do {
-            let reponse = try await session.respond(to: message).content
+            let reponse = try await session.respond(to: etat.isEmpty ? message : etat + "\n\n" + message).content
             if serveur { ServeurApple.finAppel() }
             echanges.append((message, reponse))
             return reponse

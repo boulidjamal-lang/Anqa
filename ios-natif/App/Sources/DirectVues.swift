@@ -522,3 +522,62 @@ struct FeuilleInvitationDuo: View {
         }
     }
 }
+
+/// Un bandeau posé en haut de l'écran quelques secondes : un record, le mot d'un gymbro.
+struct BandeauDuHaut: View {
+    let symbole: String
+    let titre: String
+    let detail: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbole).font(.title3).foregroundStyle(Theme.oliveTexte)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(Theme.encre)
+                if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Theme.gris).lineLimit(2) }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .carteOlive(18)
+        .shadow(color: Color.black.opacity(0.18), radius: 14, y: 6)
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension View {
+    /// Les mots des gymbros (« @lea t'encourage », « @tom te rejoint », son record), en bandeau par-dessus cet écran. `racine` : sous
+    /// une feuille, il ne se verrait pas ; il attend qu'elle se referme (un écran posé dessus a pu le montrer entre-temps).
+    func annoncesDesGymbros(racine: Bool = false) -> some View { modifier(AnnoncesDesGymbros(racine: racine)) }
+}
+
+private struct AnnoncesDesGymbros: ViewModifier {
+    let racine: Bool
+    @Environment(Application.self) private var application
+    @State private var montree: AnnonceDirect?
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                if let a = montree {
+                    BandeauDuHaut(symbole: a.symbole, titre: a.titre, detail: a.sous)
+                        .onTapGesture { application.annonceDirect = nil }
+                        .accessibilityHint("Touche pour le cacher")
+                }
+            }
+            .animation(.snappy, value: montree)
+            .sensoryFeedback(.success, trigger: montree) { _, a in a != nil }
+            .task(id: application.annonceDirect) {
+                guard let a = application.annonceDirect else { montree = nil; return }
+                if racine { while !Task.isCancelled && uneFeuilleEstOuverte() { try? await Task.sleep(for: .milliseconds(500)) } }
+                guard !Task.isCancelled else { return }
+                montree = a
+                AccessibilityNotification.Announcement("\(a.titre). \(a.sous)").post()
+                try? await Task.sleep(for: .seconds(5))
+                if !Task.isCancelled && application.annonceDirect == a { application.annonceDirect = nil }
+            }
+    }
+}

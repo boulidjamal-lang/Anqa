@@ -135,7 +135,7 @@ final class OliveAgentTests: XCTestCase {
         modele.confirmerProposition(p.id)
         XCTAssertEqual(notes, [p])
         XCTAssertTrue(modele.propositions.isEmpty)
-        XCTAssertEqual(modele.messages.last?.texte, "C'est noté : Frites, 150 g au déjeuner (468 kcal). ✅")
+        XCTAssertEqual(modele.messages.last?.texte, "C'est noté : Frites, 150 g au déjeuner (468 kcal).")
         proposer?(p)
         modele.annulerProposition(p.id)
         XCTAssertEqual(notes.count, 1)

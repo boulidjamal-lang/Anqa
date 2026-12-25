@@ -63,11 +63,15 @@ extension Depot {
         for c in SaisieMesures.mensurations {
             if let v = SaisieMesures.nombre(s.champs[c.cle] ?? ""), v > 0 { entree[c.cle] = .nombre(v) }
         }
+        let avant = pesee(s.jour)
         if let poids { modifierJournee(s.jour) { j in j["weight"] = .nombre(poids) } }
+        // Le poids vidé s'efface (l'appli web, elle, le garde).
+        else if Regles.natives, avant != nil { modifierJournee(s.jour) { j in j["weight"] = nil } }
         modifierProfil { p in
             var mesures = p["mesures"].flatMap { $0.estVraiJS ? $0.objet : nil } ?? [:]
             mesures[s.jour] = .objet(entree)
             p["mesures"] = .objet(mesures)
+            if Regles.natives { self.remplacerPesee(&p, jour: s.jour, avant: avant, apres: poids) }
         }
     }
 }

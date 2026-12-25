@@ -11,9 +11,12 @@ public enum Sante {
     public struct Echantillon: Equatable, Sendable {
         public var jour: String
         public var valeur: Double
-        public init(jour: String, valeur: Double) {
+        /// L'heure du jour, de 0 à 24.
+        public var heure: Double
+        public init(jour: String, valeur: Double, heure: Double = 12) {
             self.jour = jour
             self.valeur = valeur
+            self.heure = heure
         }
     }
 
@@ -101,5 +104,26 @@ extension Depot {
             modifierProfil { p in p["mesures"] = .objet(mesures) }
         }
         return tous.count
+    }
+
+    /// Les mêmes, aux règles de l'app : la première pesée du matin, jamais une pesée effacée, une question pour celle qui est loin du
+    /// poids habituel (`rangerPesees`). La masse grasse vient de la même pesée (la mesure la plus proche dans la journée).
+    func rangerSante(pas: [Sante.Echantillon], poids: [Sante.Echantillon], gras: [Sante.Echantillon]) -> (completes: Int, douteuses: [Pesees.Douteuse]) {
+        let jours = importerSante(pas: pas, poids: [], gras: [])
+        var lues = poids.map { Pesees.Lue(jour: $0.jour, heure: $0.heure, kg: MathJS.arrondi($0.valeur * 10) / 10) }
+        var ecarts: [Int: Double] = [:], seules: [Sante.Echantillon] = []
+        for g in gras {
+            let v = MathJS.arrondi((g.valeur > 0 && g.valeur <= 1 ? g.valeur * 100 : g.valeur) * 10) / 10
+            guard v > 2 && v < 70 else { continue }
+            guard let i = lues.indices.filter({ lues[$0].jour == g.jour }).min(by: { abs(lues[$0].heure - g.heure) < abs(lues[$1].heure - g.heure) }) else { seules.append(g); continue }
+            let ecart = abs(lues[i].heure - g.heure)
+            if ecarts[i].map({ $0 <= ecart }) ?? false { continue }
+            ecarts[i] = ecart
+            lues[i].composition["grassePct"] = v
+        }
+        let r = rangerPesees(lues)
+        // Une masse grasse sans pesée ce jour-là : elle se note seule, comme avant.
+        let retirees = peseesRetirees
+        return (jours + r.completes.count + importerSante(pas: [], poids: [], gras: seules.filter { retirees[$0.jour] == nil }), r.douteuses)
     }
 }

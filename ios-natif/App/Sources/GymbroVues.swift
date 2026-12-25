@@ -175,6 +175,7 @@ struct EcranGymbro: View {
             .sheet(item: $invitation) { inv in FeuilleInvitationDuo(invitation: inv) { application.seanceDemandee = "encours"; fermer() } }
             .toolbar { boutonFermer }
         }
+        .annoncesDesGymbros()
         .task {
             if modele == nil {
                 modele = ModeleGymbro(application: application, ouvrir: ouvrir)

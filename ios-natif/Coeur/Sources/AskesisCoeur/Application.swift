@@ -200,7 +200,6 @@ public final class Application {
     public internal(set) var directActif = false
     public internal(set) var encouragesLe: [String: Double] = [:]
     public var annonceDirect: AnnonceDirect?
-    public var infoDirect: String?
     /// Une fenêtre qui suit le direct est ouverte (séance à deux, Gymbro) : le serveur est interrogé plus souvent.
     public var directRapide = false
     @ObservationIgnored var directEnvoye = ""
@@ -219,6 +218,8 @@ public final class Application {
     public internal(set) var withingsConnecte = false
     public internal(set) var withingsAutorise = false
     public internal(set) var withingsConnu = false
+    /// Les pesées lues trop loin du poids habituel, par source : la question est posée (`questionPesees`).
+    public internal(set) var peseesDouteuses: [String: [Pesees.Douteuse]] = [:]
     @ObservationIgnored var derniereLectureWithings = -1e12
 
     /// Mes défis entre gymbros (lus du serveur), le dernier dépassement à signaler et le dernier défi gagné à fêter.
@@ -797,7 +798,10 @@ public final class Application {
         let gras = await s.masseGrasse(depuis: depuis, limite: Sante.limite)
         // Le compte a changé pendant la lecture : ce que Santé a répondu n'est plus pour lui.
         guard self.depot === depot else { return 0 }
-        return depot.importerSante(pas: pas, poids: poids, gras: gras)
+        guard Regles.natives else { return depot.importerSante(pas: pas, poids: poids, gras: gras) }
+        let r = depot.rangerSante(pas: pas, poids: poids, gras: gras)
+        noterDouteuses(r.douteuses, de: "sante")
+        return r.completes
     }
 
     // MARK: Les recettes
@@ -936,6 +940,7 @@ public final class Application {
         nomsParCode = []
         recettesPerso = []
         recettesPartagees = []
+        peseesDouteuses = [:]
         dossierDuCompte = nil
         stockage = nil
         utilisateur = ""
@@ -989,6 +994,7 @@ public final class Application {
             guard self.depot === depot else { return }
             // Une synchronisation complète a pu rapporter d'un autre appareil des exercices fusionnés depuis.
             if bilan?.complete == true, let e = entrainement { depot.appliquerRedirections(e.carnet.biblio) }
+            depot.oterLesPeseesRetirees()
             synchro = .aJour
             profilRelu = true
             derniereSynchroReussie = horloge()

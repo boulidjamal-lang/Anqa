@@ -33,6 +33,23 @@ struct FeuilleJournee: View {
                         if !modele.detail.notePoids.isEmpty { Text(modele.detail.notePoids) }
                     }
                 }
+                // Une séance supprimée avant que ses calories ne partent avec elle : à retirer d'un toucher.
+                if !modele.sportsOrphelins.isEmpty {
+                    Section {
+                        ForEach(modele.sportsOrphelins) { sport in
+                            HStack(spacing: 12) {
+                                TuileIcone(symbole: "dumbbell.fill", taille: 28)
+                                Text(sport.nom)
+                                Spacer(minLength: 12)
+                                Button("Ne plus compter") { withAnimation(.snappy) { modele.retirer(sport) } }
+                                    .buttonStyle(.borderless)
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                        }
+                    } footer: {
+                        Text("Séance supprimée de ton historique, mais encore comptée dans la dépense de ce jour.")
+                    }
+                }
                 Section {
                     HStack(spacing: 12) {
                         TuileIcone(symbole: "drop.fill", ton: .eau, taille: 28)

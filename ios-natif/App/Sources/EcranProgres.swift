@@ -27,6 +27,7 @@ struct EcranProgres: View {
     @State private var modele: ModeleProgres?
     @State private var poidsVise: SaisieRapide?
     @State private var mesures: MesuresOuvertes?
+    @State private var peseesOuvertes = false
     /// « Mesure ou bilan » : la pesée, l'import de la balance, les mensurations, l'analyse d'Hector ; et ce qui la suit, une fois
     /// refermée.
     @State private var ajoutOuvert = false
@@ -70,6 +71,7 @@ struct EcranProgres: View {
             if demonstration == "photos" { photos = PhotosOuvertes(modele: ModelePhotosProgression(application: application)) }
             if demonstration == "mesures" { mesures = MesuresOuvertes(ecran.mesures()) }
             if demonstration == "ajout-mesure" { ajoutOuvert = true }
+            if demonstration == "pesees" { ecran.onglet = .corps; peseesOuvertes = true }
             if demonstration == "analyse-periode" { hector.analyser(application, periode: ecran) }
             if demonstration == "nutrition" || demonstration == "nutrition2" { ecran.onglet = .repas }
             if demonstration == "activite" || demonstration == "activite2" { ecran.onglet = .cardio }
@@ -129,6 +131,8 @@ struct EcranProgres: View {
                         poidsVise = modele.saisiePoidsVise()
                     } mesurer: {
                         mesures = MesuresOuvertes(modele.mesures())
+                    } peser: {
+                        peseesOuvertes = true
                     }
                     SectionPhotosProgression { photos = PhotosOuvertes(modele: ModelePhotosProgression(application: application)) }
                 }
@@ -203,6 +207,7 @@ struct EcranProgres: View {
                 refermerLAjout { hector.analyser(application, periode: modele) }
             }
         }
+        .sheet(isPresented: $peseesOuvertes) { FeuillePesees() }
         .sheet(item: $photos) { ouvertes in
             FeuillePhotos(modele: ouvertes.modele)
         }
@@ -239,6 +244,8 @@ struct SectionsCorps: View {
     let corps: ProgresCorps
     let viser: () -> Void
     let mesurer: () -> Void
+    /// Ouvre la liste de toutes les pesées ; `nil` : rien à ouvrir (les données d'un autre compte).
+    var peser: (() -> Void)?
 
     var body: some View {
         Section {
@@ -279,6 +286,9 @@ struct SectionsCorps: View {
                     }
                 }
                 .padding(.vertical, 2)
+            }
+            if let peser {
+                Button(action: peser) { LigneVers(symbole: "scalemass.fill", titre: "Toutes tes pesées", precision: "Les voir, en corriger une, en effacer une") }
             }
         }
         Section(ProgresCorps.titreCompo) {

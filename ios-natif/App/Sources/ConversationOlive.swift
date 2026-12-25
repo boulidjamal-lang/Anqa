@@ -7,6 +7,7 @@ import AskesisCoeur
 @Observable
 final class DiscussionHector {
     private(set) var modele: ModeleOlive?
+    @ObservationIgnored private var commenceeLe = ""
     /// Sa feuille est à l'écran.
     var ouverte = false
 
@@ -26,20 +27,23 @@ final class DiscussionHector {
         }
     }
 
+    /// La conversation du jour : le lendemain, une nouvelle commence (celle de la veille parlait d'une autre journée).
     private func conversation(_ application: Application, _ jour: ModeleRepas) -> ModeleOlive {
-        let contexte = Self.contexte(application, jour)
-        if let modele {
+        let contexte = Self.contexte(application, jour), aujourdHui = application.aujourdHui()
+        if let modele, commenceeLe == aujourdHui {
             modele.mettreAJour(contexte)
             return modele
         }
+        commenceeLe = aujourdHui
         let nouvelle = ModeleOlive(contexte: contexte, graine: Self.graineDuJour(application),
                                    ouvrirConversation: { salut, proposer in await application.conversationOlive(contexte, salut: salut, proposer: proposer) },
                                    noter: { p in
-                                       // Ce qu'Hector a proposé, noté au repas d'aujourd'hui quand on touche « Ajouter ».
+                                       // Ce qu'Hector a proposé, noté au repas du jour dit quand on touche « Ajouter ».
                                        guard let depot = application.depot else { return false }
-                                       depot.ajouterAliment(p.aliment, jour: application.aujourdHui(), repas: p.repas)
+                                       depot.ajouterAliment(p.aliment, jour: Jours.decaler(application.aujourdHui(), -p.ilYa), repas: p.repas)
                                        return true
-                                   }) { consigne in
+                                   },
+                                   relire: { Self.contexte(application, ModeleRepas(application: application)) }) { consigne in
             try await application.reponseOlive(consigne)
         }
         modele = nouvelle
@@ -83,7 +87,7 @@ struct FeuilleOlive: View {
                         }
                         // Une carte par aliment proposé, toujours en dessous : chacune se valide ou s'annule pour elle-même.
                         ForEach(modele.propositions, id: \.cleDeCarte) { p in
-                            CarteAjoutOlive(proposition: p, ajouter: { withAnimation(.snappy) { modele.confirmerProposition(p.id) } },
+                            CarteAjoutOlive(proposition: p, regler: { modele.ajusterProposition(p.id, $0) }, taper: { modele.changerProposition(p.id, grammes: $0) }, ajouter: { withAnimation(.snappy) { modele.confirmerProposition(p.id) } },
                                             annuler: { withAnimation(.snappy) { modele.annulerProposition(p.id) } })
                                 .transition(.scale(scale: 0.95).combined(with: .opacity))
                         }
@@ -206,23 +210,45 @@ private extension PropositionAjout {
 /// n'est noté sans « Ajouter ».
 private struct CarteAjoutOlive: View {
     let proposition: PropositionAjout
+    /// − (−1) ou + (+1) sur la quantité ; la quantité tapée au clavier.
+    let regler: (Double) -> Void
+    let taper: (Double) -> Void
     let ajouter: () -> Void
     let annuler: () -> Void
+    @State private var saisie = false
+    @State private var texte = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 PlusOlive(taille: 26)
-                Text("À ajouter au \(proposition.libelleRepas.lowercased())")
+                Text("À ajouter au \(proposition.destination)")
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.gris)
             }
             Text(proposition.nom)
                 .font(.system(size: 20, weight: .heavy, design: .rounded))
                 .foregroundStyle(Theme.encre)
-            Text(proposition.quantite)
-                .font(.system(size: 16, weight: .bold, design: .rounded))
-                .foregroundStyle(Theme.encre)
+            HStack(spacing: 8) {
+                RondReglage(symbole: "minus", libelle: "Moins de \(proposition.nom)") { regler(-1) }
+                Button { texte = ""; saisie = true } label: {
+                    Text(proposition.quantite)
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.encre)
+                        .contentTransition(.numericText())
+                        .frame(minHeight: 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Touche pour taper la quantité")
+                RondReglage(symbole: "plus", libelle: "Plus de \(proposition.nom)") { regler(1) }
+            }
+            .alert("Quantité en grammes", isPresented: $saisie) {
+                TextField("\(ModeleRepas.nombre(proposition.grammes))", text: $texte).keyboardType(.numberPad)
+                Button("OK") { if let g = Double(texte.replacingOccurrences(of: ",", with: ".")) { taper(g) } }
+                Button("Annuler", role: .cancel) {}
+            }
             Text(proposition.macros + (proposition.depuisHistorique ? " · comme d'habitude" : " · estimé par Hector"))
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.gris)

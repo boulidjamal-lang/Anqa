@@ -88,4 +88,27 @@ extension Depot {
         if mesuresChangees { modifierProfil { $0["mesures"] = .objet(mesures) } }
         return completes.count
     }
+
+    /// Les mêmes, aux règles de l'app (`rangerPesees`) : la première pesée du matin, avec sa composition.
+    func rangerWithings(groupes: [JSONValeur], fuseau: TimeZone = .current) -> (completes: Int, douteuses: [Pesees.Douteuse]) {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = fuseau
+        let lues = groupes.compactMap { g -> Pesees.Lue? in
+            let quand = MathJS.nombre(g["date"])
+            guard quand.isFinite, quand > 0 else { return nil }
+            func val(_ type: Double) -> Double {
+                let v = (g["measures"]?.liste ?? []).first { MathJS.nombre($0["type"]) == type }.map(Withings.valeur) ?? 0
+                return MathJS.arrondi(v * 10) / 10
+            }
+            let x = c.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: quand))
+            var l = Pesees.Lue(jour: DatesFr.jour(quand * 1000, fuseau: fuseau), heure: Double(x.hour ?? 0) + Double(x.minute ?? 0) / 60, kg: val(Withings.poids))
+            for (cle, type, min, max) in [("grassePct", Withings.grassePct, 2.0, 70.0), ("muscleKg", Withings.muscleKg, 5.0, 200.0), ("osKg", Withings.osKg, 0.3, 15.0), ("eauPct", Withings.eauPct, 20.0, 90.0)] {
+                let v = val(type)
+                if v > min && v < max { l.composition[cle] = v }
+            }
+            return l
+        }
+        let r = rangerPesees(lues)
+        return (r.completes.count, r.douteuses)
+    }
 }

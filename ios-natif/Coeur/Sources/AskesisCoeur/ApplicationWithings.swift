@@ -28,7 +28,14 @@ extension Application {
         if r.corps["connecte"] == .bool(false) { withingsConnecte = false }
         guard r.erreur == nil, MathJS.nombre(r.corps["status"]) == 0, let groupes = r.corps["body"]?["measuregrps"]?.liste else { return 0 }
         guard self.depot === depot else { return 0 }
-        return depot.importerWithings(groupes: groupes)
+        return rangerWithings(groupes, dans: depot)
+    }
+
+    private func rangerWithings(_ groupes: [JSONValeur], dans depot: Depot) -> Int {
+        guard Regles.natives else { return depot.importerWithings(groupes: groupes) }
+        let r = depot.rangerWithings(groupes: groupes)
+        noterDouteuses(r.douteuses, de: "withings")
+        return r.completes
     }
 
     /// Importe maintenant ; rend ce qu'il faut dire à la personne.
@@ -40,8 +47,9 @@ extension Application {
         if r.corps["code"]?.texte == "pro_requis" { withingsAutorise = false; return "La balance Withings n'est pas ouverte sur ce compte." }
         if let e = r.erreur { return e }
         guard MathJS.nombre(r.corps["status"]) == 0, let groupes = r.corps["body"]?["measuregrps"]?.liste, !groupes.isEmpty else { return "Aucune pesée trouvée sur ton compte Withings." }
-        let n = depot?.importerWithings(groupes: groupes) ?? 0
+        let n = depot.map { rangerWithings(groupes, dans: $0) } ?? 0
         derniereLectureWithings = horloge()
+        if n == 0 && !(peseesDouteuses["withings"] ?? []).isEmpty { return "Une pesée est loin de ton poids habituel : dis si elle est à toi." }
         return n > 0 ? "\(n) journée\(n > 1 ? "s" : "") complétée\(n > 1 ? "s" : "") par ta balance." : "Tout est déjà à jour : aucune pesée nouvelle."
     }
 

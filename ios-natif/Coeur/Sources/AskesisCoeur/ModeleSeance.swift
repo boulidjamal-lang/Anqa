@@ -46,7 +46,7 @@ public final class ModeleSeance {
     public private(set) var femme = false
     public private(set) var programmes: [Carnet.CarteProgramme] = []
     public private(set) var seances: [Carnet.CarteSeance] = []
-    /// « 3 séances · 42 séries » cette semaine ; vide tant qu'il n'y a rien.
+    /// « 3 séances · 42 séries » ces 7 derniers jours ; vide tant qu'il n'y a rien.
     public private(set) var semaine = ""
     /// La séance en cours, telle qu'elle s'affiche ; `nil` sans séance.
     public private(set) var vue: Entrainement.Vue?
@@ -119,8 +119,8 @@ public final class ModeleSeance {
         duJour = calculs.seanceAAfficher().map { s in
             SeanceDuJour(titre: s.titre, programme: programmes[s.rang], derniere: s.derniere.isEmpty ? "Jamais faite" : DatesFr.proche(s.derniere, aujourdHui: auj))
         }
-        let lundi = Calculs.lundiDe(auj)
-        let cetteSemaine = carnet.historique.filter { h in (h["date"]?.texte).map { !MathJS.avant($0, lundi) && !MathJS.avant(auj, $0) } ?? false }
+        let debut = Regles.natives ? Jours.decaler(auj, -6) : Calculs.lundiDe(auj)
+        let cetteSemaine = carnet.historique.filter { h in (h["date"]?.texte).map { !MathJS.avant($0, debut) && !MathJS.avant(auj, $0) } ?? false }
         let series = cetteSemaine.reduce(0) { $0 + Calculs.seriesFaites($1) }
         semaine = series == 0 ? "" : "\(cetteSemaine.count) séance\(cetteSemaine.count > 1 ? "s" : "") · \(series) série\(series > 1 ? "s" : "")"
         montrer(e.vue())
@@ -299,6 +299,8 @@ public final class ModeleSeance {
     public func retirerPalier(_ ei: Int, _ si: Int, _ pi: Int) { geste { $0.retirerPalier(ei, si, pi) } }
     public func basculerChrono(_ ei: Int, _ si: Int) { geste { $0.basculerChrono(ei, si) } }
     public func ajouterLest(_ ei: Int) { geste { $0.ajouterLest(ei) } }
+    /// Le poids de la barre de cet exercice (10, 15 ou 20 kg), retenu pour les prochaines fois.
+    public func choisirBarre(_ ei: Int, _ kg: Double) { geste { $0.choisirBarre(ei, kg) } }
     public func arreterRepos(_ ei: Int, _ si: Int) { geste { $0.arreterRepos(ei, si) } }
     public func ajusterRepos(_ ei: Int, _ delta: Double) { geste { if !$0.ajusterRepos(ei, delta).isEmpty { self.sonneries += 1 } } }
 

@@ -265,27 +265,15 @@ struct EcranSeanceEnCours: View {
         }
         .overlay(alignment: .top) {
             if let fete = modele.fete {
-                HStack(spacing: 12) {
-                    Image(systemName: "trophy.fill").font(.title3).foregroundStyle(Theme.oliveTexte)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(fete.titre).font(.subheadline.weight(.bold))
-                        Text(fete.detail).font(.footnote).foregroundStyle(Theme.gris).lineLimit(2)
+                BandeauDuHaut(symbole: "trophy.fill", titre: fete.titre, detail: fete.detail)
+                    .task(id: fete) {
+                        try? await Task.sleep(for: .seconds(4))
+                        if !Task.isCancelled { withAnimation { modele.oublierFete() } }
                     }
-                    Spacer(minLength: 0)
-                }
-                .padding(14)
-                .carteOlive(18)
-                .shadow(color: Color.black.opacity(0.18), radius: 14, y: 6)
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
-                .transition(.move(edge: .top).combined(with: .opacity))
-                .task(id: fete) {
-                    try? await Task.sleep(for: .seconds(4))
-                    if !Task.isCancelled { withAnimation { modele.oublierFete() } }
-                }
-                .accessibilityElement(children: .combine)
             }
         }
+        // Un encouragement, le partenaire qui arrive, son record : ils se lisent sans quitter la séance.
+        .annoncesDesGymbros()
         .safeAreaInset(edge: .bottom) {
             if let annulation = modele.annulation {
                 HStack(spacing: 12) {

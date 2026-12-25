@@ -1,8 +1,10 @@
 import Foundation
 
-/// Ce qu'on dit à la personne en haut de l'écran : « @lea t'encourage 💪 », « record battu »…
+/// Ce qu'on dit à la personne en haut de l'écran : « @lea t'encourage », « record battu »…
 public struct AnnonceDirect: Equatable, Sendable, Identifiable {
     public let id = UUID()
+    /// Le dessin du bandeau (un symbole d'Apple).
+    public var symbole = "hands.clap.fill"
     public let titre: String
     public let sous: String
 }
@@ -112,7 +114,7 @@ extension Application {
         var noms: [String] = []
         for n in nouveaux where !noms.contains("@" + n.pseudo) { noms.append("@" + n.pseudo) }
         let qui = noms.count > 2 ? noms.prefix(2).joined(separator: ", ") + " et \(noms.count - 2) autre" + (noms.count > 3 ? "s" : "") : noms.joined(separator: " et ")
-        annonceDirect = AnnonceDirect(titre: qui + (noms.count > 1 ? " t’encouragent" : " t’encourage") + " 💪", sous: "Continue comme ça !")
+        annonceDirect = AnnonceDirect(titre: qui + (noms.count > 1 ? " t’encouragent" : " t’encourage"), sous: "Continue comme ça !")
     }
 
     // MARK: Lire les séances de mes gymbros
@@ -172,8 +174,9 @@ extension Application {
         do { try await compte.serveur().gymbroEncourager(pseudo) } catch {
             encouragesLe[cle] = nil
             let m: String = { if case .refus(_, _, let m)? = error as? ErreurServeur { return m }; return "" }()
-            infoDirect = m.contains("pas_en_seance") ? "@\(pseudo) vient de finir sa séance."
-                : Messages.sqlManquant(error) ? Direct.messageSqlAbsent : "Impossible d’envoyer ton encouragement pour l’instant. Vérifie ta connexion."
+            annonceDirect = m.contains("pas_en_seance")
+                ? AnnonceDirect(symbole: "flag.checkered", titre: "@\(pseudo) vient de finir sa séance", sous: "Ton encouragement n'est pas parti.")
+                : AnnonceDirect(symbole: "wifi.slash", titre: "Encouragement pas envoyé", sous: Messages.sqlManquant(error) ? Direct.messageSqlAbsent : "Vérifie ta connexion, puis réessaie.")
         }
     }
 
@@ -244,7 +247,7 @@ extension Application {
         // L'état n'avance que dans un sens (une lecture partie avant l'acceptation ne fait pas revenir le duo « en attente »).
         if let serveur, rang(serveur.statut) > rang(d.statut) {
             if serveur.statut == .acceptee && d.statut == .attente {
-                annonceDirect = AnnonceDirect(titre: "@\(d.pseudo) te rejoint 💪", sous: "Vous voyez vos séries en direct")
+                annonceDirect = AnnonceDirect(symbole: "person.2.fill", titre: "@\(d.pseudo) te rejoint", sous: "Vous voyez vos séries en direct")
             }
             d.statut = serveur.statut
             recordsDuoVus = nil
@@ -268,7 +271,7 @@ extension Application {
             let part = k.split(separator: "_").compactMap { Int($0) }
             guard part.count >= 2, p.ex.indices.contains(part[0]), p.ex[part[0]].s.indices.contains(part[1]), let x = p.ex[part[0]].s[part[1]] else { continue }
             let exo = entrainement?.carnet.trouver(.texte(p.ex[part[0]].id))
-            annonceDirect = AnnonceDirect(titre: "@\(d.pseudo) : record battu 🏆", sous: (exo?.nom ?? p.ex[part[0]].nom) + " · " + Direct.texteSerie(SerieDirecte(poids: x.poids, reps: x.reps, record: false), exo: exo))
+            annonceDirect = AnnonceDirect(symbole: "trophy.fill", titre: "@\(d.pseudo) : record battu", sous: (exo?.nom ?? p.ex[part[0]].nom) + " · " + Direct.texteSerie(SerieDirecte(poids: x.poids, reps: x.reps, record: false), exo: exo))
         }
     }
 

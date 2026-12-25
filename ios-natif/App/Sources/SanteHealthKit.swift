@@ -20,6 +20,12 @@ final class SanteHealthKit: SourceSante, @unchecked Sendable {
         return String(format: "%04d-%02d-%02d", c.year ?? 1970, c.month ?? 1, c.day ?? 1)
     }
 
+    /// L'heure de cette date, de 0 à 24, à l'heure de l'appareil.
+    private static func heure(_ date: Date) -> Double {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60
+    }
+
     /// Minuit de ce jour, à l'heure de l'appareil.
     private static func debut(_ jour: String) -> Date {
         let p = jour.split(separator: "-").compactMap { Int($0) }
@@ -52,13 +58,13 @@ final class SanteHealthKit: SourceSante, @unchecked Sendable {
         await echantillons(HKQuantityType(.bodyFatPercentage), unite: .percent(), depuis: jour, limite: limite)
     }
 
-    /// Les mesures, la plus récente d'abord (c'est elle qui est gardée pour un jour).
+    /// Les mesures, la plus récente d'abord, chacune avec son heure (la première du matin est gardée pour un jour).
     private func echantillons(_ type: HKQuantityType, unite: HKUnit, depuis jour: String, limite: Int) async -> [Sante.Echantillon] {
         let debut = Self.debut(jour)
         return await withCheckedContinuation { suite in
             let requete = HKSampleQuery(sampleType: type, predicate: HKQuery.predicateForSamples(withStart: debut, end: Date()), limit: limite,
                                         sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]) { _, liste, _ in
-                suite.resume(returning: (liste as? [HKQuantitySample] ?? []).map { Sante.Echantillon(jour: Self.jour($0.startDate), valeur: $0.quantity.doubleValue(for: unite)) })
+                suite.resume(returning: (liste as? [HKQuantitySample] ?? []).map { Sante.Echantillon(jour: Self.jour($0.startDate), valeur: $0.quantity.doubleValue(for: unite), heure: Self.heure($0.startDate)) })
             }
             magasin.execute(requete)
         }

@@ -177,8 +177,10 @@ final class ConversationGemma: ConversationIA {
         self.outils = outils
     }
 
-    func repondre(_ message: String) async throws -> String {
-        var donnees: [String] = []
+    func repondre(_ message: String) async throws -> String { try await repondre(message, etat: "") }
+
+    func repondre(_ message: String, etat: String) async throws -> String {
+        var donnees: [String] = etat.isEmpty ? [] : [etat]
         for o in outils where ["voirJournee", "voirObjectif"].contains(o.nom) { donnees.append(await o.lire(0)) }
         let fil = echanges.suffix(4).map { "Moi : \($0.moi)\nHector : \($0.olive)" }.joined(separator: "\n")
         let consigne = instructions

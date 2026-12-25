@@ -446,7 +446,7 @@ struct EcranSeance: View {
                         LibelleReglage(symbole: "clock.arrow.circlepath", titre: "Séances passées",
                                        precision: modele.semaine.isEmpty
                                            ? (modele.seances.isEmpty ? "Aucune pour l'instant" : "\(modele.seances.count) séance\(modele.seances.count > 1 ? "s" : "")")
-                                           : "Cette semaine : \(modele.semaine)")
+                                           : "7 derniers jours : \(modele.semaine)")
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.down")
                             .font(.footnote.weight(.semibold))

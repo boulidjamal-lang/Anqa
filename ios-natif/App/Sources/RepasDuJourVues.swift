@@ -253,11 +253,11 @@ struct FriseJournee: View {
                     ForEach(sections) { s in
                         Button { toucher(s) } label: {
                             EtapeFrise(section: s, court: Self.courts[s.id] ?? s.titre, duMoment: s.id == moment, ouvert: ouverts.contains(s.id),
-                                       conseil: modele.cibles.cible > 0 ? "≈\u{a0}" + ModeleRepas.conseil(cible: modele.cibles.cible, repas: s.id) : "")
+                                       conseil: modele.conseilCourt(s.id))
                         }
                         .buttonStyle(.plain)
                         .frame(maxWidth: .infinity)
-                        .accessibilityLabel(s.aliments.isEmpty ? "\(s.titre), à ajouter" : "\(s.titre), \(ModeleRepas.nombre(s.kcal)) kcal")
+                        .accessibilityLabel(s.aliments.isEmpty ? "\(s.titre), à ajouter\(modele.conseil(s.id).map { ", " + $0.replacingOccurrences(of: "≈", with: "environ") } ?? "")" : "\(s.titre), \(ModeleRepas.nombre(s.kcal)) kcal")
                         .accessibilityHint(s.aliments.isEmpty ? "" : ouverts.contains(s.id) ? "Replie ce repas" : "Montre ses aliments")
                     }
                 }

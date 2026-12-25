@@ -147,6 +147,8 @@ public final class ModeleRepas {
     /// « Ta journée » : d'où vient l'objectif du jour, ligne par ligne.
     public private(set) var detail = DetailDepense(lignes: [], eau: .init(libelle: "", valeur: ""), note: nil, notePoids: "")
     public private(set) var pas = Pas(0)
+    /// Des séances supprimées dont les calories comptent encore dans la dépense du jour (supprimées par une version d'avant).
+    public private(set) var sportsOrphelins: [Depot.SportOrphelin] = []
     /// La pesée d'aujourd'hui, si elle est notée.
     public private(set) var pesee: Double?
     /// Les cartes « Pas du jour » et « Poids » de l'écran (`cartePasHTML`, `carteStatsPoidsHTML`).
@@ -320,6 +322,7 @@ public final class ModeleRepas {
         eau = Eau(bu: MathJS.max(0, MathJS.nombre(journee["eauMl"], ou: 0)), besoin: calculs.quotaEau(jour))
         detail = calculs.detailDepense(cibles, jour: jour)
         pas = Pas(MathJS.nombre(journee["steps"], ou: 0))
+        sportsOrphelins = application.depot?.sportsOrphelins(jour: jour) ?? []
         let poids = MathJS.nombre(coffre.journees[aujourdHui]?["weight"])
         pesee = poids.isFinite && poids > 0 ? poids : nil
         calculsCourants = calculs
@@ -540,6 +543,12 @@ public final class ModeleRepas {
     /// Ajoute (ou retire) des pas au jour affiché : les boutons + et − de la carte des pas.
     public func ajouterPas(_ n: Double) {
         application.depot?.ajouterPas(n, jour: jour)
+        rafraichir()
+    }
+
+    /// Une séance supprimée ne compte plus dans la dépense du jour.
+    public func retirer(_ s: Depot.SportOrphelin) {
+        application.depot?.retirerSportOrphelin(jour: jour, s)
         rafraichir()
     }
 

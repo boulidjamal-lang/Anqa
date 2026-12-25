@@ -266,7 +266,7 @@ final class ReglesMoyennesTests: XCTestCase {
         XCTAssertEqual(c.barre(b.trouver("e56")!), 10, "curl à la barre EZ")
         XCTAssertEqual(c.barre(b.trouver("e1")!), 20)
         XCTAssertEqual(Series.barre(30, barre: 10).texte, "Par côté :10")
-        XCTAssertEqual(Series.barre(10, barre: 10).texte, "Barre seule (10 kg)")
+        XCTAssertEqual(Series.barre(10, barre: 10).texte, "Barre seule")
         XCTAssertEqual(Series.barre(100, barre: 20).disques, ["25", "15"])
         var coffre = Coffre()
         coffre.profil["barres"] = ["e56": 15]
@@ -329,5 +329,226 @@ final class ReglesHistoriqueTests: XCTestCase {
         XCTAssertEqual(o.map(\.nom), ["Jambes"])
         depot.retirerSportOrphelin(jour: "2026-12-15", o[0])
         XCTAssertEqual(depot.coffre.journees["2026-12-15"]?["workouts"]?.liste?.count, 0)
+    }
+}
+
+/// Les pesées : la première du matin, une pesée effacée qui ne revient pas, une question quand l'une est loin du poids habituel.
+@MainActor
+final class ReglesPeseesTests: XCTestCase {
+    private let auj = "2026-12-25"
+    private let utc = TimeZone(identifier: "UTC")!
+
+    private func depot(_ poids: [String: Double]) -> Depot {
+        var c = Coffre()
+        for (d, kg) in poids { c.journees[d] = ["weight": .nombre(kg)] }
+        let depot = Depot(coffre: c)
+        depot.aujourdHui = { "2026-12-25" }
+        return depot
+    }
+
+    /// Une pesée Withings : l'heure (UTC), le poids, la masse grasse.
+    private func groupe(_ jour: String, _ heure: Double, _ kg: Double, gras: Double? = nil) -> JSONValeur {
+        let date = Double(Jours.numero(jour)!) * 86400 + heure * 3600
+        var m: [JSONValeur] = [["type": 1, "value": .nombre((kg * 1000).rounded()), "unit": -3]]
+        if let gras { m.append(["type": 6, "value": .nombre((gras * 100).rounded()), "unit": -2]) }
+        return ["date": .nombre(date), "measures": .liste(m)]
+    }
+
+    func testLaPremierePeseeDuMatinEstGardee() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let d = depot(["2026-12-23": 74.2])
+        let r = d.rangerWithings(groupes: [groupe(auj, 0.5, 75.1), groupe(auj, 7.2, 74.0, gras: 15.2), groupe(auj, 22, 75.4, gras: 16.8)], fuseau: utc)
+        XCTAssertEqual(r.completes, 1)
+        XCTAssertEqual(d.pesee(auj), 74)
+        XCTAssertEqual(d.coffre.profil["mesures"]?[auj]?["grassePct"], 15.2, "la composition de la même pesée")
+        // Une seule pesée, à 1 h : elle vaut mieux que rien.
+        let n = depot([:])
+        _ = n.rangerWithings(groupes: [groupe(auj, 1, 74.4)], fuseau: utc)
+        XCTAssertEqual(n.pesee(auj), 74.4)
+        // Le soir après le matin déjà noté : rien ne change.
+        _ = d.rangerWithings(groupes: [groupe(auj, 22, 75.4)], fuseau: utc)
+        XCTAssertEqual(d.pesee(auj), 74)
+    }
+
+    func testUnePeseeEffaceeNeRevientPas() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let d = depot(["2026-12-20": 74.2])
+        let groupes = [groupe("2026-12-22", 7, 76.8, gras: 22), groupe("2026-12-23", 7, 74.1, gras: 15)]
+        _ = d.rangerWithings(groupes: groupes, fuseau: utc)
+        XCTAssertEqual(d.pesee("2026-12-22"), 76.8)
+        XCTAssertTrue(d.compositionLe("2026-12-22"))
+        d.effacerPesee(jour: "2026-12-22")
+        XCTAssertNil(d.pesee("2026-12-22"))
+        XCTAssertFalse(d.compositionLe("2026-12-22"))
+        XCTAssertEqual(d.rangerWithings(groupes: groupes, fuseau: utc).completes, 0)
+        XCTAssertNil(d.pesee("2026-12-22"))
+        // L'appli web, elle, l'a relue à la balance : elle repart.
+        d.modifierJournee("2026-12-22") { $0["weight"] = 76.8 }
+        d.oterLesPeseesRetirees()
+        XCTAssertNil(d.pesee("2026-12-22"))
+        XCTAssertEqual(d.pesee("2026-12-23"), 74.1)
+        // Notée à la main, elle redevient bonne.
+        var s = d.saisiePesee(jour: "2026-12-22", aujourdHui: auj)
+        XCTAssertEqual(s.champ, "74,2", "le poids connu ce jour-là")
+        s.champ = "76,8"
+        XCTAssertEqual(d.valider(s, jour: auj, aujourdHui: auj), .faite)
+        d.oterLesPeseesRetirees()
+        XCTAssertEqual(d.pesee("2026-12-22"), 76.8)
+        XCTAssertNil(d.pesee(auj), "une pesée d'un autre jour ne touche pas aujourd'hui")
+    }
+
+    func testCorrigerUnePeseeGardeLaBonne() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let d = depot(["2026-12-20": 74.2, "2026-12-22": 95])
+        var s = d.saisiePesee(jour: "2026-12-22", aujourdHui: auj)
+        XCTAssertEqual(s.champ, "95")
+        s.champ = "59"
+        guard case .question(let q) = d.valider(s, jour: auj, aujourdHui: auj) else { return XCTFail("une question") }
+        XCTAssertEqual(q, "59 kg, soit 15,2 kg de moins que ta pesée du 20 déc. (74,2 kg). Tu la gardes ?")
+        s.champ = "74"
+        XCTAssertEqual(d.valider(s, jour: auj, aujourdHui: auj), .faite)
+        d.effacerPesee(jour: "2026-12-22")
+        XCTAssertEqual(d.rangerWithings(groupes: [groupe("2026-12-22", 7, 95), groupe("2026-12-22", 7.1, 74)], fuseau: utc).completes, 0, "ni l'ancienne, ni celle-ci")
+    }
+
+    func testUnePeseeLoinDuPoidsHabituelEstDemandee() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let d = depot(["2026-12-20": 74.2])
+        // Quelqu'un d'autre d'abord, puis la personne : la sienne est prise, sans rien demander.
+        var r = d.rangerWithings(groupes: [groupe("2026-12-21", 7, 95), groupe("2026-12-21", 7.2, 74)], fuseau: utc)
+        XCTAssertEqual(d.pesee("2026-12-21"), 74)
+        XCTAssertEqual(r.douteuses, [])
+        // Seule ce jour-là : elle attend la réponse.
+        r = d.rangerWithings(groupes: [groupe("2026-12-22", 7, 95, gras: 30)], fuseau: utc)
+        XCTAssertNil(d.pesee("2026-12-22"))
+        XCTAssertEqual(r.completes, 0)
+        let q = Pesees.Question(r.douteuses, aujourdHui: auj)!
+        XCTAssertEqual(q.titre, "Cette pesée est à toi ?")
+        XCTAssertEqual(q.texte, "mar. 22 déc. : 95 kg, soit 21 kg de plus que d'habitude (74 kg).")
+        d.repondre(q, garder: false)
+        r = d.rangerWithings(groupes: [groupe("2026-12-22", 7, 95, gras: 30)], fuseau: utc)
+        XCTAssertEqual(r.douteuses, [], "ignorée : on ne redemande pas")
+        XCTAssertNil(d.pesee("2026-12-22"))
+        // Gardée : elle remplit son jour, sa composition aussi.
+        r = d.rangerWithings(groupes: [groupe("2026-12-23", 7, 80, gras: 20)], fuseau: utc)
+        d.repondre(Pesees.Question(r.douteuses, aujourdHui: auj)!, garder: true)
+        XCTAssertEqual(d.pesee("2026-12-23"), 80)
+        XCTAssertEqual(d.coffre.profil["mesures"]?["2026-12-23"]?["grassePct"], 20)
+        // Deux mois sans se peser, 7 kg de moins : c'est possible, rien à demander.
+        let l = depot(["2026-10-20": 82])
+        XCTAssertEqual(l.rangerWithings(groupes: [groupe(auj, 7, 75)], fuseau: utc).douteuses, [])
+        XCTAssertEqual(l.pesee(auj), 75)
+        // Toute une série d'une autre personne : une seule question.
+        let p = depot(["2026-12-20": 74.2])
+        let autres = (21...24).map { groupe("2026-12-\($0)", 7, 58 + Double($0 - 21)) }
+        XCTAssertEqual(Pesees.Question(p.rangerWithings(groupes: autres, fuseau: utc).douteuses, aujourdHui: auj)?.texte, "4 pesées entre 58 et 61 kg, loin de ton poids habituel (74,2 kg).")
+    }
+
+    func testSanteSuitLesMemesRegles() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let d = depot(["2026-12-23": 74.2])
+        // Santé rend la plus récente d'abord.
+        let r = d.rangerSante(pas: [.init(jour: auj, valeur: 6000)], poids: [.init(jour: auj, valeur: 75.4, heure: 22), .init(jour: auj, valeur: 74, heure: 7)],
+                              gras: [.init(jour: auj, valeur: 0.17, heure: 22), .init(jour: auj, valeur: 0.152, heure: 7), .init(jour: "2026-12-24", valeur: 0.15, heure: 7)])
+        XCTAssertEqual(r.completes, 3)
+        XCTAssertEqual(d.pesee(auj), 74)
+        XCTAssertEqual(d.coffre.journees[auj]?["steps"], 6000)
+        XCTAssertEqual(d.coffre.profil["mesures"]?[auj]?["grassePct"], 15.2)
+        XCTAssertEqual(d.coffre.profil["mesures"]?["2026-12-24"]?["grassePct"], 15)
+    }
+
+    func testLaListeDesPesees() async {
+        let d = depot(["2026-12-25": 74, "2026-12-24": 74.3, "2026-12-20": 74.3, "2026-11-30": 75.1])
+        let mois = d.pesees(aujourdHui: auj)
+        XCTAssertEqual(mois.map(\.titre), ["Décembre 2026", "Novembre 2026"])
+        XCTAssertEqual(mois[0].pesees.map { "\($0.date) \($0.texte) \($0.ecart)" }, ["Aujourd'hui 74\u{a0}kg −0,3", "Hier 74,3\u{a0}kg =", "dim. 20 déc. 74,3\u{a0}kg −0,8"])
+        XCTAssertEqual(mois[1].pesees[0].ecart, "")
+    }
+}
+
+@MainActor
+final class ReglesMesuresTests: XCTestCase {
+    /// Le poids vidé dans « Mesures » s'efface ; les mensurations tapées en même temps restent.
+    func testViderLePoidsDansMesuresLEfface() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        var c = Coffre()
+        c.journees["2026-12-25"] = ["weight": 47]
+        c.profil["mesures"] = ["2026-12-25": ["poids": 47]]
+        let d = Depot(coffre: c)
+        d.aujourdHui = { "2026-12-25" }
+        var s = d.ouvrirMesures(jour: "2026-12-25", aujourdHui: "2026-12-25")
+        XCTAssertEqual(s.poids, "47")
+        s.poids = ""
+        s.champs["tailleCm"] = "82"
+        d.enregistrer(s)
+        XCTAssertNil(d.pesee("2026-12-25"))
+        XCTAssertEqual(d.coffre.profil["mesures"]?["2026-12-25"]?["tailleCm"], 82)
+        XCTAssertEqual(d.peseesRetirees, ["2026-12-25": [47]])
+        s.poids = "74"
+        d.enregistrer(s)
+        XCTAssertEqual(d.pesee("2026-12-25"), 74)
+    }
+}
+
+/// Hector : la journée à jour à chaque message, un aliment d'hier, une quantité qui se règle sur sa carte.
+@MainActor
+final class ReglesHectorTests: XCTestCase {
+    private final class Fil: ConversationIA {
+        var recus: [(message: String, etat: String)] = []
+        func repondre(_ message: String) async throws -> String { recus.append((message, "")); return "[Point de l'app, il est 14 h.] D'accord." }
+        func repondre(_ message: String, etat: String) async throws -> String { recus.append((message, etat)); return try await repondreEtat() }
+        private func repondreEtat() async throws -> String { "[Point de l'app, il est 14 h.] D'accord." }
+    }
+
+    private func contexte(_ kcal: Double, heure: Int = 14) -> OliveParle.Contexte {
+        .init(pseudo: "alex.fit", heure: heure, kcalMange: kcal, kcalCible: 2000, proteinesMange: 60, proteinesCible: 150, repasNotes: ["Petit-déjeuner"], repasTotal: 4,
+              pas: 4200, eauBue: 750, eauBesoin: 2500, seancePrevue: "ce soir", serie: 1)
+    }
+
+    func testLaJourneeEstRelueAChaqueMessage() async {
+        var kcal = 500.0
+        let fil = Fil()
+        let m = ModeleOlive(contexte: contexte(kcal), ouvrirConversation: { _, _ in fil }, relire: { self.contexte(kcal) }) { _ in "" }
+        await m.envoyer("Il me reste combien ?")
+        kcal = 1700
+        await m.envoyer("Et maintenant ?")
+        XCTAssertEqual(fil.recus.map(\.message), ["Il me reste combien ?", "Et maintenant ?"])
+        XCTAssertTrue(fil.recus[0].etat.contains("500 kcal mangées sur un objectif de 2\u{a0}000 kcal (il lui reste 1\u{a0}500 kcal)"), fil.recus[0].etat)
+        XCTAssertTrue(fil.recus[1].etat.contains("il lui reste 300 kcal"), fil.recus[1].etat)
+        XCTAssertTrue(fil.recus[1].etat.contains("1 jour suivi d'affilée"))
+        XCTAssertEqual(m.messages.last?.texte, "D'accord.", "le point de l'app ne se lit jamais")
+    }
+
+    func testLesInstructionsNOntPlusLaJourneeDuPremierMessage() {
+        let i = OliveAgent.instructions(contexte(500), etatAPart: true)
+        XCTAssertFalse(i.contains("500 kcal"))
+        XCTAssertTrue(i.contains("point de l'app entre crochets"))
+        XCTAssertTrue(OliveAgent.instructions(contexte(500)).contains("Ce que tu sais déjà (il est 14 h) : aujourd'hui, 500 kcal mangées"))
+    }
+
+    func testUnAlimentDHierSeRegleSurSaCarte() async {
+        let demande = DemandeAjout(nom: "Frites", grammes: 150, repas: "dîner", kcal100: 312, proteines100: 3.4, glucides100: 41, lipides100: 15, ilYa: 1)
+        let p = OliveAgent.proposition(demande, habitudes: nil, heure: 13, id: 1)!
+        XCTAssertEqual(p.destination, "dîner d'hier")
+        var note: PropositionAjout?
+        let m = ModeleOlive(contexte: contexte(500), ouvrirConversation: { _, proposer in proposer(p); return Fil() }, noter: { note = $0; return true }) { _ in "" }
+        await m.envoyer("ajoute mes frites d'hier soir")
+        m.ajusterProposition(1, 1)
+        XCTAssertEqual(m.propositions[0].quantite, "160 g · 499 kcal")
+        m.changerProposition(1, grammes: 47)
+        XCTAssertEqual(m.propositions[0].quantite, "47 g · 147 kcal")
+        m.ajusterProposition(1, 1)
+        XCTAssertEqual(m.propositions[0].grammes, 50, "sur un nombre rond")
+        m.ajusterProposition(1, -1)
+        XCTAssertEqual(m.propositions[0].grammes, 40)
+        m.confirmerProposition(1)
+        XCTAssertEqual(note?.ilYa, 1)
+        XCTAssertEqual(m.messages.last?.texte, "C'est noté : Frites, 40 g au dîner d'hier (125 kcal).")
     }
 }

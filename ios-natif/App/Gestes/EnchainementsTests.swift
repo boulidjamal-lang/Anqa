@@ -578,6 +578,8 @@ final class EnchainementsTests: XCTestCase {
         app.buttons["Fermer"].firstMatch.tap()
         attendre(1.5)
         let vignette = bouton("Voir la démonstration de Développé couché")
+        // L'aide du tempo a pu la laisser sous la barre du haut : le doigt y toucherait la barre.
+        centrer(vignette)
         vignette.tap()
         XCTAssertTrue(contenant("Vidéo : SmartWorkout").waitForExistence(timeout: 6), "la vidéo")
         photo("fenetre-video")

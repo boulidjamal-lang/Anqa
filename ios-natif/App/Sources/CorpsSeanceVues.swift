@@ -64,7 +64,7 @@ struct CarteCorpsSeance: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(c.nom) : \(c.texteSemaine) séries cette semaine, \(c.zoneCourt)\(c.aujourdHui > 0 ? ", dont \(ZonesVolume.formatSeries(c.aujourdHui)) aujourd'hui" : "")")
+                            .accessibilityLabel("\(c.nom) : \(c.texteSemaine) séries en 7 jours, \(c.zoneCourt)\(c.aujourdHui > 0 ? ", dont \(ZonesVolume.formatSeries(c.aujourdHui)) aujourd'hui" : "")")
                             .accessibilityAddTraits(ouvert == c.groupe ? .isSelected : [])
                         }
                     }
