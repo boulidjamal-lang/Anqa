@@ -248,16 +248,16 @@ struct FeuilleSaisieRapide: View {
                        in: ...(JourCivil.date(application.aujourdHui()) ?? Date()), displayedComponents: .date)
             HStack {
                 if let kg = application.depot?.pesee(jourPese) {
-                    Button("Effacer", role: .destructive) {
+                    Button(role: .destructive) {
                         aEffacer = application.depot?.pesees(aujourdHui: application.aujourdHui()).lazy.flatMap(\.pesees).first { $0.jour == jourPese && $0.kg == kg }
-                    }
+                    } label: { Text("Effacer").toucherLarge() }
                     .tint(Theme.alerte)
                 }
                 Spacer()
-                Button("Toutes tes pesées") {
+                Button {
                     peseeVue = application.depot?.pesee(jourPese)
                     toutes = true
-                }
+                } label: { Text("Toutes tes pesées").toucherLarge() }
             }
             .font(.subheadline.weight(.semibold))
         }

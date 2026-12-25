@@ -2,8 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Manifeste de confidentialité exigé par Apple. Fonctions à justifier :
      les réglages de l'app (UserDefaults : CA92.1), ceux qu'elle partage avec
-     son widget (1C8F.1), et la taille des fichiers qu'elle a elle-même
-     téléchargés, comme Gemma (C617.1). Données collectées : les mêmes que dans
+     son widget (1C8F.1), la taille des fichiers qu'elle a elle-même
+     téléchargés, comme Gemma (C617.1), et l'heure de démarrage de l'iPhone,
+     que des bibliothèques liées à l'app lisent pour mesurer des durées
+     (35F9.1). Données collectées : les mêmes que dans
      App Store Connect › Confidentialité de l'app (ios-app/FICHE_APP_STORE.md),
      liées au compte, jamais pour du pistage. Le jour où Pro est vendu dans
      l'app : ajouter l'historique d'achat
@@ -22,6 +24,14 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
 			</array>
 		</dict>
 		<dict>

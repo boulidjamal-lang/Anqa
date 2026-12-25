@@ -219,6 +219,7 @@ private struct LigneRecettePerso: View {
                     Text("\(ligne.ingredients.count) ingrédient\(ligne.ingredients.count > 1 ? "s" : "")").font(.caption)
                 }
                 .foregroundStyle(Theme.gris)
+                .toucherLarge(10)
             }
             .buttonStyle(.plain)
 
