@@ -323,7 +323,7 @@ struct TuileFiche: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 11)
         .carteOlive(18)
         .accessibilityElement(children: .combine)
     }

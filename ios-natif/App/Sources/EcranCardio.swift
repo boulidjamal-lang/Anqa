@@ -154,7 +154,7 @@ struct TuileCardio: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 86, maxHeight: .infinity, alignment: .topLeading)
         .padding(14)
         .background(alignment: .topTrailing) {
             Image(systemName: symbole)
@@ -316,6 +316,7 @@ struct SectionsCardio: View {
                         TuileCardio(tuile: ecran.tuiles[0], symbole: "trophy.fill", teinte: Theme.olive)
                         TuileCardio(tuile: ecran.tuiles[1], symbole: "stopwatch.fill", teinte: Theme.gris)
                     }
+                    .memeHauteur()
                     BarresCardio(barres: ecran.barres)
                 }
                 .ligneDeCartes()

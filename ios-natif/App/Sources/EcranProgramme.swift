@@ -120,6 +120,7 @@ struct EcranProgramme: View {
             }
         }
         .listStyle(.insetGrouped)
+        .environment(\.defaultMinListRowHeight, 30)
         .scrollDisabled(reordre.actif)
         .overlay { VoileDeplacement(reordre: reordre) }
         .navigationTitle(edition.nouveau ? "Nouveau" : "Programme")
@@ -253,8 +254,12 @@ struct ExerciceDeProgramme: View {
             if exercice.avecCharge { Text(exercice.colonnes[1]).frame(width: 96) }
             Text(exercice.colonnes.last ?? "").frame(width: 96)
         }
-        .font(.caption)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .font(.caption.weight(.semibold))
         .foregroundStyle(Theme.gris)
+        .listRowSeparator(.hidden, edges: .bottom)
+        .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 2, trailing: 16))
         ForEach(exercice.series) { serie in
             HStack(spacing: 8) {
                 Menu {
@@ -295,6 +300,9 @@ struct ExerciceDeProgramme: View {
                 }
                 .buttonStyle(.plain)
             }
+            // Les séries se suivent de près, comme dans une séance qu'on corrige.
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
         }
         Button {
             withAnimation { modele.ajouterSerieAuProgramme(i) }

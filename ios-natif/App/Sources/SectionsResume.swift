@@ -39,6 +39,7 @@ struct SectionsResume: View {
                     puce(resume.force, "force (1RM est.)")
                     puce(resume.joursDansLaCible, "jours dans la cible")
                 }
+                .memeHauteur()
             }
             .padding(.vertical, 6)
         }
@@ -150,7 +151,7 @@ struct SectionsResume: View {
             Text(valeur).font(.system(size: 20, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(Theme.encre)
             Text(nom).font(.caption.weight(.bold)).foregroundStyle(Theme.gris)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(12)
         .tuilePastel(.sable, rayon: 16)
         .accessibilityElement(children: .combine)
@@ -260,15 +261,16 @@ struct TuileResume: View {
                         Text(tuile.unite).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
                     }
                 }
-                Text(tuile.evolution)
+                // « objectif moyen 1 889 », puis « −17 % » dessous : sans « · » au bout de la ligne.
+                Text(tuile.evolution.replacingOccurrences(of: " · ", with: "\n"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(TeinteSens.couleur(tuile.sens))
-                    .lineLimit(2)
+                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 2)
                 mini
             }
-            .frame(maxWidth: .infinity, minHeight: 126, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 126, maxHeight: .infinity, alignment: .topLeading)
             .padding(14)
             .carteOlive(18)
         }

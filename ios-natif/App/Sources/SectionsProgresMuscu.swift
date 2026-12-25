@@ -23,6 +23,7 @@ struct SectionsProgresMuscu: View {
                     TuileChiffre(titre: cle.titre, valeur: cle.valeur, evolution: cle.evolution, sens: Self.sens(cle.sens))
                 }
             }
+            .memeHauteur()
             .ligneDeCartes()
         }
         Section {

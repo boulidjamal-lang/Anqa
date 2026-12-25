@@ -457,7 +457,8 @@ struct CarteReprise: View {
                 Text(reprise.titre).font(.subheadline.weight(.semibold))
                 Text(reprise.meta).font(.caption).foregroundStyle(Theme.gris).monospacedDigit()
                 Text(reprise.noms).font(.caption).foregroundStyle(Theme.gris).lineLimit(2, reservesSpace: true)
-                Label("Reprendre", systemImage: "plus")
+                // Dans une liste, un `Label` écarte trop son symbole.
+                HStack(spacing: 5) { Image(systemName: "plus"); Text("Reprendre") }
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.accent)
                     .padding(.top, 2)

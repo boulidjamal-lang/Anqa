@@ -31,14 +31,17 @@ struct CarteIdentite: View {
                         .accessibilityHidden(true)
                 }
             VStack(alignment: .leading, spacing: 3) {
-                Text(nom).font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(Theme.encre).lineLimit(1)
+                HStack(spacing: 8) {
+                    Text(nom).font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    Button("Modifier", action: modifier).buttonStyle(.bordered).controlSize(.small)
+                }
                 Text("Palier \(modele.palier) · Saison \(modele.saisonNom)").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(Theme.gris)
                 if let bio = application.profilSocial?.bio, !bio.isEmpty {
                     Text(bio).font(.callout).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
                 }
             }
-            Spacer(minLength: 0)
-            Button("Modifier", action: modifier).buttonStyle(.bordered).controlSize(.small)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 4)
     }

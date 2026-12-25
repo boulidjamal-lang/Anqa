@@ -62,6 +62,11 @@ struct FeuilleRecettes: View {
             Section {
                 categories
                 affinages
+            } header: {
+                Text("Recettes Askēsis")
+            }
+            // À part des filtres : dans la même section, la carte n'avait pas de coins arrondis en haut.
+            Section {
                 HStack {
                     Text(modele.compte).font(.footnote).foregroundStyle(Theme.gris).monospacedDigit()
                     Spacer()
@@ -90,9 +95,8 @@ struct FeuilleRecettes: View {
                     }
                     .buttonStyle(.plain)
                 }
-            } header: {
-                Text("Recettes Askēsis")
             }
+            .listSectionSpacing(12)
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Choisir une recette")
@@ -251,6 +255,15 @@ struct FicheRecette: View {
         NavigationStack {
             if let f = modele.fiche {
                 List {
+                    // Son nom en entier : dans la barre du haut, un nom long se coupait.
+                    Section {
+                        Text(f.titre)
+                            .font(.system(size: 26, weight: .bold, design: .rounded))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                            .accessibilityAddTraits(.isHeader)
+                    }
                     Section {
                         HStack {
                             ForEach(Array(f.macros.enumerated()), id: \.offset) { _, m in
@@ -264,6 +277,7 @@ struct FicheRecette: View {
                         .padding(.vertical, 4)
                         Text(f.note).font(.footnote).foregroundStyle(Theme.gris)
                     }
+                    .listSectionSpacing(12)
                     Section("Ingrédients") {
                         ForEach(Array(f.lignes.enumerated()), id: \.offset) { _, l in Text(l) }
                     }
@@ -284,7 +298,7 @@ struct FicheRecette: View {
                         }
                     }
                 }
-                .navigationTitle(f.titre)
+                .navigationTitle("Recette")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } }

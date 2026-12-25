@@ -156,10 +156,11 @@ struct ResumeRepas: View {
                         .buttonStyle(.pose)
                         .padding(.top, 5)
                     }
-                    VStack(spacing: 0) {
-                        ligneMacro("Protéines", modele.totaux.proteines, modele.cibles.proteines, Theme.proteines)
-                        ligneMacro("Glucides", modele.totaux.glucides, modele.cibles.glucides, Theme.glucides)
-                        ligneMacro("Lipides", modele.totaux.lipides, modele.cibles.lipides, Theme.lipides)
+                    // Sur un petit iPhone, les trois lignes rapetissent ensemble, pas la plus longue toute seule.
+                    ViewThatFits(in: .horizontal) {
+                        lignesMacros(15)
+                        lignesMacros(13.5)
+                        lignesMacros(12)
                     }
                     .padding(.top, 4)
                 }
@@ -178,18 +179,26 @@ struct ResumeRepas: View {
         .accessibilityHint("Montre d'où vient l'objectif du jour")
     }
 
-    private func ligneMacro(_ nom: String, _ mange: Double, _ objectif: Double, _ couleur: Color) -> some View {
+    private func lignesMacros(_ taille: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            ligneMacro("Protéines", modele.totaux.proteines, modele.cibles.proteines, Theme.proteines, taille)
+            ligneMacro("Glucides", modele.totaux.glucides, modele.cibles.glucides, Theme.glucides, taille)
+            ligneMacro("Lipides", modele.totaux.lipides, modele.cibles.lipides, Theme.lipides, taille)
+        }
+    }
+
+    private func ligneMacro(_ nom: String, _ mange: Double, _ objectif: Double, _ couleur: Color, _ taille: CGFloat) -> some View {
         Button(action: macro) {
             // Le nombre ne passe jamais à la ligne (« 29/157 » puis « g ») : c'est le nom qui rapetisse s'il le faut.
             HStack(spacing: 6) {
                 Circle().fill(couleur).frame(width: 10, height: 10)
                 Text(nom)
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .font(.system(size: taille, weight: .bold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 2)
                 (Text(ModeleRepas.nombre(mange)).fontWeight(.black).foregroundStyle(Theme.encre) + Text("/\(ModeleRepas.nombre(objectif))\u{a0}g").foregroundStyle(Theme.gris))
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .font(.system(size: taille, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

@@ -71,6 +71,7 @@ final class DiscussionHector {
 struct FeuilleOlive: View {
     let modele: ModeleOlive
     @Environment(\.dismiss) private var fermer
+    @Environment(\.colorScheme) private var schema
     @State private var texte = ""
     @FocusState private var champActif: Bool
 
@@ -129,16 +130,19 @@ struct FeuilleOlive: View {
             // Une barre pleine : les bulles défilent dessous sans brouiller son nom.
             .toolbarBackground(Theme.fond, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
+            // iOS passe la barre en blanc sur noir dès qu'une bulle foncée défile dessous ; ici son fond est plein : elle garde le thème.
+            .toolbarColorScheme(schema, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {
                         Olive(humeur: .contente, taille: 34, immobile: true)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text("Hector").font(.system(size: 16, weight: .heavy, design: .rounded))
+                            Text("Hector").font(.system(size: 16, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre)
                             Text(modele.reflechit ? "écrit…" : "ton coach").font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(Theme.gris)
                         }
                     }
                     .accessibilityElement(children: .combine)
+                    .environment(\.colorScheme, schema)
                 }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fermer") { fermer() }

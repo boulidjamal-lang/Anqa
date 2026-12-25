@@ -179,7 +179,8 @@ struct FeuilleSeancePassee: View {
                         Text(detail.date).font(.subheadline).foregroundStyle(Theme.gris).monospacedDigit()
                     }
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+                    // À la verticale des titres de sections : dans le coin arrondi de la ligne, la date perdait sa première lettre.
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
                 }
                 // Les chiffres de la séance, en tuiles.
                 Section {

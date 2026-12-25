@@ -110,7 +110,7 @@ struct FeuilleEditionSeance: View {
 
     private func entetes(_ e: EditionSeance.Exercice) -> some View {
         HStack(spacing: 10) {
-            Text("Série").frame(width: 40, alignment: .leading)
+            Text("Série").lineLimit(1).minimumScaleFactor(0.6).frame(width: 40, alignment: .leading)
             Spacer(minLength: 0)
             if let charge = e.charge { Text(charge == "kg" ? "Kg" : "Lest").frame(width: Self.colonne) }
             Text(e.auTemps ? "Durée" : "Reps").frame(width: Self.colonne)

@@ -214,6 +214,9 @@ extension View {
             .listRowBackground(Color.clear)
     }
 
+    /// Des tuiles côte à côte, toutes de la hauteur de la plus grande (chacune accepte `maxHeight: .infinity`).
+    func memeHauteur() -> some View { fixedSize(horizontal: false, vertical: true) }
+
     /// Une tuile teintée (un chiffre, ce que dit Hector, ce qui est fini) : son fond et son ombre de la même teinte.
     func tuilePastel(_ pastel: Pastel, rayon: CGFloat = 24) -> some View {
         carteOlive(rayon, fond: pastel.fond, ombre: pastel.ombre)

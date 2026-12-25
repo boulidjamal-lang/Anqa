@@ -46,6 +46,7 @@ struct SectionsProgresCardio: View {
                     TuileChiffre(titre: tuile.titre, valeur: tuile.valeur, unite: tuile.unite, evolution: tuile.evolution, sens: tuile.sens)
                 }
             }
+            .memeHauteur()
             .ligneDeCartes()
         }
         Section(ProgresCardio.titreSemaines) {
@@ -83,6 +84,7 @@ struct SectionsProgresCardio: View {
                     TuileRecord(record: record)
                 }
             }
+            .memeHauteur()
             .ligneDeCartes()
             .id("suite-cardio")
         }
@@ -176,7 +178,7 @@ struct TuileChiffre: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 78, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 78, maxHeight: .infinity, alignment: .topLeading)
         .padding(14)
         .carteOlive(18)
         .accessibilityElement(children: .combine)
@@ -204,7 +206,7 @@ struct TuileRecord: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 80, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 80, maxHeight: .infinity, alignment: .topLeading)
         .padding(12)
         .carteOlive(16)
         .accessibilityElement(children: .combine)

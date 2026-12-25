@@ -259,6 +259,7 @@ struct SectionsCorps: View {
                         TuileCle(cle: cle)
                     }
                 }
+                .memeHauteur()
                 .ligneDeCartes()
             }
         }
@@ -351,7 +352,8 @@ struct TuileCle: View {
     }
 
     init(cle: ProgresRepas.Cle) {
-        self.init(titre: cle.titre, valeur: cle.valeur, ton: cle.ton, sous: cle.sous, evolution: cle.evolution)
+        // Deux morceaux dans une tuile étroite : un par ligne, sans « · » au bout.
+        self.init(titre: cle.titre, valeur: cle.valeur, ton: cle.ton, sous: cle.large ? cle.sous : cle.sous.replacingOccurrences(of: " · ", with: "\n"), evolution: cle.evolution)
     }
 
     init(titre: String, valeur: String, ton: ProgresCorps.Ton, sous: String, evolution: ProgresRepas.Evolution? = nil) {
@@ -395,7 +397,7 @@ struct TuileCle: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 92, maxHeight: .infinity, alignment: .topLeading)
         .padding(14)
         .carteOlive(18)
         .accessibilityElement(children: .combine)
@@ -761,9 +763,10 @@ struct SectionsRepas: View {
                                 Color.clear.frame(maxWidth: .infinity)
                             }
                         }
+                        .memeHauteur()
                     }
                     ForEach(repas.cles.filter { $0.large }) { cle in
-                        TuileCle(cle: cle)
+                        TuileCle(cle: cle).memeHauteur()
                     }
                 }
                 .ligneDeCartes()

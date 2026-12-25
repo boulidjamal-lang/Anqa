@@ -20,7 +20,8 @@ struct FicheQuantite: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Quantité") {
+                // L'aliment en titre de section : un nom long y passe à la ligne, la barre du haut le coupait.
+                Section(fiche.nom) {
                     HStack {
                         TextField("Quantité", text: $fiche.champ)
                             .keyboardType(.decimalPad)
@@ -74,7 +75,7 @@ struct FicheQuantite: View {
                     }
                 }
             }
-            .navigationTitle(fiche.nom)
+            .navigationTitle("Quantité")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

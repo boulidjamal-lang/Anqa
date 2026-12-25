@@ -77,7 +77,10 @@ struct CartePremiersPas: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.carte))
+        .carteOlive(22)
+        // L'air sous le haut de l'écran, et la place de son ombre.
+        .padding(.top, 8)
+        .padding(.bottom, 4)
     }
 
     private var anneau: some View {
