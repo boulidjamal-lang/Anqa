@@ -66,7 +66,7 @@ struct SalutDemarrage: View {
                             SpringKeyframe(1.0, duration: 0.34, spring: .bouncy)
                         }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pose)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Palier \(passe.palier) de la saison \(passe.saison.nom), \(passe.pourcentage) % vers le suivant")
                 .accessibilityHint(sortis ? "Range les défis de la semaine" : "Montre les défis de la semaine")
@@ -167,7 +167,7 @@ struct SalutDemarrage: View {
                     .fixedSize()
                     .toucherLarge(8, cotes: 4)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pose)
         }
     }
 
@@ -205,7 +205,7 @@ struct RondProfil: View {
                 .frame(width: Self.zone, height: Self.zone)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pose)
         .accessibilityLabel("Mon profil")
         .accessibilityValue(HaloSynchro.texte(application.synchro))
     }

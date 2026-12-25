@@ -625,7 +625,7 @@ struct CarteSeanceDuJour: View {
         }
         .modifier(CadreSeanceAFaire())
         .contentShape(Rectangle())
-        .onTapGesture(perform: ouvrir)
+        .auToucher(ouvrir)
         .accessibilityAddTraits(.isButton)
     }
 }

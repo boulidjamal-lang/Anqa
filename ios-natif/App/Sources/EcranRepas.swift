@@ -251,8 +251,9 @@ struct EcranRepas: View {
         .listSectionSpacing(disposition.ecart)
         .contentMargins(.top, 2, for: .scrollContent)
         .contentMargins(.bottom, 0, for: .scrollContent)
-        // Tout tient : la page ne bouge pas sous le doigt.
-        .scrollBounceBehavior(.basedOnSize)
+        // Même quand tout tient, la page suit le doigt et revient, comme les autres : c'est ce qui annule l'appui sur le bouton dessous
+        // (figée, chaque glissement appuyait sur quelque chose).
+        .scrollBounceBehavior(.always)
         // L'en-tête reste en haut : le logo, le palier (les défis de la semaine au lancement, puis rangés dedans), la date d'un autre
         // jour ; « Bonjour » ou « Bonsoir » seulement au démarrage. Pas de barre du système.
         .safeAreaInset(edge: .top, spacing: 0) { SalutDemarrage(ecran: modele) }

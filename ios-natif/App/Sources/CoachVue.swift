@@ -60,7 +60,7 @@ struct CarteCoach: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pose)
                 .accessibilityLabel("Hector, ton coach du jour : " + bref.texteBrut)
                 .accessibilityHint("Ouvre son analyse complète")
                 .overlay(alignment: .topTrailing) {
@@ -193,7 +193,7 @@ struct CarteCoach: View {
         Button(action: action) {
             motDuBouton(mot ?? a.libelle).toucherLarge(8, cotes: 4)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pose)
     }
 
     private func motDuBouton(_ mot: String) -> some View {

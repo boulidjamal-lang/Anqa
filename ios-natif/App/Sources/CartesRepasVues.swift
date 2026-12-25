@@ -104,7 +104,7 @@ private struct TuilePas: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pose)
             .accessibilityLabel("Pas du jour : \(JSONValeur.nombreFr(pas, decimales: 0)) sur 7\u{a0}500")
             .accessibilityHint("Touche pour noter tes pas")
             VStack(spacing: 0) {
@@ -313,7 +313,7 @@ private struct TuileEau: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pose)
             .accessibilityLabel("Eau bue : \(Repas.texteLitres(bu)) litre sur \(modele.eau.litresBesoin)\(atteint ? ", besoin du jour couvert" : "")")
             .accessibilityHint("Touche pour une autre quantité")
             VStack(spacing: 0) {
@@ -389,8 +389,8 @@ private struct TuileEau: View {
 
 /// Un bouton rond + ou −, cerclé au trait comme la chaussure (sans couleur : la couleur reste au dessin) : une touche fait un
 /// pas ; tenu, il en refait, de plus en plus vite (`tic`). Au lâcher, `valider` enregistre le total une seule fois ; si le
-/// doigt part faire défiler l'écran (l'appui est annulé sans être lâché sur le bouton), `annuler` l'oublie. VoiceOver et le
-/// clavier font une touche.
+/// doigt part faire défiler l'écran (l'appui est annulé sans être lâché sur le bouton) ou glisse de côté, `annuler` l'oublie.
+/// VoiceOver et le clavier font une touche.
 struct BoutonRepete: View {
     let symbole: String
     let libelle: String
@@ -409,11 +409,19 @@ struct BoutonRepete: View {
     @State private var devance = false
     /// Le numéro de l'appui : la vérification d'un appui fini ne touche pas au suivant (deux touches rapides).
     @State private var numero = 0
+    /// Le bouton tenu a déjà recommencé : le doigt peut bouger, ce qui est compté reste.
+    @State private var repete = false
 
     var body: some View {
         Button {
             boucle?.cancel()
             boucle = nil
+            if Doigt.aGlisse && !repete {
+                if presse { annuler() }
+                presse = false
+                valide = true
+                return
+            }
             if !presse {
                 tic()
                 devance = true
@@ -445,6 +453,7 @@ struct BoutonRepete: View {
                 }
                 presse = true
                 valide = false
+                repete = false
                 numero += 1
                 tic()
                 boucle?.cancel()
@@ -452,6 +461,7 @@ struct BoutonRepete: View {
                     try? await Task.sleep(for: .milliseconds(420))
                     var n = 0
                     while !Task.isCancelled {
+                        repete = true
                         tic()
                         n += 1
                         try? await Task.sleep(for: .milliseconds(n < 4 ? 240 : n < 10 ? 140 : 70))

@@ -406,7 +406,7 @@ struct EcranGymbro: View {
                             Spacer()
                             Text("\(v) \(u)").font(.system(size: 15, weight: .bold)).monospacedDigit()
                         }
-                        .listRowBackground(p.moi ? Pastel.sable.fond : nil)
+                        .listRowBackground(p.moi ? Pastel.sable.fond : Theme.carte)
                         .accessibilityElement(children: .combine)
                     }
                 } footer: {

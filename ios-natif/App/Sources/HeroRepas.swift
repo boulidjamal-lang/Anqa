@@ -145,7 +145,7 @@ struct ResumeRepas: View {
                                 .multilineTextAlignment(.leading)
                                 .underline(true, pattern: .dot)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pose)
                         .padding(.top, 5)
                     }
                     VStack(spacing: 0) {
@@ -165,7 +165,7 @@ struct ResumeRepas: View {
         // La place de son ombre : la ligne de la liste la coupait.
         .padding(.bottom, 4)
         .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .onTapGesture(perform: detail)
+        .auToucher(detail)
         .accessibilityElement(children: .contain)
         .accessibilityHint("Montre d'où vient l'objectif du jour")
     }
@@ -191,7 +191,7 @@ struct ResumeRepas: View {
             .padding(.vertical, 3)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pose)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(nom) : \(ModeleRepas.nombre(mange)) grammes sur \(ModeleRepas.nombre(objectif))")
         .accessibilityHint("Voir la courbe et l'objectif")

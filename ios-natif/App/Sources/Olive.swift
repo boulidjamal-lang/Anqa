@@ -187,10 +187,65 @@ extension View {
     }
 }
 
-/// Les listes de l'app : celles de SwiftUI, posées sur le fond sable d'Olive (les lignes restent blanches), avec en bas la
-/// place de la barre d'Olive quand elles sont dans un onglet.
+/// Le fond d'une ligne en sombre : le brun des cartes, plus clair le temps qu'on la touche (iOS n'éclaircit que ses propres
+/// fonds). En clair, le blanc d'iOS convient : il reste.
+private struct FondDeLigne: UIViewRepresentable {
+    func makeUIView(context: Context) -> Vue { Vue() }
+    func updateUIView(_ vue: Vue, context: Context) {}
+
+    final class Vue: UIView {
+        private weak var cellule: UICollectionViewCell?
+        private var suivis: [NSKeyValueObservation] = []
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            backgroundColor = Theme.uiCarte
+            isUserInteractionEnabled = false
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            suivre()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            suivre()
+        }
+
+        /// La cellule qui porte ce fond : elle dit quand on la touche.
+        private func suivre() {
+            var vue = superview
+            while let celle = vue, !(celle is UICollectionViewCell) { vue = celle.superview }
+            let trouvee = window == nil ? nil : vue as? UICollectionViewCell
+            guard trouvee !== cellule else { return }
+            cellule = trouvee
+            suivis = []
+            guard let trouvee else { return }
+            suivis = [
+                trouvee.observe(\.isHighlighted) { [weak self] _, _ in MainActor.assumeIsolated { self?.teinter() } },
+                trouvee.observe(\.isSelected) { [weak self] _, _ in MainActor.assumeIsolated { self?.teinter() } }
+            ]
+            teinter()
+        }
+
+        private func teinter() {
+            let touchee = cellule.map { $0.isHighlighted || $0.isSelected } ?? false
+            let couleur = touchee ? Theme.uiCarteTouchee : Theme.uiCarte
+            guard couleur !== backgroundColor else { return }
+            // Tout de suite sous le doigt, en douceur quand il part (comme iOS).
+            UIView.animate(withDuration: touchee ? 0 : 0.3) { self.backgroundColor = couleur }
+        }
+    }
+}
+
+/// Les listes de l'app : celles de SwiftUI, posées sur le fond sable d'Olive (les lignes ont la couleur des cartes), avec en bas
+/// la place de la barre d'Olive quand elles sont dans un onglet.
 /// Ce nom cache celui de SwiftUI dans ce module : chaque `List { … }` de l'app passe par ici.
 struct List<Contenu: View>: View {
+    @Environment(\.colorScheme) private var apparence
     @Environment(\.margeBarreOlive) private var marge
     private let contenu: Contenu
 
@@ -199,12 +254,14 @@ struct List<Contenu: View>: View {
     }
 
     var body: some View {
-        SwiftUI.List { contenu }.fondOlive().margeBas(marge)
+        // Une ligne qui a déjà son fond (un titre sans carte, une teinte) le garde.
+        SwiftUI.List { contenu.listRowBackground(apparence == .dark ? FondDeLigne() : nil) }.fondOlive().margeBas(marge)
     }
 }
 
 /// Les formulaires de l'app, sur le même fond sable (même principe que `List`).
 struct Form<Contenu: View>: View {
+    @Environment(\.colorScheme) private var apparence
     @Environment(\.margeBarreOlive) private var marge
     private let contenu: Contenu
 
@@ -213,7 +270,7 @@ struct Form<Contenu: View>: View {
     }
 
     var body: some View {
-        SwiftUI.Form { contenu }.fondOlive().margeBas(marge)
+        SwiftUI.Form { contenu.listRowBackground(apparence == .dark ? FondDeLigne() : nil) }.fondOlive().margeBas(marge)
     }
 }
 

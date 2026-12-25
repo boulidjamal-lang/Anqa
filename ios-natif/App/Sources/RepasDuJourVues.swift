@@ -120,7 +120,7 @@ struct EnTeteRepas: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pose)
                 .accessibilityLabel("\(section.titre), \(section.nombre), \(ModeleRepas.nombre(section.kcal)) kcal")
                 .accessibilityHint("Replie ce repas")
                 BoutonPlusRepas(action: ajouter)
@@ -255,7 +255,7 @@ struct FriseJournee: View {
                             EtapeFrise(section: s, court: Self.courts[s.id] ?? s.titre, duMoment: s.id == moment, ouvert: ouverts.contains(s.id),
                                        conseil: modele.conseilCourt(s.id))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pose)
                         .frame(maxWidth: .infinity)
                         .accessibilityLabel(s.aliments.isEmpty ? "\(s.titre), à ajouter\(modele.conseil(s.id).map { ", " + $0.replacingOccurrences(of: "≈", with: "environ") } ?? "")" : "\(s.titre), \(ModeleRepas.nombre(s.kcal)) kcal")
                         .accessibilityHint(s.aliments.isEmpty ? "" : ouverts.contains(s.id) ? "Replie ce repas" : "Montre ses aliments")

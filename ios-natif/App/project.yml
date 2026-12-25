@@ -72,7 +72,10 @@ targets:
         LSRequiresIPhoneOS: true
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchScreen: {}
+        # Le fond et le logo de l'app dès que l'icône est touchée, puis `EcranDeLancement` au même endroit (images : Dessins/logo).
+        UILaunchScreen:
+          UIColorName: FondLancement
+          UIImageName: LogoLancement
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         # L'analyse IA d'un repas continue quand on quitte l'app (tâche continuée d'iOS 26 : `AnalyseDeFond`).

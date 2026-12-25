@@ -34,6 +34,8 @@ struct AskesisApp: App {
             .tint(Theme.accent)
             // La police arrondie d'Olive, partout (feuilles comprises).
             .fontDesign(.rounded)
+            // Un doigt qui glisse n'appuie sur rien (`StylePose`).
+            .background { Doigt.Pose() }
             .task {
                 TelechargementGemma.effacerAnciens()
                 await demarrage.preparer()
@@ -171,15 +173,25 @@ extension Reglages {
 }
 
 struct EcranDeLancement: View {
+    /// La taille du logo, et son milieu au milieu de l'écran : ceux de l'image qu'iOS montre avant que l'app ne démarre
+    /// (`UILaunchScreen`, Dessins/logo). Rien ne bouge quand cet écran prend la suite.
+    private static let logo = CGSize(width: 64, height: 80)
+
     var body: some View {
-        ZStack {
-            Theme.fond.ignoresSafeArea()
-            VStack(spacing: 18) {
-                LogoAskesis().frame(width: 56, height: 74)
-                Text("Askēsis").font(.system(size: 40, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre)
-                ProgressView()
+        Theme.fond
+            .overlay {
+                LogoAskesis()
+                    .frame(width: Self.logo.width, height: Self.logo.height)
+                    .overlay(alignment: .top) {
+                        VStack(spacing: 18) {
+                            Text("Askēsis").font(.system(size: 40, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre)
+                            ProgressView()
+                        }
+                        .fixedSize()
+                        .offset(y: Self.logo.height + 18)
+                    }
             }
-        }
+            .ignoresSafeArea()
     }
 }
 

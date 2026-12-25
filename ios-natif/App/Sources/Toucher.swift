@@ -100,6 +100,107 @@ struct GestePrise: UIGestureRecognizerRepresentable {
     }
 }
 
+/// Un doigt qui glisse n'appuie sur rien. iOS annule l'appui quand la page défile ; parti de côté, rien ne l'annulait, et un bouton
+/// large sous le doigt répondait au lâcher. Cet observateur, posé sur la fenêtre, regarde seulement : il ne prend, ne retarde et
+/// n'empêche aucun toucher.
+final class Doigt: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    /// Le doigt s'est écarté de là où il s'est posé. Vrai jusqu'au lâcher, le temps que le bouton dessous réponde.
+    private(set) static var aGlisse = false
+    /// Au-delà, ce n'est plus un appui qui tremble.
+    private static let ecart = 24.0
+    private weak var premier: UITouch?
+    private var depart = CGPoint.zero
+
+    override init(target: Any?, action: Selector?) {
+        super.init(target: target, action: action)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+        delegate = self
+    }
+
+    override func canPrevent(_ autre: UIGestureRecognizer) -> Bool { false }
+    override func canBePrevented(by autre: UIGestureRecognizer) -> Bool { false }
+    func gestureRecognizer(_ geste: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith autre: UIGestureRecognizer) -> Bool { true }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        // Un deuxième doigt pendant que le premier est là ne change rien.
+        if let premier, premier.phase != .ended && premier.phase != .cancelled { return }
+        premier = touches.first
+        depart = premier?.location(in: nil) ?? .zero
+        Self.aGlisse = false
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        guard !Self.aGlisse, let premier, touches.contains(premier) else { return }
+        let ici = premier.location(in: nil)
+        if hypot(ici.x - depart.x, ici.y - depart.y) > Self.ecart { Self.aGlisse = true }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesEnded(touches, with: event)
+        finir(event)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesCancelled(touches, with: event)
+        finir(event)
+    }
+
+    /// Plus aucun doigt : le bouton a fini de répondre un instant après (VoiceOver appuie sans toucher l'écran).
+    private func finir(_ event: UIEvent) {
+        guard (event.allTouches ?? []).allSatisfy({ $0.phase == .ended || $0.phase == .cancelled }) else { return }
+        state = .failed
+        premier = nil
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            if self?.premier == nil { Self.aGlisse = false }
+        }
+    }
+
+    /// Le pose sur la fenêtre de l'app (les feuilles s'y ouvrent aussi).
+    struct Pose: UIViewRepresentable {
+        func makeUIView(context: Context) -> Vue { Vue() }
+        func updateUIView(_ vue: Vue, context: Context) {}
+
+        final class Vue: UIView {
+            private let doigt = Doigt(target: nil, action: nil)
+
+            override func didMoveToWindow() {
+                super.didMoveToWindow()
+                isUserInteractionEnabled = false
+                doigt.view?.removeGestureRecognizer(doigt)
+                window?.addGestureRecognizer(doigt)
+            }
+        }
+    }
+}
+
+/// Le style `.plain`, mais un doigt qui a glissé n'appuie pas : pour les grands boutons, où l'on pose le doigt en glissant.
+struct StylePose: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role) {
+            if !Doigt.aGlisse { configuration.trigger() }
+        } label: {
+            configuration.label
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+extension PrimitiveButtonStyle where Self == StylePose {
+    static var pose: StylePose { StylePose() }
+}
+
+extension View {
+    /// Un simple toucher sur une carte entière ; un doigt qui glisse dessus n'ouvre rien.
+    func auToucher(_ action: @escaping () -> Void) -> some View {
+        onTapGesture { if !Doigt.aGlisse { action() } }
+    }
+}
+
 /// Un glissement de côté qui laisse la page défiler : parti de haut en bas, il n'est pas pour lui.
 @available(iOS 18.0, *)
 private struct GesteDeCote: UIGestureRecognizerRepresentable {

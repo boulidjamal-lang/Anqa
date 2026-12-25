@@ -64,7 +64,7 @@ struct HeroSemaineMuscu: View {
         // Le relief d'Olive : l'ombre pleine de la carte.
         .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Theme.ombreCarte).offset(y: 4))
         .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .onTapGesture(perform: ouvrir)
+        .auToucher(ouvrir)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Ouvre le détail de la musculation dans Progrès")
         .task { await laisserVoirQuilPivote() }

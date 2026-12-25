@@ -862,6 +862,33 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertEqual(dejeuner.frame.minY, place.minY, accuracy: 1, "et tout se revoit")
     }
 
+    /// Repas repliés, la page tient entière : un doigt qui glisse dessus, vers le haut ou de côté, n'appuie sur rien.
+    func testGlisserNAppuieSurRien() {
+        ouvrir("repas", "Hector")
+        let eau = contenant("Eau bue : "), pas = contenant("Pas du jour : "), aliment = contenant("Riz basmati cuit")
+        let avant = [eau.label, pas.label], place = repas("Déjeuner").frame.minY
+        let depuis: [(String, XCUIElement)] = [
+            ("le + de l'eau", app.buttons["Ajouter 250 ml"]), ("le − des pas", app.buttons["Retirer 500 pas"]), ("la chaussure", pas), ("la gourde", eau),
+            ("les protéines", contenant("Protéines : ")), ("Hector", contenant("Hector, ton coach du jour")), ("le déjeuner", repas("Déjeuner"))
+        ]
+        for (nom, e) in depuis {
+            for (sens, vers) in [("vers le haut", CGVector(dx: 0, dy: -70)), ("de côté", CGVector(dx: nom.hasPrefix("le +") ? -45 : 45, dy: 0))] {
+                let doigt = e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                doigt.press(forDuration: 0.05, thenDragTo: doigt.withOffset(vers))
+                attendre(0.9)
+                if !app.buttons["Jour"].firstMatch.isHittable || aliment.exists || [eau.label, pas.label] != avant { photo("glisse-\(nom)-\(sens)") }
+                XCTAssertTrue(app.buttons["Jour"].firstMatch.isHittable, "glisser \(sens) depuis \(nom) a ouvert une fenêtre")
+                XCTAssertFalse(aliment.exists, "glisser \(sens) depuis \(nom) a ouvert un repas")
+                XCTAssertEqual([eau.label, pas.label], avant, "glisser \(sens) depuis \(nom) a noté quelque chose")
+            }
+        }
+        XCTAssertEqual(repas("Déjeuner").frame.minY, place, accuracy: 1, "la page revient à sa place")
+        // Un vrai toucher répond toujours.
+        app.buttons["Ajouter 250 ml"].tap()
+        attendre(1.5)
+        XCTAssertNotEqual(eau.label, avant[0], "le + ne répond plus")
+    }
+
     /// Un autre jour : les défis se rangent, sa date et « Aujourd'hui » prennent leur place dans l'en-tête ; un toucher ramène.
     func testUnAutreJourDansLEnTete() {
         ouvrir("repas", "Défi de la semaine")

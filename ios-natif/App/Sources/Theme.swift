@@ -39,16 +39,19 @@ enum Theme {
     /// Les deux signaux : l'ocre, à regarder ; le rouge, un problème.
     static let attention = couleur(clair: 0x855600, sombre: 0xE9B75C)
     static let alerte = couleur(clair: 0xB42318, sombre: 0xFF8A80)
-    /// Les cartes : blanches sur le fond sable (les lignes des listes ont la même couleur).
-    static let carte = Color(uiColor: .secondarySystemGroupedBackground)
+    /// Les cartes et les lignes des listes : blanches sur le fond sable ; en sombre, un brun un peu plus clair que le fond (le gris
+    /// d'iOS est froid, et s'éclaircit dans les feuilles jusqu'à cacher les creux). `uiCarteTouchee` : la ligne qu'on touche.
+    static let uiCarte = uiCouleur(clair: 0xFFFFFF, sombre: 0x211C18)
+    static let uiCarteTouchee = uiCouleur(clair: 0xE9DFCC, sombre: 0x3C352E)
+    static let carte = Color(uiColor: uiCarte)
     /// L'ombre pleine sous les cartes et les tuiles (le relief d'Olive).
     static let ombreCarte = couleur(clair: 0xE0D5C0, sombre: 0x080605)
     static let uiFond = uiCouleur(clair: 0xF2EADB, sombre: 0x13100E)
     static let fond = Color(uiColor: uiFond)
     /// Le creux sable posé dans une carte ou sur le fond : pastilles, cases, pistes des anneaux et des barres.
     static let creux = couleur(clair: 0xE9DFCC, sombre: 0x352E28)
-    /// Un champ de saisie posé sur le fond : blanc en clair, gris sombre en sombre (il doit se voir).
-    static let champ = Color(uiColor: .secondarySystemGroupedBackground)
+    /// Un champ de saisie posé sur le fond : comme une carte (il doit se voir).
+    static let champ = carte
     /// Le texte posé SUR la couleur d'accent : blanc en clair, presque noir sur le corail clair du thème sombre.
     static let surAccent = couleur(clair: 0xFFFFFF, sombre: 0x2B0E06)
 }
