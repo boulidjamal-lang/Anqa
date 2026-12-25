@@ -63,7 +63,7 @@ struct CarteDefi: View {
                     .buttonStyle(.bordered)
                 Spacer()
                 Button("Relever le défi") { Task { await modele.repondreAuDefi(defi, accepter: true) } }
-                    .buttonStyle(.borderedProminent).tint(Theme.accent)
+                    .buttonStyle(.petit)
             }
         }
     }
@@ -75,7 +75,7 @@ struct CarteDefi: View {
             let (v, u) = Defis.valeur(defi, x.score)
             HStack(spacing: 10) {
                 Group {
-                    if i == 0 && modele.gagnant(defi, cl) { Text("🏆") } else { Text("\(i + 1)").foregroundStyle(i == 0 ? Theme.oliveTexte : Theme.gris) }
+                    if i == 0 && modele.gagnant(defi, cl) { Image(systemName: "trophy.fill").foregroundStyle(Theme.oliveTexte).accessibilityLabel("Gagnant") } else { Text("\(i + 1)").foregroundStyle(i == 0 ? Theme.oliveTexte : Theme.gris) }
                 }
                 .font(.system(size: 15, weight: .heavy, design: .rounded)).frame(width: 24)
                 BulleGymbro(pseudo: x.pseudo, taille: 30, avatar: x.moi ? nil : modele.profils[x.pseudo.lowercased()]?.avatar)
@@ -114,7 +114,7 @@ struct FeuilleNouveauDefi: View {
                             modele.brouillon?.exerciceId = e.id
                         } label: {
                             HStack {
-                                Text(e.nom).foregroundStyle(.primary)
+                                Text(e.nom).foregroundStyle(Theme.encre)
                                 Spacer()
                                 if modele.brouillon?.exerciceId == e.id { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
                             }

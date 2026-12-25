@@ -25,6 +25,8 @@ public struct SeriesProgres: Equatable, Sendable {
     public let poids: [Double?]
     /// Une journée « renseignée » : quelque chose y a été mangé.
     public let rempli: [Bool]
+    /// Le jour est dans sa cible de calories, aux règles de l'app (`Cibles.dansLaCible`).
+    let dansCible: [Bool]
     public let sportMin: [Double]
     /// Les minutes de chaque sport connu.
     public let sports: [String: [Double]]
@@ -51,7 +53,7 @@ extension Calculs {
         let n = SeriesProgres.profondeur
         var etiquettes: [String] = [], consomme: [Double?] = [], cible: [Double?] = [], cibleP: [Double?] = [], cibleC: [Double?] = [], cibleF: [Double?] = []
         var proteines: [Double?] = [], glucides: [Double?] = [], lipides: [Double?] = [], pas: [Double?] = [], eauBue: [Double?] = [], eauObjectif: [Double] = []
-        var poids: [Double?] = [], rempli: [Bool] = [], sportMin: [Double] = []
+        var poids: [Double?] = [], rempli: [Bool] = [], dansCible: [Bool] = [], sportMin: [Double] = []
         var grasse: [JSONValeur?] = [], muscle: [Double?] = [], os: [Double?] = [], eau: [JSONValeur?] = []
         var sports: [String: [Double]] = [:]
         for cle in Cardio.noms.keys { sports[cle] = [] }
@@ -75,6 +77,7 @@ extension Calculs {
                 pas.append(MathJS.nombre(d["steps"], ou: 0))
                 eauBue.append(MathJS.nombre(d["eauMl"], ou: 0))
                 rempli.append(totaux.kcal > 0)
+                dansCible.append(t.dansLaCible(mange: totaux.kcal))
                 let w = MathJS.nombre(d["weight"])
                 let pesee: Double? = w.isFinite && w > 0 ? w : nil
                 poids.append(pesee)
@@ -101,6 +104,7 @@ extension Calculs {
                 consomme.append(nil); cible.append(nil); cibleP.append(nil); cibleC.append(nil); cibleF.append(nil)
                 proteines.append(nil); glucides.append(nil); lipides.append(nil); pas.append(nil); eauBue.append(nil)
                 rempli.append(false)
+                dansCible.append(false)
                 poids.append(nil); grasse.append(nil); muscle.append(nil); os.append(nil); eau.append(nil)
             }
             sportMin.append(minutesJour)
@@ -111,7 +115,7 @@ extension Calculs {
         }
         let vise = MathJS.nombre(profil["poidsVise"])
         return SeriesProgres(aujourdHui: aujourdHui, etiquettes: etiquettes, consomme: consomme, cible: cible, cibleP: cibleP, cibleC: cibleC, cibleF: cibleF, proteines: proteines,
-                             glucides: glucides, lipides: lipides, pas: pas, eauBue: eauBue, eauObjectif: eauObjectif, poids: poids, rempli: rempli, sportMin: sportMin, sports: sports,
+                             glucides: glucides, lipides: lipides, pas: pas, eauBue: eauBue, eauObjectif: eauObjectif, poids: poids, rempli: rempli, dansCible: dansCible, sportMin: sportMin, sports: sports,
                              grasse: grasse, muscle: muscle, os: os, eau: eau, dernierPoids: dernierPoidsConnu(aujourdHui), mesures: mesures, poidsVise: vise > 0 ? vise : nil)
     }
 }
@@ -242,9 +246,10 @@ extension DatesFr {
 // MARK: Le bilan d'une période
 
 /// La moyenne glissante (`moyenneGlissante`) : le poids brut bouge de 1 à 2 kg d'un jour à l'autre, seule la
-/// tendance dit quelque chose. Rien tant qu'il n'y a pas deux valeurs dans la fenêtre.
+/// tendance dit quelque chose. Rien tant qu'il n'y a pas deux valeurs dans la fenêtre. L'app suit `Tendance`, sans retard.
 func moyenneGlissante(_ valeurs: [Double?], _ fenetre: Int) -> [Double?] {
-    valeurs.indices.map { i in
+    if Regles.natives { return Tendance.lisser(valeurs) }
+    return valeurs.indices.map { i in
         var somme = 0.0, n = 0
         for j in Swift.max(0, i - fenetre + 1)...i {
             if let v = valeurs[j] { somme += v; n += 1 }
@@ -289,7 +294,7 @@ public struct BilanPeriode: Equatable, Sendable {
     public let moyPas: Double
     public let moyEau: Double
     public let moyEauObjectif: Double
-    /// Les journées à ± 10 % de l'objectif.
+    /// Les journées à ± 10 % de l'objectif (l'app : jusqu'à 10 % en dessous, 5 % au-dessus).
     public let dansLaCible: Int
     public let partCible: Double
     public let minutesSport: Double
@@ -321,6 +326,7 @@ extension SeriesProgres {
         let pesees = idx.filter { poids[$0] != nil }.count
         let jours = idx.count, semaines = Double(jours) / 7
         let dans = remplis.filter { i in
+            if Regles.natives { return dansCible[i] }
             let t = cible[i] ?? 0
             return t > 0 && abs((consomme[i] ?? 0) - t) <= t * 0.1
         }.count
@@ -403,7 +409,7 @@ public struct ProgresCorps: Equatable, Sendable {
     /// Aucune pesée : pas de graphique vide.
     public let sansGraphique: Bool
     public let etiquettes: [String]
-    /// La moyenne sur 7 jours, et les pesées.
+    /// La tendance (appli web : la moyenne sur 7 jours), et les pesées.
     public let tendance: [Double?]
     public let pesees: [Double?]
     public let compo: [Compo]
@@ -487,7 +493,7 @@ extension SeriesProgres {
         }
         let note = b.pesees < 2
             ? "Pèse-toi au moins deux fois sur la période pour voir une tendance. Idéalement le matin, à jeun, toujours dans les mêmes conditions."
-            : "Les points sont les pesées, la ligne est la moyenne sur 7 jours. C’est la ligne qui compte : le poids brut bouge de 1 à 2 kg par jour selon l’hydratation et le transit."
+            : "Les points sont les pesées, la ligne est \(Regles.natives ? "ta tendance" : "la moyenne sur 7 jours"). C’est la ligne qui compte : le poids brut bouge de 1 à 2 kg par jour selon l’hydratation et le transit."
         let plage = s <= e ? Array(s...e) : []
         let lisse = moyenneGlissante(poids, 7)
 

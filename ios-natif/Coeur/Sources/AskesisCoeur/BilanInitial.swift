@@ -116,8 +116,10 @@ public final class ModeleBilanInitial {
         let p = application.depot?.coffre.profil ?? [:]
         let a = MathJS.nombre(p["age"]), h = MathJS.nombre(p["height"]), w = c.dernierPoidsConnu(application.aujourdHui())
         if a.isFinite, a > 0, a != 25 { age = JSONValeur.chaineJS(a) }
-        if h.isFinite, h > 0, h != 175 { taille = JSONValeur.chaineJS(h) }
-        if w != 70 { poids = JSONValeur.chaineJS(w) }
+        // Avec la virgule du clavier français : « 74,1 ».
+        func ecrit(_ x: Double) -> String { JSONValeur.chaineJS(x).replacingOccurrences(of: ".", with: ",") }
+        if h.isFinite, h > 0, h != 175 { taille = ecrit(h) }
+        if w != 70 { poids = ecrit(w) }
     }
 
     public var libelleEtape: String { etape < 4 ? "Étape \(etape) sur 3" : "Ton objectif est prêt" }

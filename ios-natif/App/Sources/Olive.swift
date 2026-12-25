@@ -166,6 +166,37 @@ extension BoutonOlive {
     static var blanc: BoutonOlive { BoutonOlive(couleur: Theme.carte, ombre: Theme.ombreCarte, texte: Theme.encre, hauteur: 52) }
 }
 
+/// Le même bouton corail en relief, en petit : l'action d'une ligne ou d'une carte (« Accepter », « Ajouter », « Rejoindre »).
+struct BoutonOlivePetit: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Corps(configuration: configuration) }
+
+    private struct Corps: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isEnabled) private var actif
+
+        var body: some View {
+            let presse = configuration.isPressed && actif
+            configuration.label
+                .font(.system(size: 14.5, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 34)
+                .background(Theme.corail, in: Capsule())
+                .offset(y: presse ? 2.5 : 0)
+                .background(Capsule().fill(Theme.corailOmbre).offset(y: 3))
+                .padding(.bottom, 3)
+                .opacity(actif ? 1 : 0.45)
+                .contentShape(Rectangle().inset(by: -5))
+                .animation(.snappy(duration: 0.12), value: presse)
+        }
+    }
+}
+
+extension ButtonStyle where Self == BoutonOlivePetit {
+    static var petit: BoutonOlivePetit { BoutonOlivePetit() }
+}
+
 extension View {
     /// Une carte d'Olive : fond blanc arrondi et ombre pleine en bas.
     func carteOlive(_ rayon: CGFloat = 24, fond: Color = Theme.carte, ombre: Color = Theme.ombreCarte) -> some View {

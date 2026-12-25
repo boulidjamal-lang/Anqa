@@ -7,7 +7,11 @@ struct PastilleSerie: View {
     let exo: Exercice?
 
     var body: some View {
-        Text(Direct.texteSerie(serie, exo: exo))
+        HStack(spacing: 4) {
+            // Le trophée est dessiné à côté (le texte de l'appli web finit par un emoji).
+            Text(Direct.texteSerie(serie, exo: exo).replacingOccurrences(of: " 🏆", with: ""))
+            if serie.record { Image(systemName: "trophy.fill").imageScale(.small).foregroundStyle(Theme.oliveTexte).accessibilityLabel("record") }
+        }
             .font(.system(size: 12.5, weight: .semibold)).monospacedDigit()
             .padding(.horizontal, 9).padding(.vertical, 4)
             .background(Capsule().fill(serie.record ? Theme.olive.opacity(0.28) : Theme.creux))
@@ -32,7 +36,7 @@ struct PastilleEnDirect: View {
     }
 }
 
-/// « Encourager » : un 💪 à un gymbro en séance, grisé une minute (`boutonEncouragerHTML`).
+/// « Encourager » : un mot à un gymbro en séance, grisé une minute (`boutonEncouragerHTML`).
 struct BoutonEncourager: View {
     @Environment(Application.self) private var application
     let pseudo: String
@@ -43,7 +47,7 @@ struct BoutonEncourager: View {
         Button {
             Task { await application.encourager(pseudo) }
         } label: {
-            Text("💪 " + (envoye ? "Envoyé" : "Encourager" + (grand ? " @" + pseudo : "")))
+            MotAvecSymbole(symbole: envoye ? "checkmark" : "hands.clap.fill", mot: envoye ? "Envoyé" : "Encourager" + (grand ? " @" + pseudo : ""))
                 .font(.system(size: 14, weight: .semibold))
                 .frame(maxWidth: grand ? .infinity : nil)
                 .padding(.horizontal, 14).padding(.vertical, grand ? 11 : 7)
@@ -103,7 +107,7 @@ struct CarteDirect: View {
                 HStack(spacing: 18) {
                     stat("\(r.series)", r.series > 1 ? "séries" : "série")
                     stat(JSONValeur.nombreFr(Double(r.volume), decimales: 0), "kg")
-                    if r.records > 0 { stat("🏆 \(r.records)", r.records > 1 ? "records" : "record") }
+                    if r.records > 0 { stat("\(r.records)", r.records > 1 ? "records" : "record") }
                     else if let m = r.minutes { stat("\(m)", "min") }
                     Spacer()
                 }
@@ -260,8 +264,8 @@ struct ZoneDuo: View {
                     HStack(spacing: 12) {
                         Image(systemName: "person.badge.plus").font(.system(size: 20)).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("S'entraîner avec un gymbro").font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary)
-                            Text("Il suit la même séance, avec ses charges").font(.caption).foregroundStyle(Theme.gris)
+                            Text("S'entraîner avec un gymbro").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.encre)
+                            Text("La même séance, chacun ses charges").font(.caption).foregroundStyle(Theme.gris)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
@@ -291,13 +295,13 @@ struct ZoneDuo: View {
                     switch d.statut {
                     case .attente:
                         Text("Invitation envoyée à @\(d.pseudo)").font(.system(size: 15, weight: .semibold))
-                        Text("Il la verra en ouvrant l'appli").font(.caption).foregroundStyle(Theme.gris)
+                        Text("Visible en ouvrant l'appli").font(.caption).foregroundStyle(Theme.gris)
                     case .acceptee:
                         Text("Avec @\(d.pseudo)").font(.system(size: 15, weight: .semibold))
-                        Text(p == nil ? "Il ouvre sa séance…" : p!.fini ? "A terminé sa séance ✓" : "En direct · séries partagées").font(.caption).foregroundStyle(p?.fini == false ? Theme.oliveTexte : Theme.gris)
+                        Text(p == nil ? "Ouvre sa séance…" : p!.fini ? "A terminé sa séance ✓" : "En direct · séries partagées").font(.caption).foregroundStyle(p?.fini == false ? Theme.oliveTexte : Theme.gris)
                     case .refusee, .terminee:
                         Text(d.statut == .refusee ? "@\(d.pseudo) ne peut pas maintenant" : "@\(d.pseudo) a quitté la séance à deux").font(.system(size: 15, weight: .semibold))
-                        Text(d.statut == .refusee ? "Invite quelqu'un d'autre ou continue seul" : "Tu continues seul").font(.caption).foregroundStyle(Theme.gris)
+                        Text(d.statut == .refusee ? "Invite quelqu'un d'autre, ou continue de ton côté" : "Tu continues de ton côté").font(.caption).foregroundStyle(Theme.gris)
                     }
                 }
                 Spacer()
@@ -373,7 +377,7 @@ struct FeuilleInviterDuo: View {
                     Section {
                         Text(s.champs["programmeId"]?.estVraiJS == true
                              ? "Ton gymbro reçoit ta séance **\(s.nom)** : mêmes exercices, dans le même ordre, avec **ses** charges. Vous voyez les séries de l'autre en direct, et chacun garde la séance dans son historique."
-                             : "Ton gymbro rejoint ta séance libre avec **ses** charges : il reçoit les exercices déjà ajoutés, et ceux que vous ajoutez ensuite se rajoutent d'un geste chez l'autre. Vous voyez les séries de l'autre en direct.")
+                             : "Ton gymbro rejoint ta séance libre avec **ses** charges, reçoit les exercices déjà ajoutés, et ceux que vous ajoutez ensuite se rajoutent d'un geste chez l'autre. Vous voyez les séries de l'autre en direct.")
                             .font(.callout).foregroundStyle(Theme.gris)
                     }
                 }
@@ -387,7 +391,7 @@ struct FeuilleInviterDuo: View {
                                 BulleGymbro(pseudo: l.pseudo, taille: 44, avatar: modele.profils[l.pseudo.lowercased()]?.avatar, cadre: live != nil ? "or" : nil)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text("@" + l.pseudo).font(.system(size: 16, weight: .semibold))
-                                    Text(invite ? "Il la verra en ouvrant l'appli" : live != nil ? "En séance en ce moment" : "").font(.caption).foregroundStyle(Theme.gris)
+                                    Text(invite ? "Visible en ouvrant l'appli" : live != nil ? "En séance en ce moment" : "").font(.caption).foregroundStyle(Theme.gris)
                                 }
                                 Spacer()
                                 Button(invite ? "Invité ✓" : "Inviter") {
@@ -395,7 +399,7 @@ struct FeuilleInviterDuo: View {
                                         if let m = await application.inviterDuo(l.pseudo) { message = m } else { try? await Task.sleep(for: .milliseconds(600)); fermer() }
                                     }
                                 }
-                                .buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.small).disabled(invite)
+                                .buttonStyle(.petit).disabled(invite)
                             }
                         }
                     } else { ProgressView() }
@@ -417,6 +421,21 @@ struct FeuilleInviterDuo: View {
     }
 }
 
+/// « Rejoindre », dans une ligne qui se touche en entier : le petit bouton corail, dessiné seulement.
+struct PastilleRejoindre: View {
+    var body: some View {
+        Text("Rejoindre")
+            .font(.system(size: 14, weight: .heavy, design: .rounded))
+            .foregroundStyle(.white)
+            .fixedSize()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Theme.corail, in: Capsule())
+            .background(Capsule().fill(Theme.corailOmbre).offset(y: 3))
+            .padding(.bottom, 3)
+    }
+}
+
 /// « @lea t'invite à sa séance » : la carte d'invitation, en tête de l'écran (`majBandeauInvitation`).
 struct BandeauInvitationDuo: View {
     @Environment(Application.self) private var application
@@ -427,18 +446,23 @@ struct BandeauInvitationDuo: View {
             let t = application.maintenant.timeIntervalSince1970 * 1000
             let n = application.exercicesDuoActuels(inv).count
             Button { ouvrir(inv) } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     BulleGymbro(pseudo: inv.pseudo, taille: 36)
+                    // Deux lignes, pas plus : le bandeau est posé sur l'écran, il en cache le moins possible.
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("@\(inv.pseudo) t'invite à sa séance").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.primary)
+                        ViewThatFits(in: .horizontal) {
+                            Text("@\(inv.pseudo) t'invite à sa séance")
+                            Text("@\(inv.pseudo) t'invite")
+                        }
+                        .font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
                         Text((inv.programme?.nom ?? "Séance libre") + (n > 0 ? " · \(n) exercice\(n > 1 ? "s" : "")" : "") + " · " + Direct.ilYA(inv.creeLe, maintenant: t))
-                            .font(.caption).foregroundStyle(Theme.gris)
+                            .font(.system(size: 12)).foregroundStyle(Theme.gris).lineLimit(1).minimumScaleFactor(0.85)
                     }
-                    Spacer()
-                    Text("Rejoindre").font(.system(size: 13, weight: .bold)).padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Capsule().fill(Theme.accent)).foregroundStyle(Theme.surAccent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    PastilleRejoindre()
                 }
-                .padding(12)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
                 .padding(.horizontal, 12)

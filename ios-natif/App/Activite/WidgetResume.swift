@@ -65,15 +65,15 @@ struct VueWidgetResume: View {
         ZStack {
             Circle().stroke(CouleursWidget.creux, lineWidth: epaisseur)
             Circle().trim(from: 0, to: r.part)
-                .stroke(r.reste < 0 ? CouleursWidget.alerte : CouleursWidget.olive, style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
+                .stroke(r.depasse ? CouleursWidget.alerte : CouleursWidget.olive, style: StrokeStyle(lineWidth: epaisseur, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
-                Text(ResumeWidget.nombre(abs(r.reste)))
+                Text((r.atteint ? "+" : "") + ResumeWidget.nombre(abs(r.reste)))
                     .font(.system(size: taille * 0.22, weight: .heavy, design: .rounded))
                     .foregroundStyle(CouleursWidget.encre)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                Text(r.reste < 0 ? "kcal de trop" : "kcal restantes")
+                Text(r.depasse ? "kcal de trop" : r.atteint ? "objectif atteint" : "kcal restantes")
                     .font(.system(size: taille * 0.085, weight: .semibold, design: .rounded))
                     .foregroundStyle(CouleursWidget.gris)
                     .lineLimit(1)
@@ -163,7 +163,7 @@ struct VueWidgetResume: View {
     private var rectangulaire: some View {
         if let r {
             VStack(alignment: .leading, spacing: 2) {
-                Text(r.reste < 0 ? "\(ResumeWidget.nombre(-r.reste)) kcal de trop" : "\(ResumeWidget.nombre(r.reste)) kcal restantes")
+                Text(r.depasse ? "\(ResumeWidget.nombre(-r.reste)) kcal de trop" : r.atteint ? "Objectif atteint" : "\(ResumeWidget.nombre(r.reste)) kcal restantes")
                     .font(.headline).widgetAccentable()
                 Text("Eau \(ResumeWidget.litres(r.eauBue)) / \(ResumeWidget.litres(r.eauBesoin)) L · \(ResumeWidget.nombre(r.proteines)) g prot.")
                     .font(.caption)

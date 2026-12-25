@@ -82,7 +82,7 @@ struct FeuilleRecettes: View {
                         modele.ouvrirFiche(ligne.id)
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(ligne.titre).foregroundStyle(.primary)
+                            Text(ligne.titre).foregroundStyle(Theme.encre)
                             Text(ligne.meta).font(.caption).foregroundStyle(Theme.gris)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -196,7 +196,7 @@ private struct LigneRecettePerso: View {
             Button(action: ajouter) {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(ligne.titre).foregroundStyle(.primary)
+                        Text(ligne.titre).foregroundStyle(Theme.encre)
                         Text(ligne.meta).font(.caption).foregroundStyle(Theme.gris)
                     }
                     Spacer(minLength: 8)
@@ -379,7 +379,7 @@ struct EditeurRecette: View {
                             recherche = ""
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(s.nom).foregroundStyle(.primary)
+                                Text(s.nom).foregroundStyle(Theme.encre)
                                 Text(s.meta).font(.caption).foregroundStyle(Theme.gris)
                             }
                         }
@@ -407,7 +407,8 @@ struct EditeurRecette: View {
                     }
                 }
             }
-            .navigationTitle(modele.titre)
+            // Court exprès : il tient entre « Annuler » et « Enregistrer ».
+            .navigationTitle(modele.existante ? "Ta recette" : "Recette")
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {

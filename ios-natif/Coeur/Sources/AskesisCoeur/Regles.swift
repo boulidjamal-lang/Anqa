@@ -36,8 +36,27 @@ public enum Regles {
 
     // MARK: L'objectif
 
-    /// Au-dessus de l'objectif de plus de 5 %, le jour l'a dépassé.
-    public static let depassement = 0.05
+    /// De combien on passe au-dessus de l'objectif sans l'avoir dépassé : 5 % ; 15 % en prise de masse, où manger un peu plus est
+    /// le but. La même limite partout : l'anneau, « Il te reste », le widget, Hector, « dans la cible » de Progrès.
+    static let depassement = 0.05, depassementMasse = 0.15
+    /// En dessous de l'objectif, un jour reste « dans la cible » jusqu'à 10 % de moins.
+    static let manque = 0.1
+}
+
+extension Cibles {
+    /// Où en est un jour face à son objectif de calories : il en reste, il est atteint, ou il est dépassé.
+    public enum Etat: Sendable { case reste, atteint, depasse }
+
+    /// La part de l'objectif qu'on peut manger en plus sans l'avoir dépassé.
+    public var marge: Double { objectif == .texte("masse") ? Regles.depassementMasse : Regles.depassement }
+
+    public func etat(mange kcal: Double) -> Etat {
+        if MathJS.arrondi(cible - kcal) >= 0 { return .reste }
+        return kcal > cible * (1 + marge) ? .depasse : .atteint
+    }
+
+    /// Le jour est « dans la cible » : pas plus de 10 % en dessous, sans l'avoir dépassé.
+    func dansLaCible(mange kcal: Double) -> Bool { cible > 0 && kcal >= cible * (1 - Regles.manque) && kcal <= cible * (1 + marge) }
 }
 
 extension Calculs {

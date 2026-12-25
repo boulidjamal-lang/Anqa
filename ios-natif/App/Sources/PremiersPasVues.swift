@@ -140,15 +140,10 @@ struct FeuilleInterets: View {
                 application.choisirInterets(Array(choisis))
             } label: {
                 Text("C'est parti")
-                    .font(.system(size: 17, weight: .bold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Capsule().fill(Theme.accent))
-                    .foregroundStyle(Theme.surAccent)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(BoutonOlive())
+            .padding(.bottom, 5)
             .disabled(choisis.isEmpty)
-            .opacity(choisis.isEmpty ? 0.5 : 1)
         }
         .padding(20)
         .presentationBackground(Theme.fond)

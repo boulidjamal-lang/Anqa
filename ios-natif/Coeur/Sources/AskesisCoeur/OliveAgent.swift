@@ -142,7 +142,7 @@ public enum OliveAgent {
                 ligne += "rien de noté"
             } else {
                 notes += 1
-                if abs(tot.kcal - t.cible) <= t.cible * 0.1 { dansLaCible += 1 }
+                if Regles.natives ? t.dansLaCible(mange: tot.kcal) : abs(tot.kcal - t.cible) <= t.cible * 0.1 { dansLaCible += 1 }
                 ligne += "\(nombre(tot.kcal)) / \(nombre(t.cible)) kcal, protéines \(nombre(tot.proteines)) / \(nombre(t.proteines)) g"
             }
             let seances = carnet.historique.filter { $0["date"] == .texte(jour) }.count
@@ -151,7 +151,7 @@ public enum OliveAgent {
             if poids > 0 { ligne += ", pesée \(nombre(poids, decimales: 1)) kg" }
             lignes.append(ligne + ".")
         }
-        lignes.append("Jours notés : \(notes) sur 7, dont \(dansLaCible) à moins de 10 % de l'objectif calorique.")
+        lignes.append("Jours notés : \(notes) sur 7, dont \(dansLaCible) \(Regles.natives ? "dans la cible (au plus 10 % en dessous et 5 % au-dessus de l'objectif calorique)" : "à moins de 10 % de l'objectif calorique").")
         return lignes.joined(separator: "\n")
     }
 

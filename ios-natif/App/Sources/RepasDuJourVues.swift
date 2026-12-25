@@ -100,7 +100,7 @@ struct EnTeteRepas: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(section.titre)
                                 .font(.system(size: 17, weight: .bold, design: .rounded))
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(Theme.encre)
                             HStack(spacing: 4) {
                                 Text(section.nombre)
                                 Image(systemName: "chevron.up").font(.system(size: 9, weight: .bold))
@@ -114,7 +114,7 @@ struct EnTeteRepas: View {
                                 .font(.system(size: 22, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .contentTransition(.numericText())
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(Theme.encre)
                             Text("kcal").font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
                         }
                     }

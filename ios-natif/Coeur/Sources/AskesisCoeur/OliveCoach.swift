@@ -107,7 +107,7 @@ public enum OliveParle {
     /// Ce que l'app sait de la journée, en lignes simples pour l'IA.
     static func journee(_ c: Contexte) -> String {
         let reste = c.kcalCible - c.kcalMange
-        let calories = reste >= 0 ? "\(nombre(reste)) kcal restantes" : "dépassement de \(nombre(-reste)) kcal"
+        let calories = reste >= 0 ? "\(nombre(reste)) kcal restantes" : Regles.natives && -reste <= c.kcalCible * Regles.depassement ? "objectif atteint, \(nombre(-reste)) kcal au-dessus" : "dépassement de \(nombre(-reste)) kcal"
         let repas = c.repasNotes.isEmpty ? "aucun pour l'instant" : c.repasNotes.joined(separator: ", ")
         return """
         - Calories : \(nombre(c.kcalMange)) kcal mangées sur un objectif de \(nombre(c.kcalCible)) kcal (\(calories)).

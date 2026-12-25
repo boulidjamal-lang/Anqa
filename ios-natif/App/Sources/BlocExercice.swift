@@ -164,9 +164,7 @@ struct BlocExercice: View, Equatable {
                 Spacer(minLength: 0)
                 if bandeau.proposition {
                     Button("Appliquer") { modele.appliquerSuggestion(ei) }
-                        .font(.footnote.weight(.semibold))
-                        .buttonStyle(.borderedProminent)
-                        .foregroundStyle(Theme.surAccent)
+                        .buttonStyle(.petit)
                     Button { modele.ignorerSuggestion(ei) } label: { Image(systemName: "xmark").toucherLarge() }
                         .accessibilityLabel("Ignorer la suggestion")
                 }

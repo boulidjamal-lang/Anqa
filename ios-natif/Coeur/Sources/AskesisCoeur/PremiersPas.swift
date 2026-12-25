@@ -6,7 +6,7 @@ import Foundation
 public struct PremiersPas: Equatable, Sendable {
     public struct Etape: Equatable, Sendable, Identifiable {
         public var id: String { cle }
-        /// `profil`, `repas`, `pas`, `muscu`, `cardio`.
+        /// `profil`, `repas`, `pas` (l'app : `sante`), `muscu`, `cardio`.
         public let cle: String
         public let titre: String
         public let sous: String
@@ -22,6 +22,14 @@ public struct PremiersPas: Equatable, Sendable {
     public var titre: String { reste > 0 ? "Premiers pas" : "Bravo, c'est parti !" }
     public var sousTitre: String { reste > 0 ? "Encore \(reste) étape\(reste > 1 ? "s" : "") pour bien démarrer" : "Tu connais l'essentiel de l'appli." }
     public var boutonMasquer: String { reste > 0 ? "Masquer" : "Fermer" }
+
+    /// Sur l'iPhone, Apple Santé donne les pas : l'étape la relie, au lieu de faire recopier un nombre. Faite dès qu'elle est reliée,
+    /// ou des pas notés à la main.
+    func avecSante(reliee: Bool) -> PremiersPas {
+        PremiersPas(etapes: etapes.map { e in
+            e.cle != "pas" ? e : Etape(cle: "sante", titre: "Relie Apple Santé", sous: "Tes pas et ton poids arrivent tout seuls", fait: e.fait || reliee)
+        })
+    }
 }
 
 extension Calculs {

@@ -265,10 +265,10 @@ struct SectionsCorps: View {
         }
         Section(ProgresCorps.titreCourbe) {
             if !corps.sansGraphique {
-                CourbeJours(etiquettes: corps.etiquettes, ligne: corps.tendance, points: corps.pesees, nomLigne: "Tendance 7 j", nomPoints: "Pesée", unite: "kg", couleur: Theme.olive)
+                CourbeJours(etiquettes: corps.etiquettes, ligne: corps.tendance, points: corps.pesees, nomLigne: "Tendance", nomPoints: "Pesée", unite: "kg", couleur: Theme.olive)
                     .frame(height: 220)
                     .padding(.vertical, 4)
-                    .accessibilityLabel("Courbe de poids : les pesées et leur moyenne sur 7 jours")
+                    .accessibilityLabel("Courbe de poids : les pesées et leur tendance")
             }
             Text(corps.note)
                 .font(.footnote)
@@ -774,7 +774,7 @@ struct SectionsRepas: View {
         if let constat = repas.constat {
             Section {
                 HStack(alignment: .top, spacing: 12) {
-                    Text("🍕").font(.title2).accessibilityHidden(true)
+                    TuileIcone(symbole: "calendar", taille: 34)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(constat.titre).font(.subheadline.weight(.semibold))
                         Text(constat.texte).font(.footnote).foregroundStyle(Theme.gris)

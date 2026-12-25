@@ -31,6 +31,8 @@ struct EcranRepas: View {
     @State private var coachEcrit = ""
     /// La fiche d'une recette ouverte depuis le coach.
     @State private var recetteCoach: RecetteDuCoach?
+    /// Ce qu'a donné la liaison avec Apple Santé (première étape des premiers pas).
+    @State private var messageSante: String?
     @Environment(DiscussionHector.self) private var hector
     /// Les repas ouverts, dont les aliments se lisent sous « Tes repas du jour » ; tous repliés à l'ouverture de l'app et d'un jour à
     /// l'autre : l'écran entier se voit alors sans défiler.
@@ -335,6 +337,11 @@ struct EcranRepas: View {
         } message: {
             Text(modele.message ?? "")
         }
+        .alert("Apple Santé", isPresented: Binding(get: { messageSante != nil }, set: { if !$0 { messageSante = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(messageSante ?? "")
+        }
         .sensoryFeedback(.impact(weight: .light), trigger: touches)
     }
 
@@ -346,6 +353,11 @@ struct EcranRepas: View {
             ajout = ModeleAjout(application: application, jour: modele.jour, repas: Calculs.repasDuMoment(heure: heure))
         case "pas":
             saisie = modele.saisie(.pas)
+        case "sante":
+            Task {
+                messageSante = await application.activerSante()
+                modele.rafraichir()
+            }
         case "muscu":
             application.seanceDemandee = "muscu"
         case "cardio":
@@ -479,116 +491,6 @@ struct EcranRepas: View {
     }
 }
 
-/// Ce qu'il reste à manger, ce qui a été mangé, et les protéines, glucides et lipides face à leur objectif.
-struct Resume: View {
-    let modele: ModeleRepas
-    /// Ouvre « Ta journée » : d'où vient l'objectif.
-    let detail: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(modele.reste >= 0 ? "Reste" : "Dépassé de")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.gris)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(ModeleRepas.nombre(abs(modele.reste)))
-                            .font(.system(size: 46, weight: .bold, design: .rounded))
-                            .contentTransition(.numericText())
-                            .foregroundStyle(modele.reste >= 0 ? Theme.encre : Theme.alerte)
-                        Text("kcal")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(Theme.gris)
-                    }
-                    Text("\(ModeleRepas.nombre(modele.totaux.kcal)) mangées sur \(ModeleRepas.nombre(modele.cibles.cible))")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.gris)
-                        .monospacedDigit()
-                }
-                Spacer(minLength: 12)
-                Anneau(avancement: modele.avancement, depasse: modele.reste < 0)
-                    .frame(width: 72, height: 72)
-            }
-            .accessibilityElement(children: .combine)
-
-            HStack(spacing: 14) {
-                BarreMacro(nom: "Protéines", mange: modele.totaux.proteines, objectif: modele.cibles.proteines, couleur: Theme.proteines)
-                BarreMacro(nom: "Glucides", mange: modele.totaux.glucides, objectif: modele.cibles.glucides, couleur: Theme.glucides)
-                BarreMacro(nom: "Lipides", mange: modele.totaux.lipides, objectif: modele.cibles.lipides, couleur: Theme.lipides)
-            }
-
-            if let prevue = modele.cibles.seancePrevue, modele.cibles.prevueObjectif > 0 {
-                Label("Séance prévue\(prevue.programmeNom?.texte.map { " (\($0))" } ?? "") : \(ModeleRepas.nombre(modele.cibles.prevueObjectif)) kcal déjà comptées dans l'objectif.", systemImage: "dumbbell.fill")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.gris)
-            }
-
-            Button(action: detail) {
-                HStack(spacing: 4) {
-                    Text(modele.depense).monospacedDigit()
-                    Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
-                }
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(Theme.accent)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Montre d'où vient l'objectif du jour")
-        }
-        .padding(18)
-        .carteOlive(22)
-    }
-}
-
-struct Anneau: View {
-    let avancement: Double
-    let depasse: Bool
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(Theme.creux, lineWidth: 9)
-            Circle()
-                .trim(from: 0, to: max(0.001, avancement))
-                .stroke(depasse ? Theme.alerte : Theme.olive, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.easeOut(duration: 0.5), value: avancement)
-            Text("\(Int((avancement * 100).rounded()))\u{a0}%")
-                .font(.caption.weight(.semibold))
-                .monospacedDigit()
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-struct BarreMacro: View {
-    let nom: String
-    let mange: Double
-    let objectif: Double
-    let couleur: Color
-
-    private var part: Double { objectif > 0 ? min(1, max(0, mange / objectif)) : 0 }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(nom).font(.caption).foregroundStyle(Theme.gris)
-            GeometryReader { geometrie in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.creux)
-                    Capsule().fill(couleur).frame(width: max(4, geometrie.size.width * part))
-                }
-            }
-            .frame(height: 6)
-            Text("\(ModeleRepas.nombre(mange)) / \(ModeleRepas.nombre(objectif))\u{a0}g")
-                .font(.caption.weight(.semibold))
-                .monospacedDigit()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(nom) : \(ModeleRepas.nombre(mange)) grammes sur \(ModeleRepas.nombre(objectif))")
-    }
-}
-
 /// L'aliment d'une recette dont on règle les ingrédients : son repas et son rang.
 struct IngredientsOuverts: Identifiable {
     let repas: String
@@ -637,7 +539,7 @@ extension ResumeWidget {
     static func publier(_ modele: ModeleRepas) {
         guard modele.estAujourdHui else { return }
         let r = ResumeWidget(jour: modele.jour, objectif: modele.cibles.cible, mange: modele.totaux.kcal, proteines: modele.totaux.proteines,
-                             proteinesObjectif: modele.cibles.proteines, eauBue: modele.eau.bu + EauEnAttente.attente(modele.jour), eauBesoin: modele.eau.besoin, pas: modele.pas.nombre)
+                             proteinesObjectif: modele.cibles.proteines, eauBue: modele.eau.bu + EauEnAttente.attente(modele.jour), eauBesoin: modele.eau.besoin, pas: modele.pas.nombre, marge: modele.cibles.marge)
         if r.ecrire() { WidgetCenter.shared.reloadTimelines(ofKind: "resume-jour") }
     }
 }

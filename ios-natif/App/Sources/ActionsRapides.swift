@@ -91,7 +91,7 @@ struct ResteIntent: AppIntent {
         let jour = ModeleRepas(application: a)
         guard jour.cibles.cible > 0 else { return .result(dialog: "Ton objectif n'est pas encore calculé : ouvre Askēsis.") }
         let kcal = jour.cibles.cible - jour.totaux.kcal, proteines = jour.cibles.proteines - jour.totaux.proteines
-        let calories = kcal >= 0 ? "Il te reste \(ResumeWidget.nombre(kcal)) calories" : "Tu as dépassé de \(ResumeWidget.nombre(-kcal)) calories"
+        let calories = jour.etat == .reste ? "Il te reste \(ResumeWidget.nombre(kcal)) calories" : jour.etat == .atteint ? "Ton objectif du jour est atteint" : "Tu as dépassé de \(ResumeWidget.nombre(-kcal)) calories"
         return .result(dialog: "\(calories)\(proteines > 1 ? " et \(ResumeWidget.nombre(proteines)) grammes de protéines à prendre." : ". Tes protéines sont faites.")")
     }
 }

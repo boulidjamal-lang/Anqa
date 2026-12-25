@@ -8,7 +8,8 @@ import AskesisCoeur
 /// parois), elle penche avec le téléphone et clapote quand on le secoue. Quand on ajoute de l'eau, le bouchon se dévisse, un filet tombe
 /// en accélérant et frappe la surface (ondes, gouttes, bulles), le niveau monte, puis le bouchon revient (le versement lui-même :
 /// `VersementEau`, dans le cœur, où plusieurs appuis de suite font une seule montée sans arrêt). Retirer de l'eau coupe le filet : le
-/// niveau descend, c'est tout.
+/// niveau descend, c'est tout. Après quelques secondes de calme, la houle s'éteint et la gourde dort : plus rien ne se redessine (la
+/// batterie), jusqu'à ce que l'eau change ou que le téléphone bouge.
 /// Repère : le coin haut gauche de la gourde (60 × 86), la toile déborde au-dessus (le filet) et autour (l'ombre).
 final class MoteurGourde {
     static let vide = VersementEau.vide, x0 = 30.0, source = VersementEau.source
@@ -31,6 +32,11 @@ final class MoteurGourde {
     var anim: VersementEau?
     private var chocSuivant = 0.0, goutteSuivante = 0.0, bulleSuivante = 0.0
     private var dernier = 0.0, reste = 0.0
+    /// L'horloge de la houle : elle s'arrête pendant le sommeil, l'eau reprend où elle en était. `vie` : la force de la houle, de 0 à 1.
+    private var houle = 0.0, vie = 1.0, calme = 0.0
+    private(set) var dort = false
+    /// Prévenu quand la gourde s'endort ou se réveille.
+    var sommeil: ((Bool) -> Void)?
 
     // MARK: Géométrie
 
@@ -64,12 +70,12 @@ final class MoteurGourde {
 
     /// La ligne de la surface : le niveau, l'inclinaison, les ondes simulées, la houle lente et le ménisque contre le verre.
     func surface(_ ySurf: Double) -> [CGPoint] {
-        let sec = t / 1000, pente = incl + inclTel, yMilieu = pivot(ySurf, pente)
+        let sec = houle / 1000, pente = incl + inclTel, yMilieu = pivot(ySurf, pente)
         return (0...Self.n).map { i in
             let x = Self.xg + (Self.xd - Self.xg) * Double(i) / Double(Self.n)
-            let houle = 0.42 * sin(x * 0.21 + sec * 1.6) + 0.26 * sin(x * 0.47 - sec * 2.3 + 1.3) + 0.12 * sin(x * 0.93 + sec * 3.1)
+            let onde = (0.42 * sin(x * 0.21 + sec * 1.6) + 0.26 * sin(x * 0.47 - sec * 2.3 + 1.3) + 0.12 * sin(x * 0.93 + sec * 3.1)) * vie
             let menisque = -0.75 * (exp(-(x - Self.xg) / 1.3) + exp(-(Self.xd - x) / 1.3))
-            return CGPoint(x: x, y: yMilieu + pente * (x - Self.x0) + h[i] + houle + menisque)
+            return CGPoint(x: x, y: yMilieu + pente * (x - Self.x0) + h[i] + onde + menisque)
         }
     }
 
@@ -124,12 +130,38 @@ final class MoteurGourde {
         }
     }
 
-    /// Ce qui bouge encore : de quoi décider si la gourde doit continuer à s'animer.
-    var energie: Double {
-        var e = 0.0
-        for i in 0...Self.n { e += abs(h[i]) + abs(v[i]) }
-        return e + abs(incl) * 60 + abs(vIncl) * 600 + abs(inclTel - inclCible) * 60 + abs(vTel) * 600 + abs(cible - part) * 80 + abs(vPart) * 400
-            + Double(gouttes.count + bulles.count) + abs((atteint ? 1 : 0) - ok) * 10 + abs(vOk) * 50 + (bouchon > 0 ? 1 : 0)
+    // MARK: Le sommeil
+
+    /// Un téléphone tenu tremble toujours un peu : en dessous de cet écart (moins de deux degrés), l'eau ne bouge pas pour ça.
+    private static let tremblement = 0.03
+
+    /// Plus rien ne bouge, à part la houle.
+    private var immobile: Bool {
+        anim == nil && gouttes.isEmpty && bulles.isEmpty && bouchon == 0 && ok == (atteint ? 1 : 0) && (eclat == 0 || t - eclat > 1200)
+            && abs(cible - part) < 0.002 && abs(vPart) < 0.0005 && abs(incl) < 0.02 && abs(inclTel - inclCible) < Self.tremblement
+            && zip(h, v).allSatisfy { abs($0) < 0.06 && abs($1) < 0.03 }
+    }
+
+    /// Trois secondes de calme, puis la houle s'éteint en quatre ; elle revient aussitôt que l'eau bouge.
+    private func somnoler(_ dt: Double) {
+        guard immobile else {
+            calme = 0
+            vie = min(1, vie + dt / 500)
+            return
+        }
+        calme += dt
+        if calme > 3000 { vie = max(0, vie - dt / 4000) }
+        if vie == 0 && !dort {
+            dort = true
+            sommeil?(true)
+        }
+    }
+
+    private func reveiller() {
+        calme = 0
+        guard dort else { return }
+        dort = false
+        sommeil?(false)
     }
 
     /// Avance la simulation jusqu'à `now` (millisecondes).
@@ -137,6 +169,8 @@ final class MoteurGourde {
         let dt = dernier > 0 ? min(100, now - dernier) : 16.7
         dernier = now
         t = now
+        houle += dt
+        somnoler(dt)
         if anim != nil { etapeVersement(now) }
         reste += dt
         var n = 0
@@ -149,6 +183,7 @@ final class MoteurGourde {
     func niveau(_ nouvelle: Double, immediat: Bool) {
         if immediat || dernier == 0 { part = nouvelle; vPart = 0 }
         cible = nouvelle
+        reveiller()
     }
 
     /// Verse ou retire de l'eau : `avantMl` → `apresMl` (`verserGourde`).
@@ -157,6 +192,7 @@ final class MoteurGourde {
         var a = anim ?? VersementEau(part: part, ml: avantMl, quota: quota)
         a.viser(ml: apresMl, quota: quota, now: now, bouchon: bouchon)
         anim = a
+        reveiller()
     }
 
     /// Le total noté a changé ailleurs que sur + et − : le niveau suit, sans filet.
@@ -174,7 +210,7 @@ final class MoteurGourde {
     /// Sans animation : le niveau du total noté, rien qui coule.
     func poser(_ nouvelle: Double, atteint nouveau: Bool) {
         anim = nil
-        t = 0; part = nouvelle; cible = nouvelle; vPart = 0; bouchon = 0
+        t = 0; houle = 0; vie = 1; part = nouvelle; cible = nouvelle; vPart = 0; bouchon = 0
         atteint = nouveau; ok = nouveau ? 1 : 0; vOk = 0
     }
 
@@ -217,12 +253,13 @@ final class MoteurGourde {
         // À plat (le haut sort de l'écran) ou à l'envers : l'effet s'efface.
         let poids = max(0, min(1, (haut.y - 0.12) / 0.3))
         inclCible = poids == 0 ? 0 : poids * max(-1.1, min(1.1, haut.x / max(haut.y, 0.12)))
+        if abs(inclTel - inclCible) > Self.tremblement { reveiller() }
     }
 
     /// Une secousse : l'eau, en retard sur la bouteille, monte du côté opposé au mouvement.
     func secouer(ax: Double, ay: Double) {
-        if abs(ax) > 0.8 { vIncl += max(-0.012, min(0.012, ax * 0.0012)) }
-        if abs(ay) > 1.2 { impulsion(Self.xg + Double.random(in: 0..<1) * (Self.xd - Self.xg), max(-1, min(1, ay * 0.12))) }
+        if abs(ax) > 0.8 { vIncl += max(-0.012, min(0.012, ax * 0.0012)); reveiller() }
+        if abs(ay) > 1.2 { impulsion(Self.xg + Double.random(in: 0..<1) * (Self.xd - Self.xg), max(-1, min(1, ay * 0.12))); reveiller() }
     }
 }
 
@@ -237,6 +274,9 @@ final class CapteursGourde {
         gestionnaire.deviceMotionUpdateInterval = 1.0 / 30
         gestionnaire.startDeviceMotionUpdates(to: .main) { [weak self] mouvement, _ in
             guard let self, let m = mouvement, let moteur = self.moteur else { return }
+            // Endormie, la gourde n'a besoin que d'un coup d'œil de temps en temps.
+            let rythme = moteur.dort ? 0.15 : 1.0 / 30
+            if self.gestionnaire.deviceMotionUpdateInterval != rythme { self.gestionnaire.deviceMotionUpdateInterval = rythme }
             // La pesanteur pointe vers le bas du monde : le haut est son opposé.
             moteur.pencher(haut: (-m.gravity.x, -m.gravity.y, -m.gravity.z))
             moteur.secouer(ax: m.userAcceleration.x * 9.81, ay: m.userAcceleration.y * 9.81)
@@ -307,7 +347,7 @@ extension MoteurGourde {
             e.fill(Self.pinceau(Array(fond.dropFirst(2).dropLast(2)), fin: 0.1, plein: 0.5), with: .color(Encre.noir))
             e.fill(Self.pinceau(pts, fin: 0.5, plein: 1.1), with: .color(Encre.noir))
             // Deux vaguelettes sous la surface, qui dérivent doucement, quand il y a assez d'eau pour elles.
-            let sec = t / 1000
+            let sec = houle / 1000
             for (x, creux, l, seuil) in [(18.5, 6.0, 10.0, 11.0), (33.5, 9.4, 6.5, 15.0)] where Self.vide - ySurf > seuil {
                 let cx = x + 1.3 * sin(sec * 0.5 + x), cy = ySurf + creux + 0.4 * sin(sec * 0.9 + x)
                 let vague = (0...12).map { i -> CGPoint in
@@ -419,7 +459,8 @@ extension MoteurGourde {
     }
 }
 
-/// La gourde à l'écran : elle s'anime tant qu'elle est visible (hors mouvement réduit, où elle reste une image fixe).
+/// La gourde à l'écran : elle s'anime tant qu'elle est visible et que l'eau bouge (hors mouvement réduit, où elle reste une image
+/// fixe).
 struct VueGourde: View {
     let moteur: MoteurGourde
     /// Le total noté, dessiné tel quel quand les animations sont réduites.
@@ -427,9 +468,10 @@ struct VueGourde: View {
     let atteint: Bool
     @Environment(\.accessibilityReduceMotion) private var sansMouvement
     @Environment(\.scenePhase) private var phase
+    @State private var dort = false
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: sansMouvement || phase != .active)) { ligne in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: sansMouvement || dort || phase != .active)) { ligne in
             Canvas { contexte, taille in
                 let echelle = min(Double(taille.width) / MoteurGourde.largeur, Double(taille.height) / MoteurGourde.hauteur)
                 var c = contexte
@@ -442,5 +484,10 @@ struct VueGourde: View {
         }
         .aspectRatio(MoteurGourde.largeur / MoteurGourde.hauteur, contentMode: .fit)
         .accessibilityHidden(true)
+        .onAppear {
+            // Elle s'endort pendant qu'elle se dessine : l'écran l'apprend juste après.
+            moteur.sommeil = { [weak moteur] oui in Task { @MainActor in dort = oui && moteur?.dort == true } }
+            dort = moteur.dort
+        }
     }
 }

@@ -83,8 +83,9 @@ struct SectionsResume: View {
             Section(ProgresResume.titreFaits) {
                 ForEach(resume.faits) { fait in
                     HStack(alignment: .top, spacing: 12) {
-                        Text(fait.icone)
-                            .font(.body)
+                        Image(systemName: TeinteFait.symbole(fait.icone))
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Theme.encre)
                             .frame(width: 34, height: 34)
                             .background(TeinteFait.couleur(fait.teinte).opacity(0.18), in: Circle())
                             .accessibilityHidden(true)
@@ -107,7 +108,7 @@ struct SectionsResume: View {
                     .font(.subheadline)
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(resume.serie).font(.subheadline.weight(.bold))
+                    MotAvecSymbole(symbole: "flame.fill", mot: resume.serie.replacingOccurrences(of: "🔥 ", with: "")).font(.subheadline.weight(.bold))
                     Text(resume.serieSuite).font(.footnote).foregroundStyle(Theme.gris)
                 }
             }
@@ -157,8 +158,18 @@ struct SectionsResume: View {
     }
 }
 
-/// La couleur d'un fait.
+/// La couleur d'un fait, et son symbole dessiné (le cœur garde l'emoji de l'appli web).
 enum TeinteFait {
+    static func symbole(_ emoji: String) -> String {
+        switch emoji {
+        case "🏆": return "trophy.fill"
+        case "🍕": return "calendar"
+        case "⚠️": return "arrow.down.right"
+        case "🥩": return "bolt.fill"
+        default: return "target"
+        }
+    }
+
     static func couleur(_ teinte: String) -> Color {
         switch teinte {
         case "or", "vert": return Theme.olive
@@ -201,7 +212,8 @@ struct CourbeHeros: View {
             texte(courbe.debut, 4 * k, hauteurTexte, .bottomLeading)
             texte(courbe.fin, courbe.abscisseFin * k, hauteurTexte, courbe.avecProjection ? .bottom : .bottomTrailing)
             if let bout = courbe.projection {
-                texte(courbe.valeurProjection, (bout.x + 9) * k, p(bout).y, .leading)
+                // Un bout tout en bas : le poids remonte au-dessus de la date, au lieu de la toucher.
+                texte(courbe.valeurProjection, (bout.x + 9) * k, min(p(bout).y, hauteurTexte - 21), .leading)
                 texte(courbe.dateProjection, (bout.x + 4) * k, hauteurTexte, .bottom)
             }
         }

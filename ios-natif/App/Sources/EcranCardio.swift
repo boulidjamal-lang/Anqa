@@ -66,7 +66,8 @@ struct CarteCardio: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(JSONValeur.chaineJS(ecran.minutes)) minutes actives cette semaine, \(ecran.conseil)")
-            HStack(spacing: 8) {
+            // En grands textes, elles passent à la ligne au lieu de se couper.
+            Flux(espace: 8) {
                 ForEach(Array(ecran.puces.enumerated()), id: \.offset) { rang, puce in
                     HStack(spacing: 6) {
                         Circle().fill(TeintesIntensite.fond(Double(rang + 1))).frame(width: 9, height: 9)
@@ -262,12 +263,10 @@ struct SectionsCardio: View {
         Section {
             Button(action: ajouter) {
                 Label(Calculs.EcranCardio.ajouter, systemImage: "plus")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .foregroundStyle(Theme.surAccent)
-                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(BoutonOlive(hauteur: 52))
+            // La place de son relief : la ligne de la liste le couperait.
+            .padding(.bottom, 5)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
         }

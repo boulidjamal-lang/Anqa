@@ -132,7 +132,7 @@ struct TuileBadge: View {
     var body: some View {
         VStack(spacing: 8) {
             Medaillon(badge: badge, taille: 54)
-            Text(badge.nom).font(.system(size: 14, weight: .bold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
+            Text(badge.nom).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
             Text(badge.detail).font(.system(size: 11.5)).foregroundStyle(Theme.gris).multilineTextAlignment(.center).lineLimit(2)
         }
         .frame(maxWidth: .infinity)

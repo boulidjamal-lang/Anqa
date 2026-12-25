@@ -337,12 +337,13 @@ public final class ModeleAjout: Identifiable {
         }
         let journee = JSONValeur.objet(Coffre.journeeOuverte(coffre.journees[jour]))
         let kcal = notes.reduce(0) { $0 + MathJS.nombre($1["kcal"], ou: 0) }
-        let cible = Calculs(coffre: coffre, aujourdHui: application.aujourdHui()).cibles(jour: jour).cible, mange = Calculs.totaux(journee).kcal
+        let cibles = Calculs(coffre: coffre, aujourdHui: application.aujourdHui()).cibles(jour: jour), cible = cibles.cible, mange = Calculs.totaux(journee).kcal
+        let atteint = Regles.natives && cibles.etat(mange: mange) == .atteint
         let reste = MathJS.arrondi(cible - mange), part = cible > 0 ? mange / cible : 0
         pied = Pied(titre: (Repas.libelles[repas] ?? repas) + " · " + ModeleRepas.nombre(kcal) + " kcal",
                     detail: "\(notes.count) aliment\(notes.count > 1 ? "s" : "") · "
-                        + (reste >= 0 ? "il te reste \(ModeleRepas.nombre(reste)) kcal aujourd’hui" : "objectif du jour dépassé de \(ModeleRepas.nombre(-reste)) kcal"),
-                    part: min(1, max(0, part)), depasse: part > 1, annulable: notes.count > depart)
+                        + (reste >= 0 ? "il te reste \(ModeleRepas.nombre(reste)) kcal aujourd’hui" : atteint ? "objectif du jour atteint (+\(ModeleRepas.nombre(-reste)) kcal)" : "objectif du jour dépassé de \(ModeleRepas.nombre(-reste)) kcal"),
+                    part: min(1, max(0, part)), depasse: part > 1 && !atteint, annulable: notes.count > depart)
     }
 
     /// La quantité d'un aliment noté, arrondie (`quantiteAliment`) : « 150 g », « 250 ml ».

@@ -415,7 +415,7 @@ private struct PageSante: View {
                                 santeEnCours = false
                             }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.petit)
                     }
                 }
             } header: {
@@ -650,7 +650,7 @@ private struct PageAffichage: View {
                     application.reafficherPremiersPas()
                     application.rappelTouche = "repas"
                 } label: {
-                    LigneVers(symbole: "flag.fill", titre: "Revoir les premiers pas", precision: "Les étapes pour bien démarrer, en haut de Repas")
+                    LigneVers(symbole: "flag.fill", titre: "Revoir les premiers pas", precision: "Les étapes pour bien démarrer, en haut de Jour")
                 }
                 Button { signalement = true } label: {
                     LigneVers(symbole: "exclamationmark.bubble.fill", titre: "Signaler un problème", precision: "Un bug, une idée : décris-le, il arrive à l'équipe")

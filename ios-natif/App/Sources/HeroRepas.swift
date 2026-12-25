@@ -85,6 +85,14 @@ struct ResumeRepas: View {
     /// Ouvre le profil (âge et taille manquants).
     let profil: () -> Void
 
+    private var titre: String {
+        switch modele.etat {
+        case .reste: return "Il te reste"
+        case .atteint: return "Objectif atteint"
+        case .depasse: return "Dépassement"
+        }
+    }
+
     private func part(_ mange: Double, _ objectif: Double) -> Double { objectif > 0 ? min(1, max(0, mange / objectif)) : 0 }
     private func fr(_ x: Double) -> String { ModeleRepas.nombre(x).replacingOccurrences(of: "\u{a0}", with: "\u{202f}") }
 
@@ -93,20 +101,20 @@ struct ResumeRepas: View {
         // chiffres en police arrondie. Chaque ligne qui peut rétrécir a une hauteur fixe : la liste mesurait la carte avec le texte à sa
         // taille normale, la dessinait avec le texte rétréci, et la page dépassait de la différence.
         VStack(spacing: 8) {
-            HStack(alignment: .center, spacing: 14) {
+            HStack(alignment: .center, spacing: 12) {
                 AnneauxConcentriques(kcal: part(modele.totaux.kcal, modele.cibles.cible), proteines: part(modele.totaux.proteines, modele.cibles.proteines),
                                      glucides: part(modele.totaux.glucides, modele.cibles.glucides), lipides: part(modele.totaux.lipides, modele.cibles.lipides),
-                                     depasse: modele.totaux.kcal > modele.cibles.cible * 1.02, centre: ModeleRepas.nombre(modele.totaux.kcal))
+                                     depasse: modele.etat == .depasse, centre: ModeleRepas.nombre(modele.totaux.kcal))
                     .frame(width: 134, height: 134)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(modele.reste >= 0 ? "Il te reste" : "Dépassement")
+                    Text(titre)
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .tracking(0.9)
                         .foregroundStyle(Theme.gris)
                         .textCase(.uppercase)
-                    (Text(fr(abs(modele.reste)))
+                    (Text((modele.etat == .atteint ? "+" : "") + fr(abs(modele.reste)))
                         .font(.system(size: 30, weight: .black, design: .rounded))
-                        .foregroundStyle(modele.reste >= 0 ? Theme.encre : Theme.alerte)
+                        .foregroundStyle(modele.etat == .depasse ? Theme.alerte : Theme.encre)
                         + Text("/\(fr(modele.cibles.cible))\u{a0}kcal")
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.gris))
@@ -178,8 +186,8 @@ struct ResumeRepas: View {
                 Text(nom)
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Spacer(minLength: 4)
+                    .minimumScaleFactor(0.6)
+                Spacer(minLength: 2)
                 (Text(ModeleRepas.nombre(mange)).fontWeight(.black).foregroundStyle(Theme.encre) + Text("/\(ModeleRepas.nombre(objectif))\u{a0}g").foregroundStyle(Theme.gris))
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .monospacedDigit()
@@ -216,7 +224,7 @@ struct ResumeRepas: View {
 /// La semaine du jour affiché : un mini-anneau par jour (calories du jour face à l'objectif), en roulette — les jours défilent au-dessus
 /// d'un trait d'encre fixe au centre ; le jour au centre est le jour affiché, en grand, les voisins restent droits et s'estompent un
 /// peu vers les bords (`renderSemaine`). Une journée réussie (90 % de l'objectif et plus, sans le dépasser) a son anneau rempli de blanc ; une journée
-/// au-delà de son objectif a son anneau rouge. Chaque jour passé vibre un peu. Le mois ne s'écrit pas : un autre jour qu'aujourd'hui a sa
+/// qui l'a dépassé (`Cibles.etat`) a son anneau rouge. Chaque jour passé vibre un peu. Le mois ne s'écrit pas : un autre jour qu'aujourd'hui a sa
 /// date dans l'en-tête, avec le retour (`SalutDemarrage`).
 struct SemaineRepas: View {
     static let hauteur: CGFloat = 80

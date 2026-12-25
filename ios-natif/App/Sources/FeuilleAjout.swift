@@ -643,9 +643,9 @@ struct PanneauPortion: View {
                     .font(.footnote)
                 Spacer()
                 Button(action: ajouter) {
-                    Text("Ajouter").fontWeight(.semibold).foregroundStyle(Theme.surAccent).padding(.horizontal, 8)
+                    Text("Ajouter").padding(.horizontal, 8)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.petit)
                 .disabled(!portion.possible)
             }
         }

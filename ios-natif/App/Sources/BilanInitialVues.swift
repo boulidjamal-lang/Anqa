@@ -59,17 +59,18 @@ struct FeuilleBilanInitial: View {
 
     private func option(_ titre: String, _ sous: String?, _ symbole: String, choisi: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 14) {
+            HStack(spacing: sous == nil ? 10 : 14) {
                 Image(systemName: symbole)
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(Theme.encre)
                     .frame(width: 42, height: 42)
                     .background(Theme.creux, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(titre).font(.headline).foregroundStyle(Theme.encre)
+                    // « Homme » et « Femme », côte à côte : le mot rapetisse sur un petit iPhone, il ne se coupe pas.
+                    Text(titre).font(.headline).foregroundStyle(Theme.encre).lineLimit(sous == nil ? 1 : nil).minimumScaleFactor(0.6)
                     if let sous { Text(sous).font(.footnote).foregroundStyle(Theme.gris).multilineTextAlignment(.leading) }
                 }
-                Spacer(minLength: 4)
+                Spacer(minLength: 0)
                 if choisi { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
             }
             .padding(14)
@@ -136,7 +137,7 @@ struct FeuilleBilanInitial: View {
 
     @ViewBuilder
     private func activite(_ modele: ModeleBilanInitial) -> some View {
-        entete("Ton quotidien", "figure.walk", "Elle sert à estimer ta dépense les jours où tes pas ne sont pas notés.")
+        entete("Ton quotidien", "figure.walk", "Il sert à estimer ta dépense les jours où tes pas ne sont pas notés.")
         let symboles = ["chair.lounge", "figure.walk", "figure.run", "hammer"]
         VStack(spacing: 10) {
             ForEach(Array(BilanInitial.activites.enumerated()), id: \.offset) { i, a in

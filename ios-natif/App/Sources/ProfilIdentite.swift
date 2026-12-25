@@ -69,7 +69,7 @@ struct FeuilleProfilPerso: View {
                     Button { feuillePseudo = true } label: {
                         LabeledContent("Nom d'utilisateur", value: application.pseudo.map { "@" + $0 } ?? "Pas encore choisi")
                     }
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.encre)
                     if application.pseudo != nil {
                         Toggle("Partager mes séances avec mes gymbros", isOn: Binding(get: { partage }, set: { v in
                             partage = v

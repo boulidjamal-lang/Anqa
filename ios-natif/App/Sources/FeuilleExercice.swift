@@ -595,9 +595,11 @@ struct CourbeExercice: View {
         .chartYScale(domain: etendue)
         .chartXAxis {
             AxisMarks(values: reperes) { valeur in
-                AxisValueLabel {
-                    if let x = valeur.as(Double.self), courbe.dates.indices.contains(Int(x.rounded())) {
-                        Text(courbe.dates[Int(x.rounded())]).font(.caption2)
+                // La première date part du bord gauche, la dernière finit au bord droit : aucune n'est coupée.
+                let rang = Int((valeur.as(Double.self) ?? 0).rounded())
+                AxisValueLabel(anchor: rang == 0 ? .topLeading : rang >= courbe.dates.count - 1 ? .topTrailing : .top) {
+                    if courbe.dates.indices.contains(rang) {
+                        Text(courbe.dates[rang]).font(.caption2)
                     }
                 }
             }

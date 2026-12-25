@@ -268,6 +268,8 @@ public final class ModeleRepas {
 
     /// Ce qu'il reste à manger aujourd'hui (négatif : l'objectif est dépassé).
     public var reste: Double { cibles.cible - totaux.kcal }
+    /// Où en est la journée : il en reste, l'objectif est atteint (5 % de plus, c'est encore lui), ou il est dépassé.
+    public var etat: Cibles.Etat { cibles.etat(mange: totaux.kcal) }
     public var estAujourdHui: Bool { jour == application.aujourdHui() }
     /// La part de l'objectif déjà mangée, de 0 à 1.
     public var avancement: Double { cibles.cible > 0 ? min(1, max(0, totaux.kcal / cibles.cible)) : 0 }
@@ -330,7 +332,7 @@ public final class ModeleRepas {
         let ecart = Jours.ecart(de: aujourdHui, a: jour) ?? 0
         conseilsDuJour = ecart < 0 ? [:] : ModeleRepas.conseils(cible: cibles.cible, mange: totaux.kcal, vides: sections.filter { $0.aliments.isEmpty }.map(\.id),
                                                                 heure: ecart == 0 ? calculs.heureDe(application.horloge() * 1000) : nil)
-        premiersPas = calculs.premiersPas()
+        premiersPas = calculs.premiersPas().map { Regles.natives && application.sourceSante != nil ? $0.avecSante(reliee: application.santeConnectee) : $0 }
         partsMemo = [:]
         depassesMemo = [:]
         donnees += 1

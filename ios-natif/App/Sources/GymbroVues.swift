@@ -263,11 +263,11 @@ struct EcranGymbro: View {
                         HStack(spacing: 12) {
                             BulleGymbro(pseudo: inv.pseudo, taille: 36)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("@\(inv.pseudo) t'invite à sa séance").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.primary)
+                                Text("@\(inv.pseudo) t'invite à sa séance").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Theme.encre)
                                 Text(inv.programme?.nom ?? "Séance libre").font(.caption).foregroundStyle(Theme.gris)
                             }
                             Spacer()
-                            Text("Rejoindre").font(.system(size: 13, weight: .bold)).padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Theme.accent)).foregroundStyle(Theme.surAccent)
+                            PastilleRejoindre()
                         }
                     }
                 }
@@ -284,7 +284,7 @@ struct EcranGymbro: View {
                 let qui = noms.prefix(2).map { "@" + $0 }.joined(separator: ", ") + (noms.count > 2 ? " et \(noms.count - 2) autre\(noms.count > 3 ? "s" : "")" : "")
                 Section {
                     HStack(spacing: 10) {
-                        Text("💪").font(.title3)
+                        Image(systemName: "hands.clap.fill").font(.title3).foregroundStyle(Theme.accent).accessibilityHidden(true)
                         Text("**\(modele.respectsRecus.count) respect\(modele.respectsRecus.count > 1 ? "s" : "")** reçu\(modele.respectsRecus.count > 1 ? "s" : "") de \(qui)")
                             .font(.subheadline)
                     }
@@ -298,7 +298,7 @@ struct EcranGymbro: View {
                         Text(modele.amis.isEmpty ? "Ton fil est vide" : "Rien de neuf pour l'instant").font(.headline)
                         Text(modele.amis.isEmpty ? "Ajoute des gymbros pour voir leurs séances ici et les encourager." : "Aucune séance partagée par tes gymbros ces 14 derniers jours.")
                             .font(.callout).foregroundStyle(Theme.gris).multilineTextAlignment(.center)
-                        Button(modele.amis.isEmpty ? "Ajouter un gymbro" : "Mes gymbros") { modele.onglet = .amis }.buttonStyle(.borderedProminent).tint(Theme.accent)
+                        Button(modele.amis.isEmpty ? "Ajouter un gymbro" : "Mes gymbros") { modele.onglet = .amis }.buttonStyle(.petit)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -323,14 +323,14 @@ struct EcranGymbro: View {
                         HStack(spacing: 10) {
                             BulleGymbro(pseudo: s.pseudo, taille: 40, avatar: modele.profils[s.pseudo.lowercased()]?.avatar)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("@" + s.pseudo).font(.system(size: 16, weight: .bold)).foregroundStyle(.primary)
+                                Text("@" + s.pseudo).font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.encre)
                                 Text("\(modele.date(s)) · \(r.titre)").font(.system(size: 12.5)).foregroundStyle(Theme.gris)
                             }
                         }
                     }
                     .buttonStyle(.plain)
                     Spacer()
-                    if record != nil { Text("🏆 Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.oliveTexte) }
+                    if record != nil { MotAvecSymbole(symbole: "trophy.fill", mot: "Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.oliveTexte) }
                     Menu {
                         Button("Signaler", systemImage: "flag") { signalement = s.pseudo }
                         Button("Bloquer", systemImage: "hand.raised", role: .destructive) { blocage = s.pseudo }
@@ -390,7 +390,7 @@ struct EcranGymbro: View {
                         Text(modele.mesure == .saison && !modele.amis.isEmpty ? "Tes gymbros apparaissent ici dès qu'ils ouvrent l'appli à jour : celui qui a le plus d'XP de la saison mène."
                              : "Invite des amis : chaque semaine, vous verrez qui a soulevé le plus, qui s'est entraîné le plus souvent et qui ne lâche rien.")
                             .font(.callout).foregroundStyle(Theme.gris).multilineTextAlignment(.center)
-                        if modele.amis.isEmpty { Button("Inviter un ami") { modele.onglet = .amis }.buttonStyle(.borderedProminent).tint(Theme.accent) }
+                        if modele.amis.isEmpty { Button("Inviter un ami") { modele.onglet = .amis }.buttonStyle(.petit) }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -412,7 +412,7 @@ struct EcranGymbro: View {
                 } footer: {
                     if let defi = Gymbro.defi(liste, mesure: modele.mesure.rawValue) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(texteEnGras(defi)).font(.callout).foregroundStyle(.primary)
+                            Text(texteEnGras(defi)).font(.callout).foregroundStyle(Theme.encre)
                             Text(modele.periodeClassement).font(.footnote).foregroundStyle(Theme.gris)
                         }
                         .padding(.top, 6)
@@ -444,8 +444,8 @@ struct EcranGymbro: View {
                         }
                         Spacer()
                         let l = modele.lien(pseudo)
-                        if l == nil { Button("Ajouter") { Task { await modele.demander(pseudo) } }.buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.small) }
-                        else if let l, l.recue && !l.acceptee { Button("Accepter") { Task { await modele.repondre(pseudo, accepter: true) } }.buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.small) }
+                        if l == nil { Button("Ajouter") { Task { await modele.demander(pseudo) } }.buttonStyle(.petit) }
+                        else if let l, l.recue && !l.acceptee { Button("Accepter") { Task { await modele.repondre(pseudo, accepter: true) } }.buttonStyle(.petit) }
                     }
                 }
             } header: { Text("Ajouter un gymbro") }
@@ -456,7 +456,7 @@ struct EcranGymbro: View {
                             BulleGymbro(pseudo: l.pseudo, taille: 38)
                             Text("@" + l.pseudo).font(.system(size: 16, weight: .semibold))
                             Spacer()
-                            Button("Accepter") { Task { await modele.repondre(l.pseudo, accepter: true) } }.buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.small)
+                            Button("Accepter") { Task { await modele.repondre(l.pseudo, accepter: true) } }.buttonStyle(.petit)
                             Button("Refuser") { Task { await modele.repondre(l.pseudo, accepter: false) } }.buttonStyle(.bordered).controlSize(.small)
                         }
                     }
@@ -471,7 +471,7 @@ struct EcranGymbro: View {
                             HStack(spacing: 12) {
                                 BulleGymbro(pseudo: l.pseudo, taille: 42, avatar: p?.avatar)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text("@" + l.pseudo).font(.system(size: 16, weight: .semibold)).foregroundStyle(.primary)
+                                    Text("@" + l.pseudo).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.encre)
                                     if let bio = p?.bio, !bio.isEmpty { Text(bio).font(.system(size: 12.5)).foregroundStyle(Theme.gris).lineLimit(2).multilineTextAlignment(.leading) }
                                 }
                                 Spacer()

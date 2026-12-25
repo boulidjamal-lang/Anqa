@@ -386,10 +386,8 @@ struct FeuilleAnalyseIA: View {
             } label: {
                 let kcal = JSONValeur.nombreFr(modele.total.kcal, decimales: 0)
                 Text(modele.detecte.estRecette ? modele.bouton : "\(modele.bouton) · \(kcal) kcal")
-                    .font(.headline).frame(maxWidth: .infinity).frame(height: 50)
-                    .foregroundStyle(Theme.surAccent)
-                    .background(modele.peutAjouter ? Theme.accent : Theme.gris, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
+            .buttonStyle(BoutonOlive(hauteur: 52))
             .disabled(!modele.peutAjouter)
         }
         .padding(.horizontal, 16).padding(.vertical, 10)

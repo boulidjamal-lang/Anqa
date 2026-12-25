@@ -30,6 +30,19 @@ enum TonIcone {
     }
 }
 
+/// Un petit symbole dessiné devant un mot (« Record » et son trophée), à la taille et à la couleur du texte.
+struct MotAvecSymbole: View {
+    let symbole: String
+    let mot: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbole).imageScale(.small).accessibilityHidden(true)
+            Text(mot)
+        }
+    }
+}
+
 /// Une icône sur une tuile arrondie (le style d'Olive), dans son ton.
 struct TuileIcone: View {
     let symbole: String

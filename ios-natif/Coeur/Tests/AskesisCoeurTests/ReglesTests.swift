@@ -693,3 +693,98 @@ final class ReglesAlimentsTests: XCTestCase {
         XCTAssertNil(RechercheAliments.portionOFF([:]))
     }
 }
+
+/// La tendance du poids, et la seule limite au-dessus de l'objectif.
+final class ReglesTendanceTests: XCTestCase {
+    private func natives(_ essai: () -> Void) {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        essai()
+    }
+
+    /// Du bruit toujours pareil, d'une demi-livre en gros.
+    private func bruit(_ i: Int) -> Double { 0.35 * sin(Double(i) * 1.9) + 0.25 * sin(Double(i) * 0.83 + 1) }
+
+    func testLaTendanceNEstPlusEnRetard() {
+        // 100 g de moins par jour, pendant deux mois.
+        let poids: [Double?] = (0..<60).map { 80 - 0.1 * Double($0) + bruit($0) }
+        let vrai = 80 - 0.1 * 59.0
+        XCTAssertGreaterThan(moyenneGlissante(poids, 7).last!! - vrai, 0.2, "l'appli web : trois jours de retard")
+        natives {
+            let t = moyenneGlissante(poids, 7)
+            XCTAssertEqual(t.last!!, vrai, accuracy: 0.2)
+            for i in 14..<50 { XCTAssertEqual(t[i]!, 80 - 0.1 * Double(i), accuracy: 0.2, "jour \(i)") }
+            // Les deux dernières semaines, la ligne passe au milieu des points, plus au-dessus.
+            let ecarts = (46..<60).map { poids[$0]! - t[$0]! }
+            XCTAssertEqual(ecarts.reduce(0, +) / 14, 0, accuracy: 0.1)
+            XCTAssertEqual(rythmeTendance(Array(t.suffix(30)))!, -0.7, accuracy: 0.08)
+        }
+    }
+
+    func testUnPoidsStableResteStable() {
+        natives {
+            let t = moyenneGlissante((0..<60).map { 74 + bruit($0) }, 7).compactMap { $0 }
+            XCTAssertEqual(t.count, 60)
+            XCTAssertLessThan(t.suffix(45).max()! - t.suffix(45).min()!, 0.5)
+        }
+    }
+
+    func testLesTrousEtLesPeseesFausses() {
+        natives {
+            XCTAssertEqual(moyenneGlissante([nil, 75, nil], 7), [nil, nil, nil], "une seule pesée ne fait pas une tendance")
+            // Une balance d'un autre, un jour : la ligne ne la suit pas.
+            var poids: [Double?] = (0..<30).map { 75 + bruit($0) }
+            poids[15] = 91
+            let t = moyenneGlissante(poids, 7)
+            XCTAssertEqual(t[15]!, 75, accuracy: 0.5)
+            // Trois de suite : le poids a vraiment changé, la ligne repart de là.
+            for i in 24..<30 { poids[i] = 82 + bruit(i) }
+            let u = moyenneGlissante(poids, 7)
+            XCTAssertEqual(u[23]!, 75, accuracy: 0.5)
+            XCTAssertEqual(u[29]!, 82, accuracy: 0.5)
+            // Une pesée par semaine suffit ; un mois et demi sans rien coupe la ligne ; après la dernière, elle tient six jours.
+            var rares = [Double?](repeating: nil, count: 120)
+            for i in stride(from: 0, through: 42, by: 7) { rares[i] = 80 - 0.05 * Double(i) }
+            for i in stride(from: 90, through: 104, by: 7) { rares[i] = 74 }
+            let v = moyenneGlissante(rares, 7)
+            XCTAssertEqual(v[24]!, 78.8, accuracy: 0.2)
+            XCTAssertEqual(v[48], v[42])
+            XCTAssertNil(v[60])
+            XCTAssertEqual(v[97]!, 74, accuracy: 0.2)
+            XCTAssertNotNil(v[110])
+            XCTAssertNil(v[111])
+        }
+    }
+
+    func testUneSeuleLimiteAuDessusDeLObjectif() {
+        var cibles = Calculs(coffre: Coffre(), aujourdHui: "2026-12-25").cibles(jour: "2026-12-25")
+        cibles.cible = 2000
+        cibles.objectif = "seche"
+        XCTAssertEqual([1500, 2000.4, 2001, 2100, 2101].map { cibles.etat(mange: $0) }, [.reste, .reste, .atteint, .atteint, .depasse])
+        XCTAssertEqual([1799, 1800, 2100, 2101].map { cibles.dansLaCible(mange: $0) }, [false, true, true, false])
+        // En prise de masse, un peu plus n'est pas un écart.
+        cibles.objectif = "masse"
+        XCTAssertEqual([2101, 2300, 2301].map { cibles.etat(mange: $0) }, [.atteint, .atteint, .depasse])
+    }
+
+    func testLeJourDepasseAuDelaDe5() {
+        func coffre(_ plus: Double, _ objectif: JSONValeur) -> Coffre {
+            var c = Coffre()
+            c.journees["2026-12-24"] = ["goal": objectif, "weight": 74, "meals": ["lunch": [["name": "Riz", "grams": 100, "kcal": 1]]]]
+            let cible = Calculs(coffre: c, aujourdHui: "2026-12-25").cibles(jour: "2026-12-24").cible
+            c.journees["2026-12-24"]!["meals"]!["lunch"] = [["name": "Riz", "grams": 100, "kcal": .nombre(cible * (1 + plus))]]
+            return c
+        }
+        func depasse(_ plus: Double, _ objectif: JSONValeur) -> Bool { Calculs(coffre: coffre(plus, objectif), aujourdHui: "2026-12-25").depasseLeJour("2026-12-24") }
+        XCTAssertTrue(depasse(0.03, "maintien"), "l'appli web : 2 %")
+        natives {
+            XCTAssertFalse(depasse(0.04, "maintien"))
+            XCTAssertTrue(depasse(0.06, "maintien"))
+            XCTAssertFalse(depasse(0.1, "masse"))
+            XCTAssertTrue(depasse(0.2, "masse"))
+            // Progrès compte pareil.
+            func dans(_ plus: Double) -> Int { Calculs(coffre: coffre(plus, "maintien"), aujourdHui: "2026-12-25").seriesProgres().bilan(.jours7).dansLaCible }
+            XCTAssertEqual([-0.12, -0.08, 0.04, 0.08].map(dans), [0, 1, 1, 0])
+        }
+    }
+}

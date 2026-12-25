@@ -104,9 +104,9 @@ struct FicheGymbroVue: View {
                     Text(bio).font(.callout).multilineTextAlignment(.center)
                 }
                 VStack(spacing: 3) {
-                    let ligne1 = [f.depuis.isEmpty ? "" : "Membre depuis " + f.depuis, f.palier.isEmpty ? "" : "🏅 " + f.palier].filter { !$0.isEmpty }
+                    let ligne1 = [f.depuis.isEmpty ? "" : "Membre depuis " + f.depuis, f.palier].filter { !$0.isEmpty }
                     if !ligne1.isEmpty { Text(ligne1.joined(separator: " · ")) }
-                    Text(f.ceMois + " · 🔥 " + f.serie)
+                    Text(f.ceMois + " · " + f.serie)
                 }
                 .font(.caption).foregroundStyle(Theme.gris).multilineTextAlignment(.center)
             }
@@ -175,7 +175,7 @@ struct FicheGymbroVue: View {
         Section {
             ForEach(Array(f.records.enumerated()), id: \.offset) { _, r in
                 HStack(spacing: 10) {
-                    Text("🏆")
+                    Image(systemName: "trophy.fill").foregroundStyle(Theme.oliveTexte).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(r.nom).font(.system(size: 15, weight: .semibold))
                         Text(r.detail).font(.caption).foregroundStyle(Theme.gris)
@@ -210,7 +210,7 @@ struct FicheGymbroVue: View {
                     Text("\(m.maPart) %").font(.system(size: 12)).foregroundStyle(Theme.gris).monospacedDigit().frame(width: 44, alignment: .trailing)
                 }
             }
-        } header: { Text("Ce qu'il travaille · 30 jours") }
+        } header: { Text("Muscles travaillés · 30 jours") }
     }
 
     private func duels(_ f: FaceAFace) -> some View {
@@ -253,7 +253,7 @@ struct FicheGymbroVue: View {
                     HStack {
                         Text(s.titre).font(.system(size: 16, weight: .bold))
                         Spacer()
-                        if s.record { Text("🏆 Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.oliveTexte) }
+                        if s.record { MotAvecSymbole(symbole: "trophy.fill", mot: "Record").font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.oliveTexte) }
                     }
                     Text(s.infos).font(.caption).foregroundStyle(Theme.gris)
                     ForEach(Array(s.exos.enumerated()), id: \.offset) { _, e in

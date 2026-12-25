@@ -16,8 +16,13 @@ struct ResumeWidget: Codable, Equatable {
     var eauBue: Double
     var eauBesoin: Double
     var pas: Double
+    /// Ce qu'on peut manger de plus que l'objectif sans l'avoir dépassé (`Cibles.marge`) ; absent des résumés d'avant.
+    var marge: Double? = nil
 
     var reste: Double { objectif - mange }
+    var depasse: Bool { mange > objectif * (1 + (marge ?? 0.05)) }
+    /// Au-dessus de l'objectif, mais à peine : il est atteint.
+    var atteint: Bool { reste.rounded() < 0 && !depasse }
     var part: Double { objectif > 0 ? min(1, max(0, mange / objectif)) : 0 }
     var partEau: Double { eauBesoin > 0 ? min(1, eauBue / eauBesoin) : 0 }
 

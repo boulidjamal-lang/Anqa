@@ -490,7 +490,7 @@ extension Calculs {
         }
 
         // 2. Objectif dépassé, remis dans la semaine.
-        if totals.kcal > 0 && !(reste >= -t.cible * 0.05) {
+        if totals.kcal > 0 && !(reste >= -t.cible * (Regles.natives ? t.marge : 0.05)) {
             var ecarts = 0.0, n = 0.0
             for k in 1...7 {
                 let d = Jours.decaler(jour, -k)
@@ -736,7 +736,7 @@ extension Calculs {
         }
 
         // 13. Bonnes nouvelles.
-        if totals.kcal > 0 && !(reste < -t.cible * 0.05) {
+        if totals.kcal > 0 && !(reste < -t.cible * (Regles.natives ? t.marge : 0.05)) {
             let nom = qui.isEmpty ? "" : " " + echapper(qui)
             if reste >= 0 && reste <= t.cible * 0.1 && manqueP <= 20 {
                 let fin = "\(variante("fin", ["Belle journée", "Journée réussie", "Du beau travail"]))\(nom) !"
