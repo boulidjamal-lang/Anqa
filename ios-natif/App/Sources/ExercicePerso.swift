@@ -60,7 +60,7 @@ struct FeuilleExercicePerso: View {
                         .autocorrectionDisabled()
                 }
             }
-            .navigationTitle(nouveau ? "Nouvel exercice" : "Modifier l'exercice")
+            .navigationTitle(nouveau ? "Nouvel exercice" : "Exercice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

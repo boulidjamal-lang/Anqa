@@ -41,7 +41,7 @@ struct FeuillePseudo: View {
                     }
                 }
             }
-            .navigationTitle(application.pseudo == nil ? "Ton nom" : "Nom d'utilisateur")
+            .navigationTitle("Ton nom")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

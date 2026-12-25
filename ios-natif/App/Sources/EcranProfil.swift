@@ -310,7 +310,7 @@ private struct FeuilleSignalement: View {
                     }
                 }
             }
-            .navigationTitle("Signaler un problème")
+            .navigationTitle("Signaler")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { BoutonAnnuler(titre: envoye ? "Fermer" : "Annuler") }

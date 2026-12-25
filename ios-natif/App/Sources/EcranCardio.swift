@@ -449,7 +449,7 @@ struct FeuilleCardio: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(saisie.titre)
+            .navigationTitle("Séance cardio")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { BoutonAnnuler() }
