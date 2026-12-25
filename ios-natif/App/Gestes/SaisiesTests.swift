@@ -114,6 +114,37 @@ final class SaisiesTests: XCTestCase {
         XCTAssertTrue(bouton("Dîner, 260").waitForExistence(timeout: 5), "il est passé au dîner")
     }
 
+    /// Les valeurs d'un aliment, d'après son étiquette : le champ vidé attend le nouveau nombre, il ne reprend pas l'ancien.
+    func testCorrigerLesValeursDUnAliment() {
+        ouvrir("quantite", "Enregistrer")
+        let volet = contenant("Corriger les valeurs")
+        amener(volet)
+        volet.tap()
+        attendre(1)
+        let calories = champ("Calories pour 100")
+        amener(calories)
+        calories.tap()
+        attendre(1)
+        calories.typeText(XCUIKeyboardKey.delete.rawValue)
+        attendre(0.6)
+        photo("valeur-videe")
+        calories.typeText("145")
+        attendre(0.6)
+        photo("valeur-corrigee")
+        XCTAssertEqual(calories.value as? String, "145", "l'ancien nombre est revenu dans le champ vidé")
+        XCTAssertTrue(contenant("261").exists, "les calories de la portion suivent")
+    }
+
+    /// La recherche d'un gymbro garde chaque lettre, même tapée vite.
+    func testChercherUnGymbroGardeChaqueLettre() {
+        ouvrir("gymbro-amis", "Mes gymbros")
+        let nom = app.textFields.firstMatch
+        amener(nom)
+        taper("lea.muscu.paris", dans: nom)
+        XCTAssertEqual(nom.value as? String, "lea.muscu.paris")
+        photo("gymbro-cherche")
+    }
+
     /// L'appui long sur un aliment : « Déplacer vers ».
     func testDeplacerUnAlimentParLAppuiLong() {
         // Le petit-déjeuner s'ouvre tout seul.

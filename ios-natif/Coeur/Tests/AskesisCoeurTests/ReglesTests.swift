@@ -985,15 +985,15 @@ final class EtudesSanteTests: XCTestCase {
         }
     }
 
-    /// Les photos dont on ne sait pas si elles sont libres ne se montrent plus ; les autres restent.
-    func testLesPhotosIncertainesNeSeMontrentPlus() {
-        let incertain = Bibliotheque.photosBase.first { $0.value.contains { $0.contains("/free-exercise-db") } }!.key
-        let repdb = Bibliotheque.photosBase.first { $0.value.contains { $0.contains("/RepDB/") } }!.key
-        XCTAssertFalse(Bibliotheque.media(Exercice(id: incertain, nom: "Ancien")).photos.isEmpty, "l'appli web les montre")
+    /// Les images que leur licence ne laisse pas montrer telles quelles ne se montrent plus ; les autres restent.
+    func testLesImagesSansDroitNeSeMontrentPlus() {
+        func exemple(_ depot: String) -> Exercice { Exercice(id: Bibliotheque.photosBase.first { $0.value.contains { $0.contains(depot) } }!.key, nom: "Exemple") }
+        XCTAssertFalse(Bibliotheque.media(exemple("/RepDB/")).photos.isEmpty, "l'appli web les montre")
         Regles.natives = true
         defer { Regles.natives = false }
-        XCTAssertTrue(Bibliotheque.media(Exercice(id: incertain, nom: "Ancien")).photos.isEmpty)
-        XCTAssertFalse(Bibliotheque.media(Exercice(id: repdb, nom: "Autre")).photos.isEmpty)
+        XCTAssertTrue(Bibliotheque.media(exemple("/free-exercise-db")).photos.isEmpty)
+        XCTAssertTrue(Bibliotheque.media(exemple("/RepDB/")).photos.isEmpty)
+        XCTAssertFalse(Bibliotheque.media(exemple("/workout-guide/")).photos.isEmpty)
     }
 }
 

@@ -42,11 +42,12 @@ extension Bibliotheque {
 
     /// Les photos et les consignes d'un exercice (`mediaExercice`) : celles données avec un exercice créé par
     /// quelqu'un, sinon celles de la bibliothèque. Une photo d'une source interdite n'est pas montrée ; dans l'app, celles de
-    /// free-exercise-db non plus : leur dépôt prévient désormais qu'elles ne sont peut-être pas libres.
+    /// free-exercise-db non plus (leur dépôt prévient qu'elles ne sont peut-être pas libres), ni celles de RepDB (leur licence demande
+    /// une page de crédits, que l'app n'a pas).
     public static func media(_ exo: Exercice) -> (photos: [String], consignes: [String]) {
         if !exo.photos.isEmpty { return (exo.photos.contains(where: interdite) ? [] : exo.photos, exo.consignes) }
-        let photos = photosBase[exo.id] ?? [], incertaines = Regles.natives && photos.contains { $0.contains("/free-exercise-db") }
-        return (incertaines ? [] : photos, consignesBase[exo.id] ?? [])
+        let photos = photosBase[exo.id] ?? [], retirees = Regles.natives && photos.contains { $0.contains("/free-exercise-db") || $0.contains("/RepDB/") }
+        return (retirees ? [] : photos, consignesBase[exo.id] ?? [])
     }
 }
 
