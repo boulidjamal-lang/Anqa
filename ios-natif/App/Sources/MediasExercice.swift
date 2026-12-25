@@ -192,5 +192,7 @@ struct VideoZoom: View {
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Fermer") { fermer() } } }
         }
         .presentationDetents([.medium, .large])
+        // À mi-hauteur, iOS laisserait voir la séance à travers.
+        .presentationBackground(Theme.fond)
     }
 }

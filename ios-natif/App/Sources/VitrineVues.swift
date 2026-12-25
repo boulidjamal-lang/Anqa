@@ -350,6 +350,7 @@ struct FeuilleBadge: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { fermer() } } }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Theme.fond)
     }
 }
 
