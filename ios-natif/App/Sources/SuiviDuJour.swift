@@ -199,7 +199,8 @@ struct FeuilleSaisieRapide: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 24)
-            .navigationTitle(saisie.titre)
+            // Une pesée d'un autre jour n'est pas celle du jour : sa date est écrite plus bas.
+            .navigationTitle(saisie.jour == nil || saisie.jour == application.aujourdHui() ? saisie.titre : "Pesée")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

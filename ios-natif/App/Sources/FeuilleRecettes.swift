@@ -326,9 +326,10 @@ struct FicheRecette: View {
 
     /// « 350 g sur 1 200 g » : ce que pèse la part, ce que pèse le plat fini.
     private func auPoids(_ f: ModeleRecettes.Fiche) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .bottom, spacing: 10) {
             poids("Ma part", f.part, .part) { modele.peser(part: $0) }
-            Text("sur").foregroundStyle(Theme.gris)
+            // À la hauteur des chiffres, entre les deux cases.
+            Text("sur").foregroundStyle(Theme.gris).frame(minHeight: 46)
             poids("Le plat fini", f.plat, .plat) { modele.peser(plat: $0) }
         }
     }

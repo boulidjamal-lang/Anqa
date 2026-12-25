@@ -158,7 +158,7 @@ final class SaisiesTests: XCTestCase {
         // En toucher une autre : la corriger.
         let autre = app.buttons.matching(NSPredicate(format: "label CONTAINS '2 déc.' AND label CONTAINS 'kg'")).firstMatch
         autre.tap()
-        XCTAssertTrue(app.navigationBars["Pesée du jour"].waitForExistence(timeout: 5), "la correction ne s'ouvre pas")
+        XCTAssertTrue(app.navigationBars["Pesée"].waitForExistence(timeout: 5), "la correction ne s'ouvre pas")
         let poids = app.textFields.firstMatch
         taper("73", dans: poids)
         photo("pesees-correction")
