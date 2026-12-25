@@ -438,6 +438,16 @@ final class ReglesPeseesTests: XCTestCase {
         d.repondre(Pesees.Question(r.douteuses, aujourdHui: auj)!, garder: true)
         XCTAssertEqual(d.pesee("2026-12-23"), 80)
         XCTAssertEqual(d.coffre.profil["mesures"]?["2026-12-23"]?["grassePct"], 20)
+        // Pesé à la main avant d'avoir répondu : cette pesée-là reste.
+        r = d.rangerWithings(groupes: [groupe("2026-12-24", 7, 95, gras: 30)], fuseau: utc)
+        let tardive = Pesees.Question(r.douteuses, aujourdHui: auj)!
+        var s = d.saisiePesee(jour: "2026-12-24", aujourdHui: auj)
+        s.champ = "79"
+        XCTAssertEqual(d.valider(s, jour: auj, aujourdHui: auj), .faite)
+        d.repondre(tardive, garder: true)
+        XCTAssertEqual(d.pesee("2026-12-24"), 79)
+        XCTAssertEqual(d.coffre.profil["mesures"]?["2026-12-24"]?["poids"], 79)
+        XCTAssertNil(d.coffre.profil["mesures"]?["2026-12-24"]?["grassePct"])
         // Deux mois sans se peser, 7 kg de moins : c'est possible, rien à demander.
         let l = depot(["2026-10-20": 82])
         XCTAssertEqual(l.rangerWithings(groupes: [groupe(auj, 7, 75)], fuseau: utc).douteuses, [])
@@ -689,7 +699,8 @@ final class ReglesAlimentsTests: XCTestCase {
         XCTAssertNil(e.erreurValeurs)
         XCTAssertEqual(e.apercu?.kcal, 78)
         e.corriger(.proteines, "")
-        XCTAssertEqual(e.pour100(.proteines), "4", "laissée vide, elle revient")
+        XCTAssertEqual(e.pour100(.proteines), "", "le champ vidé reste vide, le temps de taper l'autre")
+        XCTAssertEqual(e.notee(.proteines), "4", "laissée vide, elle garde ce qui était noté")
         d.changerQuantite(e, jour: "2026-12-25")
         let a = d.coffre.journees["2026-12-25"]!["meals"]!["lunch"]!.liste![0]
         XCTAssertEqual(MathJS.nombre(a["kcal"]), 77.5, accuracy: 0.001)
@@ -700,6 +711,15 @@ final class ReglesAlimentsTests: XCTestCase {
         e.corriger(.kcal, "400")
         e.corriger(.glucides, "102")
         XCTAssertNotNil(e.erreurValeurs, "plus de 100 g pour 100 g")
+        // Corrigée, puis l'unité changée et remise : la correction tient, et compte toujours comme une modification.
+        var u = d.edition(jour: "2026-12-25", repas: "lunch", rang: 0)!
+        u.corriger(.kcal, "50")
+        u.choisirUnite("ml")
+        u.choisirUnite("g")
+        XCTAssertEqual(u.pour100(.kcal), "50")
+        XCTAssertTrue(u.modifiee)
+        u.corriger(.kcal, "")
+        XCTAssertEqual(u.notee(.kcal), "62")
     }
 
     func testLaPortionDeLEtiquette() {

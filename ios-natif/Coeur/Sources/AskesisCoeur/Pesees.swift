@@ -257,15 +257,16 @@ extension Depot {
         return change
     }
 
-    /// La réponse à « Cette pesée est à toi ? » : gardées, elles remplissent leur jour ; ignorées, elles ne reviennent pas.
+    /// La réponse à « Cette pesée est à toi ? » : gardées, elles remplissent leur jour ; ignorées, elles ne reviennent pas. Un jour pesé
+    /// à la main entre-temps garde sa pesée.
     public func repondre(_ q: Pesees.Question, garder: Bool) {
         if garder {
-            for d in q.douteuses where pesee(d.lue.jour) == nil {
-                modifierJournee(d.lue.jour) { $0["weight"] = .nombre(d.lue.kg) }
-            }
+            let aNoter = q.douteuses.filter { pesee($0.lue.jour) == nil }
+            guard !aNoter.isEmpty else { return }
+            for d in aNoter { modifierJournee(d.lue.jour) { $0["weight"] = .nombre(d.lue.kg) } }
             modifierProfil { p in
                 var mesures = p["mesures"].flatMap { $0.estVraiJS ? $0.objet : nil } ?? [:]
-                for d in q.douteuses { _ = self.completer(&mesures, jour: d.lue.jour, avec: d.lue, poids: true) }
+                for d in aNoter { _ = self.completer(&mesures, jour: d.lue.jour, avec: d.lue, poids: true) }
                 p["mesures"] = .objet(mesures)
             }
         } else {

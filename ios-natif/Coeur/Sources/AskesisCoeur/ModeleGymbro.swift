@@ -193,6 +193,16 @@ public final class ModeleGymbro {
         }
     }
 
+    /// Ce qui est tapé dans la recherche : gardé tout de suite (une lettre ne se perd pas), cherché un instant après la dernière.
+    public func taper(_ texte: String) {
+        guard texte != recherche else { return }
+        recherche = texte
+        Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            if recherche == texte { await rechercher(texte) }
+        }
+    }
+
     /// Cherche un nom d'utilisateur (`lancerRechercheGymbro`), à partir de deux lettres.
     public func rechercher(_ texte: String) async {
         let q = Pseudo.normaliser(texte)

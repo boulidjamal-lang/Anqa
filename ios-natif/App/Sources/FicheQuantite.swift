@@ -57,7 +57,7 @@ struct FicheQuantite: View {
                             HStack(spacing: 6) {
                                 Text(v.nom)
                                 Spacer(minLength: 8)
-                                TextField("0", text: Binding(get: { fiche.pour100(v) }, set: { if $0 != fiche.pour100(v) { fiche.corriger(v, $0) } }))
+                                TextField(fiche.notee(v), text: Binding(get: { fiche.pour100(v) }, set: { if $0 != fiche.pour100(v) { fiche.corriger(v, $0) } }))
                                     .keyboardType(.decimalPad)
                                     .multilineTextAlignment(.trailing)
                                     .monospacedDigit()

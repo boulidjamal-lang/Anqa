@@ -206,8 +206,8 @@ public struct EditionQuantite: Equatable, Sendable, Identifiable {
     private let nomBrut: String
     /// Le repas où il sera noté : un autre que le sien, et il s'y déplace.
     public var vers: String
-    /// Ses valeurs de départ pour une unité, et ce qui est tapé pour les corriger (pour 100 g ou 100 ml).
-    private let origine: [ValeurAliment: Double]
+    /// Ses valeurs notées, pour une unité (elles suivent l'unité choisie), et ce qui est tapé pour les corriger (pour 100 g ou 100 ml).
+    private var notees: [ValeurAliment: Double]
     private var corriges: [ValeurAliment: String] = [:]
     private let champDepart: String
 
@@ -224,7 +224,7 @@ public struct EditionQuantite: Equatable, Sendable, Identifiable {
         (kcal, p, c, f) = (MathJS.nombre(a["kcal"], ou: 0) / g, MathJS.nombre(a["p"], ou: 0) / g, MathJS.nombre(a["c"], ou: 0) / g, MathJS.nombre(a["f"], ou: 0) / g)
         champ = JSONValeur.chaineJS(MathJS.arrondi(g))
         champDepart = champ
-        origine = [.kcal: kcal, .proteines: p, .glucides: c, .lipides: f]
+        notees = [.kcal: kcal, .proteines: p, .glucides: c, .lipides: f]
     }
 
     /// Change l'unité (`choisirUnitePoids`).
@@ -232,28 +232,40 @@ public struct EditionQuantite: Equatable, Sendable, Identifiable {
         guard nouvelle == "g" || nouvelle == "ml", nouvelle != unite else { return }
         let d = Repas.densiteLiquide(nomBrut), k = nouvelle == "ml" ? d : 1 / d
         (kcal, p, c, f) = (kcal * k, p * k, c * k, f * k)
+        notees = notees.mapValues { $0 * k }
         facteur *= k
         unite = nouvelle
         // Les valeurs montrées sont pour 100 de la nouvelle unité.
         corriges = [:]
     }
 
-    /// Quelque chose est à enregistrer, en plus du repas : la quantité, l'unité ou une valeur.
-    var modifiee: Bool { champ != champDepart || facteur != 1 || !corriges.isEmpty }
-
-    /// Une valeur pour 100 g (ou 100 ml) : ce qui est tapé, sinon ce qui est noté.
-    public func pour100(_ v: ValeurAliment) -> String {
-        if let t = corriges[v] { return t }
-        let x = (v == .kcal ? kcal : v == .proteines ? p : v == .glucides ? c : f) * 100
-        return SaisieRapide.texte(v == .kcal ? MathJS.arrondi(x) : MathJS.arrondi(x * 10) / 10)
+    private func valeur(_ v: ValeurAliment) -> Double {
+        switch v {
+        case .kcal: return kcal
+        case .proteines: return p
+        case .glucides: return c
+        case .lipides: return f
+        }
     }
 
-    /// Corrige une valeur pour 100 g (ou 100 ml), d'après l'étiquette ; laissée vide, elle revient à ce qu'elle était.
+    /// Une valeur au moins n'est plus celle qui est notée.
+    private var corrigee: Bool { ValeurAliment.allCases.contains { valeur($0) != notees[$0] } }
+
+    /// Quelque chose est à enregistrer, en plus du repas : la quantité, l'unité ou une valeur.
+    var modifiee: Bool { champ != champDepart || facteur != 1 || corrigee }
+
+    private static func texte(_ v: ValeurAliment, _ x: Double) -> String { SaisieRapide.texte(v == .kcal ? MathJS.arrondi(x * 100) : MathJS.arrondi(x * 1000) / 10) }
+
+    /// Une valeur pour 100 g (ou 100 ml) : ce qui est tapé (vide, le temps d'écrire l'autre), sinon ce qui est noté.
+    public func pour100(_ v: ValeurAliment) -> String { corriges[v] ?? Self.texte(v, valeur(v)) }
+
+    /// Ce qui est noté pour 100 g : montré en gris dans un champ vidé, et gardé s'il le reste.
+    public func notee(_ v: ValeurAliment) -> String { Self.texte(v, notees[v] ?? 0) }
+
+    /// Corrige une valeur pour 100 g (ou 100 ml), d'après l'étiquette ; laissée vide, elle garde ce qui était noté.
     public mutating func corriger(_ v: ValeurAliment, _ texte: String) {
         corriges[v] = texte
-        let vide = Repas.rogner(texte).isEmpty
-        let x = vide ? (origine[v] ?? 0) * facteur : MathJS.max(0, Repas.nombreSaisi(texte)) / 100
-        if vide { corriges[v] = nil }
+        let x = Repas.rogner(texte).isEmpty ? notees[v] ?? 0 : MathJS.max(0, Repas.nombreSaisi(texte)) / 100
         switch v {
         case .kcal: kcal = x
         case .proteines: p = x
@@ -264,7 +276,7 @@ public struct EditionQuantite: Equatable, Sendable, Identifiable {
 
     /// Ce qui ne va pas dans les valeurs tapées ; `nil` quand elles sont possibles.
     public var erreurValeurs: String? {
-        guard !corriges.isEmpty else { return nil }
+        guard corrigee else { return nil }
         if kcal * 100 > 950 { return "Au plus 900 kcal pour 100 \(unite) : vérifie l'étiquette." }
         if (p + c + f) * 100 > 105 { return "Protéines, glucides et lipides font plus de 100 g pour 100 \(unite) : vérifie l'étiquette." }
         return nil

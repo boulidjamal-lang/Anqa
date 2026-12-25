@@ -430,7 +430,7 @@ struct EcranGymbro: View {
             Section {
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.gris)
-                    TextField("Chercher un nom d'utilisateur", text: Binding(get: { modele.recherche }, set: { t in Task { await modele.rechercher(t) } }))
+                    TextField("Chercher un nom d'utilisateur", text: Binding(get: { modele.recherche }, set: { modele.taper($0) }))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .focused($chercheUnNom)
