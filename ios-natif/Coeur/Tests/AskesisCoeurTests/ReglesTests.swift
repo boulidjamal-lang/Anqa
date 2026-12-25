@@ -942,6 +942,17 @@ final class EtudesSanteTests: XCTestCase {
             XCTAssertFalse(e.usage.isEmpty || e.reference.isEmpty)
         }
     }
+
+    /// Les photos dont on ne sait pas si elles sont libres ne se montrent plus ; les autres restent.
+    func testLesPhotosIncertainesNeSeMontrentPlus() {
+        let incertain = Bibliotheque.photosBase.first { $0.value.contains { $0.contains("/free-exercise-db") } }!.key
+        let repdb = Bibliotheque.photosBase.first { $0.value.contains { $0.contains("/RepDB/") } }!.key
+        XCTAssertFalse(Bibliotheque.media(Exercice(id: incertain, nom: "Ancien")).photos.isEmpty, "l'appli web les montre")
+        Regles.natives = true
+        defer { Regles.natives = false }
+        XCTAssertTrue(Bibliotheque.media(Exercice(id: incertain, nom: "Ancien")).photos.isEmpty)
+        XCTAssertFalse(Bibliotheque.media(Exercice(id: repdb, nom: "Autre")).photos.isEmpty)
+    }
 }
 
 /// Sa part d'une recette, pesée ; ce qu'une photo de repas ne montre pas.

@@ -542,6 +542,8 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
 - **Recettes** : ma part au poids (« 300 g sur 1 200 g »), le poids du plat retenu pour la prochaine fois. **Photo d'un repas** : ce qu'elle ne montre pas
   (huile, beurre, sauce, pain, fromage) s'ajoute d'un toucher (`OubliRepas`). **Code-barres** : la dernière quantité prise, sinon la portion du produit.
 - **Gymbros** : pendant une séance, leurs messages passent en bandeau par-dessus l'écran.
+- **Fiche d'un exercice** : les photos de free-exercise-db ne se montrent plus (son dépôt prévient qu'elles ne sont peut-être pas libres) ; à la place, le corps
+  avec ses muscles (`Bibliotheque.media`).
 
 ## Le corps de la musculation et les vidéos de démonstration
 
