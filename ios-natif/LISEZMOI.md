@@ -15,7 +15,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | L'app sans ses écrans (compte, données, envois) et un compte de démonstration | fait |
 | Écrans : connexion, accord à donner, Repas du jour, ajout à la main, profil | écrits, compilés et photographiés sur un Mac de GitHub |
 | Feuille « Ajouter » : habitués du repas, repas à reprendre, « Déjà mangé », portion à régler, favoris | fait, mêmes règles et mêmes données que l'appli web. Disposition : recherche, repas, puis les autres façons d'ajouter en tuiles nommées (Scanner, Photo IA, Recette), repas à reprendre, habitués ; pendant une recherche, les résultats passent devant, puis « Saisir … à la main » au nom tapé. Un code-barres tapé dans la recherche (8, 12, 13 ou 14 chiffres, clé juste) est cherché tout de suite comme au scanner — ta base, les aliments partagés, puis OpenFoodFacts — ; 8 à 14 chiffres sans clé juste : la ligne « Chercher le code-barres … » (`CodeBarre`, `codeBarreComplet` du site, `CodeBarreTests`) |
-| Un aliment noté : toucher pour modifier sa quantité ou son unité, glisser pour le dupliquer ou le retirer | fait, mêmes règles que l'appli web (fibres, sel, poids cuit et eau bue suivent) |
+| Un aliment noté : toucher pour modifier sa quantité ou son unité, glisser pour le dupliquer ou le retirer | fait, mêmes règles que l'appli web (fibres, sel, poids cuit et eau bue suivent) ; en plus, dans l'app : le passer à un autre repas (la fiche, ou l'appui long › « Déplacer vers ») et corriger ses valeurs pour 100 g |
 | Eau bue (besoin du jour, +250 ml, +500 ml, +1 L, autre quantité), pas du jour, pesée du jour | fait, mêmes règles, mêmes garde-fous et mêmes phrases que l'appli web |
 | Profil : objectif (maintien, recomposition, sèche, prise de masse), ajustement d'après la balance, sexe, âge, taille | fait, mêmes règles que l'appli web |
 | « Ta journée » : d'où vient l'objectif (dépense estimée ligne par ligne, eau, ajustement d'après la balance) | fait, mêmes lignes que l'appli web |
@@ -24,7 +24,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Recherche d'aliments en ligne (base, aliments des utilisateurs, USDA), aide « pesé cuit ? » | fait, mêmes demandes et mêmes règles que l'appli web |
 | Code-barres : lu par la caméra ou tapé ; notre base d'abord (aliments des utilisateurs, base d'aliments), puis OpenFoodFacts, puis ce qui a déjà été mangé | fait, mêmes demandes et mêmes règles que l'appli web ; la caméra reste à essayer sur un iPhone |
 | Recettes : les siennes (créer, modifier, supprimer, une portion d'un toucher, les ingrédients d'un aliment réglés un à un), celles que l'administration partage, et les 1 723 d'Askēsis (catégories, recherche par nom puis ingrédients, affinages « protéinées / mon reste / végétariennes », tri, fiche à ½–4 portions, source citée) | fait, mêmes valeurs, même ordre et mêmes phrases que l'appli web ; écrans écrits |
-| Apple Santé : pas des 7 derniers jours (la plus grande valeur gagne), pesées et masse grasse des 90 derniers (jamais par-dessus une saisie), à l'ouverture et à chaque retour dans l'app, une fois par minute au plus | cœur fait, mêmes journées et mêmes mesures que l'appli web sur 300 comptes au hasard ; lecture HealthKit et réglage dans Profil écrits, à essayer sur un iPhone |
+| Apple Santé : pas des 7 derniers jours (la plus grande valeur gagne), pesées et masse grasse des 90 derniers (jamais par-dessus une saisie), à l'ouverture et à chaque retour dans l'app, une fois par minute au plus ; dans l'app, les séances de sport aussi (`SanteSeances.swift`) | cœur fait, mêmes journées et mêmes mesures que l'appli web sur 300 comptes au hasard ; lecture HealthKit et réglage dans Profil écrits, à essayer sur un iPhone |
 | Notifications : fin de repos (sonne écran verrouillé), séance laissée en plan 30 min après la dernière action ; rappels des 7 prochains jours — protéines, hydratation, séance prévue (1 h avant, puis si pas faite), pesée, série en danger ; réglés dans Profil | cœur fait, mêmes notifications que l'appli web (468 fins de repos, 201 rappels de pause, 2 438 rappels du jour sous 3 fuseaux) ; envoi par l'iPhone essayé au simulateur (accueil, écran verrouillé, app ouverte, app fermée) ; le rappel « défi de la semaine » attend le passe de saison |
 | Analyser un repas (photo, description, ou les deux) par l'IA en ligne : l'accord demandé une fois, la photo réduite, l'analyse déposée au serveur qui la relance jusqu'à réussir (appli ouverte ou fermée), le résultat retrouvé au retour (« Ton analyse de repas est prête »), puis chaque aliment associé à une entrée de ta base (ou créé), ses quantités réglées, l'ajout au repas ou la création de la recette ; l'aliment nouveau rejoint la base des utilisateurs | fait, mêmes consignes, mêmes calculs (poids, médiane des trois estimations, marge, total annoncé), mêmes demandes au serveur (72 scénarios) et mêmes phrases que l'appli web ; écrans écrits, à essayer sur un iPhone avec le vrai serveur |
 | Analyse d'un repas par Apple Intelligence (sur l'iPhone, sans réseau ni accord ; le texte dès iOS 26, la photo avec iOS 27), le coach du jour, les idées de repas et le bilan de période par elle aussi ; choix du moteur dans Profil › Intelligence artificielle ; repli sur l'IA en ligne si elle échoue (coach, idées, bilan) ou manque | fait côté cœur (14 scénarios avec un faux moteur : aucune demande en ligne, aucun accord, la photo seulement quand l'iPhone la lit, le choix du moteur, les replis) ; le modèle lui-même (FoundationModels, même code que l'app Capacitor) ne se lance que sur un iPhone compatible : à essayer sur un vrai iPhone 15 Pro ou plus récent |
@@ -53,7 +53,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Programme par IA (onglet Séance) : le questionnaire en sept étapes (objectif, expérience et charges pré-remplies, jours, durée, répartition, matériel, muscles à mettre en avant, exercices à garder ou éviter, sommeil, stress, zones gênantes), le récapitulatif, la consigne contrainte à la bibliothèque d'exercices, les programmes proposés à cocher avec leurs séries par semaine et par muscle, l'ajout au compte | fait, même questionnaire, même consigne et même lecture de la réponse que l'appli web sur 120 cas (`ProgrammeIATests`, `generer-programme-ia.js`) |
 | Progrès › Résumé : toucher « Ta maintenance réelle » l'explique avec les chiffres de la personne (le calcul pas à pas, ce qu'elle en mange, comment rendre le chiffre juste ; ce qu'il manque quand elle n'est pas encore calculée) | fait, mêmes phrases et mêmes chiffres que l'appli web sur 671 périodes (`ProgresTests`) |
 | L'icône de chaque aliment (journal, feuille d'ajout, aliments les plus mangés) : celle que son nom suggère, ou celle choisie à la main (appui long › « Changer l'icône ») | fait : la liste de mots-clés est celle de l'appli web, 9 157 noms vérifiés (`IconesAlimentsTests`, `generer-icones.js`) |
-| Santé, code-barres, IA, notifications, achats | à faire |
+| Achats (Askēsis Pro) | à faire |
 
 ## L'app (`App/`)
 
@@ -68,7 +68,8 @@ Avec « ecrans: gestes », elle lance à la place un test de gestes (`App/Gestes
 `App/scripts/gestes.sh`) : un doigt simulé retire, remet et déplace les exercices de la séance en cours.
 Rien n'est envoyé nulle part.
 Le même test vérifie les boutons qui ferment une fenêtre pour en ouvrir une autre, et ceux qui doivent garder ce qu'on
-vient de taper (`EnchainementsTests`). « gestes parts:4 » partage tous ces tests entre quatre Mac. « ecrans: robot » touche chaque bouton de chaque écran de démonstration
+vient de taper (`EnchainementsTests`) ; `SaisiesTests` touche ce qu'on tape et ce qu'on corrige (une feuille gardée, une pesée effacée, un aliment déplacé, une
+séance finie corrigée) et les raccourcis (l'appui long sur le +, l'icône de l'app). « gestes parts:4 » partage tous ces tests entre quatre Mac. « ecrans: robot » touche chaque bouton de chaque écran de démonstration
 (`RobotBoutonsTests`, cinq Mac à la fois ; « robot écran1 écran2 » : seulement ceux-là) et écrit dans `robot.txt` ce que chacun a changé à l'écran, ou rien.
 
 Règles tirées de ces tests, à garder pour tout nouvel écran :
@@ -84,7 +85,15 @@ Règles tirées de ces tests, à garder pour tout nouvel écran :
 - rien ne change de hauteur tout seul au-dessus d'un bouton, et rien ne le recouvre : les bandeaux se posent au-dessus de
   la barre d'onglets (`hauteurBandeaux`), le message du coach prend sa place d'un coup ;
 - toute la surface d'un bouton répond (`contentShape`), une petite icône un peu plus (`toucherLarge`) ; un glissement ne
-  prend le doigt que de côté (`glisserDeCote`), la page garde le haut et le bas.
+  prend le doigt que de côté (`glisserDeCote`), la page garde le haut et le bas ;
+- un doigt qui glisse n'appuie sur rien : les grands boutons d'une page prennent `.buttonStyle(.pose)`, une carte entière `auToucher`
+  (`Toucher.swift` : `Doigt`, un observateur posé sur la fenêtre, sait que le doigt a glissé) ; et une page qui tient sans défiler rebondit
+  quand même (`scrollBounceBehavior(.always)`) : c'est ce rebond qui annule l'appui ;
+- une feuille où l'on tape se garde : `gardeLaSaisie(modifiee)` et `BoutonAnnuler()` (`GardeSaisie.swift`). Glissée ou annulée, elle demande ;
+  rien de tapé, elle se ferme comme avant ;
+- un champ de chiffres touché se choisit tout entier (`ChiffresTouches`, d'un seul endroit) ;
+- pas d'emoji dans l'interface : un symbole d'Apple dans le texte (`MotAvecSymbole`). Restent les icônes des aliments ; un seul bouton en relief
+  par écran (`BoutonOlive`), les autres sont petits (`.buttonStyle(.petit)`).
 
 ### L'activité en direct de la séance (`App/Activite/`)
 
@@ -103,6 +112,7 @@ repos qui défile et l'avancement, avec trois boutons : « Série faite », « +
 - La carte porte le nombre de séries déjà faites : l'app endormie met du temps à répondre, et deux appuis rapprochés sur
   « Série faite » comptaient deux séries. Dépassée, elle ne compte rien pendant le repos de la dernière série et se
   redessine ; ce repos passé, l'appui compte (iOS tarde parfois à redessiner la carte : il était perdu).
+- La série proposée suit la dernière cochée (`suiteDeLaDerniere`) : le même exercice, l'autre du superset, sinon le premier pas fini.
 - Capture « verrou » : l'aperçu de l'écran verrouillé pendant un repos, puis à la fin du repos.
 
 ### Le widget « Ta journée » (`App/Activite/WidgetResume.swift`)
@@ -110,7 +120,14 @@ repos qui défile et l'avancement, avec trois boutons : « Série faite », « +
 Sur l'écran d'accueil (petit, moyen) et l'écran verrouillé (rond, rectangle) : les calories qui restent dans leur anneau,
 l'eau bue, les protéines. L'app écrit les chiffres d'aujourd'hui dans le groupe partagé `group.com.jambou.askesis`
 (`ResumeWidget`, `Activite/Partage/`) à chaque changement de la journée et en quittant l'app ; après minuit, le widget
-attend l'app (« Ouvre Askēsis pour ta journée »).
+attend l'app (« Ouvre Askēsis pour ta journée »). Le bouton « + 250 ml » note un verre sans l'ouvrir (`EauWidget.swift`).
+
+### Les raccourcis (`App/Sources/ActionsRapides.swift`)
+
+« Me peser », « Ajouter un repas », « Scanner un produit », « Faire une séance », « Noter du cardio » : par l'appui long sur le + de la barre
+(de n'importe quel onglet) et, sauf le cardio, par l'appui long sur l'icône de l'app. Siri et Raccourcis : noter de l'eau et « ce qu'il me reste à
+manger » sans ouvrir l'app, se peser (avec le poids dit) et faire sa séance en l'ouvrant. L'action attend dans `ActionsRapides.partage` que les
+onglets soient prêts : l'app peut être en train de se lancer.
 
 ### « Mon profil »
 
@@ -118,7 +135,8 @@ Il n'a pas d'onglet : le rond en haut à droite (`RondProfil` : ma photo, le hal
 Toi d'abord (vitrine, Administration — pour le compte administrateur seulement —, objectif, corps), puis une seule section « Réglages ». Les badges sont dans la fenêtre « Palier et badges » (toucher le palier de l'écran du jour), la grille de régularité dans Progrès › Résumé. Les réglages :
 une page par sujet (les réglages de la musculation sont dans l'onglet Séance, le passe de saison s'ouvre par les défis de la semaine, en haut de Jour) ; dans Affichage et aide, « Signaler un problème » (une ligne « signalement » dans `erreurs_appli`, lue dans
 Administration › Erreurs) ; dans Compte, « Exporter mes données » (un fichier JSON, `Application.exportDonnees`) (Rappels, Santé et appareils, Intelligence artificielle,
-Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppression du compte et la version).
+Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppression du compte et la version). Dans Affichage et aide (et au bas de « Ta journée »), « D'où viennent les
+calculs » : les études derrière chaque conseil de santé (`EtudesSante.swift`, `SourcesVues.swift` ; l'App Store les demande, 1.4.1). Une règle qui change change sa source.
 
 ### Le style « Olive »
 
@@ -141,8 +159,9 @@ l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réd
 - Les muscles, eux, sont en couleurs (`TeintesZones`) : doré (trop peu), terre (entretien), olive claire (progression), olive (zone idéale), rouge
   (trop). Le doré se voit dès la première série : en gris, un muscle travaillé se confondait avec un muscle au repos. Les muscles visés
   d'un programme ou d'une séance sont corail (`CouleursCorps.cible`).
-- Les lignes des listes gardent le fond du système (`Theme.carte` est la même couleur) : un `listRowBackground` posé partout
-  cacherait le gris d'une ligne qu'on appuie.
+- Les lignes des listes gardent le fond du système en clair (`Theme.carte` est la même couleur). En sombre, il est d'un gris froid qui jurait avec les
+  cartes brunes : `FondDeLigne` (posé par la `List` et la `Form` de l'app) met le brun, et garde l'éclat d'une ligne qu'on appuie. Aucun écran n'a à y penser.
+- Au lancement, iOS montre le fond et le logo (`LogoLancement`, `FondLancement`, faits par `Dessins/logo/lancement.py`), puis `EcranDeLancement` les reprend au même endroit : pas d'éclair blanc.
 - Pas d'encre posée sur toute l'app : un `.foregroundStyle` à la racine éteint la teinte corail des boutons. Les textes
   gardent la couleur du système ; `Color.primary` et `Color.secondary` ne s'emploient plus (`Theme.encre`, `Theme.gris`).
 - Les creux (pastilles, cases, pistes d'anneaux et de barres) sont `Theme.creux`, jamais un gris ; les couleurs vives
@@ -152,7 +171,7 @@ l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réd
   bas (`avecBarreOlive()`). Le + ajoute ce qu'on regarde (`auPlusDeLaBarre`) : dans Jour, le repas du moment ; dans Séance ›
   Musculation, une séance déjà créée (un programme) ou une nouvelle (`FeuilleAjoutSeance`) ; dans Séance › Cardio, la fiche d'une
   séance cardio ; dans Progrès, la pesée, l'import de la balance Withings, les mensurations, ou l'analyse de la période par Hector
-  (`FeuilleAjoutMesure`).
+  (`FeuilleAjoutMesure`). Tenu, il ouvre les raccourcis.
 - `.buttonStyle(BoutonOlive())` (et `BoutonOlive.blanc`) : le gros bouton corail en relief ; `.carteOlive()` et `.tuilePastel()` : les cartes ;
   `Pastilles` : un choix en pastilles (les segments du système en prennent l'allure).
 - L'écran de la séance se dessine d'après `modele.ecran`, qui ne change que si la séance change ; les chiffres qui avancent
@@ -500,6 +519,30 @@ Les différences voulues avec l'appli web :
 
 Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester le cœur de l'app iPhone pure ».
 
+## Les règles propres à l'app
+
+Depuis décembre 2026, l'app iPhone s'écarte du site là où ses calculs étaient faux ou trompeurs. Un seul interrupteur : `Regles.natives`, allumé dans
+`AskesisApp.init`. Éteint (les tests d'origine), le cœur suit le site chiffre pour chiffre ; allumé, `ReglesTests.swift` vérifie ce qui suit. Une nouvelle
+règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le site n'a pas ces corrections** : un même compte y voit encore les anciens chiffres.
+
+- **Objectif de calories** (`Regles.swift`) : la correction d'après la balance suit le poids et l'écart entre la vraie dépense et la formule jour après
+  jour (un filtre) au lieu de comparer deux moyennes ; elle bouge d'une dizaine de kcal d'un lundi à l'autre, plus d'une centaine. Les pas ne rapportent
+  plus de kcal au-delà de 10 000. Protéines : 2,6 g par kilo de masse maigre en sèche et recomposition, 2,2 sinon, mesurée ou estimée : plus de saut.
+  Dépassé : plus de 5 % au-dessus (15 % en prise de masse), la même limite partout (`Cibles.etat`). En prise de masse, un jour trop mangé ne se reprend pas.
+- **Conseil des repas** : ce qui reste aujourd'hui, partagé entre les repas encore vides.
+- **Pesées** (`Pesees.swift`, `PeseesVues.swift`) : la première du matin (dès 4 h) ; à plus de 3 kg de l'habitude, une question ; une pesée effacée n'est
+  jamais reprise de la balance ni de Santé (`profil.peseesRetirees`). La courbe : `Tendance.swift`, relue dans les deux sens, sans le retard d'une moyenne.
+- **Séances** (`ReglesMuscu.swift`, `EditionSeance.swift`) : seules les séries cochées comptent ; les 7 derniers jours au lieu de la semaine du lundi ; les
+  étirements ne sont pas des séries ; la barre de chaque exercice (10, 15 ou 20 kg, 10 d'office pour une EZ, `profil.barres`) ; la progression d'un
+  exercice en 1RM estimé. Une séance finie se corrige, une séance oubliée se note après coup ; supprimée, ses calories partent du jour avec elle.
+- **Moyennes par semaine** : sur les semaines vécues, sans celle en cours.
+- **Séances d'Apple Santé** (`SanteSeances.swift`) : la montre, Strava… rejoignent le cardio à leur jour, avec durée, distance et intensité (cœur moyen). Ni
+  la marche (les pas la comptent), ni la musculation (l'app la note), ni une séance déjà notée à la main ; retirée, elle ne revient pas.
+- **Hector** : l'heure et la journée lui sont redites à chaque message ; un nouveau jour, une nouvelle conversation.
+- **Recettes** : ma part au poids (« 300 g sur 1 200 g »), le poids du plat retenu pour la prochaine fois. **Photo d'un repas** : ce qu'elle ne montre pas
+  (huile, beurre, sauce, pain, fromage) s'ajoute d'un toucher (`OubliRepas`). **Code-barres** : la dernière quantité prise, sinon la portion du produit.
+- **Gymbros** : pendant une séance, leurs messages passent en bandeau par-dessus l'écran.
+
 ## Le corps de la musculation et les vidéos de démonstration
 
 - **Mannequin** (`Mannequin.swift`, `CorpsMuscles.swift`, App : `CorpsMannequin.swift`, `HeroSemaineMuscu.swift`) : les planches face et dos, homme et
@@ -538,7 +581,7 @@ Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester 
   240 cas (`CartesRepasTests`, `Tests/generer-cartes-repas.js`).
 - **Gourde** (App : `Gourde.swift`) : la bouteille de l'appli web, à l'encre comme la chaussure (les images de la bouteille et du bouchon viennent de
   `Dessins/gourde/` : `node export.js`), animée image par image par-dessus le papier (eau en aplat à surface simulée par ressorts, vaguelettes, bulles,
-  filet qui tombe, bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Les pas et l'eau sont côte à côte (`CartesRepasVues.swift`) : une chaussure à l'encre, comme Hector,
+  filet qui tombe, bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Au calme depuis sept secondes, elle s'endort (plus d'image à calculer) ; un geste ou un appui la réveille. Les pas et l'eau sont côte à côte (`CartesRepasVues.swift`) : une chaussure à l'encre, comme Hector,
   qui verdit du talon vers la pointe à mesure qu'on approche des 7 500 pas (des ailes s'ouvrent alors à son talon, celles des sandales d'Hermès ; le
   dessin et ses deux images viennent de `Dessins/chaussure/` : `node export.js`), et la gourde, chacune avec + au-dessus de − (500 pas ou 250 ml par touche ; tenu, le
   bouton continue de plus en plus vite et le total s'écrit une seule fois au lâcher ; un appui annulé par le défilement n'écrit rien) et la valeur en petit

@@ -16,7 +16,7 @@ FOIS=1
 JOURNAL=
 MODELE=
 CHOISIS=()
-SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests -only-testing:AskesisGestes/NotificationsTests)
+SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests -only-testing:AskesisGestes/SaisiesTests -only-testing:AskesisGestes/NotificationsTests)
 # « gestes testUn testDeux » : seulement ces tests-là, pour vérifier vite une correction.
 if [[ "$QUOI" == "gestes "* ]]; then
   for t in ${QUOI#gestes }; do
@@ -35,7 +35,7 @@ if [[ "$QUOI" == "gestes "* ]]; then
   # Partagés entre plusieurs Mac : un test sur tant, dans l'ordre des fichiers.
   if [ "$PARTS" -gt 1 ]; then
     if [ ${#CHOISIS[@]} -eq 0 ]; then
-      for f in NotificationsTests EnchainementsTests GestesSeanceTests; do
+      for f in NotificationsTests EnchainementsTests SaisiesTests GestesSeanceTests; do
         for t in $(grep -oE "func test[A-Za-z0-9_]+\(\)" "Gestes/$f.swift" | sed -E 's/func (.*)\(\)/\1/'); do CHOISIS+=("-only-testing:AskesisGestes/$f/$t"); done
       done
     fi
