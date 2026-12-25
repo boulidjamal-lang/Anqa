@@ -43,6 +43,18 @@ final class EnchainementsTests: XCTestCase {
         if e.frame.midY > app.frame.height - 190 { app.swipeUp(velocity: .slow) }
     }
 
+    /// Met `e` au milieu de l'écran, loin de la rangée du haut et de la barre d'onglets : le doigt glisse dans la marge de
+    /// gauche, où rien ne se touche, et s'arrête avant de lâcher (la page ne garde pas d'élan).
+    private func centrer(_ e: XCUIElement) {
+        for _ in 0..<5 {
+            let ecart = e.frame.midY - app.frame.midY
+            guard abs(ecart) > 40 else { return }
+            let depart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: ecart > 0 ? 0.7 : 0.3))
+            depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: 0, dy: -max(-300, min(300, ecart)))), withVelocity: .slow, thenHoldForDuration: 0.3)
+            attendre(0.6)
+        }
+    }
+
     private func vider(_ champ: XCUIElement, puis texte: String) {
         champ.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         attendre(0.8)
@@ -178,10 +190,10 @@ final class EnchainementsTests: XCTestCase {
     /// Le doigt posé sur le corps de « Ta semaine » : vers le haut, la page défile ; de côté, le corps tourne.
     func testLeCorpsNeBloquePasLaPage() {
         ouvrir("seance", "Séance du jour")
-        app.swipeUp(velocity: .slow)
-        attendre(1)
         let corps = contenant("Corps vu de")
-        XCTAssertTrue(corps.exists)
+        XCTAssertTrue(corps.waitForExistence(timeout: 5))
+        centrer(corps)
+        photo("corps-au-milieu")
         let avant = corps.frame.minY
         let doigt = corps.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         doigt.press(forDuration: 0.05, thenDragTo: doigt.withOffset(CGVector(dx: 0, dy: -170)))
@@ -189,8 +201,7 @@ final class EnchainementsTests: XCTestCase {
         photo("corps-defile")
         XCTAssertLessThan(corps.frame.minY, avant - 80, "la page défile")
         XCTAssertTrue(contenant("Corps vu de face").exists, "sans tourner le corps")
-        app.swipeDown(velocity: .slow)
-        attendre(1)
+        centrer(corps)
         let cote = corps.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
         cote.press(forDuration: 0.05, thenDragTo: cote.withOffset(CGVector(dx: -190, dy: 0)))
         attendre(1.5)
