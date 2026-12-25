@@ -32,7 +32,7 @@ public enum Sante {
     public static let delaiEntreLectures: Double = 60
 }
 
-/// Là où l'app lit Santé (HealthKit sur l'iPhone) : le cœur ne connaît que ces cinq demandes.
+/// Là où l'app lit Santé (HealthKit sur l'iPhone) : le cœur ne connaît que ces demandes.
 public protocol SourceSante: Sendable {
     func disponible() async -> Bool
     /// Demande l'accès en lecture aux pas, au poids et à la masse grasse.
@@ -43,6 +43,15 @@ public protocol SourceSante: Sendable {
     func pesees(depuis jour: String, limite: Int) async -> [Sante.Echantillon]
     /// La masse grasse de 0 à 1, la plus récente d'abord, depuis ce jour inclus.
     func masseGrasse(depuis jour: String, limite: Int) async -> [Sante.Echantillon]
+    /// Les séances de sport depuis ce jour inclus.
+    func seances(depuis jour: String) async -> [Sante.Seance]
+    /// Santé a déjà demandé à la personne tout ce que l'app sait lire (sinon il reste une autorisation à donner : les séances).
+    func toutDemande() async -> Bool
+}
+
+extension SourceSante {
+    public func seances(depuis jour: String) async -> [Sante.Seance] { [] }
+    public func toutDemande() async -> Bool { true }
 }
 
 extension Depot {

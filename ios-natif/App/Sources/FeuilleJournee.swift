@@ -123,6 +123,7 @@ struct FeuilleJournee: View {
                             .padding(.vertical, 2)
                         }
                     }
+                    NavigationLink("Les études derrière ces calculs") { PageSources() }
                 }
             }
             .navigationTitle("Ta journée")

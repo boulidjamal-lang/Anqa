@@ -120,6 +120,8 @@ public final class Application {
     /// Apple Santé : l'accès à HealthKit (donné par l'app), et si ce téléphone est relié à Santé.
     @ObservationIgnored public var sourceSante: (any SourceSante)?
     public private(set) var santeConnectee = false
+    /// Santé est reliée, mais les séances de sport n'ont pas encore été demandées.
+    public private(set) var seancesSanteAAutoriser = false
     @ObservationIgnored private var derniereLectureSante = 0.0
 
     /// Les notifications : le centre de notifications de l'iPhone (donné par l'app), les rappels choisis, et si les
@@ -782,6 +784,7 @@ public final class Application {
     public func desactiverSante() {
         try? FileManager.default.removeItem(at: fichierSante)
         santeConnectee = false
+        seancesSanteAAutoriser = false
     }
 
     /// Lit les pas des 7 derniers jours, les pesées et la masse grasse des 90 derniers, et les fusionne dans les journées
@@ -801,7 +804,17 @@ public final class Application {
         guard Regles.natives else { return depot.importerSante(pas: pas, poids: poids, gras: gras) }
         let r = depot.rangerSante(pas: pas, poids: poids, gras: gras)
         noterDouteuses(r.douteuses, de: "sante")
-        return r.completes
+        let seances = await s.seances(depuis: Jours.decaler(auj, 1 - Sante.joursDeSeances)), tout = await s.toutDemande()
+        guard self.depot === depot else { return r.completes }
+        if seancesSanteAAutoriser == tout { seancesSanteAAutoriser = !tout }
+        return r.completes + depot.rangerSeances(seances, aujourdHui: auj).count
+    }
+
+    /// Demande à Santé ce qui n'a pas encore été autorisé (les séances de sport, pour un compte relié avant elles), puis relit.
+    public func autoriserSeancesSante() async {
+        guard santeConnectee, let s = sourceSante else { return }
+        await s.demanderAcces()
+        await lireSante(forcer: true)
     }
 
     // MARK: Les recettes

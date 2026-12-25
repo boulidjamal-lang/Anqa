@@ -194,6 +194,8 @@ extension Calculs {
             public let niveau: Double
             /// La couleur du sport.
             public let couleur: String
+            /// Elle vient d'Apple Santé.
+            public var deSante = false
         }
 
         public struct Tuile: Equatable, Sendable, Identifiable {
@@ -271,7 +273,7 @@ extension Calculs {
             return EcranCardio.Ligne(jour: s.jour, index: s.index, mois: titreMois, totalMois: total, type: type, titre: (Cardio.noms[type] ?? type) + note,
                                      resume: Cardio.resume(w, sansAllure: false, sansDistance: true), date: DatesFr.proche(s.jour, aujourdHui: auj),
                                      valeur: MathJS.nombre(w["distance"]) > 0 ? Cardio.texteDistance(type: type, km: w["distance"]) : JSONValeur.chaineJS(MathJS.nombre(w["time"], ou: 0)) + " min",
-                                     intensite: Cardio.nomIntensite(n) ?? "undefined", niveau: n, couleur: Cardio.couleurs[type] ?? "#6366f1")
+                                     intensite: Cardio.nomIntensite(n) ?? "undefined", niveau: n, couleur: Cardio.couleurs[type] ?? "#6366f1", deSante: w["sante"] != nil)
         }
 
         // La plus longue sortie, la meilleure allure en course (sur un kilomètre au moins), les minutes de chaque jour.
@@ -500,6 +502,7 @@ extension Depot {
             j["workouts"] = .liste(ws)
         }
         guard let r = retiree, r.estVraiJS else { return nil }
+        retenirSeanceRetiree(r, jour: e.jour)
         return AnnulationCardio(texte: "Séance cardio supprimée", jour: e.jour, index: e.index, retiree: r)
     }
 
@@ -510,5 +513,6 @@ extension Depot {
             ws.insert(a.retiree, at: min(a.index, ws.count))
             j["workouts"] = .liste(ws)
         }
+        retenirSeanceRetiree(a.retiree, jour: a.jour, remise: true)
     }
 }

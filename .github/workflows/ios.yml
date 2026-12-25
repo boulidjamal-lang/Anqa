@@ -374,10 +374,18 @@ jobs:
           code=$?
           grep -E "error:|BUILD (SUCCEEDED|FAILED)" build-envoi.log | sort -u | head -60
           if [ $code -ne 0 ]; then tail -60 build-envoi.log; exit $code; fi
+          APP=build/Build/Products/Release-iphonesimulator/Askesis.app
           # Rien du compte de démonstration ne doit rester dans l'app distribuée.
-          if strings build/Build/Products/Release-iphonesimulator/Askesis.app/Askesis | grep -q "demo@askesis.app"; then
+          if strings "$APP/Askesis" | grep -q "demo@askesis.app"; then
             echo "::error::le compte de démonstration est dans l'app distribuée"; exit 1
           fi
+          # Le manifeste de confidentialité, dans l'app et dans son extension ; et les fonctions qu'Apple demande d'y justifier.
+          for f in "$APP/PrivacyInfo.xcprivacy" "$APP/PlugIns/AskesisActivite.appex/PrivacyInfo.xcprivacy"; do
+            plutil -lint "$f" || { echo "::error::pas de manifeste de confidentialité : $f"; exit 1; }
+          done
+          { nm -u "$APP/Askesis" | sed 's/^ *_//; s/\$.*//' | grep -xE "f?l?stat|fstatat|f?getattrlist|getattrlist(at|bulk)|mach_absolute_time|f?statv?fs"
+            strings "$APP/Askesis" | grep -xE "systemUptime|activeInputModes|NSFileSystemFreeSize|NSFileSystemSize|volumeAvailableCapacity.*|fileModificationDate|contentModificationDate"
+          } | sort -u | sed 's/^/Fonction à justifier : /'
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() && !startsWith(inputs.ecrans, 'gestes') && !startsWith(inputs.ecrans, 'robot') }}

@@ -788,3 +788,96 @@ final class ReglesTendanceTests: XCTestCase {
         }
     }
 }
+
+/// Les séances de sport lues dans Apple Santé.
+@MainActor
+final class ReglesSeancesSanteTests: XCTestCase {
+    private let auj = "2026-12-25"
+    /// Minuit du 24 décembre 2026, plus tant d'heures.
+    private func le24(_ heure: Double) -> Double { 1_798_070_400 + heure * 3600 }
+
+    private func course(_ id: String, _ heure: Double, _ minutes: Double, km: Double? = nil, bpm: Double? = nil) -> Sante.Seance {
+        Sante.Seance(id: id, type: "course", jour: "2026-12-24", debut: le24(heure), minutes: minutes, km: km, bpm: bpm)
+    }
+
+    private func depot(_ sports: [JSONValeur] = []) -> Depot {
+        var c = Coffre()
+        c.profil = ["age": 30]
+        c.journees["2026-12-24"] = ["workouts": .liste(sports)]
+        let d = Depot(coffre: c)
+        d.aujourdHui = { "2026-12-25" }
+        return d
+    }
+
+    private func sports(_ d: Depot, _ jour: String = "2026-12-24") -> [JSONValeur] { d.coffre.journees[jour]?["workouts"]?.liste ?? [] }
+
+    func testUneSeanceDeLaMontreSeNoteUneFois() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let d = depot()
+        // La montre et Strava ont écrit la même sortie : une seule compte, celle qui a la distance.
+        let lues = [course("strava", 7.02, 49, km: 9.98, bpm: 158), course("montre", 7, 50)]
+        XCTAssertEqual(d.rangerSeances(lues, aujourdHui: auj), ["2026-12-24"])
+        XCTAssertEqual(sports(d), [["type": "course", "time": 49, "intensite": 3, "distance": 9.98, "sante": "strava"]])
+        XCTAssertEqual(d.rangerSeances(lues, aujourdHui: auj), [], "relue, elle ne se double pas")
+        // La même, dont Strava disparaît : la montre ne la remet pas une deuxième fois… et une autre sortie du soir s'ajoute.
+        XCTAssertEqual(d.rangerSeances(lues + [course("soir", 18, 31.4, km: 5)], aujourdHui: auj), ["2026-12-24"])
+        XCTAssertEqual(sports(d).map { $0["sante"] }, ["strava", "soir"])
+        XCTAssertEqual(sports(d)[1]["intensite"], 2, "sans le cœur : modérée")
+    }
+
+    func testUneSeanceDejaTapeeNEstPasDoublee() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let d = depot([["type": "course", "time": 50, "intensite": 1, "note": "Avec Léa"], ["type": "musculation", "time": 60, "source": "seance", "seance": 1]])
+        d.rangerSeances([course("a", 7, 47, km: 8.2)], aujourdHui: auj)
+        XCTAssertEqual(sports(d).count, 2)
+        XCTAssertEqual(sports(d)[0], ["type": "course", "time": 50, "intensite": 1, "note": "Avec Léa", "distance": 8.2, "sante": "a"], "ce qui est écrit reste, la distance se complète")
+        // Une deuxième course du même jour, bien plus longue, est une autre séance.
+        d.rangerSeances([course("a", 7, 47, km: 8.2), course("b", 17, 120, km: 21.1)], aujourdHui: auj)
+        XCTAssertEqual(sports(d).count, 3)
+    }
+
+    func testUneSeanceSupprimeeNeRevientPas() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let d = depot()
+        let lues = [course("a", 7, 47, km: 8.2), course("double", 7.1, 40)]
+        d.rangerSeances(lues, aujourdHui: auj)
+        let retiree = d.supprimerCardio(d.ouvrirCardio(jour: "2026-12-24", index: 0, aujourdHui: auj))
+        XCTAssertEqual(sports(d), [])
+        XCTAssertEqual(d.rangerSeances(lues, aujourdHui: auj), [], "ni elle, ni son double")
+        d.annuler(retiree!)
+        XCTAssertEqual(sports(d).count, 1)
+        XCTAssertEqual(d.seancesRetirees, [:])
+        d.rangerSeances(lues, aujourdHui: auj)
+        XCTAssertEqual(sports(d).count, 1)
+    }
+
+    func testCeQuiNEstPasUneSeance() async {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let d = depot()
+        var marche = course("m", 8, 60)
+        marche.type = "marche"
+        var demain = course("d", 40, 30)
+        demain.jour = "2026-12-26"
+        d.rangerSeances([course("faux départ", 9, 2), marche, demain], aujourdHui: auj)
+        XCTAssertEqual(sports(d), [])
+        // Un trajet en voiture oublié : la durée seule. Un sport voisin garde son nom.
+        d.rangerSeances([course("voiture", 9, 30, km: 40), Sante.Seance(id: "t", type: "foot", note: "Tennis", jour: "2026-12-24", debut: le24(15), minutes: 60, bpm: 110)], aujourdHui: auj)
+        XCTAssertEqual(sports(d), [["type": "course", "time": 30, "intensite": 2, "sante": "voiture"], ["type": "foot", "time": 60, "intensite": 1, "note": "Tennis", "sante": "t"]])
+    }
+}
+
+final class EtudesSanteTests: XCTestCase {
+    func testChaqueEtudeAUnLienQuiSOuvre() {
+        let etudes = EtudesSante.sections.flatMap(\.etudes)
+        XCTAssertEqual(Set(etudes.map(\.lien)).count, etudes.count)
+        for e in etudes {
+            let u = URL(string: e.lien)
+            XCTAssertEqual(u?.scheme, "https", e.sujet)
+            XCTAssertFalse(e.usage.isEmpty || e.reference.isEmpty)
+        }
+    }
+}

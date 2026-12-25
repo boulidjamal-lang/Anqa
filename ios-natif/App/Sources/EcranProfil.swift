@@ -348,6 +348,7 @@ private struct PageReglages: View {
         case "sante": PageSante()
         case "ia": PageIA()
         case "affichage": PageAffichage()
+        case "sources": PageSources()
         default: PageCompte()
         }
     }
@@ -401,7 +402,7 @@ private struct PageSante: View {
             Section {
                 HStack {
                     LibelleReglage(symbole: "heart.fill", titre: "Apple Santé",
-                                   precision: application.santeConnectee ? "Connecté — pas, poids et masse grasse" : "Pas et poids")
+                                   precision: application.santeConnectee ? "Relié" : "Pas, poids et séances de sport")
                     Spacer()
                     if santeEnCours {
                         ProgressView()
@@ -418,10 +419,18 @@ private struct PageSante: View {
                         .buttonStyle(.petit)
                     }
                 }
+                // Reliée avant que l'app ne sache lire les séances : il reste une autorisation à donner.
+                if application.seancesSanteAAutoriser {
+                    HStack {
+                        LibelleReglage(symbole: "figure.run", titre: "Séances de sport", precision: "De ta montre, de Strava…")
+                        Spacer()
+                        Button("Autoriser") { Task { await application.autoriserSeancesSante() } }.buttonStyle(.petit)
+                    }
+                }
             } header: {
                 Text("Santé")
             } footer: {
-                Text("Les pas des 7 derniers jours, tes pesées et ta masse grasse arrivent tout seuls. Une saisie plus haute n'est jamais écrasée, un jour déjà pesé garde sa pesée.")
+                Text("Tes pas, tes pesées, ta masse grasse et tes séances de cardio (montre, Strava…) arrivent tout seuls. La marche compte déjà dans tes pas, et tes séances de musculation se notent ici. Une saisie plus haute n'est jamais écrasée, un jour déjà pesé garde sa pesée.")
             }
             if application.withingsVisible {
                 Section {
@@ -651,6 +660,9 @@ private struct PageAffichage: View {
                     application.rappelTouche = "repas"
                 } label: {
                     LigneVers(symbole: "flag.fill", titre: "Revoir les premiers pas", precision: "Les étapes pour bien démarrer, en haut de Jour")
+                }
+                NavigationLink(value: "sources") {
+                    LibelleReglage(symbole: "text.book.closed.fill", titre: "D'où viennent les calculs", precision: "Les études derrière les calories, les protéines, l'eau…")
                 }
                 Button { signalement = true } label: {
                     LigneVers(symbole: "exclamationmark.bubble.fill", titre: "Signaler un problème", precision: "Un bug, une idée : décris-le, il arrive à l'équipe")

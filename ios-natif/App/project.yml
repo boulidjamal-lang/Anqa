@@ -19,6 +19,9 @@ targets:
     sources:
       - Sources
       - Ressources
+      # Le manifeste de confidentialité exigé par Apple (les données collectées, les fonctions à justifier).
+      - path: Confidentialite/app/PrivacyInfo.xcprivacy
+        buildPhase: resources
       # Les vidéos de démonstration des exercices (copies SmartWorkout, bêta) : posées là par la chaîne de compilation, depuis
       # le dépôt mon-coach. Sans elles (compilation locale), les exercices montrent leur corps.
       - path: VideosSW
@@ -67,8 +70,8 @@ targets:
             UIApplicationShortcutItemTitle: Faire une séance
             UIApplicationShortcutItemIconSymbolName: dumbbell
         NSCameraUsageDescription: L'appareil photo sert à lire le code-barres d'un produit et à photographier un repas pour l'analyser.
-        NSHealthShareUsageDescription: Askēsis lit tes pas, ton poids et ta masse grasse dans Santé pour compléter tes journées. Rien n'est écrit dans Santé.
-        NSHealthUpdateUsageDescription: Askēsis n'écrit rien dans Santé, il lit seulement tes pas, ton poids et ta masse grasse.
+        NSHealthShareUsageDescription: Askēsis lit tes pas, ton poids, ta masse grasse et tes séances de sport (durée, distance, cœur moyen) dans Santé pour compléter tes journées. Rien n'est écrit dans Santé.
+        NSHealthUpdateUsageDescription: Askēsis n'écrit rien dans Santé, il lit seulement tes pas, ton poids, ta masse grasse et tes séances de sport.
         LSRequiresIPhoneOS: true
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -110,6 +113,8 @@ targets:
     platform: iOS
     sources:
       - Activite
+      - path: Confidentialite/activite/PrivacyInfo.xcprivacy
+        buildPhase: resources
     entitlements:
       path: Activite.entitlements
       properties:

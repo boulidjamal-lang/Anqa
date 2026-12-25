@@ -224,7 +224,7 @@ struct LigneCardio: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.gris)
                     .monospacedDigit()
-                Text(ligne.date)
+                Text(ligne.date + (ligne.deSante ? " · Apple Santé" : ""))
                     .font(.caption)
                     .foregroundStyle(Theme.gris)
             }
@@ -245,6 +245,45 @@ struct LigneCardio: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("Ouvre la séance pour la modifier")
+    }
+}
+
+/// La montre et Strava écrivent déjà les séances dans Apple Santé : l'app peut les noter toute seule. L'invitation s'en va une fois
+/// l'accès demandé, ou d'un toucher sur sa croix.
+private struct InvitationSante: View {
+    @Environment(Application.self) private var application
+    @AppStorage("invitation-seances-sante") private var refusee = false
+    @State private var enCours = false
+    @State private var message: String?
+
+    var body: some View {
+        if !refusee && application.sourceSante != nil && (!application.santeConnectee || application.seancesSanteAAutoriser) {
+            Section {
+                HStack(spacing: 10) {
+                    LibelleReglage(symbole: "heart.fill", titre: "Une montre, Strava ?", precision: "Tes séances se notent toutes seules avec Apple Santé")
+                    Spacer(minLength: 0)
+                    if enCours { ProgressView() } else { Button("Relier", action: relier).buttonStyle(.petit) }
+                    Button { withAnimation(.snappy) { refusee = true } } label: {
+                        Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.gris).toucherLarge(12, cotes: 6)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Ne plus proposer Apple Santé")
+                }
+            }
+            .alert("Apple Santé", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(message ?? "")
+            }
+        }
+    }
+
+    private func relier() {
+        enCours = true
+        Task {
+            if application.santeConnectee { await application.autoriserSeancesSante() } else { message = await application.activerSante() }
+            enCours = false
+        }
     }
 }
 
@@ -270,6 +309,7 @@ struct SectionsCardio: View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
         }
+        InvitationSante()
         if ecran.tuiles.count == 2 {
             Section {
                 VStack(spacing: 12) {
