@@ -94,6 +94,8 @@ struct RangeeGymbros: View {
                 } toucher: { ouvrir(.ajouter) }
             }
             .padding(.top, 9)
+            // Dernière ligne de sa section : la liste en coupe les coins du bas en arrondi, et mangeait le début de « 1 demande ».
+            .padding(.bottom, 18)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .animation(.snappy, value: amis)
@@ -105,7 +107,7 @@ struct RangeeGymbros: View {
     }
 
     /// Un rond, son nom et ce qu'il y a à en dire. Pour un ami, ils sont un peu plus larges que lui, sans l'écarter de ses voisins ; aux
-    /// deux bouts de la rangée, ils gardent sa largeur : la liste coupe ce qui dépasse.
+    /// deux bouts de la rangée, ils gardent sa largeur : la liste coupe ce qui dépasse sur les côtés.
     private func rond(_ nom: String, _ sous: String, _ couleur: Color, dit: String, debord: CGFloat = 0, @ViewBuilder dessin: () -> some View, toucher: @escaping () -> Void) -> some View {
         Button(action: toucher) {
             VStack(spacing: 0) {

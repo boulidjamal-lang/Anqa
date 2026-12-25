@@ -858,6 +858,9 @@ final class EnchainementsTests: XCTestCase {
         photo("gymbros-seance")
         let pastilles = app.buttons["Cardio"].frame
         XCTAssertTrue(gymbros.isHittable && gymbros.frame.minY >= pastilles.maxY - 4 && abs(lea.frame.minY - gymbros.frame.minY) < 8, "la rangée est juste sous Musculation / Cardio")
+        // « 1 demande » se lit en entier : le « 1 », au bout à gauche, disparaissait dans le coin arrondi de la section.
+        let bas = CGRect(x: gymbros.frame.minX, y: gymbros.frame.maxY - 13, width: 7, height: 13)
+        XCTAssertGreaterThan(points(bas, de: [0xBD, 0x3E, 0x1B]), 50, "le début de « 1 demande » est coupé")
 
         /// Touche un rond, attend l'écran, le referme par « Fermer » et retrouve Séance.
         func essayer(_ rond: XCUIElement, _ titre: String, _ quoi: String, puis verifier: () -> Void = {}) {
@@ -956,6 +959,20 @@ final class EnchainementsTests: XCTestCase {
             toile?.draw(point, in: CGRect(x: 0, y: 0, width: 1, height: 1))
         }
         return octets.prefix(3).map(Int.init)
+    }
+
+    /// Combien de points de cette zone de l'écran ont à peu près cette couleur.
+    private func points(_ zone: CGRect, de teinte: [Int]) -> Int {
+        guard let entiere = XCUIScreen.main.screenshot().image.cgImage else { return 0 }
+        let echelle = CGFloat(entiere.width) / app.frame.width
+        let cadre = CGRect(x: zone.minX * echelle, y: zone.minY * echelle, width: zone.width * echelle, height: zone.height * echelle).integral
+        guard let bout = entiere.cropping(to: cadre) else { return 0 }
+        var octets = [UInt8](repeating: 0, count: bout.width * bout.height * 4)
+        octets.withUnsafeMutableBytes { place in
+            let toile = CGContext(data: place.baseAddress, width: bout.width, height: bout.height, bitsPerComponent: 8, bytesPerRow: bout.width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            toile?.draw(bout, in: CGRect(x: 0, y: 0, width: bout.width, height: bout.height))
+        }
+        return stride(from: 0, to: octets.count, by: 4).filter { i in teinte.indices.allSatisfy { abs(Int(octets[i + $0]) - teinte[$0]) <= 45 } }.count
     }
 
     private func litres(_ texte: String) -> Double {

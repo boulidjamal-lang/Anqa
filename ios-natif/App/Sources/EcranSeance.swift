@@ -204,7 +204,8 @@ struct EcranSeance: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
-            .listSectionSpacing(14)
+            // L'écart avec la suite est au bas de la rangée des gymbros.
+            .listSectionSpacing(0)
             // Son chrono change chaque seconde : à part, sinon l'écran entier se referait, et la séance ouverte par-dessus avec lui.
             MorceauVivant {
                 if let vue = modele.vue {
