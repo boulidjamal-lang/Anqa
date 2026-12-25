@@ -8,15 +8,34 @@ APP="$1"
 SORTIE="$2"
 BUNDLE="com.jambou.askesis"
 ECRANS_TOUS="connexion creation oubli accord repas defi palier-badges olive olive-ajout olive-ajouts journee suivi pesee quantite ajout portion recherche trouve code manuel profil seance ajout-seance programme edition encours exercices bilan passee fiche consignes perso cardio saisiecardio corps courbe-7j compo mesures ajout-mesure nutrition nutrition2 resume resume2 regularite activite activite2 muscu muscu2 muscu3 recettes fiche-recette editeur-recette ingredients analyse-saisie analyse analyse-apple profil-ia ia-absente profil-bas verrou ia-serveur analyse-periode analyse-journee idees photos saison bilan-saison programme-progres reglages-zones reglages-seance maintenance programme-ia programme-ia-recap programme-ia-resultat seance-corps seance-dos seance-femme seance-femme-dos bienvenue coach premiers-pas interets gymbro gymbro-classement gymbro-amis gymbro-defi gymbro-fiche gymbro-direct encours-duo profil-modif salut repas-liste astuces astuces-seance astuces-encours astuces-progres astuces-profil recherche-code annonce admin admin-compte admin-tableau admin-signalements admin-erreurs admin-serveur admin-aliments admin-recettes admin-exercices admin-message admin-journal admin-maintenance notifications-coupees"
-# Seulement certains écrans (vérification rapide) : la variable ECRANS_DEMANDES, noms séparés par des espaces. « iphone:iPhone_17_Pro »
-# parmi eux : sur ce modèle-là (sinon, le plus grand).
-MODELE=$(tr ' ' '\n' <<< "${ECRANS_DEMANDES:-}" | sed -n 's/^iphone://p' | head -1)
-ECRANS=$(tr ' ' '\n' <<< "${ECRANS_DEMANDES:-}" | grep -v '^iphone:' | tr '\n' ' ' || true)
+# Seulement certains écrans (vérification rapide) : la variable ECRANS_DEMANDES, noms séparés par des espaces. Parmi eux :
+# - « iphone:iPhone_17_Pro » : sur ce modèle-là (sinon, le plus grand) ;
+# - « texte:extra-extra-extra-large » : à cette taille de texte de l'iPhone (les noms de `simctl ui content_size`) ;
+# - « seulement:light » (ou dark) : une seule apparence.
+# « / » sépare plusieurs passages (un petit iPhone, puis de grands textes…) : les images des suivants commencent par « 2- », « 3- »…
+if [[ "${ECRANS_DEMANDES:-}" == *" / "* ]]; then
+  code=0 n=0 ligne=$'\n'
+  while IFS= read -r passage; do
+    n=$((n + 1))
+    echo "=== Passage $n : $passage"
+    ECRANS_DEMANDES="$passage" PASSAGE="$n" bash "$0" "$APP" "$SORTIE" < /dev/null || code=1
+  done <<< "${ECRANS_DEMANDES// \/ /$ligne}"
+  exit $code
+fi
+option() { tr ' ' '\n' <<< "${ECRANS_DEMANDES:-}" | sed -n "s/^$1://p" | head -1; }
+MODELE=$(option iphone) TEXTE=$(option texte) SEULEMENT=$(option seulement)
+PREFIXE=""; [ "${PASSAGE:-1}" -gt 1 ] && PREFIXE="${PASSAGE}-"
+ECRANS=$(tr ' ' '\n' <<< "${ECRANS_DEMANDES:-}" | grep -Ev '^(iphone|texte|seulement):' | tr '\n' ' ' || true)
 [ -n "${ECRANS// /}" ] || ECRANS="$ECRANS_TOUS"
 mkdir -p "$SORTIE"
 
 # L'indexation Spotlight du Mac s'emballe quand le simulateur s'installe : elle ne sert à rien ici.
 sudo -n mdutil -a -i off >/dev/null 2>&1 || true
+
+# Un modèle demandé que ce Mac n'a pas encore (un petit iPhone) : créé, sur l'iOS le plus récent.
+if [ -n "$MODELE" ] && ! xcrun simctl list devices available | grep -qF "${MODELE//_/ } ("; then
+  xcrun simctl create "${MODELE//_/ }" "${MODELE//_/ }" || true
+fi
 
 # iOS le plus récent, un iPhone à un seul écran.
 read -r UDID NOM < <(xcrun simctl list devices available -j | python3 -c '
@@ -39,6 +58,7 @@ echo "Simulateur : $NOM ($UDID)"
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+xcrun simctl ui "$UDID" content_size "${TEXTE:-large}" || true
 xcrun simctl install "$UDID" "$APP"
 
 # Une capture ne bloque jamais : 45 s au plus.
@@ -67,20 +87,20 @@ attendre() {
 # une fois.
 ecran() {
   local apparence="$1" nom="$2" essai
-  journal="$SORTIE/journal-$apparence-$nom.txt"
+  journal="$SORTIE/${PREFIXE}journal-$apparence-$nom.txt"
   for essai in 1 2; do
     xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
     SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -demo "$nom" > "$journal" 2>&1 &
     local pid=$!
     if attendre "CAPTURE:$nom" "$PATIENCE"; then
       sleep 1
-      photographier "$SORTIE/$apparence-$nom.png"
+      photographier "$SORTIE/$PREFIXE$apparence-$nom.png"
       kill "$pid" 2>/dev/null || true
       PATIENCE=120
       return 0
     fi
     echo "::warning::$apparence / $nom : rien d'annoncé en $PATIENCE s (lancement $essai)"
-    photographier "$SORTIE/$apparence-$nom-muet-$essai.png"
+    photographier "$SORTIE/$PREFIXE$apparence-$nom-muet-$essai.png"
     kill "$pid" 2>/dev/null || true
   done
   return 1
@@ -88,7 +108,7 @@ ecran() {
 
 PATIENCE=420
 rates=""
-for apparence in light dark; do
+for apparence in ${SEULEMENT:-light dark}; do
   xcrun simctl ui "$UDID" appearance "$apparence"
   sleep 2
   for nom in $ECRANS; do
@@ -96,6 +116,7 @@ for apparence in light dark; do
   done
 done
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+xcrun simctl shutdown "$UDID" 2>/dev/null || true
 
 ls -la "$SORTIE"/*.png 2>/dev/null | awk '{ print $5, $9 }' || true
 if [ -n "$rates" ]; then
