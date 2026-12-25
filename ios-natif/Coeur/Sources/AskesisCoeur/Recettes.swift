@@ -107,8 +107,11 @@ public enum Recettes {
 
     /// Le bouton de la fiche : « Ajouter une portion au déjeuner » (`majFicheRecette`).
     public static func texteAjout(nb: Double, repas: String) -> String {
-        let au = ["breakfast": "au petit-déjeuner", "lunch": "au déjeuner", "snack": "à la collation", "dinner": "au dîner"][repas] ?? ""
-        return "Ajouter \(nb == 1 ? "une portion" : textePortions(nb)) \(au)".trimmingCharacters(in: .whitespaces)
+        "Ajouter \(nb == 1 ? "une portion" : textePortions(nb)) \(auRepas(repas))".trimmingCharacters(in: .whitespaces)
+    }
+
+    static func auRepas(_ repas: String) -> String {
+        ["breakfast": "au petit-déjeuner", "lunch": "au déjeuner", "snack": "à la collation", "dinner": "au dîner"][repas] ?? ""
     }
 
     /// Les lignes d'ingrédients de la fiche : celles de la recette écrite, sinon « 150 g riz » (`ouvrirFicheRecette`).

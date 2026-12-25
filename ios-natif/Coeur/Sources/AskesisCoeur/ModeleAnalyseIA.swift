@@ -308,6 +308,7 @@ public final class ModeleAnalyseIA {
             for await (id, liste) in groupe { trouvees[id] = liste }
         }
         detecte.lier(reference: TableReference.ciqual, enLigne: trouvees)
+        oublis = detecte.oublis
     }
 
     // MARK: Résultat
@@ -329,8 +330,18 @@ public final class ModeleAnalyseIA {
     }
 
     public func pas(_ i: Int, sens: Int) { detecte.pas(i, sens: sens) }
-    public func retirer(_ i: Int) { detecte.retirer(i) }
+    public func retirer(_ i: Int) {
+        detecte.retirer(i)
+        oublis = detecte.oublis
+    }
     public func proposer(_ i: Int, _ k: Int) { detecte.proposer(i, k) }
+
+    /// Ce que la photo ne montre pas, à ajouter d'un toucher (huile, sauce, pain…).
+    public private(set) var oublis: [OubliRepas] = []
+    public func ajouter(_ o: OubliRepas) {
+        detecte.ajouter(o)
+        oublis = detecte.oublis
+    }
 
     /// Un oubli s'ajoute par son nom, cherché d'abord dans ta base (`ajouterAlimentIA`).
     public func ajouterParNom(_ saisi: String) async {
@@ -338,6 +349,7 @@ public final class ModeleAnalyseIA {
         messageAjout = ""
         let propositions = await application.recherche?.candidats(Repas.rogner(saisi)) ?? []
         messageAjout = detecte.finirAjout(id, propositions: propositions)
+        oublis = detecte.oublis
     }
 
     // MARK: Ajouter

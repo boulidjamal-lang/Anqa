@@ -881,3 +881,55 @@ final class EtudesSanteTests: XCTestCase {
         }
     }
 }
+
+/// Sa part d'une recette, pesée ; ce qu'une photo de repas ne montre pas.
+final class ReglesRecettesTests: XCTestCase {
+    private let chili: JSONValeur = ["id": "chili", "nom": "Chili", "portions": 4, "ingredients": [
+        ["nom": "Bœuf haché", "grammes": 500, "kcal100": 200, "p100": 20, "c100": 0, "f100": 13], ["nom": "Haricots rouges", "grammes": 500, "kcal100": 100, "p100": 8, "c100": 15, "f100": 1]]]
+
+    func testSaPartAuPoids() {
+        var f = ModeleRecettes.Fiche(recette: chili, repas: "dinner")
+        XCTAssertEqual(f.portions, 1)
+        XCTAssertEqual(f.bouton, "Ajouter une portion au dîner")
+        f.auPoids = true
+        XCTAssertNil(f.portions)
+        XCTAssertEqual(f.bouton, "Ajouter ma part au dîner")
+        XCTAssertEqual(f.macros.first?.valeur, "0")
+        // Le plat a perdu de l'eau en cuisant : 800 g finis pour un kilo d'ingrédients. 200 g, c'est un quart.
+        f.part = "200"
+        f.plat = "800"
+        XCTAssertEqual(f.portions, 1)
+        XCTAssertEqual(f.macros.first?.valeur, "375")
+        XCTAssertEqual(f.note, "Ta part : 25 % du plat, environ 1 portion.")
+        XCTAssertEqual(f.bouton, "Ajouter 200\u{a0}g au dîner")
+        f.part = "350,5"
+        XCTAssertEqual(f.portions!, 1.7525, accuracy: 0.0001)
+        XCTAssertEqual(Recettes.portion(chili, nb: f.portions)["kcal"].map { MathJS.arrondi(MathJS.nombre($0)) }, 657)
+        f.part = "900"
+        XCTAssertNil(f.portions)
+        XCTAssertEqual(f.note, "Ta part pèse plus que le plat entier.")
+    }
+
+    func testLesOublisDUnePhoto() {
+        var r = RepasDetecte()
+        r.aliments = [("Saumon grillé", 150.0, 200.0), ("Sauce au beurre", 30, 300)].enumerated().map { i, x in
+            var a = AlimentDetecte(nom: x.0, grammes: x.1, estime: x.1, marge: 0, calcul: "", nbEstimations: 1, fourchette: nil, kcal100: x.2, p100: 0, c100: 0, f100: 0)
+            a.id = i
+            return a
+        }
+        r.prochainId = 2
+        XCTAssertEqual(r.oublis.map(\.nom), ["Huile d'olive", "Vinaigrette", "Pain", "Fromage"], "la sauce et le beurre sont déjà là")
+        let huile = r.oublis[0], n = r.aliments.count
+        XCTAssertEqual(huile.kcal, 90)
+        r.ajouter(huile)
+        XCTAssertEqual(r.aliments.count, n + 1)
+        let a = r.aliments[n]
+        XCTAssertEqual([a.grammes, a.kcal100, a.f100], [10, 900, 99.9])
+        XCTAssertFalse(a.nouveau, "rien à créer dans la base")
+        XCTAssertEqual(r.lignes[n].source, "CIQUAL (Anses)")
+        XCTAssertFalse(r.oublis.contains(huile))
+        // Chaque oubli a ses valeurs dans la table.
+        XCTAssertEqual(OubliRepas.tous.map(\.kcal), [90, 75, 79, 74, 144, 101])
+        XCTAssertEqual(Set(r.aliments.map(\.id)).count, r.aliments.count)
+    }
+}

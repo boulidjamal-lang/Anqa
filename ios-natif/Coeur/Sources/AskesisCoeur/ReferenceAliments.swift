@@ -70,6 +70,9 @@ public final class TableReference: @unchecked Sendable {
         self.index = index
     }
 
+    /// L'aliment de ce code CIQUAL.
+    func aliment(_ code: Int) -> AlimentReference? { entrees.first { $0.aliment.code == code }?.aliment }
+
     func poids(_ m: String) -> Double { rarete[m] ?? log(1 + Double(entrees.count)) }
 
     /// Les entrées les plus proches d'un nom, de la plus proche à la plus lointaine.

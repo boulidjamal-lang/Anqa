@@ -20,24 +20,44 @@ public final class ModeleRecettes {
         public var modifiable = false
     }
 
-    /// Une recette ouverte, avec le nombre de portions choisi : de ½ à 4.
+    /// Une recette ouverte, avec le nombre de portions choisi : de ½ à 4 ; ou sa part, pesée.
     public struct Fiche: Equatable, Sendable {
         public let recette: JSONValeur
         public let repas: String
         public var nb = 1.0
+        /// Sa part se pèse : tant de grammes sur un plat de tant (le plat fini, dont le poids n'est plus celui des ingrédients crus).
+        public internal(set) var auPoids = false
+        public internal(set) var part = "", plat = ""
+
+        /// Les portions que fait ce qui est choisi ; `nil` : la part ne se lit pas, ou dépasse le plat.
+        public var portions: Double? {
+            guard auPoids else { return nb }
+            let p = Repas.nombreSaisi(part), total = Repas.nombreSaisi(plat)
+            return p > 0 && total > 0 && p <= total ? p / total * Recettes.totaux(recette).portions : nil
+        }
 
         public var titre: String { Recettes.nom(recette) }
-        public var macros: [(valeur: String, libelle: String)] { Recettes.macrosFiche(recette, nb: nb) }
-        public var note: String { Recettes.notePortions(recette, nb: nb) }
+        public var macros: [(valeur: String, libelle: String)] { Recettes.macrosFiche(recette, nb: portions ?? 0) }
+        public var note: String {
+            guard auPoids else { return Recettes.notePortions(recette, nb: nb) }
+            guard let n = portions else { return Repas.nombreSaisi(part) > Repas.nombreSaisi(plat) && Repas.nombreSaisi(plat) > 0 ? "Ta part pèse plus que le plat entier." : "Pèse ta part, puis le plat fini sans la casserole." }
+            let ecrit = JSONValeur.nombreFr(n, decimales: 1)
+            return "Ta part : \(JSONValeur.nombreFr(n / Recettes.totaux(recette).portions * 100, decimales: 0)) % du plat, environ \(ecrit) portion\(n >= 2 ? "s" : "")."
+        }
         public var nbTexte: String { Recettes.textePortions(nb) }
-        public var bouton: String { Recettes.texteAjout(nb: nb, repas: repas) }
+        public var bouton: String {
+            guard auPoids else { return Recettes.texteAjout(nb: nb, repas: repas) }
+            return "Ajouter \(portions == nil ? "ma part" : JSONValeur.nombreFr(Repas.nombreSaisi(part), decimales: 0) + "\u{a0}g") \(Recettes.auRepas(repas))".trimmingCharacters(in: .whitespaces)
+        }
         public var peutDiminuer: Bool { nb > 0.5 }
         public var peutAugmenter: Bool { nb < 4 }
         public var lignes: [String] { Recettes.lignes(recette) }
         public var etapes: [String] { (recette["etapes"]?.liste ?? []).map(\.chaineJS) }
         public var source: (texte: String, lien: String?) { Recettes.source(recette) }
 
-        public static func == (a: Fiche, b: Fiche) -> Bool { a.recette == b.recette && a.repas == b.repas && a.nb == b.nb }
+        public static func == (a: Fiche, b: Fiche) -> Bool {
+            a.recette == b.recette && a.repas == b.repas && a.nb == b.nb && a.auPoids == b.auPoids && a.part == b.part && a.plat == b.plat
+        }
     }
 
     public let jour: String
@@ -206,11 +226,39 @@ public final class ModeleRecettes {
         fiche = f
     }
 
-    /// Ajoute les portions choisies à la fiche au repas (`ajouterFicheRecette`).
+    /// Peser sa part, ou compter en portions. Le poids du plat est celui de la dernière fois, sinon celui des ingrédients.
+    public func mesurerAuPoids(_ oui: Bool) {
+        guard var f = fiche, f.auPoids != oui else { return }
+        f.auPoids = oui
+        if oui && f.plat.isEmpty {
+            let g = poidsDesPlats[Recettes.id(f.recette)] ?? MathJS.arrondi(Recettes.totaux(f.recette).totalG)
+            f.plat = g > 0 ? JSONValeur.chaineJS(g) : ""
+        }
+        fiche = f
+    }
+
+    public func peser(part texte: String) { fiche?.part = texte }
+    public func peser(plat texte: String) { fiche?.plat = texte }
+
+    /// Ajoute ce qui est choisi à la fiche au repas (`ajouterFicheRecette`).
     @discardableResult
     public func ajouterLaFiche() -> Bool {
-        guard let f = fiche else { return false }
-        return application.noterPortion(recette: Recettes.id(f.recette), jour: jour, repas: repas, nb: f.nb)
+        guard let f = fiche, let n = f.portions else { return false }
+        if f.auPoids { retenirLePlat(Recettes.id(f.recette), Repas.nombreSaisi(f.plat)) }
+        return application.noterPortion(recette: Recettes.id(f.recette), jour: jour, repas: repas, nb: n)
+    }
+
+    // Le poids d'un plat est gardé sur l'appareil : le même plat se mange souvent plusieurs jours.
+    private var fichierPlats: URL { application.reglages.dossier.appendingPathComponent("poids-plats.json") }
+    private var poidsDesPlats: [String: Double] {
+        ((try? Data(contentsOf: fichierPlats)).flatMap { try? JSONValeur(donnees: $0) }?.objet ?? [:]).compactMapValues { let g = MathJS.nombre($0); return g > 0 ? g : nil }
+    }
+
+    private func retenirLePlat(_ id: String, _ grammes: Double) {
+        var tous = poidsDesPlats
+        tous[id] = grammes
+        try? FileManager.default.createDirectory(at: application.reglages.dossier, withIntermediateDirectories: true)
+        try? Data(JSONValeur.objet(tous.mapValues { .nombre($0) }).json.utf8).write(to: fichierPlats, options: .atomic)
     }
 }
 

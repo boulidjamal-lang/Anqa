@@ -296,6 +296,7 @@ struct FeuilleAnalyseIA: View {
             }
             Text(modele.detecte.estRecette ? "Ingrédients de la recette" : "Aliments détectés").font(.headline)
             liste
+            if !modele.oublis.isEmpty { oublis }
             HStack(spacing: 8) {
                 TextField("Ajouter un aliment", text: $aliment)
                     .submitLabel(.done)
@@ -309,6 +310,34 @@ struct FeuilleAnalyseIA: View {
             if !modele.messageAjout.isEmpty { Text(modele.messageAjout).font(.footnote).foregroundStyle(Theme.gris) }
             if !modele.noteMarge.isEmpty { Text(modele.noteMarge).font(.footnote).foregroundStyle(Theme.gris) }
             if let refus { Text(refus).font(.callout).foregroundStyle(Theme.alerte) }
+        }
+    }
+
+    /// Ce qu'aucune photo ne montre : le gras de cuisson, la sauce, ce qui est à côté de l'assiette. Un toucher l'ajoute.
+    private var oublis: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Un oubli ?").font(.headline)
+            Text("L'IA ne voit ni l'huile de cuisson, ni ce qui est à côté de l'assiette.").font(.footnote).foregroundStyle(Theme.gris)
+            Flux(espace: 8) {
+                ForEach(modele.oublis) { o in
+                    Button {
+                        withAnimation(.snappy) { modele.ajouter(o) }
+                        touches += 1
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "plus").font(.caption.weight(.heavy)).foregroundStyle(Theme.accent)
+                            Text(o.nom).fontWeight(.semibold).foregroundStyle(Theme.encre)
+                            Text(JSONValeur.nombreFr(o.grammes, decimales: 0) + " g").foregroundStyle(Theme.gris)
+                        }
+                        .font(.subheadline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Theme.carte, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Ajouter \(o.nom), \(JSONValeur.nombreFr(o.grammes, decimales: 0)) grammes, \(JSONValeur.nombreFr(o.kcal, decimales: 0)) kcal")
+                }
+            }
         }
     }
 

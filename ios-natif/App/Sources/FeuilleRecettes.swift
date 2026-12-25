@@ -238,10 +238,13 @@ private struct LigneRecettePerso: View {
     }
 }
 
-/// La fiche d'une recette : valeurs pour le nombre de portions choisi (de ½ à 4), ingrédients, préparation, source.
+/// La fiche d'une recette : valeurs pour le nombre de portions choisi (de ½ à 4) ou pour sa part pesée, ingrédients, préparation,
+/// source.
 struct FicheRecette: View {
     let modele: ModeleRecettes
     let termine: () -> Void
+    private enum Champ { case part, plat }
+    @FocusState private var champ: Champ?
     @Environment(\.dismiss) private var fermer
 
     var body: some View {
@@ -285,7 +288,12 @@ struct FicheRecette: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } }
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("OK") { champ = nil }.fontWeight(.semibold)
+                    }
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .safeAreaInset(edge: .bottom, spacing: 0) { pied(f) }
             }
         }
@@ -293,6 +301,57 @@ struct FicheRecette: View {
 
     private func pied(_ f: ModeleRecettes.Fiche) -> some View {
         VStack(spacing: 12) {
+            Picker("Compter ma part", selection: Binding(get: { f.auPoids }, set: { modele.mesurerAuPoids($0); if $0 { champ = .part } })) {
+                Text("En portions").tag(false)
+                Text("Au poids").tag(true)
+            }
+            .pickerStyle(.segmented)
+            if f.auPoids { auPoids(f) } else { enPortions(f) }
+            Button {
+                if modele.ajouterLaFiche() {
+                    fermer()
+                    termine()
+                }
+            } label: {
+                Text(f.bouton)
+            }
+            .buttonStyle(BoutonOlive())
+            .disabled(f.portions == nil)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .background(.bar)
+        .animation(.snappy(duration: 0.2), value: f.auPoids)
+    }
+
+    /// « 350 g sur 1 200 g » : ce que pèse la part, ce que pèse le plat fini.
+    private func auPoids(_ f: ModeleRecettes.Fiche) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            poids("Ma part", f.part, .part) { modele.peser(part: $0) }
+            Text("sur").foregroundStyle(Theme.gris)
+            poids("Le plat fini", f.plat, .plat) { modele.peser(plat: $0) }
+        }
+    }
+
+    private func poids(_ nom: String, _ texte: String, _ id: Champ, _ changer: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(nom).font(.caption.weight(.semibold)).foregroundStyle(Theme.gris)
+            HStack(spacing: 4) {
+                TextField("0", text: Binding(get: { texte }, set: changer))
+                    .keyboardType(.decimalPad)
+                    .focused($champ, equals: id)
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .accessibilityLabel(nom + ", en grammes")
+                Text("g").foregroundStyle(Theme.gris)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 46)
+            .carteOlive(14, fond: Theme.champ)
+        }
+    }
+
+    private func enPortions(_ f: ModeleRecettes.Fiche) -> some View {
             HStack(spacing: 20) {
                 Button { modele.changerPortions(-0.5) } label: { Image(systemName: "minus.circle.fill").font(.title) }
                     .buttonRepeatBehavior(.enabled)
@@ -304,20 +363,6 @@ struct FicheRecette: View {
                     .disabled(!f.peutAugmenter)
                     .accessibilityLabel("Une demi-portion de plus")
             }
-            Button {
-                if modele.ajouterLaFiche() {
-                    fermer()
-                    termine()
-                }
-            } label: {
-                Text(f.bouton).fontWeight(.semibold).foregroundStyle(Theme.surAccent).frame(maxWidth: .infinity, minHeight: 30)
-            }
-            .buttonStyle(BoutonOlive())
-            .controlSize(.large)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .background(.bar)
     }
 }
 

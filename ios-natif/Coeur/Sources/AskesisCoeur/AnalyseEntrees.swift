@@ -282,6 +282,24 @@ extension RepasDetecte {
         return a.id
     }
 
+    /// Ajoute d'un toucher ce que l'IA ne voit pas, avec ses valeurs de la table CIQUAL : rien à chercher, rien à créer dans la base.
+    public mutating func ajouter(_ o: OubliRepas) {
+        guard let r = o.reference else { return }
+        var a = AlimentDetecte(nom: o.nom, grammes: o.grammes, estime: o.grammes, marge: 0, calcul: "", nbEstimations: 0, fourchette: nil,
+                               kcal100: MathJS.arrondi(r.kcal), p100: AnalyseIA.arrondi1(r.p), c100: AnalyseIA.arrondi1(r.c), f100: AnalyseIA.arrondi1(r.f))
+        a.id = prochainId
+        prochainId += 1
+        a.source = Self.sourceReference
+        a.cherche = true
+        aliments.append(a)
+    }
+
+    /// Ce qui manque le plus souvent, moins ce qui est déjà dans la liste.
+    public var oublis: [OubliRepas] {
+        let mots = Set(aliments.flatMap { MotsAliment.mots($0.nom) + MotsAliment.mots($0.nomIA ?? "") })
+        return OubliRepas.tous.filter { $0.reference != nil && mots.isDisjoint(with: $0.mots) }
+    }
+
     /// Les entrées trouvées pour l'aliment ajouté : la première (ou celle au même nom dans ta base) lui donne ses valeurs ;
     /// aucune, et il est retiré. Rend le message à montrer quand rien n'a été trouvé.
     public mutating func finirAjout(_ id: Int, propositions: [EntreeIA]) -> String {
@@ -308,6 +326,27 @@ extension RepasDetecte {
         }
         return zip(aliments, alimentsNotes).filter { $0.0.nouveau }.map { $0.1 }
     }
+}
+
+/// Ce qu'une photo ne montre pas : le gras de cuisson, la sauce, ce qui est à côté de l'assiette. Sur 295 repas aux valeurs connues,
+/// l'IA cite un aliment sur trois et compte six calories sur dix : le reste s'ajoute d'un toucher.
+public struct OubliRepas: Identifiable, Equatable, Sendable {
+    public var id: String { nom }
+    public let nom: String
+    /// Une quantité ordinaire : une cuillère à soupe d'huile, une noix de beurre, un morceau de pain.
+    public let grammes: Double
+    let code: Int
+    /// Les mots qui disent qu'il est déjà dans la liste.
+    let mots: Set<String>
+
+    var reference: AlimentReference? { TableReference.ciqual?.aliment(code) }
+    public var kcal: Double { MathJS.arrondi((reference?.kcal ?? 0) * grammes / 100) }
+
+    static let tous: [OubliRepas] = [
+        ("Huile d'olive", 10, 17270, "huile"), ("Beurre", 10, 16400, "beurre"), ("Sauce", 30, 11184, "sauce mayonnaise ketchup pesto"),
+        ("Vinaigrette", 15, 11110, "vinaigrette"), ("Pain", 50, 7001, "pain baguette tartine toast sandwich burger"),
+        ("Fromage", 30, 12999, "fromage emmental comte mozzarella parmesan camembert chevre feta raclette")
+    ].map { nom, g, code, mots in OubliRepas(nom: nom, grammes: g, code: code, mots: Set(MotsAliment.mots(mots))) }
 }
 
 extension RechercheEnLigne {
