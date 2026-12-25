@@ -56,7 +56,7 @@ final class ActiviteEnDirect {
         case .valider:
             let seance = m.etatActivite()?.faites ?? -1, comptee = m.validerSerieAFaire(faites: faites)
             Self.journal.notice("série faite : carte à \(faites ?? -1), séance à \(seance), \(comptee ? "comptée" : "carte dépassée", privacy: .public)")
-            // Une carte dépassée (déjà touchée, ou en retard sur l'app) ne compte rien : elle est redessinée.
+            // Rien de compté, la carte touchée est dépassée (second appui, ou série cochée à l'instant dans l'app) : elle est redessinée.
             if !comptee {
                 envoye = nil
                 maj(m.etatActivite())

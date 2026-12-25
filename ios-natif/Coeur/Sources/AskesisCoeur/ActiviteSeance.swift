@@ -70,6 +70,13 @@ extension Entrainement {
                             progression: progression, avancement: avancement, faites: faites, debutRepos: debut, finRepos: fin, aValider: true)
     }
 
+    /// La dernière série vient d'être cochée : le temps de son repos n'est pas passé (il compte aussi après la dernière série
+    /// d'un exercice, où rien ne défile à l'écran).
+    var serieToutJusteFaite: Bool {
+        guard let (cle, debut) = repos.max(by: { $0.value < $1.value }), let (ei, _) = Entrainement.position(cle) else { return false }
+        return depot.maintenant() - debut < reposCible(ei) * 1000
+    }
+
     /// « +30 s » : le repos qui tourne s'allonge (comme le + du minuteur dans l'app, retenu pour l'exercice).
     @discardableResult
     public func allongerRepos(_ secondes: Double = 30) -> Bool {
@@ -94,11 +101,13 @@ extension ModeleSeance {
     /// « Série faite » depuis l'écran verrouillé : la série à faire, avec la charge et les répétitions proposées (un
     /// record se fête à l'ouverture de l'app ; une charge inhabituelle y attend sa réponse). `faites` : les séries déjà
     /// faites sur la carte touchée. L'app endormie met du temps à répondre : un second appui, sur la même carte, comptait
-    /// aussi la série suivante. Rend `false` quand rien n'est compté : la carte est dépassée, il faut la redessiner.
+    /// aussi la série suivante. Une carte dépassée ne compte donc rien pendant le repos de la dernière série ; ce repos
+    /// passé, c'est l'iPhone qui a tardé à la redessiner : l'appui vaut pour la série à faire (il était perdu). Rend
+    /// `false` quand rien n'est compté : la carte est à redessiner.
     @discardableResult
     public func validerSerieAFaire(faites: Int? = nil) -> Bool {
         guard let e = application.entrainement, let (ei, si) = e.serieAFaire() else { return false }
-        if let faites, e.seance?.seriesFaites != faites { return false }
+        if let faites, e.seance?.seriesFaites != faites, e.serieToutJusteFaite { return false }
         valider(ei, si)
         return true
     }

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Les tests de gestes (dossier Gestes) dans un simulateur : ils touchent l'app de démonstration comme un doigt, et gardent
 # le journal et les photos prises en route.
-# Usage : scripts/gestes.sh <dossier de sortie> « gestes [fois:N] [journal] [iphone:Modèle] [tests…] » : « fois:N » rejoue ces tests sur une
-#         app fraîchement installée (les questions de l'iPhone sont reposées) ; « journal » garde ce que l'iPhone a noté des
-#         notifications (gardé aussi quand un test échoue) ; « iphone:iPhone_17_Pro » les passe sur ce modèle (sinon, le plus grand).
+# Usage : scripts/gestes.sh <dossier de sortie> « gestes [fois:N] [journal] [iphone:Modèle] [parts:4] [tests…] » [part sur parts] :
+#         « fois:N » rejoue ces tests sur une app fraîchement installée (les questions de l'iPhone sont reposées) ; « journal » garde
+#         ce que l'iPhone a noté des notifications (gardé aussi quand un test échoue) ; « iphone:iPhone_17_Pro » les passe sur ce
+#         modèle (sinon, le plus grand) ; « parts:4 » : la chaîne prend quatre Mac, chacun un test sur quatre.
 #         scripts/gestes.sh <dossier de sortie> « robot [écrans…] » [part sur parts] : chaque bouton de chaque écran.
 set -uo pipefail
 SORTIE="$1"
@@ -14,15 +15,16 @@ mkdir -p "$SORTIE"
 FOIS=1
 JOURNAL=
 MODELE=
+CHOISIS=()
 SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests -only-testing:AskesisGestes/NotificationsTests)
 # « gestes testUn testDeux » : seulement ces tests-là, pour vérifier vite une correction.
 if [[ "$QUOI" == "gestes "* ]]; then
-  CHOISIS=()
   for t in ${QUOI#gestes }; do
     case "$t" in
       fois:*) FOIS="${t#fois:}"; continue ;;
       journal) JOURNAL=oui; continue ;;
       iphone:*) MODELE="${t#iphone:}"; continue ;;
+      parts:*) continue ;;
     esac
     f=$(grep -lE "func $t\(\)" Gestes/*.swift | head -1)
     [ -n "$f" ] || { echo "test inconnu : $t"; exit 1; }
@@ -30,6 +32,17 @@ if [[ "$QUOI" == "gestes "* ]]; then
   done
   # Aucun test nommé (« gestes journal ») : tous ceux d'habitude.
   if [ ${#CHOISIS[@]} -gt 0 ]; then SUITES=("${CHOISIS[@]}"); fi
+  # Partagés entre plusieurs Mac : un test sur tant, dans l'ordre des fichiers.
+  if [ "$PARTS" -gt 1 ]; then
+    if [ ${#CHOISIS[@]} -eq 0 ]; then
+      for f in NotificationsTests EnchainementsTests GestesSeanceTests; do
+        for t in $(grep -oE "func test[A-Za-z0-9_]+\(\)" "Gestes/$f.swift" | sed -E 's/func (.*)\(\)/\1/'); do CHOISIS+=("-only-testing:AskesisGestes/$f/$t"); done
+      done
+    fi
+    SUITES=()
+    for i in "${!CHOISIS[@]}"; do if [ $((i % PARTS)) -eq $((PART - 1)) ]; then SUITES+=("${CHOISIS[$i]}"); fi; done
+    echo "Part $PART sur $PARTS : ${#SUITES[@]} tests sur ${#CHOISIS[@]}"
+  fi
 fi
 if [[ "$QUOI" == robot* ]]; then
   SUITES=(-only-testing:AskesisGestes/RobotBoutonsTests)

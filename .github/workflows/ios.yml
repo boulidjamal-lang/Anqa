@@ -45,7 +45,7 @@ on:
         type: boolean
         default: false
       ecrans:
-        description: "Les écrans à photographier (noms séparés par des espaces, ex. « coach profil ») ; vide : tous ; « aucun » : aucun ; « gestes » : seulement le test de gestes de la séance ; « robot » : un robot touche chaque bouton de chaque écran (« robot repas profil » : de ces écrans)"
+        description: "Les écrans à photographier (noms séparés par des espaces, ex. « coach profil ») ; vide : tous ; « aucun » : aucun ; « gestes » : seulement les tests de gestes (« gestes parts:4 » : sur quatre Mac à la fois) ; « robot » : un robot touche chaque bouton de chaque écran (« robot repas profil » : de ces écrans)"
         type: string
         default: ''
       image:
@@ -270,11 +270,11 @@ jobs:
     name: App iPhone pure (compiler et photographier)
     if: ${{ github.event_name == 'workflow_dispatch' && (inputs.app_native || inputs.natif_app_store) }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
-    # Le robot se partage les écrans entre cinq Mac ; tout le reste en prend un seul.
+    # Le robot se partage les écrans entre cinq Mac, « gestes parts:4 » ses tests entre quatre ; tout le reste en prend un seul.
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(startsWith(inputs.ecrans, 'robot') && '[1,2,3,4,5]' || '[1]') }}
+        part: ${{ fromJSON(startsWith(inputs.ecrans, 'robot') && '[1,2,3,4,5]' || contains(inputs.ecrans, 'parts:4') && '[1,2,3,4]' || '[1]') }}
     # La compilation « comme pour l'envoi » (optimisée, avec MLX) prend à elle seule près d'une demi-heure.
     timeout-minutes: 80
     defaults:
@@ -325,7 +325,7 @@ jobs:
         if: ${{ startsWith(inputs.ecrans, 'gestes') || startsWith(inputs.ecrans, 'robot') }}
         env:
           QUOI: ${{ inputs.ecrans }}
-        run: bash scripts/gestes.sh gestes "$QUOI" ${{ matrix.part }} ${{ startsWith(inputs.ecrans, 'robot') && '5' || '1' }}
+        run: bash scripts/gestes.sh gestes "$QUOI" ${{ matrix.part }} ${{ startsWith(inputs.ecrans, 'robot') && '5' || contains(inputs.ecrans, 'parts:4') && '4' || '1' }}
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() && (startsWith(inputs.ecrans, 'gestes') || startsWith(inputs.ecrans, 'robot')) }}

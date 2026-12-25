@@ -575,7 +575,17 @@ final class EnchainementsTests: XCTestCase {
     /// La portion d'un aliment du bas de la liste s'ouvre là où on la voit, et se règle.
     func testLaPortionSOuvreALaVue() {
         ouvrir("ajout", "Pâtes complètes cuites")
-        bouton("Pâtes complètes cuites, 220 g").tap()
+        let ligne = bouton("Pâtes complètes cuites, 220 g")
+        // Sur un iPhone moins haut, la ligne est encore sous le pied de la feuille : le pouce la monte juste au-dessus.
+        let pied = contenant("il te reste").frame.minY - 35, cachee = ligne.frame.maxY - pied
+        if cachee > 0 {
+            let depart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.68))
+            depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: 0, dy: -cachee - 20)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            attendre(0.5)
+        }
+        XCTAssertTrue(ligne.isHittable && ligne.frame.maxY <= pied, "la ligne est au-dessus du pied")
+        photo("portion-avant")
+        ligne.tap()
         attendre(1.5)
         photo("portion-ouverte")
         let ajouter = app.buttons.matching(NSPredicate(format: "label == 'Ajouter'")).firstMatch
@@ -877,6 +887,10 @@ final class EnchainementsTests: XCTestCase {
         attendre(1)
         XCTAssertTrue(gymbros.isHittable, "la rangée est aussi sur Cardio")
         photo("gymbros-cardio")
+        // Le choix est gardé d'une ouverture à l'autre : le test suivant repartirait de Cardio.
+        app.buttons["Musculation"].tap()
+        attendre(1)
+        XCTAssertTrue(gymbros.isHittable && contenant("Séance du jour").exists, "de retour sur Musculation")
     }
 
     /// Ce qui part du profil : plus de Gymbro (il est dans Séance), « Revoir les premiers pas » mène à Jour, se déconnecter à la connexion.
@@ -918,10 +932,10 @@ final class EnchainementsTests: XCTestCase {
         let photoProfil = app.buttons["Mon profil"]
         XCTAssertTrue(photoProfil.waitForExistence(timeout: 10))
         photo("en-tete-photo")
-        // Le trait du halo passe entre 25,5 et 28,5 points du centre : la même teinte tout autour, jusqu'à son bord.
-        let r = photoProfil.frame
-        let gauche = couleur(r.midX - 28, r.midY)
-        for (nom, dx, dy) in [("haut", 0.0, -28.0), ("bas", 0, 28), ("droite", 28, 0)] {
+        // Le trait du halo passe entre 19 et 22 points du centre : la même teinte tout autour, jusqu'à son bord.
+        let r = photoProfil.frame, bord: CGFloat = 21.5
+        let gauche = couleur(r.midX - bord, r.midY)
+        for (nom, dx, dy) in [("haut", 0, -bord), ("bas", 0, bord), ("droite", bord, 0)] {
             let c = couleur(r.midX + dx, r.midY + dy)
             let ecart = zip(c, gauche).map { abs($0 - $1) }.max() ?? 255
             XCTAssertLessThan(ecart, 40, "halo coupé (\(nom)) : \(c) au lieu de \(gauche)")

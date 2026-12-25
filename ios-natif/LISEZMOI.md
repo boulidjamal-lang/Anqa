@@ -68,7 +68,7 @@ Avec « ecrans: gestes », elle lance à la place un test de gestes (`App/Gestes
 `App/scripts/gestes.sh`) : un doigt simulé retire, remet et déplace les exercices de la séance en cours.
 Rien n'est envoyé nulle part.
 Le même test vérifie les boutons qui ferment une fenêtre pour en ouvrir une autre, et ceux qui doivent garder ce qu'on
-vient de taper (`EnchainementsTests`). « ecrans: robot » touche chaque bouton de chaque écran de démonstration
+vient de taper (`EnchainementsTests`). « gestes parts:4 » partage tous ces tests entre quatre Mac. « ecrans: robot » touche chaque bouton de chaque écran de démonstration
 (`RobotBoutonsTests`, cinq Mac à la fois ; « robot écran1 écran2 » : seulement ceux-là) et écrit dans `robot.txt` ce que chacun a changé à l'écran, ou rien.
 
 Règles tirées de ces tests, à garder pour tout nouvel écran :
@@ -101,7 +101,8 @@ repos qui défile et l'avancement, avec trois boutons : « Série faite », « +
   les deux. Les boutons sont des `LiveActivityIntent` : iOS les exécute dans l'app, relancée en arrière-plan s'il le faut
   (`ActionsSeance.faire`, branché dès `AskesisApp.init`).
 - La carte porte le nombre de séries déjà faites : l'app endormie met du temps à répondre, et deux appuis rapprochés sur
-  « Série faite » comptaient deux séries. Touchée une fois dépassée, elle ne compte rien et se redessine.
+  « Série faite » comptaient deux séries. Dépassée, elle ne compte rien pendant le repos de la dernière série et se
+  redessine ; ce repos passé, l'appui compte (iOS tarde parfois à redessiner la carte : il était perdu).
 - Capture « verrou » : l'aperçu de l'écran verrouillé pendant un repos, puis à la fin du repos.
 
 ### Le widget « Ta journée » (`App/Activite/WidgetResume.swift`)

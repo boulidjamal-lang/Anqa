@@ -123,7 +123,7 @@ final class NotificationsTests: XCTestCase {
         ouvrir()
         valider()
         verrouiller()
-        XCTAssertTrue(contenant("2/15 séries", dans: accueil).exists)
+        XCTAssertTrue(contenant("2/15 séries", dans: accueil).waitForExistence(timeout: Self.patience))
         XCTAssertTrue(contenant("Repos terminé", dans: accueil).waitForExistence(timeout: Self.patience))
         attendre(2)
         let faite = accueil.buttons["Série faite"].firstMatch, comptee = contenant("3/15 séries", dans: accueil)
@@ -143,7 +143,8 @@ final class NotificationsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Réduire la séance"].waitForExistence(timeout: 5), "la séance est à l'écran")
     }
 
-    /// Deux appuis rapprochés sur « Série faite » : une seule série de plus.
+    /// Deux appuis rapprochés sur « Série faite » : une seule série de plus, même si l'iPhone n'a pas fini de redessiner la carte
+    /// (elle montrait encore la série d'avant, trente-cinq secondes après : l'appui était perdu).
     func testDeuxAppuisSurSerieFaite() {
         ouvrir()
         valider()

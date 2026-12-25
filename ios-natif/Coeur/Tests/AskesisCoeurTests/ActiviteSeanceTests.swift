@@ -75,6 +75,52 @@ final class ActiviteSeanceTests: XCTestCase {
         XCTAssertEqual(ecran.etatActivite()?.faites, 3)
     }
 
+    /// L'iPhone n'a pas redessiné la carte à temps (vu au simulateur : trente-cinq secondes) : elle montre encore la série
+    /// d'avant. Pendant le repos, elle ne compte rien ; le repos passé, l'appui vaut pour la série à faire, une seule fois.
+    func testUneCarteEnRetardCompteApresLeRepos() async {
+        final class Montre: @unchecked Sendable { var t = 1_796_727_600_000.0 }
+        let montre = Montre()
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-activite-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        let a = await Demonstration.application(dossier: dossier)
+        a.depot?.maintenant = { montre.t }
+        guard let utc = TimeZone(identifier: "UTC") else { return XCTFail("UTC") }
+        let ecran = ModeleSeance(application: a, fuseau: utc)
+        ecran.demarrer(programme: "p-haut")
+        guard let carte = ecran.etatActivite(), let e = a.entrainement, let (ei, si) = e.serieAFaire() else { return XCTFail("pas de séance") }
+        let repos = e.reposCible(ei) * 1000
+        XCTAssertGreaterThan(repos, 0)
+        XCTAssertFalse(e.serieToutJusteFaite, "rien n'est encore coché")
+
+        // La série cochée dans l'app, la carte montre encore celle d'avant.
+        ecran.valider(ei, si)
+        XCTAssertEqual(ecran.etatActivite()?.faites, 1)
+        montre.t += repos - 1000
+        XCTAssertFalse(ecran.validerSerieAFaire(faites: carte.faites), "pendant le repos : la même série")
+        XCTAssertEqual(ecran.etatActivite()?.faites, 1)
+
+        // Le repos passé : la série suivante est faite. Un second appui sur la même carte ne compte pas celle d'après.
+        montre.t += 2000
+        XCTAssertTrue(ecran.validerSerieAFaire(faites: carte.faites), "l'appui n'est pas perdu")
+        XCTAssertEqual(ecran.etatActivite()?.faites, 2)
+        montre.t += 40
+        XCTAssertFalse(ecran.validerSerieAFaire(faites: carte.faites))
+        XCTAssertEqual(ecran.etatActivite()?.faites, 2)
+
+        // La dernière série d'un exercice : son repos ne s'affiche pas, un second appui n'y compte pas non plus la suivante.
+        while let (x, z) = e.serieAFaire(), x == ei, z < (e.seance?.exercices[ei].series.count ?? 0) - 1 { ecran.valider(x, z) }
+        montre.t += repos + 1000
+        guard let derniere = ecran.etatActivite() else { return XCTFail("plus de séance") }
+        XCTAssertTrue(ecran.validerSerieAFaire(faites: derniere.faites))
+        XCTAssertNil(ecran.etatActivite()?.finRepos, "rien ne défile après la dernière série d'un exercice")
+        XCTAssertFalse(ecran.validerSerieAFaire(faites: derniere.faites))
+        XCTAssertEqual(ecran.etatActivite()?.faites, derniere.faites + 1)
+
+        // L'app relancée par l'écran verrouillé : elle retrouve l'heure de la dernière série cochée.
+        e.relire()
+        XCTAssertTrue(e.serieToutJusteFaite)
+    }
+
     /// L'app est prévenue à chaque changement de la séance : démarrée, série faite (repos), gestes de l'écran verrouillé, finie.
     func testLAppSuitLaSeanceDepuisLEcranVerrouille() async {
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("askesis-activite-\(UUID().uuidString)")
