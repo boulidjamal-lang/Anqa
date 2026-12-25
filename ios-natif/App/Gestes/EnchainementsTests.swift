@@ -14,6 +14,11 @@ final class EnchainementsTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-demo", ecran]
         app.launch()
+        // Musculation ou Cardio : le choix est gardé d'une ouverture à l'autre, et un test d'avant a pu finir sur Cardio.
+        if ecran == "seance" {
+            let muscu = app.buttons["Musculation"].firstMatch
+            if muscu.waitForExistence(timeout: 90), !muscu.isSelected { muscu.tap() }
+        }
         XCTAssertTrue(contenant(repere).waitForExistence(timeout: 90), "l'écran « \(ecran) » ne s'ouvre pas")
         attendre(2)
     }

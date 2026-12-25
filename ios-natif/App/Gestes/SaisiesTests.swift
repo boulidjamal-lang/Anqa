@@ -14,6 +14,11 @@ final class SaisiesTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-demo", ecran] + reglages
         app.launch()
+        // Musculation ou Cardio : le choix est gardé d'une ouverture à l'autre, et un test d'avant a pu finir sur Cardio.
+        if ecran == "seance" {
+            let muscu = app.buttons["Musculation"].firstMatch
+            if muscu.waitForExistence(timeout: 90), !muscu.isSelected { muscu.tap() }
+        }
         XCTAssertTrue(contenant(repere).waitForExistence(timeout: 90), "l'écran « \(ecran) » ne s'ouvre pas")
         attendre(2)
     }
@@ -319,7 +324,8 @@ final class SaisiesTests: XCTestCase {
     /// Une ligne touchée se teinte sous le doigt, en clair et en sombre : son fond est celui de l'app (`FondDeLigne`), il doit suivre.
     func testUneLigneToucheeSeTeinte() {
         for theme in ["clair", "sombre"] {
-            ouvrir("profil", "Affichage et aide", avec: ["-mc_theme", theme])
+            // Sa ligne est tout en bas du profil : la liste ne la crée qu'une fois la page défilée.
+            ouvrir("profil", "Ma vitrine", avec: ["-mc_theme", theme])
             let ligne = bouton("Affichage et aide")
             amener(ligne)
             attendre(1)
