@@ -80,9 +80,21 @@ public final class ModeleRepas {
         JSONValeur.nombreFr(MathJS.arrondi(cible * (partsRepas[repas] ?? 0) / 10) * 10, decimales: 0)
     }
 
+    /// Ce que chaque repas encore vide peut recevoir (`ModeleRepas.conseils`), relu à chaque changement de la journée.
+    public private(set) var conseilsDuJour: [String: Double] = [:]
+
+    /// Sous le rond d'un repas vide : « ≈ 870 » ; « léger » quand il ne reste presque rien ; rien pour un repas dont l'heure est
+    /// passée, ou un jour passé.
+    public func conseilCourt(_ repas: String) -> String {
+        guard Regles.natives else { return cibles.cible > 0 ? "≈\u{a0}" + ModeleRepas.conseil(cible: cibles.cible, repas: repas) : "" }
+        guard let kcal = conseilsDuJour[repas] else { return "" }
+        return kcal < 100 ? "léger" : "≈\u{a0}" + ModeleRepas.nombre(kcal)
+    }
+
     /// « ≈ 480 kcal » sous un repas vide ; `nil` sans objectif.
     public func conseil(_ repas: String) -> String? {
         guard cibles.cible > 0, ModeleRepas.partsRepas[repas] != nil else { return nil }
+        if Regles.natives { return conseilsDuJour[repas].map { $0 < 100 ? "Quelque chose de léger" : "≈\u{a0}\(ModeleRepas.nombre($0))\u{a0}kcal" } }
         return "≈\u{a0}" + ModeleRepas.conseil(cible: cibles.cible, repas: repas) + "\u{a0}kcal"
     }
 
@@ -311,6 +323,10 @@ public final class ModeleRepas {
         let poids = MathJS.nombre(coffre.journees[aujourdHui]?["weight"])
         pesee = poids.isFinite && poids > 0 ? poids : nil
         calculsCourants = calculs
+        // Un autre jour que ceux qui viennent n'a plus rien à conseiller ; aujourd'hui, l'heure compte.
+        let ecart = Jours.ecart(de: aujourdHui, a: jour) ?? 0
+        conseilsDuJour = ecart < 0 ? [:] : ModeleRepas.conseils(cible: cibles.cible, mange: totaux.kcal, vides: sections.filter { $0.aliments.isEmpty }.map(\.id),
+                                                                heure: ecart == 0 ? calculs.heureDe(application.horloge() * 1000) : nil)
         premiersPas = calculs.premiersPas()
         partsMemo = [:]
         depassesMemo = [:]

@@ -92,6 +92,14 @@ extension Carnet {
     public func carte(seance rang: Int, aujourdHui: String) -> CarteSeance {
         let h = historique[rang]
         let exos = Carnet.exercices(h)
+        // Dans l'app, ce qui a été fait ; rien de coché : la séance le dit.
+        if Regles.natives {
+            let faits = exos.filter { Carnet.series($0).contains(where: Carnet.fait) }, series = Calculs.seriesFaites(h)
+            return CarteSeance(id: h["id"]?.texte ?? "\(rang)", rang: rang, nom: MathJS.vrai(h["programmeNom"]) ? h["programmeNom"]!.chaineJS : "Séance libre",
+                               date: DatesFr.proche(h["date"]?.texte ?? MathJS.cle(h["date"]), aujourdHui: aujourdHui),
+                               meta: series == 0 ? "Aucune série cochée · \(MathJS.cle(h["dureeMin"])) min"
+                                   : "\(Carnet.accord(Double(faits.count), "exercice")) · \(Carnet.accord(Double(series), "série")) · \(MathJS.cle(h["dureeMin"])) min")
+        }
         let nbSeries = exos.reduce(0) { $0 + Carnet.series($1).count }
         return CarteSeance(id: h["id"]?.texte ?? "\(rang)", rang: rang, nom: MathJS.vrai(h["programmeNom"]) ? h["programmeNom"]!.chaineJS : "Séance libre",
                            date: DatesFr.proche(h["date"]?.texte ?? MathJS.cle(h["date"]), aujourdHui: aujourdHui),

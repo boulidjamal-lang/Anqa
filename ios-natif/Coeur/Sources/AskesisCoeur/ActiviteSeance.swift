@@ -24,10 +24,32 @@ extension Entrainement {
         public var aValider: Bool
     }
 
-    /// La série à faire : le premier exercice qui en a encore une, et laquelle.
+    /// La série à faire : celle qui suit la dernière cochée (`suiteDeLaDerniere`) ; tant que rien n'est coché, la première du
+    /// premier exercice qui en a une.
     func serieAFaire() -> (ei: Int, si: Int)? {
         guard let s = seance else { return nil }
+        if Regles.natives, let suite = suiteDeLaDerniere(s) { return suite }
         for (ei, exo) in s.exercices.enumerated() { if let si = exo.courante { return (ei, si) } }
+        return nil
+    }
+
+    /// La suite de la dernière série cochée : le même exercice, ou l'autre du superset ; le bloc fini, le prochain qui ne l'est
+    /// pas (`enchainer` ouvre le même). Une machine prise, on commence par le troisième exercice : l'écran verrouillé montrait
+    /// toujours le premier, et « Série faite » cochait le mauvais. Rien sans série cochée.
+    private func suiteDeLaDerniere(_ s: SeanceEnCours) -> (ei: Int, si: Int)? {
+        var derniere: (ei: Int, si: Int, quand: Double)?
+        for (ei, exo) in s.exercices.enumerated() {
+            for (si, set) in exo.series.enumerated() where MathJS.vrai(set["fait"]) {
+                let quand = MathJS.nombre(set["faitA"], ou: 0)
+                if quand > 0, quand >= (derniere?.quand ?? 0) { derniere = (ei, si, quand) }
+            }
+        }
+        let blocs = Carnet.blocs(s.exercices.map(\.lie))
+        guard let d = derniere, let k = blocs.firstIndex(where: { $0.contains(d.ei) }), let place = blocs[k].firstIndex(of: d.ei) else { return nil }
+        // Les séries d'échauffement s'enchaînent sur le même exercice ; les autres passent à l'exercice suivant du superset.
+        if s.exercices[d.ei].series[d.si]["technique"] == .texte("echauffement"), let si = s.exercices[d.ei].courante { return (d.ei, si) }
+        let tour = Array(blocs[k][(place + 1)...] + blocs[k][...place]), apres = (Array(blocs[(k + 1)...]) + Array(blocs[..<k])).flatMap { $0 }
+        for ei in tour + apres { if let si = s.exercices[ei].courante { return (ei, si) } }
         return nil
     }
 

@@ -24,6 +24,8 @@ public struct Exercice: Equatable, Sendable, Identifiable {
     /// Le nom et le nom anglais écrits pour la recherche : minuscules, sans accents.
     public let cle: String
     public let cleEn: String
+    /// Un étirement ou une posture de souplesse : du bien, mais pas une série de musculation.
+    public let souplesse: Bool
 
     public init(id: String, nom: String, nomEn: String = "", groupe: String = "", secondaires: [String] = [], materiel: String = "", charge: Bool? = nil, temps: Bool = false, perso: Bool = false) {
         self.id = id
@@ -37,6 +39,7 @@ public struct Exercice: Equatable, Sendable, Identifiable {
         self.perso = perso
         cle = Calculs.normaliserRecherche(.texte(nom))
         cleEn = Calculs.normaliserRecherche(.texte(nomEn))
+        souplesse = Exercice.estSouplesse(id: id, cle: cle, cleEn: cleEn, perso: perso)
     }
 
     /// Une ligne de la bibliothèque embarquée (`BibliothequeBase`).

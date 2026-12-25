@@ -44,7 +44,8 @@ extension Entrainement {
         guard let s = seance else { return nil }
         let carnet = self.carnet, auj = depot.aujourdHui()
         let exos = Carnet.exercices(s.json)
-        var semaine = carnet.seriesSemaine(lundi: Calculs.lundiDe(auj))
+        let natif = Regles.natives
+        var semaine = natif ? carnet.series7Jours(auj) : carnet.seriesSemaine(lundi: Calculs.lundiDe(auj))
         var repere: [String: Double] = [:]
         carnet.ajouterSeriesParGroupe(&semaine, exos, jour: auj, repere: &repere, profil: carnet.profil)
         var seance = Carnet.SeriesCumulees()
@@ -73,7 +74,7 @@ extension Entrainement {
             let v = semaine.groupes[g] ?? 0, a = seance.groupes[g] ?? 0
             let cle = ZonesVolume.cle(g, v, profil: carnet.profil) ?? "sous"
             let court = ZonesVolume.infos[cle]?.court ?? ""
-            let detail = "\(Bibliotheque.nomGroupe(g)) · \(court) · \(ZonesVolume.formatSeries(v)) série\(ZonesVolume.pluriel(v)) cette semaine"
+            let detail = "\(Bibliotheque.nomGroupe(g)) · \(court) · \(ZonesVolume.formatSeries(v)) série\(ZonesVolume.pluriel(v)) \(natif ? "en 7 jours" : "cette semaine")"
                 + (a > 0 ? " dont \(ZonesVolume.formatSeries(a)) aujourd'hui" : "") + ". " + ZonesVolume.phrase(z, v) + "."
             return CorpsEnCours.Cadran(groupe: g, nom: Bibliotheque.nomGroupe(g), semaine: v, aujourdHui: a, zone: cle, zoneCourt: court, secondaire: secondaire,
                                        mv: z.mv, mev: z.mev, mav: z.mav, mrv: z.mrv, fin: z.mrv + 4, texteSemaine: ZonesVolume.formatSeries(v),

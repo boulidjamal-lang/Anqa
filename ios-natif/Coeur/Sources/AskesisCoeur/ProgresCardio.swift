@@ -158,7 +158,7 @@ extension Calculs {
                 sens = d > 0 ? "bon" : d < 0 ? "mauvais" : ""
             }
         }
-        let moyenne = MathJS.arrondi(total / MathJS.max(1, Double(n) / 7))
+        let moyenne = MathJS.arrondi(total / (Regles.natives ? semainesVecues(du: debut, au: fin) : MathJS.max(1, Double(n) / 7)))
         let tuiles = [
             ProgresCardio.Tuile(titre: "Total période", valeur: fr(total, 0), unite: "min", evolution: evolution, sens: sens),
             ProgresCardio.Tuile(titre: "Moyenne", valeur: fr(moyenne, 0), unite: "min / sem", evolution: "objectif " + js(cible), sens: moyenne >= cible ? "bon" : "mauvais")

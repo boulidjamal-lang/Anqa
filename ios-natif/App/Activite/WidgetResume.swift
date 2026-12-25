@@ -23,7 +23,7 @@ struct EntreeResume: TimelineEntry {
 
 struct FournisseurResume: TimelineProvider {
     private static let exemple = ResumeWidget(jour: ResumeWidget.jour(Date()), objectif: 1947, mange: 798, proteines: 68, proteinesObjectif: 157,
-                                              eauBue: 0.6, eauBesoin: 3, pas: 4819)
+                                              eauBue: 750, eauBesoin: 3000, pas: 4819)
 
     func placeholder(in context: Context) -> EntreeResume { EntreeResume(date: Date(), resume: Self.exemple) }
 

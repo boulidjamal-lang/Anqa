@@ -105,6 +105,7 @@ extension Carnet {
     func ajouterSeriesParGroupe(_ acc: inout SeriesCumulees, _ exercices: [JSONValeur], jour: String, repere: inout [String: Double], profil: [String: JSONValeur]) {
         for e in exercices {
             guard let exo = trouver(e["exerciceId"]) else { continue }
+            if Regles.natives && exo.souplesse { continue }
             let cle = MathJS.cle(e["exerciceId"]) + "|" + jour
             let ref: Double
             if let deja = repere[cle] { ref = deja } else { ref = reference1RM(e["exerciceId"], jour: jour, courants: exercices); repere[cle] = ref }
@@ -211,19 +212,22 @@ public struct ProgresZones: Equatable, Sendable {
     public let semaineVide: String?
 
     public static let titreGrille = "Séries par muscle"
-    public static let legendeGrille = "Une colonne par semaine (date du lundi) ; soulignée, la semaine en cours. Touche une case pour son détail."
-    public static let titreSemaineDepliee = "Cette semaine, muscle par muscle"
+    public static var legendeGrille: String {
+        Regles.natives ? "Une colonne par tranche de 7 jours (date du premier) ; soulignés, les 7 derniers. Touche une case pour son détail."
+            : "Une colonne par semaine (date du lundi) ; soulignée, la semaine en cours. Touche une case pour son détail."
+    }
+    public static var titreSemaineDepliee: String { Regles.natives ? "Tes 7 derniers jours, muscle par muscle" : "Cette semaine, muscle par muscle" }
     public static let noteSemaine = "Seules les séries de travail comptent (proches de l'échec) : 1 pour le muscle principal de l'exercice, 0,5 pour ses muscles secondaires. Les séries marquées « Échauffement » et celles trop légères par rapport à ton 1RM récent (plus de 5 répétitions en réserve estimées) sont ignorées."
     public static let titreZones = "Les 4 zones d'entraînement"
     public static let noteZones = "Trop peu, efficace ou trop : les zones disent si tes séries de la semaine servent encore."
-    public static let semaineAucune = "Aucune série faite cette semaine pour l'instant."
+    public static var semaineAucune: String { Regles.natives ? "Aucune série faite ces 7 derniers jours." : "Aucune série faite cette semaine pour l'instant." }
     public static let grilleAucune = "Aucune série sur les 8 dernières semaines."
     /// Les grands muscles, seuls montrés d'abord dans la grille.
     static let grands = ["pectoraux", "dos", "epaules", "quadriceps", "ischios", "fessiers", "biceps", "triceps"]
     /// La légende de la grille : les quatre zones, puis « trop peu ».
     public static let legende = ZonesVolume.ordre + ["sous"]
 
-    public static func titreInactifs(_ n: Int) -> String { "Muscles pas encore travaillés cette semaine (\(n))" }
+    public static func titreInactifs(_ n: Int) -> String { Regles.natives ? "Muscles pas travaillés ces 7 derniers jours (\(n))" : "Muscles pas encore travaillés cette semaine (\(n))" }
     public static func boutonAutres(_ n: Int) -> String { n > 1 ? "Voir les \(n) autres muscles" : "Voir l'autre muscle" }
     public static let boutonGrands = "Seulement les grands muscles"
 
@@ -312,9 +316,11 @@ public struct ProgresZones: Equatable, Sendable {
 extension Carnet {
     /// Séries par muscle sur les 8 dernières semaines, et la semaine en cours muscle par muscle.
     public func progresZones(aujourdHui: String) -> ProgresZones {
-        let lundi = Calculs.lundiDe(aujourdHui)
+        // Dans l'app, huit tranches de 7 jours, la dernière jusqu'à aujourd'hui : aucune n'est à moitié faite.
+        let natif = Regles.natives
+        let lundi = natif ? Jours.decaler(aujourdHui, -6) : Calculs.lundiDe(aujourdHui)
         let semaines = (0..<8).map { Jours.decaler(lundi, -7 * $0) }
-        let parSemaine = semaines.map { seriesSemaine(lundi: $0).groupes }
+        let parSemaine = semaines.map { natif ? series(du: $0, au: Jours.decaler($0, 6)).groupes : seriesSemaine(lundi: $0).groupes }
         let groupes = Bibliotheque.groupes.map(\.cle).filter { ZonesVolume.defauts[$0] != nil }
         let lignes = groupes.filter { g in parSemaine.contains { ($0[g] ?? 0) > 0 } }
         let chrono = Array(semaines.reversed()), parChrono = Array(parSemaine.reversed())
@@ -322,7 +328,8 @@ extension Carnet {
             let nom = Bibliotheque.nomGroupe(g)
             let cases: [ProgresZones.Case] = parChrono.enumerated().map { i, s in
                 let n = s[g] ?? 0
-                let nomSemaine = i == chrono.count - 1 ? "cette semaine" : "semaine du " + ProgresZones.jourCourt(chrono[i])
+                let nomSemaine = i == chrono.count - 1 ? (natif ? "7 derniers jours" : "cette semaine")
+                    : natif ? "du \(ProgresZones.jourCourt(chrono[i])) au \(ProgresZones.jourCourt(Jours.decaler(chrono[i], 6)))" : "semaine du " + ProgresZones.jourCourt(chrono[i])
                 if n == 0 { return ProgresZones.Case(texte: "", zone: "vide", aria: "\(nom) · \(nomSemaine) : aucune série") }
                 let z = ZonesVolume.cle(g, n, profil: profil) ?? "sous", info = ZonesVolume.infos[z]
                 let seuils = ZonesVolume.seuils(g, profil: profil)
@@ -336,7 +343,7 @@ extension Carnet {
         let principales = grille.filter { ProgresZones.grands.contains($0.groupe) }, autres = grille.filter { !ProgresZones.grands.contains($0.groupe) }
 
         // La semaine en cours : les muscles travaillés (le plus de séries d'abord), puis les autres.
-        let semaine = seriesSemaine(lundi: lundi)
+        let semaine = natif ? series7Jours(aujourdHui) : seriesSemaine(lundi: lundi)
         let travailles = groupes.enumerated().filter { (semaine.groupes[$0.element] ?? 0) > 0 }.sorted { a, z in
             let sa = semaine.groupes[a.element] ?? 0, sz = semaine.groupes[z.element] ?? 0
             return sa != sz ? sa > sz : a.offset < z.offset
@@ -348,7 +355,7 @@ extension Carnet {
         }
         return ProgresZones(colonnes: chrono.map { String(ProgresZones.jourCourt($0).split(separator: " ")[0]) }, principales: principales, autres: autres,
                             grilleVide: lignes.isEmpty ? ProgresZones.grilleAucune : nil,
-                            titreSemaine: "Cette semaine · \(ProgresZones.jourCourt(lundi)) – \(ProgresZones.jourCourt(Jours.decaler(lundi, 6)))",
+                            titreSemaine: (natif ? "7 derniers jours" : "Cette semaine") + " · \(ProgresZones.jourCourt(lundi)) – \(ProgresZones.jourCourt(Jours.decaler(lundi, 6)))",
                             actifs: travailles.compactMap { ligne($0, avecFaisceaux: true) }, inactifs: reposes.compactMap { ligne($0, avecFaisceaux: false) },
                             semaineVide: travailles.isEmpty ? ProgresZones.semaineAucune : nil)
     }

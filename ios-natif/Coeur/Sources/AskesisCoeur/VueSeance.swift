@@ -91,6 +91,8 @@ extension Entrainement {
         public let pasReps: Double
         /// Sous les répétitions : la plage visée, « reps », ou pour une tenue « 30–60 s · 1 min 30 ».
         public let unite: String
+        /// Le poids de la barre, à choisir (10, 15 ou 20 kg) ; `nil` hors barre.
+        public var barre: Double?
         /// Les disques à charger, pour un exercice à la barre.
         public let disques: Series.Barre?
         /// « + Ajouter un lest ».
@@ -157,7 +159,7 @@ extension Entrainement {
         guard let s = seance else { return nil }
         let carnet = carnet, t = depot.maintenant()
         let total = s.seriesEnTout, faites = s.seriesFaites
-        let enCours = s.exercices.firstIndex { $0.courante != nil }
+        let enCours = Regles.natives ? serieAFaire()?.ei : s.exercices.firstIndex { $0.courante != nil }
         let progression = total == 0 ? "" : "\(faites)/\(total) série\(total > 1 ? "s" : "") · exo \(enCours.map { $0 + 1 } ?? s.exercices.count)/\(s.exercices.count)"
         let courants = s.exercices.map(\.json)
         return Vue(titre: s.nom, progression: progression, avancement: total == 0 ? 0 : Double(faites) / Double(total), chrono: SeanceEnCours.chrono(s.tempsActif(t)),
@@ -228,10 +230,12 @@ extension Entrainement {
                         chrono = "\(sec / 60):" + (sec % 60 < 10 ? "0" : "") + "\(sec % 60) · Arrêter"
                     } else { chrono = "Chronomètre" }
                 }
+                let estBarre = complet?.materiel == "barre", barre: Double? = Regles.natives && estBarre ? complet.map(carnet.barre) : nil
+                let disques: Series.Barre? = !estBarre ? nil : barre.map { Series.barre(poids, barre: $0) } ?? Series.barre(poids)
                 pave = Pave(titre: "Série \(si + 1)" + (Series.nomTechnique(technique).map { " · " + $0 } ?? ""), prec: aPrec ? "Préc. " + precTexte : nil,
                             libellePoids: avecCharge ? (mesure.lest ? "Lest" : "Charge") : nil, poids: avecCharge ? JSONValeur.nombreFr(poids, decimales: 2) : nil, pasPoids: pas == 0 || pas.isNaN ? 1 : pas,
                             libelleReps: mesure.temps ? "Durée" : "Répétitions", reps: JSONValeur.chaineJS(reps), pasReps: mesure.temps ? 5 : 1, unite: unite,
-                            disques: complet?.materiel == "barre" ? Series.barre(poids) : nil, lest: !avecCharge && mesure.lest && !mesure.temps, chrono: chrono, chronoEnMarche: enMarche,
+                            barre: barre, disques: disques, lest: !avecCharge && mesure.lest && !mesure.temps, chrono: chrono, chronoEnMarche: enMarche,
                             valider: "Valider la série \(si + 1)")
             }
             return VueSerie(rang: si, pave: pave, numero: numero, technique: technique, rir: rir, prec: precTexte, aPrec: aPrec,

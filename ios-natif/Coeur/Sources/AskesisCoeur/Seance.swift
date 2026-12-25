@@ -529,6 +529,8 @@ public final class Entrainement {
         }
         let fait = !MathJS.vrai(set["fait"])
         set["fait"] = .bool(fait)
+        // L'instant où elle a été cochée : la suite de la séance part de la dernière (`serieAFaire`). Jamais gardé une fois finie.
+        if Regles.natives { set["faitA"] = fait ? .nombre(maintenant) : nil }
         set["chrono"] = nil
         let clef = "\(ei)_\(si)"
         // RIR : demandé pour une série de travail tout juste cochée ; la demande précédente (sans réponse) disparaît.
@@ -985,6 +987,7 @@ public final class Entrainement {
             let series = e.series.filter { MathJS.vrai($0["fait"]) || MathJS.vrai($0["poids"]) || MathJS.vrai($0["reps"]) }.map { x -> JSONValeur in
                 var x = x
                 x["chrono"] = nil
+                x["faitA"] = nil
                 return .objet(x)
             }
             if series.isEmpty { return nil }
@@ -1009,7 +1012,10 @@ public final class Entrainement {
         // personne ne la ressaisisse en double.
         depot.modifierJournee(entree["date"]?.texte ?? depot.aujourdHui()) { j in
             var sport = j["workouts"]?.liste ?? []
-            sport.append(["type": "musculation", "time": .nombre(dureeMin), "seriesFaites": .nombre(Double(seriesFaites)), "source": "seance", "nom": nom])
+            var effort: [String: JSONValeur] = ["type": "musculation", "time": .nombre(dureeMin), "seriesFaites": .nombre(Double(seriesFaites)), "source": "seance", "nom": nom]
+            // Dans l'app, l'entrée sait de quelle séance elle vient : corrigée ou supprimée, elle suit.
+            if Regles.natives { effort["seance"] = entree["id"] }
+            sport.append(.objet(effort))
             j["workouts"] = .liste(sport)
         }
         apresFin?(true, s, repos)

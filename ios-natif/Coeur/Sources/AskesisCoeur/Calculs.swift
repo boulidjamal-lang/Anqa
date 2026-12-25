@@ -190,7 +190,18 @@ public struct DetailDepense: Equatable, Sendable {
     public let notePoids: String
 
     /// Ce que chaque ligne veut dire (« D'où viennent ces chiffres ? »).
-    public static let explications: [(titre: String, texte: String)] = [
+    public static var explications: [(titre: String, texte: String)] {
+        guard Regles.natives else { return explicationsWeb }
+        return explicationsWeb.map { e in
+            switch e.titre {
+            case "Vie courante": return (e.titre, "× 1,2, soit environ 4 000 pas. Les pas au-delà s'ajoutent, jusqu'à 10 000.")
+            case "Ajustement": return (e.titre, "tes repas notés et tes pesées disent peu à peu ce que tu dépenses vraiment, et corrigent la formule chaque lundi (±15 % au plus). Il faut 10 jours notés et 4 pesées sur deux semaines.")
+            default: return e
+            }
+        } + [("Protéines", "2,6 g par kilo de masse maigre en sèche et en recomposition, 2,2 g sinon : ta masse maigre mesurée, ou estimée d'après ta taille, ton poids et ton âge.")]
+    }
+
+    static let explicationsWeb: [(titre: String, texte: String)] = [
         ("Métabolisme de base", "formule de Mifflin-St Jeor (poids, taille, âge, sexe), ou Katch-McArdle si ton % de masse grasse est noté (calcul sur ta masse maigre, protéines aussi)."),
         ("Vie courante", "× 1,2, soit environ 4 000 pas. Seuls les pas au-delà s'ajoutent."),
         ("Séances", "MET du Compendium of Physical Activities × ton poids, moins ce que tu aurais dépensé au repos. Cardio : selon ta vitesse si la distance est notée. Musculation : 3,5 MET repos compris, 2 à 4 min par série faite. La séance prévue aujourd'hui compte d'avance, estimée de la même façon ; dès que tu la notes, sa vraie dépense la remplace."),
@@ -221,12 +232,12 @@ public struct Calculs {
     /// Les défis entre gymbros gagnés (gardés sur l'appareil) : ils donnent de l'XP de saison et le badge « Vainqueur ».
     public var defisGagnes: [DefiGagne] = []
 
-    private let jours: [String]
+    let jours: [String]
     private let mesures: [String: JSONValeur]
     private let joursMesures: [String]
-    private let memoire = Memoire()
+    let memoire = Memoire()
 
-    private final class Memoire {
+    final class Memoire {
         var ajustements: [String: Ajustement?] = [:]
         var infos: [String: InfosJour?] = [:]
         var habitudes: Habitudes?
@@ -351,7 +362,7 @@ public struct Calculs {
         var lignes = [
             DetailDepense.Ligne(libelle: "Métabolisme de base", valeur: kcal(t.metabolisme)),
             DetailDepense.Ligne(libelle: "Vie courante (× 1,2)", valeur: kcal(MathJS.arrondi(t.metabolisme * 0.2))),
-            DetailDepense.Ligne(libelle: "Pas au-delà de 4 000", valeur: "+ " + kcal(t.depensePas)),
+            DetailDepense.Ligne(libelle: Regles.natives ? "Pas, de 4 000 à 10 000" : "Pas au-delà de 4 000", valeur: "+ " + kcal(t.depensePas)),
             DetailDepense.Ligne(libelle: sport, valeur: "+ " + kcal(t.depenseSeances + (prevue != nil ? t.prevueKcal : 0)))
         ]
         if t.correction != 0 && !t.correction.isNaN {
@@ -364,7 +375,9 @@ public struct Calculs {
         if t.sousPlancher { lignes.append(.init(libelle: "Ramené au métabolisme de base", valeur: "plancher", total: true)) }
         var note: String?
         if let a = t.ajustement, let reelle = a.reelle {
-            note = "D'après tes repas et ta balance des 4 dernières semaines, tu dépenses environ " + tel(reelle) + "\u{a0}kcal par jour ; la formule en prévoyait "
+            note = Regles.natives ? "D'après tes repas et tes pesées, tu dépenses environ " + tel(reelle) + "\u{a0}kcal par jour ; la formule en prévoyait "
+                + (a.formule.map(tel) ?? "—") + ". Affiné chaque lundi, en douceur : une pesée isolée n'y change presque rien."
+                : "D'après tes repas et ta balance des 4 dernières semaines, tu dépenses environ " + tel(reelle) + "\u{a0}kcal par jour ; la formule en prévoyait "
                 + (a.formule.map(tel) ?? "undefined") + ". Recalculé chaque lundi, 100\u{a0}kcal d'écart au plus d'une semaine à l'autre."
         }
         return DetailDepense(lignes: lignes, eau: .init(libelle: "Objectif eau", valeur: tel(quotaEau(jour)) + " ml"), note: note,
@@ -383,7 +396,8 @@ public struct Calculs {
             return "Cette semaine : " + (a.kcal > 0 ? "+" : "−") + kcal + "\u{a0}kcal sur ta dépense. Recalculé chaque lundi d'après tes repas notés et tes pesées."
         }
         if let a, a.reelle != nil { return "Cette semaine : la formule tombe juste, aucun ajustement. Recalculé chaque lundi." }
-        return "Chaque lundi, tes repas notés et tes pesées des 4 dernières semaines corrigent la formule. Il faut 10 jours notés et 4 pesées."
+        return Regles.natives ? "Tes repas notés et tes pesées corrigent peu à peu la formule, chaque lundi. Il faut 10 jours notés et 4 pesées sur deux semaines."
+            : "Chaque lundi, tes repas notés et tes pesées des 4 dernières semaines corrigent la formule. Il faut 10 jours notés et 4 pesées."
     }
 
     /// L'eau à boire dans la journée (`quotaEauSuggere`), en ml — calculée, jamais réglée : tant de ml par kg selon
@@ -829,7 +843,7 @@ public struct Calculs {
         var formule: Double?
     }
 
-    private func infosJour(_ d: String) -> InfosJour? {
+    func infosJour(_ d: String) -> InfosJour? {
         if let connu = memoire.infos[d] { return connu }
         var r: InfosJour?
         if let j = journees[d], j.estVraiJS {
@@ -845,6 +859,7 @@ public struct Calculs {
         guard profil["ajustementBalance"] != .bool(false) && accesPro else { return nil }
         let lundi = Calculs.lundiDe(jour)
         if let connu = memoire.ajustements[lundi] { return connu }
+        if Regles.natives { return correctionDuFiltre(lundi) }
         // Le premier jour noté ou pesé : la chaîne des semaines part de là, à 0.
         let premier = jours.first { d in
             guard let j = journees[d], j.estVraiJS else { return false }
@@ -959,7 +974,7 @@ public struct Calculs {
         // Le facteur 1,2 inclut déjà environ 4 000 pas : on ne compte que le surplus, pondéré par la masse.
         let pasNotes = MathJS.nombre(journee?["steps"])
         let pasDuJour = pasNotes > 0 ? pasNotes : MathJS.nombre(profil["pasHabituels"], ou: 0)
-        let pasEnPlus = MathJS.max(0, pasDuJour - 4000)
+        let pasEnPlus = MathJS.max(0, (Regles.natives ? MathJS.min(pasDuJour, Regles.pasMax) : pasDuJour) - 4000)
         let pas = pasEnPlus * 0.03 * (poids / 70)
         var seances = 0.0
         for w in journee?["workouts"]?.liste ?? [] {
@@ -1009,10 +1024,13 @@ public struct Calculs {
         // Protéines sur la masse maigre quand elle est connue ; en sèche et en recomposition, 2,2 g par kilo.
         var refProteines = poidsReferenceProteines(poids)
         if let m = d.masseMaigre, m != 0, !m.isNaN { refProteines = m }
-        let proteines = MathJS.arrondi(refProteines * ((objectif == .texte("seche") || objectif == .texte("recomposition")) ? 2.2 : 1.8))
+        let seche = objectif == .texte("seche") || objectif == .texte("recomposition")
+        let proteines = Regles.natives ? proteinesNatives(poids: poids, masseMaigre: d.masseMaigre, seche: seche) : MathJS.arrondi(refProteines * (seche ? 2.2 : 1.8))
         // Semaine équilibrée : ce qui a été mangé en trop depuis lundi est repris sur les jours qui restent.
         let cibleBase = cible
-        let reprise = sansSemaine || date == nil || MathJS.avant(date!, aujourdHui) ? 0 : repriseSemaineKcal(date!, cible: cible, plancher: plancher)
+        // En prise de masse, un excès n'est pas à rattraper (règles de l'app).
+        let sansReprise = Regles.natives && objectif == .texte("masse")
+        let reprise = sansSemaine || sansReprise || date == nil || MathJS.avant(date!, aujourdHui) ? 0 : repriseSemaineKcal(date!, cible: cible, plancher: plancher)
         cible -= reprise
         // Les lipides ne descendent pas sous 0,8 g par kilo de poids total.
         let lipides = MathJS.max(MathJS.arrondi(poids * 0.8), MathJS.arrondi((cible * 0.25) / 9))

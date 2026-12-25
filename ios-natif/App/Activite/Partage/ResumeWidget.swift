@@ -12,6 +12,7 @@ struct ResumeWidget: Codable, Equatable {
     var mange: Double
     var proteines: Double
     var proteinesObjectif: Double
+    /// En millilitres, comme dans l'app.
     var eauBue: Double
     var eauBesoin: Double
     var pas: Double
@@ -54,13 +55,13 @@ struct ResumeWidget: Codable, Equatable {
         return f.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v.rounded()))"
     }
 
-    /// « 0,6 ».
-    static func litres(_ v: Double) -> String {
+    /// Des millilitres écrits en litres : « 0,25 », « 1,5 », « 3 ».
+    static func litres(_ ml: Double) -> String {
         let f = NumberFormatter()
         f.locale = Locale(identifier: "fr_FR")
         f.minimumFractionDigits = 0
-        f.maximumFractionDigits = 1
-        return f.string(from: NSNumber(value: v)) ?? String(format: "%.1f", v)
+        f.maximumFractionDigits = 2
+        return f.string(from: NSNumber(value: ml / 1000)) ?? String(format: "%.2f", ml / 1000)
     }
 }
 

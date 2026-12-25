@@ -317,16 +317,26 @@ extension Carnet {
         let choix: [ProgresMuscu.Choix] = ids.map { ProgresMuscu.Choix(id: $0, nom: nomHistorique($0)) }.enumerated().sorted { a, z in
             Carnet.avantFr(a.element.nom, z.element.nom) || (!Carnet.avantFr(z.element.nom, a.element.nom) && a.offset < z.offset)
         }.map(\.element)
-        let suivi = voulu.flatMap { v in choix.contains { $0.id == v } ? v : nil } ?? choix.first?.id
+        // D'office, l'exercice le plus pratiqué de la période (dans l'app) ; le premier de la liste, sinon.
+        var plusPratique: String?
+        if Regles.natives {
+            var fois: [String: Int] = [:]
+            for h in seances { for e in Carnet.exercices(h) where Carnet.series(e).contains(where: Carnet.fait) { fois[MathJS.cle(e["exerciceId"]), default: 0] += 1 } }
+            for id in ids where (fois[id] ?? 0) > (plusPratique.flatMap { fois[$0] } ?? 0) { plusPratique = id }
+        }
+        let suivi = voulu.flatMap { v in choix.contains { $0.id == v } ? v : nil } ?? plusPratique ?? choix.first?.id
         var progression: [ProgresMuscu.Point] = [], mesureNom = "Meilleure série (kg)"
         if let suivi {
             let exo = trouver(.texte(suivi)), m = Mesure(exo)
-            if m.aPart { mesureNom = m.temps ? "Meilleure série (secondes)" : "Meilleure série (répétitions)" }
+            if m.aPart { mesureNom = m.temps ? "Meilleure série (secondes)" : "Meilleure série (répétitions)" } else if Regles.natives { mesureNom = "1RM estimé (kg)" }
             var points: [(jour: String, valeur: Double)] = []
             for h in seances {
                 guard let e = Carnet.exercices(h).first(where: { MathJS.cle($0["exerciceId"]) == suivi }) else { continue }
-                let maximum = Carnet.series(e).reduce(0.0) { maxi, s in
-                    let p = MathJS.nombre(m.aPart ? s["reps"] : s["poids"])
+                // Dans l'app, le 1RM estimé : une répétition de plus à la même charge se voit aussi.
+                let en1RM = Regles.natives && !m.aPart
+                let maximum = Carnet.series(e).reduce(0.0) { (maxi: Double, s: JSONValeur) -> Double in
+                    let charge = MathJS.nombre(s["poids"]), reps = MathJS.nombre(s["reps"])
+                    let p: Double = en1RM ? MathJS.arrondi(Series.unRm(charge, reps) * 10) / 10 : (m.aPart ? reps : charge)
                     return Carnet.fait(s) && p > 0 ? JSONValeur.maxJS(maxi, p) : maxi
                 }
                 if maximum > 0 { points.append((h["date"]?.chaineJS ?? "undefined", maximum)) }

@@ -231,7 +231,7 @@ extension Calculs {
         let cardioToutes = seancesCardio(ouvertesDepuis: series.jour(0))
         let cardioPeriode = cardioToutes.filter { !MathJS.avant($0.jour, debutMuscu) && !MathJS.avant(finMuscu, $0.jour) }
         let cardioSemaines = lundis.map { l in cardioPeriode.filter { Calculs.lundiDe($0.jour) == l }.reduce(0.0) { $0 + Cardio.minutesEquiv($1.w) } }
-        let cardioMoyenne = MathJS.arrondi(cardioPeriode.reduce(0.0) { $0 + Cardio.minutesEquiv($1.w) } / MathJS.max(1, Double(n) / 7))
+        let cardioMoyenne = MathJS.arrondi(cardioPeriode.reduce(0.0) { $0 + Cardio.minutesEquiv($1.w) } / (Regles.natives ? semainesVecues(du: debutMuscu, au: finMuscu) : MathJS.max(1, Double(n) / 7)))
         let cible = Cardio.objectif.cible
         let parts = lisse[s...e].compactMap { $0 }
         let tuiles = [
@@ -273,7 +273,7 @@ extension Calculs {
             maintenance = ProgresResume.Maintenance(calculee: true, titre: "Ta maintenance réelle", valeur: fr(kcal, 0) + " kcal",
                                                     texte: "Calculée sur \(fenetre) (pesées\(mt.compo ? ", masse grasse" : ""), repas notés), pas sur une formule. " + suite,
                                                     part: Swift.max(0, Swift.min(1, (pctMaint ?? 0) / 100)), anneau: pctMaint.map { js($0) + " %" } ?? "–",
-                                                    explication: ExplicationMaintenance.calculee(mt, mois: mois, b: b, n: n, series: series, e: e))
+                                                    explication: ExplicationMaintenance.calculee(mt, mois: mois, b: b, n: n, series: series, e: e, seuil: seuilProteines(b.poidsRef)))
         } else {
             let reste = SeriesProgres.maintenanceNbPesees - mt.pesees
             maintenance = ProgresResume.Maintenance(calculee: false, titre: "Ta maintenance réelle", valeur: "Bientôt",
@@ -313,6 +313,11 @@ extension Calculs {
             var moyenne: [String: Double] = [:]
             for l in semaines { for (g, v) in carnet.seriesSemaine(lundi: l).groupes { moyenne[g, default: 0] += v } }
             if !semaines.isEmpty { for g in Array(moyenne.keys) { moyenne[g] = (moyenne[g] ?? 0) / Double(semaines.count) } }
+            if Regles.natives {
+                // Les jours vraiment vécus, douze semaines au plus : la semaine qui commence ne compte plus pour zéro.
+                let depuis = Jours.decaler(finMuscu, -83), du = MathJS.avant(debutMuscu, depuis) ? depuis : debutMuscu
+                moyenne = carnet.series(du: du, au: finMuscu).groupes.mapValues { $0 / semainesVecues(du: du, au: finMuscu) }
+            }
             let seuils = { (g: String) in ZonesVolume.seuils(g, profil: carnet.profil) }
             let faibles = ProgresZones.grands.enumerated().filter { seuils($0.element) != nil && (moyenne[$0.element] ?? 0) < (seuils($0.element)?.mev ?? 0) }.sorted { a, z in
                 let ra = (moyenne[a.element] ?? 0) / (seuils(a.element)?.mev ?? 1), rz = (moyenne[z.element] ?? 0) / (seuils(z.element)?.mev ?? 1)
@@ -325,10 +330,10 @@ extension Calculs {
             }
         }
         if let proteines = b.protParKg {
-            let pk = fr(MathJS.arrondi(proteines * 10) / 10)
-            faits.append(proteines >= 1.6
+            let pk = fr(MathJS.arrondi(proteines * 10) / 10), seuil = seuilProteines(b.poidsRef)
+            faits.append(proteines >= seuil
                 ? ProgresResume.Fait(icone: "🥩", teinte: "vert", gras: "Protéines : \(pk) g/kg", suite: " en moyenne", sous: "Dans la cible \(b.dansLaCible) jour\(b.dansLaCible > 1 ? "s" : "") sur \(b.joursRemplis).")
-                : ProgresResume.Fait(icone: "🥩", teinte: "orange", gras: "Protéines : \(pk) g/kg", suite: " en moyenne", sous: "Vise au moins 1,6 g/kg pour garder et construire ton muscle."))
+                : ProgresResume.Fait(icone: "🥩", teinte: "orange", gras: "Protéines : \(pk) g/kg", suite: " en moyenne", sous: "Vise au moins \(fr(seuil)) g/kg pour garder et construire ton muscle."))
         }
         if let bp, bp.joursRemplis > 0, b.joursRemplis > 0, faits.count < 3 {
             let d = b.dansLaCible - bp.dansLaCible

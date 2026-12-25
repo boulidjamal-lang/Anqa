@@ -83,7 +83,7 @@ public struct ExplicationMaintenance: Equatable, Sendable {
     }
 
     /// La maintenance calculée, pas à pas (`htmlMaintenanceCalculee`).
-    static func calculee(_ mt: SeriesProgres.MaintenanceSur, mois: Int, b: BilanPeriode, n: Int, series: SeriesProgres, e: Int) -> ExplicationMaintenance {
+    static func calculee(_ mt: SeriesProgres.MaintenanceSur, mois: Int, b: BilanPeriode, n: Int, series: SeriesProgres, e: Int, seuil: Double = 1.6) -> ExplicationMaintenance {
         let kcal = mt.kcal ?? 0
         func signe(_ v: Double) -> String { (v >= 0 ? "+ " : "− ") + fr(abs(v), 0) + " kcal" }
         func accord(_ n: Int, _ mot: String) -> String { "\(n) \(mot)\(n >= 2 ? "s" : "")" }
@@ -138,10 +138,10 @@ public struct ExplicationMaintenance: Equatable, Sendable {
             // Le repère sur l'échelle : 4 zones de même largeur, de 50 % à 130 %.
             let bornes = [50.0, 75, 95, 105, 130], p = Swift.max(50, Swift.min(130, Double(pct)))
             let x = Swift.max(7, Swift.min(93, (Double(zone) + (p - bornes[zone]) / (bornes[zone + 1] - bornes[zone])) * 25))
-            let g: Double? = b.poidsRef > 0 ? MathJS.arrondi(b.poidsRef * 1.6 / 5) * 5 : nil
-            let prot = b.protParKg.flatMap { $0 < 1.6 ? " Tu es à \(fr($0, 1)) g de protéines par kilo : vise au moins 1,6 g\(g.map { ", soit environ \(JSONValeur.chaineJS($0)) g par jour" } ?? ""), pour garder ton muscle." : nil } ?? ""
+            let g: Double? = b.poidsRef > 0 ? MathJS.arrondi(b.poidsRef * seuil / 5) * 5 : nil
+            let prot = b.protParKg.flatMap { $0 < seuil ? " Tu es à \(fr($0, 1)) g de protéines par kilo : vise au moins \(fr(seuil, 1)) g\(g.map { ", soit environ \(JSONValeur.chaineJS($0)) g par jour" } ?? ""), pour garder ton muscle." : nil } ?? ""
             let verdict = [
-                "Un gros déficit : \(fr(ecartP, 0)) kcal de moins que ta maintenance chaque jour. Tu perds vite, mais c'est dur à tenir et ton muscle est en jeu." + (prot.isEmpty ? " Garde tes protéines hautes (au moins 1,6 g par kilo) et continue la muscu." : prot),
+                "Un gros déficit : \(fr(ecartP, 0)) kcal de moins que ta maintenance chaque jour. Tu perds vite, mais c'est dur à tenir et ton muscle est en jeu." + (prot.isEmpty ? " Garde tes protéines hautes (au moins \(fr(seuil, 1)) g par kilo) et continue la muscu." : prot),
                 "Un déficit de \(fr(ecartP, 0)) kcal par jour : le bon rythme pour perdre du gras en gardant ton muscle.\(prot)",
                 "Tu manges à peu près ce que tu dépenses : ton poids reste stable.",
                 "Un surplus de \(fr(-ecartP, 0)) kcal par jour : c'est ce qui te fait prendre du poids. Pour prendre du muscle sans trop de gras, 105 à 110 % suffisent.",

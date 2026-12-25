@@ -109,7 +109,7 @@ public final class ModeleProgres {
         premierJour = series.jour(0)
         if let calculs, let carnet { synthese = calculs.progresResume(series, periode, carnet: carnet) }
         corps = series.corps(s, e)
-        repas = series.repas(periode, journees: coffre?.journees ?? [:])
+        repas = series.repas(periode, journees: coffre?.journees ?? [:], seuilProteines: calculs?.seuilProteines(series.dernierPoids) ?? 1.6)
         cardio = calculs?.progresCardio(series, periode, sport: sportAllure)
         sportAllure = cardio?.sport
         if let carnet {

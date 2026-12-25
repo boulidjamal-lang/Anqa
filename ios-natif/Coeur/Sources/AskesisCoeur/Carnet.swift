@@ -90,9 +90,13 @@ public struct Carnet: Sendable {
         return best
     }
 
-    /// Le tonnage d'une séance (`volumeSeance`) : charge × répétitions, toutes séries confondues.
+    /// Le tonnage d'une séance (`volumeSeance`) : charge × répétitions, toutes séries confondues — dans l'app, celles qui ont
+    /// été faites (une séance arrêtée à 3 séries sur 15 comptait les 15).
     public static func volume(_ seance: JSONValeur) -> Double {
-        exercices(seance).reduce(0) { v, e in v + series(e).reduce(0) { $0 + MathJS.nombre($1["poids"], ou: 0) * MathJS.nombre($1["reps"], ou: 0) } }
+        let natif = Regles.natives
+        return exercices(seance).reduce(0.0) { v, e in
+            v + series(e).reduce(0.0) { t, s in natif && !fait(s) ? t : t + MathJS.nombre(s["poids"], ou: 0) * MathJS.nombre(s["reps"], ou: 0) }
+        }
     }
 
     /// Les chiffres d'un exercice dans une séance (`mesuresExercice`) : seules les séries cochées comptent.

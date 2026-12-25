@@ -130,7 +130,8 @@ extension SeriesProgres {
 
     /// Progrès › Repas sur une période (`afficherChiffresClesNutrition`, `renderChartsNutrition`,
     /// `renderExtrasNutrition`). `journees` : les journées du compte, pour les aliments les plus mangés.
-    public func repas(_ periode: PeriodeProgres, journees: [String: JSONValeur]) -> ProgresRepas {
+    /// `seuilProteines` : ce que Progrès demande par kilo (1,6 g ; dans l'app, jamais plus que l'objectif de la personne).
+    public func repas(_ periode: PeriodeProgres, journees: [String: JSONValeur], seuilProteines: Double = 1.6) -> ProgresRepas {
         let (s, e) = bornes(periode)
         let b = bilan(s, e)
         func fr(_ x: Double, _ decimales: Int = 0) -> String { JSONValeur.nombreFr(x, decimales: decimales) }
@@ -146,8 +147,8 @@ extension SeriesProgres {
                 ProgresRepas.Cle(titre: "Dans la cible", valeur: "\(b.dansLaCible) / \(b.joursRemplis) j", ton: b.partCible >= 70 ? .bon : b.partCible >= 40 ? .attention : .mauvais,
                                  sous: "à ± 10 % de l’objectif", evolution: avant.flatMap { Self.variation(b.partCible, $0.partCible, enPoints: true) }, large: false),
                 ProgresRepas.Cle(titre: "Protéines", valeur: b.protParKg.map { virgule(JSONValeur.chaineJS(MathJS.arrondi($0 * 10) / 10)) + " g/kg" } ?? "—",
-                                 ton: b.protParKg.map { $0 >= 1.6 ? .bon : .attention } ?? .neutre,
-                                 sous: b.protParKg.map { $0 >= 1.6 ? "Suffisant pour le muscle" : "Vise au moins 1,6 g/kg" } ?? "",
+                                 ton: b.protParKg.map { $0 >= seuilProteines ? .bon : .attention } ?? .neutre,
+                                 sous: b.protParKg.map { $0 >= seuilProteines ? "Suffisant pour le muscle" : "Vise au moins \(fr(seuilProteines, 1)) g/kg" } ?? "",
                                  evolution: avant.flatMap { Self.variation(b.protParKg, $0.protParKg) }, large: false),
                 ProgresRepas.Cle(titre: "Eau / jour", valeur: fr(b.moyEau / 1000, 1) + " L", ton: b.moyEau >= b.moyEauObjectif ? .bon : .neutre,
                                  sous: "Objectif " + fr(b.moyEauObjectif / 1000, 1) + " L", evolution: avant.flatMap { Self.variation(b.moyEau, $0.moyEau) }, large: false)

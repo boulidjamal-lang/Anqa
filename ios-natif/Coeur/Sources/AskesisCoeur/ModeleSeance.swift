@@ -242,7 +242,7 @@ public final class ModeleSeance {
             montrer = !oui
             if !oui { e.reprendre() } else if termine { finir(e.terminer()) } else { e.abandonner() }
         case .abandonner: if oui { e.abandonner() }
-        case .supprimerSeance(let id): if oui { e.depot.supprimer("seances_musculation", id: id) }
+        case .supprimerSeance(let id): if oui { if Regles.natives { e.depot.supprimerSeance(id) } else { e.depot.supprimer("seances_musculation", id: id) } }
         case .supprimerProgramme(let id): if oui { e.supprimerProgramme(id) }
         case .programmeDepuisSeance(let seance): if oui { e.creerProgramme(depuis: seance) }
         }

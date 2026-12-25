@@ -39,8 +39,10 @@ extension Carnet {
     }
 
     public func corpsSemaine(aujourdHui auj: String) -> CorpsSemaine {
-        let lundi = Calculs.lundiDe(auj), lundiPrecedent = Jours.decaler(lundi, -7)
-        let cumul = seriesSemaine(lundi: lundi).groupes
+        // Dans l'app, « ta semaine » est celle qui finit aujourd'hui : le corps ne s'éteint plus le lundi.
+        let natif = Regles.natives
+        let lundi = natif ? Jours.decaler(auj, -6) : Calculs.lundiDe(auj), lundiPrecedent = Jours.decaler(lundi, -7)
+        let cumul = natif ? series7Jours(auj).groupes : seriesSemaine(lundi: lundi).groupes
         var zones: [String: String] = [:]
         for (g, n) in cumul where n > 0 { if let cle = ZonesVolume.cle(g, n, profil: profil) { zones[g] = cle } }
         func date(_ h: JSONValeur) -> String { MathJS.cle(h["date"]) }
@@ -57,7 +59,7 @@ extension Carnet {
         for id in vus {
             if let b = meilleur(id, dans: duMois), (meilleur(id, dans: avant).map { b.valeur > $0.valeur } ?? true) { records += 1 }
         }
-        return CorpsSemaine(libelle: Cardio.libelleSemaine(auj), zones: zones, series: series(cetteSemaine), seances: cetteSemaine.count,
+        return CorpsSemaine(libelle: natif ? "7 derniers jours" : Cardio.libelleSemaine(auj), zones: zones, series: series(cetteSemaine), seances: cetteSemaine.count,
                             seriesPrecedentes: series(precedente), seancesPrecedentes: precedente.count,
                             enZoneIdeale: toutes.filter { $0 == "mav" }.count, aTravailler: toutes.filter { $0 == "sous" || $0 == "mv" }.count, records: records)
     }
