@@ -53,6 +53,7 @@ struct BoutonEncourager: View {
                 .padding(.horizontal, 14).padding(.vertical, grand ? 11 : 7)
                 .background(Capsule().fill(envoye ? Theme.gris.opacity(0.15) : Theme.accent.opacity(0.13)))
                 .foregroundStyle(envoye ? Theme.gris : Theme.accent)
+                .toucherLarge(8, cotes: 3)
         }
         .buttonStyle(.plain)
         .disabled(envoye)
@@ -113,7 +114,17 @@ struct CarteDirect: View {
                 }
                 HStack {
                     BoutonEncourager(pseudo: ami.pseudo)
-                    Button("Suivre sa séance", action: suivre).font(.system(size: 14, weight: .semibold)).buttonStyle(.bordered).controlSize(.small)
+                    // De la même taille qu'« Encourager », et qui se touche sans viser.
+                    Button(action: suivre) {
+                        Text("Suivre sa séance")
+                            .font(.system(size: 14, weight: .semibold))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(Theme.creux, in: Capsule())
+                            .foregroundStyle(Theme.encre)
+                            .toucherLarge(8, cotes: 3)
+                    }
+                    .buttonStyle(.plain)
                     Spacer()
                 }
             }
