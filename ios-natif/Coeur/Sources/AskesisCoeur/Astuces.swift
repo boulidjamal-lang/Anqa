@@ -46,7 +46,7 @@ public enum Astuces {
             a("repas-plus", "repas", "Tes repas",
               "Touche un repas noté : ses aliments s'ouvrent dessous. Un repas vide s'ajoute d'un toucher : " + (ia ? "une recette, un aliment, une photo ou un code-barres." : "une recette, un aliment ou un code-barres.")),
             // Séance
-            a("seance-mode", "seance", groupe: "muscu", "Musculation ou cardio", "Passe ici à ton cardio : course, vélo, natation, HIIT…"),
+            a("seance-mode", "seance", groupe: "muscu", "Musculation ou cardio", "Juste au-dessus, passe à ton cardio : course, vélo, natation, HIIT…"),
             a("seance-corps", "seance", groupe: "muscu", "Ta semaine de muscu", "Ton corps se colore selon le volume de la semaine : vert en zone idéale. Touche-le pour le détail."),
             a("seance-programmes", "seance", groupe: "muscu", "Tes programmes",
               "Touche un programme pour le voir et lancer la séance. Pour en créer un ou parcourir les exercices, c'est juste en dessous."),
@@ -63,7 +63,7 @@ public enum Astuces {
               "Ta séance rejoint ton historique, avec tes records : 1RM, charge, volume."),
             // Progrès
             a("stats-onglets", "stats", "Tes progrès",
-              "Le Résumé dit où tu en es ; Corps, Repas, Cardio et Muscu détaillent. La période se change en haut à droite."),
+              "Le Résumé dit où tu en es ; Corps, Repas, Cardio et Muscu détaillent. La période se change juste au-dessus."),
             // Profil : l'objectif vient avant les réglages dans l'app.
             a("profil-objectif", "reglages", "Ton objectif", "Sèche, maintien, prise de masse ou recomposition : il règle tes calories et tes macros."),
             a("profil-reglages", "reglages", "Tes réglages", "Ici et plus bas : ton compte, Apple Santé, ta balance Withings, l'IA et ces astuces."),

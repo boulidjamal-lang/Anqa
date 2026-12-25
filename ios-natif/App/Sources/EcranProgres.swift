@@ -58,6 +58,7 @@ struct EcranProgres: View {
                 }
             }
             .navigationTitle("Ta progression")
+            .toolbar(.hidden, for: .navigationBar)
         }
         .task {
             guard modele == nil else { return }
@@ -105,11 +106,6 @@ struct EcranProgres: View {
             // L'astuce de l'écran : les onglets et la période.
             SectionAstuce(affichee: application.astuce(ecran: "stats", presentes: ["stats-onglets"]), id: "stats-onglets")
             Section {
-                Text(modele.resume)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.gris)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
-                    .listRowBackground(Color.clear)
                 if case .perso = modele.periode {
                     PlageChoisie(modele: modele, aujourdHui: application.aujourdHui())
                 }
@@ -153,26 +149,41 @@ struct EcranProgres: View {
             }
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(EcartOnglet.cartes)
+        .contentMargins(.top, 6, for: .scrollContent)
         .fondOlive()
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker("Période", selection: Binding(get: { modele.periode.cle }, set: { cle in choisir(cle, modele) })) {
-                        ForEach(PeriodeProgres.proposees, id: \.cle) { periode in
-                            Text(periode.libelle).tag(periode.cle)
-                        }
-                        Text("Perso").tag("perso")
+        // La période, ses jours et à quoi elle est comparée : toujours là, même au bas de la page.
+        .rangeeDuHaut {
+            Menu {
+                Picker("Période", selection: Binding(get: { modele.periode.cle }, set: { cle in choisir(cle, modele) })) {
+                    ForEach(PeriodeProgres.proposees, id: \.cle) { periode in
+                        Text(periode.libelle).tag(periode.cle)
                     }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(modele.periode.libelle)
-                        Image(systemName: "chevron.down").font(.caption2.weight(.bold))
-                    }
-                    .font(.subheadline.weight(.semibold))
+                    Text("Perso").tag("perso")
                 }
-                .accessibilityLabel("Période analysée : \(modele.periode.libelle)")
+            } label: {
+                HStack(spacing: 5) {
+                    Text(modele.periode.libelle)
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .heavy))
+                }
+                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, 14)
+                .frame(height: 40)
+                .background(Theme.carte, in: Capsule())
+                .background(Capsule().fill(Theme.ombreCarte).offset(y: 3))
+                .fixedSize()
+                .toucherLarge(2)
             }
-            PlaceDuRondProfil()
+            .buttonStyle(.plain)
+            .accessibilityLabel("Période analysée : \(modele.periode.libelle)")
+            VStack(alignment: .leading, spacing: 1) {
+                Text(modele.plage).font(.system(size: 13.5, weight: .bold, design: .rounded)).foregroundStyle(Theme.encre)
+                Text(modele.comparaison).font(.system(size: 12)).foregroundStyle(Theme.gris)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .accessibilityElement(children: .combine)
         }
         .sheet(item: $poidsVise) { saisie in
             FeuilleSaisieRapide(saisie: saisie) { saisie, verifie in modele.valider(saisie, verifie: verifie) }

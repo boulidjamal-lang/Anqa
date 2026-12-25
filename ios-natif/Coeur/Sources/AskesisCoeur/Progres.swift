@@ -205,10 +205,12 @@ extension SeriesProgres {
     }
 
     /// « 8 nov. → 8 déc. · comparé aux 30 jours d'avant » (`majPeriodeAffichee`).
-    public func resume(_ periode: PeriodeProgres) -> String {
+    public func resume(_ periode: PeriodeProgres) -> String { "\(plage(periode)) · \(comparaison(periode))" }
+
+    /// « comparé aux 30 jours d'avant », « tout l'historique » : la fin de `resume`, seule.
+    public func comparaison(_ periode: PeriodeProgres) -> String {
         let (s, e) = bornes(periode), n = e - s + 1
-        let suite = periode == .tout ? "tout l’historique" : n == 1 ? "comparé à la veille" : "comparé aux \(n) jours d’avant"
-        return "\(plage(periode)) · \(suite)"
+        return periode == .tout ? "tout l’historique" : n == 1 ? "comparé à la veille" : "comparé aux \(n) jours d’avant"
     }
 
     /// « 8 nov. → 8 déc. ».

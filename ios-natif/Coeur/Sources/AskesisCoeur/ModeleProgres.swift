@@ -26,6 +26,9 @@ public final class ModeleProgres {
     public private(set) var periode: PeriodeProgres
     /// « 8 nov. → 8 déc. · comparé aux 30 jours d'avant ».
     public private(set) var resume = ""
+    /// Ses deux moitiés, pour l'en-tête : « 8 nov. → 8 déc. » et « comparé aux 30 jours d'avant ».
+    public private(set) var plage = ""
+    public private(set) var comparaison = ""
     /// « 30 jours » : la durée d'une plage choisie à la main.
     public private(set) var duree = ""
     /// Les jours de la période (pour les sélecteurs de date d'une plage choisie à la main).
@@ -81,6 +84,8 @@ public final class ModeleProgres {
             cardio = nil
             muscu = nil
             resume = ""
+            plage = ""
+            comparaison = ""
             return
         }
         let calculs = Calculs(coffre: coffre, aujourdHui: application.aujourdHui(), fuseau: fuseau)
@@ -96,6 +101,8 @@ public final class ModeleProgres {
         guard let series else { return }
         let (s, e) = series.bornes(periode)
         resume = series.resume(periode)
+        plage = series.plage(periode)
+        comparaison = series.comparaison(periode)
         duree = series.duree(periode)
         debut = series.jour(s)
         fin = series.jour(e)

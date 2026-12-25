@@ -750,6 +750,56 @@ final class EnchainementsTests: XCTestCase {
         for p in places { XCTAssertEqual(p, places[0], "le même rond, à la même place, sur les trois onglets : \(places)") }
     }
 
+    /// Le haut de Séance et de Progrès, aussi serré que celui de Jour : une seule rangée, sur la ligne du rond du profil et à sa gauche,
+    /// qui reste sous le doigt quand la page défile ; le contenu commence juste dessous.
+    func testLeHautDesOngletsEstSerre() {
+        func surLaLigneDuRond(_ e: XCUIElement, _ nom: String) {
+            let rond = app.buttons["Mon profil"].frame
+            XCTAssertTrue(e.waitForExistence(timeout: 5) && e.isHittable, "\(nom) ne se touche pas")
+            XCTAssertEqual(e.frame.midY, rond.midY, accuracy: 5, "\(nom) sur la ligne du rond")
+            XCTAssertLessThanOrEqual(e.frame.maxX, rond.minX, "\(nom) à gauche du rond")
+        }
+        ouvrir("seance", "Séance du jour")
+        photo("haut-seance")
+        XCTAssertFalse(app.navigationBars["Séance"].exists, "plus de grand titre")
+        for nom in ["Musculation", "Cardio", "Réglages musculation"] { surLaLigneDuRond(app.buttons[nom].firstMatch, nom) }
+        let titre = contenant("Séance du jour").frame, commencer = bouton("Commencer Haut du corps").frame
+        XCTAssertLessThan(titre.minY, app.buttons["Mon profil"].frame.maxY + 150, "la séance du jour juste sous les gymbros")
+        // La carte entière tient dans la moitié haute : Hector ne la pousse plus.
+        XCTAssertLessThan(commencer.maxY - titre.minY, 200, "la carte de la séance du jour reste basse")
+        app.swipeUp()
+        app.swipeUp()
+        attendre(1.5)
+        photo("haut-seance-defile")
+        surLaLigneDuRond(app.buttons["Cardio"].firstMatch, "Cardio, page défilée")
+        app.buttons["Cardio"].firstMatch.tap()
+        XCTAssertTrue(contenant("Minutes actives").waitForExistence(timeout: 5), "le cardio s'ouvre")
+        attendre(1)
+        photo("haut-cardio")
+        app.buttons["Progrès"].firstMatch.tap()
+        attendre(1.5)
+        photo("haut-progres")
+        XCTAssertFalse(app.navigationBars["Ta progression"].exists, "plus de grand titre")
+        surLaLigneDuRond(bouton("Période analysée"), "la période")
+        XCTAssertTrue(contenant("9 nov. → 8 déc.").exists, "ses dates à côté")
+        XCTAssertLessThan(app.buttons["Résumé"].firstMatch.frame.minY, app.buttons["Mon profil"].frame.maxY + 24, "les onglets juste dessous")
+        XCTAssertLessThan(contenant("Ta période en une phrase").frame.minY, app.buttons["Mon profil"].frame.maxY + 110, "puis la première carte")
+        for onglet in ["Corps", "Repas", "Cardio", "Muscu"] {
+            app.buttons[onglet].firstMatch.tap()
+            attendre(1.2)
+            photo("haut-progres-\(onglet)")
+        }
+        app.swipeUp()
+        app.swipeUp()
+        attendre(1.5)
+        bouton("Période analysée").tap()
+        XCTAssertTrue(app.buttons["7 jours"].waitForExistence(timeout: 5), "la période se change sans remonter la page")
+        app.buttons["7 jours"].tap()
+        attendre(1.5)
+        photo("haut-progres-7-jours")
+        XCTAssertTrue(contenant("comparé aux 7 jours").exists, "et dit à quoi elle est comparée")
+    }
+
     /// Le rond d'un repas dans « Tes repas du jour » : « Déjeuner, 498 kcal » ou « Dîner, à ajouter ».
     private func repas(_ nom: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", nom + ", ")).firstMatch

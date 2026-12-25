@@ -63,6 +63,7 @@ struct EcranSeance: View {
                 }
             }
             .navigationTitle("Séance")
+            .toolbar(.hidden, for: .navigationBar)
         }
         .task {
             guard modele == nil else { return }
@@ -195,10 +196,6 @@ struct EcranSeance: View {
         List {
             SectionAstuce(affichee: astuce, id: "seance-mode", defiler: defiler)
             Section {
-                Pastilles(choix: [("muscu", "Musculation"), ("cardio", "Cardio")], selection: modeAffiche, libelle: "Type de séance")
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
                 RangeeGymbros { gymbro = $0 }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -242,12 +239,25 @@ struct EcranSeance: View {
         }
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(EcartOnglet.cartes)
+        .contentMargins(.top, 2, for: .scrollContent)
         .fondOlive()
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { reglages = .seance } label: { Image(systemName: "slider.horizontal.3") }
-                    .accessibilityLabel("Réglages musculation")
+        // Musculation ou cardio, puis les réglages : toujours là, même au bas de la page.
+        .rangeeDuHaut {
+            // La place de l'ombre sous les pastilles, reprise : elles se centrent sur la ligne du rond du profil.
+            Pastilles(choix: [("muscu", "Musculation"), ("cardio", "Cardio")], selection: modeAffiche, libelle: "Type de séance")
+                .padding(.bottom, -3)
+            Button { reglages = .seance } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.carte, in: Circle())
+                    .background(Circle().fill(Theme.ombreCarte).offset(y: 3))
+                    .toucherLarge(2)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Réglages musculation")
         }
         .sheet(item: $gymbro) { EcranGymbro(ouvrir: $0) }
         .sheet(item: $reglages) { page in FeuilleReglagesMuscu(page: page) }
@@ -553,28 +563,28 @@ struct CarteSeanceDuJour: View {
     let demarrer: () -> Void
 
     var body: some View {
-        // Le style Olive : une grande carte, Hector et son haltère à droite, le gros bouton corail en bas.
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 6) {
+        // Le style Olive, sans prendre l'écran : Hector et son haltère à droite, à la hauteur du texte, le bouton corail en bas.
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(seance.titre)
-                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .font(.system(size: 13.5, weight: .heavy, design: .rounded))
                         .foregroundStyle(Theme.gris)
                     Text(seance.programme.nom)
-                        .font(.system(size: 30, weight: .black, design: .rounded))
+                        .font(.system(size: 26, weight: .black, design: .rounded))
                         .foregroundStyle(Theme.encre)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
                     if !seance.programme.groupes.isEmpty {
                         Text(seance.programme.groupes.prefix(3).joined(separator: ", "))
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.system(size: 14, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.encre.opacity(0.75))
                     }
                 }
                 Spacer(minLength: 0)
-                Olive(humeur: .concentree, pose: .haltere, taille: 112)
+                Olive(humeur: .concentree, pose: .haltere, taille: CadreSeanceAFaire.hector)
             }
-            Flux(espace: 8) {
+            Flux(espace: 6) {
                 Puce(texte: seance.programme.exercices, surCarte: true)
                 Puce(texte: "\(seance.programme.series) séries", surCarte: true)
                 Puce(texte: seance.derniere, surCarte: true)
@@ -582,17 +592,29 @@ struct CarteSeanceDuJour: View {
             Button(action: demarrer) {
                 Label("C'est parti !", systemImage: "play.fill")
             }
-            .buttonStyle(BoutonOlive())
-            .padding(.top, 4)
+            .buttonStyle(BoutonOlive(hauteur: CadreSeanceAFaire.bouton))
+            .padding(.top, 2)
             .accessibilityLabel("Commencer \(seance.programme.nom) maintenant")
         }
-        .padding(18)
-        .padding(.bottom, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .carteOlive(28)
+        .modifier(CadreSeanceAFaire())
         .contentShape(Rectangle())
         .onTapGesture(perform: ouvrir)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// La carte de la séance à faire et celle de la toute première : les mêmes marges, le même Hector, le même bouton.
+private struct CadreSeanceAFaire: ViewModifier {
+    static let hector: CGFloat = 76, bouton: CGFloat = 50
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 18)
+            .padding(.top, 14)
+            // L'ombre du bouton dépasse de 5 points.
+            .padding(.bottom, 14 + 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .carteOlive(26)
     }
 }
 
@@ -600,33 +622,30 @@ struct CartePremiereSeance: View {
     let demarrer: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text("Première séance")
-                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .font(.system(size: 13.5, weight: .heavy, design: .rounded))
                         .foregroundStyle(Theme.gris)
                     Text("On s'y met ?")
-                        .font(.system(size: 30, weight: .black, design: .rounded))
+                        .font(.system(size: 26, weight: .black, design: .rounded))
                         .foregroundStyle(Theme.encre)
                     Text("Lance une séance vide et ajoute tes exercices au fil de l'eau.")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.encre.opacity(0.75))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                Olive(humeur: .joyeuse, pose: .haltere, salue: true, taille: 108)
+                Olive(humeur: .joyeuse, pose: .haltere, salue: true, taille: CadreSeanceAFaire.hector)
             }
             Button(action: demarrer) {
                 Label("C'est parti !", systemImage: "play.fill")
             }
-            .buttonStyle(BoutonOlive())
-            .padding(.top, 4)
+            .buttonStyle(BoutonOlive(hauteur: CadreSeanceAFaire.bouton))
+            .padding(.top, 2)
         }
-        .padding(18)
-        .padding(.bottom, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .carteOlive(28)
+        .modifier(CadreSeanceAFaire())
     }
 }
 

@@ -105,16 +105,7 @@ struct SalutDemarrage: View {
         .padding(.trailing, RondProfil.zone + Self.ecart)
         .scenePadding(.horizontal)
         .frame(height: Self.hauteur)
-        // Ce qui défile dessous s'efface derrière lui, jusqu'au bord de l'écran.
-        .background {
-            VStack(spacing: 0) {
-                Theme.fond
-                LinearGradient(colors: [Theme.fond, Theme.fond.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 8)
-            }
-            .padding(.bottom, -6)
-            .ignoresSafeArea(edges: .top)
-            .allowsHitTesting(false)
-        }
+        .background { FonduEnTete() }
         // Un autre jour choisi pendant que les défis sont sortis : ils se rangent, sa date prend leur place.
         .onChange(of: ecran.jour) { _, _ in
             guard !ecran.estAujourdHui, application.defisSortis else { return }
@@ -220,17 +211,40 @@ struct RondProfil: View {
     }
 }
 
-/// La place du rond du profil dans la barre du haut d'un onglet : ses voisins se rangent à sa gauche.
-struct PlaceDuRondProfil: ToolbarContent {
-    var body: some ToolbarContent {
-        if #available(iOS 26.0, *) {
-            ToolbarItem(placement: .topBarTrailing) { vide }.sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .topBarTrailing) { vide }
+/// Derrière la rangée du haut d'un onglet : ce qui défile dessous s'efface, jusqu'au bord de l'écran.
+private struct FonduEnTete: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            Theme.fond
+            LinearGradient(colors: [Theme.fond, Theme.fond.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 8)
+        }
+        .padding(.bottom, -6)
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// Le haut de Séance et de Progrès, aussi serré que celui de Jour : une seule rangée, à la hauteur du rond du profil et à sa
+    /// gauche, qui reste en place quand la page défile. L'écran cache la barre du système : pas de grand titre, la barre du bas dit
+    /// où l'on est.
+    func rangeeDuHaut<Contenu: View>(@ViewBuilder _ contenu: () -> Contenu) -> some View {
+        let rangee = HStack(spacing: SalutDemarrage.ecart) { contenu() }
+        return safeAreaInset(edge: .top, spacing: 0) {
+            rangee
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.trailing, RondProfil.zone + SalutDemarrage.ecart)
+                .scenePadding(.horizontal)
+                .frame(height: SalutDemarrage.hauteur)
+                .background { FonduEnTete() }
+                .accessibilityElement(children: .contain)
         }
     }
+}
 
-    private var vide: some View { Color.clear.frame(width: RondProfil.zone, height: RondProfil.zone).accessibilityHidden(true) }
+/// L'écart entre les cartes de Séance et de Progrès : les mêmes blocs rapprochés que sur Jour.
+enum EcartOnglet {
+    static let cartes: CGFloat = 16
 }
 
 /// Le voyant de synchronisation, en halo autour de la photo : olive quand tout est enregistré, entamé et qui tourne pendant
