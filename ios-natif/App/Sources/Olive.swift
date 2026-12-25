@@ -111,14 +111,13 @@ struct CarteHector<Contenu: View>: View {
     @ViewBuilder var contenu: Contenu
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center, spacing: 8) {
             Olive(humeur: .contente, salue: true, taille: 56)
             contenu.frame(maxWidth: .infinity, alignment: .leading)
             if let discuter { BoutonDiscuterOlive(action: discuter) }
         }
-        .padding(.vertical, 10)
-        .padding(.leading, 10)
-        .padding(.trailing, 14)
+        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
         .tuilePastel(.hector, rayon: 24)
         // La place de son ombre : la ligne de la liste la couperait.
         .padding(.bottom, 4)
@@ -369,8 +368,8 @@ extension Section where Entete == Text, Pied == EmptyView {
 /// sous le pouce : il ajoute ce qu'on regarde, un repas, une séance, une mesure ou un bilan. Le profil n'a pas d'onglet : il s'ouvre par le rond en haut à droite (`RondProfil`), et l'Administration y est
 /// rangée.
 struct BarreOnglets: View {
-    /// Le contenu commence à s'effacer un peu au-dessus de la barre.
-    static let fondu: CGFloat = 28
+    /// Le contenu commence à s'effacer juste au-dessus de la barre.
+    static let fondu: CGFloat = 8
     /// La place à garder sous le contenu de chaque onglet pour que la barre ne cache rien : la barre (62), son pied (6) et le
     /// fondu ; la fin d'une liste reste entière.
     static let hauteur: CGFloat = 68 + fondu

@@ -42,6 +42,28 @@ struct FeuilleJournee: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+                // Fibres, sucres et sel du jour, chacun avec son repère, et d'où viennent ces chiffres.
+                if let nutri = modele.detailNutri {
+                    Section {
+                        ForEach(nutri.lignes) { ligne in
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(ligne.libelle)
+                                    Text(ligne.repere.prefix(1).uppercased() + ligne.repere.dropFirst()).font(.caption).foregroundStyle(Theme.gris)
+                                }
+                                Spacer(minLength: 12)
+                                Text(ligne.valeur)
+                                    .monospacedDigit()
+                                    .foregroundStyle(ligne.etat == "depasse" ? Theme.alerte : ligne.etat == "manque" ? Theme.attention : Theme.gris)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    } header: {
+                        Text("Fibres, sucres et sel")
+                    } footer: {
+                        Text(nutri.source.prefix(1).uppercased() + nutri.source.dropFirst() + ".")
+                    }
+                }
                 if application.iaPourTexte {
                     Section {
                         VStack(alignment: .leading, spacing: 10) {

@@ -43,8 +43,8 @@ public enum Astuces {
             a("repas-bilan", "repas", "Bilan de la journée",
               "Tes calories et tes macros face à ton objectif. Touche-le pour ta dépense du jour" + (ia ? " et une analyse de ta journée par l'IA." : ".")),
             a("repas-stats", "repas", "Pas et eau", "+ et − ajoutent 500 pas ou 250 ml ; garde le doigt appuyé pour aller plus vite. Touche la chaussure ou la gourde pour une valeur exacte."),
-            a("repas-plus", "repas", "Le bouton +",
-              "Le + d'un repas : " + (ia ? "une recette, un aliment, une photo ou un code-barres" : "une recette, un aliment ou un code-barres") + ". Touche le titre d'un repas pour le replier."),
+            a("repas-plus", "repas", "Tes repas",
+              "Touche un repas noté : ses aliments s'ouvrent dessous. Un repas vide s'ajoute d'un toucher : " + (ia ? "une recette, un aliment, une photo ou un code-barres." : "une recette, un aliment ou un code-barres.")),
             // Séance
             a("seance-mode", "seance", groupe: "muscu", "Musculation ou cardio", "Passe ici à ton cardio : course, vélo, natation, HIIT…"),
             a("seance-corps", "seance", groupe: "muscu", "Ta semaine de muscu", "Ton corps se colore selon le volume de la semaine : vert en zone idéale. Touche-le pour le détail."),

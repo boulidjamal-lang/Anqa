@@ -274,8 +274,10 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertTrue(contenant("Ok, je n'ajoute pas « Compote de pommes »").exists)
         app.buttons["Fermer"].tap()
         attendre(1.5)
-        // Les repas sont plus bas : la liste ne les fabrique qu'en y arrivant.
-        amener(contenant("Frites"))
+        // Le déjeuner, ouvert d'un toucher sur son rond.
+        repas("Déjeuner").tap()
+        XCTAssertTrue(contenant("Frites").waitForExistence(timeout: 5))
+        attendre(1)
         photo("cartes-notees")
         XCTAssertTrue(contenant("Steak haché").exists, "les deux aliments ajoutés sont au déjeuner")
         XCTAssertFalse(contenant("Compote de pommes").exists, "celui qu'on a refusé n'y est pas")
@@ -661,8 +663,8 @@ final class EnchainementsTests: XCTestCase {
         // La démo part de zéro, où − est éteint : un verre d'abord, puis le calme.
         plus.tap()
         attendre(4)
-        // Au-dessus du goulot, là où passe le filet.
-        let filet = CGPoint(x: eau.frame.midX, y: eau.frame.minY - 10)
+        // Au-dessus du goulot, là où passe le filet : au bord du haut de la tuile.
+        let filet = CGPoint(x: eau.frame.midX, y: eau.frame.minY + 2)
         let calme = couleur(filet.x, filet.y), avant = litres(eau.label)
         func ecart(_ c: [Int]) -> Int { zip(c, calme).map { abs($0 - $1) }.max() ?? 255 }
         moins.tap()
@@ -689,8 +691,10 @@ final class EnchainementsTests: XCTestCase {
         amener(plus)
         photo("pas-avant")
         let tuile = contenant("Pas du jour : ").frame
-        // La place de l'aile de droite : (305, 335), 90 × 95 dans le dessin de 300 × 562, haut de 86 points et centré dans la tuile.
-        let k = 86.0 / 562, aile = CGRect(x: tuile.midX + (305 - 150) * k, y: tuile.minY + 335 * k, width: 90 * k, height: 95 * k)
+        // Le dessin et son compte (21 points dessous) sont centrés dans la tuile ; il fait 86 points au plus.
+        let dessin = min(86, tuile.height - 37), haut = tuile.midY - (dessin + 21) / 2
+        // La place de l'aile de droite : (305, 335), 90 × 95 dans le dessin de 300 × 562.
+        let k = dessin / 562, aile = CGRect(x: tuile.midX + (305 - 150) * k, y: haut + 335 * k, width: 90 * k, height: 95 * k)
         XCTAssertGreaterThan(plusSombre(aile), 200, "pas d'aile avant le repère : la carte est vide à cet endroit")
         for i in 1...3 {
             plus.tap()
@@ -712,6 +716,7 @@ final class EnchainementsTests: XCTestCase {
     func testLeRondDuProfilSurChaqueOnglet() {
         ouvrir("seance", "Séance du jour")
         XCTAssertFalse(app.buttons["Moi"].exists)
+        var places: [CGRect] = []
         for (nom, repere) in [("Séance", "Séance du jour"), ("Progrès", "Période analysée"), ("Jour", "Palier")] {
             app.buttons[nom].firstMatch.tap()
             attendre(1.5)
@@ -721,6 +726,7 @@ final class EnchainementsTests: XCTestCase {
             XCTAssertLessThan(rond.frame.maxY, 140, "en haut à droite : \(nom)")
             XCTAssertGreaterThanOrEqual(min(rond.frame.width, rond.frame.height), 42, "assez grand pour le doigt : \(nom)")
             photo("rond-\(nom)")
+            places.append(rond.frame)
             rond.tap()
             XCTAssertTrue(contenant("Ma vitrine").waitForExistence(timeout: 5), "le profil ne s'ouvre pas depuis \(nom)")
             attendre(1)
@@ -730,6 +736,61 @@ final class EnchainementsTests: XCTestCase {
             XCTAssertFalse(contenant("Ma vitrine").exists, "refermé : \(nom)")
             XCTAssertTrue(app.buttons[nom].firstMatch.isSelected && contenant(repere).exists, "retour sur \(nom)")
         }
+        XCTAssertEqual(places.count, 3)
+        for p in places { XCTAssertEqual(p, places[0], "le même rond, à la même place, sur les trois onglets : \(places)") }
+    }
+
+    /// Le rond d'un repas dans « Tes repas du jour » : « Déjeuner, 498 kcal » ou « Dîner, à ajouter ».
+    private func repas(_ nom: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", nom + ", ")).firstMatch
+    }
+
+    /// L'écran du jour, repas repliés, tient entier au-dessus de la barre : rien à faire défiler, plus de mois écrit. Un repas touché
+    /// s'ouvre dessous avec ses aliments ; retouché, il se replie.
+    func testLeJourTientSansDefiler() {
+        ouvrir("repas", "Hector")
+        photo("jour-entier")
+        let barre = app.buttons["Jour"].firstMatch.frame.minY
+        for nom in ["Petit-déjeuner", "Déjeuner", "Collation", "Dîner"] {
+            XCTAssertTrue(repas(nom).waitForExistence(timeout: 5) && repas(nom).isHittable, "\(nom) ne se voit pas")
+            XCTAssertLessThan(repas(nom).frame.maxY, barre, "\(nom) passe sous la barre")
+        }
+        XCTAssertFalse(contenant("Décembre 2026").exists)
+        let dejeuner = repas("Déjeuner"), place = dejeuner.frame, aliment = contenant("Riz basmati cuit")
+        app.swipeUp(velocity: .slow)
+        attendre(1)
+        XCTAssertEqual(dejeuner.frame.minY, place.minY, accuracy: 1, "tout tient : la page ne défile pas")
+        XCTAssertFalse(aliment.exists, "les repas sont repliés")
+        dejeuner.tap()
+        XCTAssertTrue(aliment.waitForExistence(timeout: 5), "le déjeuner ne s'ouvre pas")
+        attendre(1.5)
+        photo("jour-dejeuner-ouvert")
+        XCTAssertTrue(aliment.isHittable && dejeuner.isHittable, "ses aliments et les ronds se voient ensemble")
+        XCTAssertLessThan(dejeuner.frame.minY, place.minY - 80, "la page est montée")
+        dejeuner.tap()
+        attendre(1.5)
+        photo("jour-replie")
+        XCTAssertFalse(aliment.exists, "retouché, il se replie")
+        XCTAssertEqual(dejeuner.frame.minY, place.minY, accuracy: 1, "et tout se revoit")
+    }
+
+    /// Un autre jour : les défis se rangent, sa date et « Aujourd'hui » prennent leur place dans l'en-tête ; un toucher ramène.
+    func testUnAutreJourDansLEnTete() {
+        ouvrir("repas", "Défi de la semaine")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH '6'")).firstMatch.tap()
+        let retour = app.buttons["Aujourd'hui"]
+        XCTAssertTrue(retour.waitForExistence(timeout: 6), "pas de retour à aujourd'hui")
+        attendre(1)
+        photo("autre-jour")
+        XCTAssertTrue(contenant("Dim. 6 déc.").exists, "la date du jour affiché")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Défi de la semaine'")).count, 0, "les défis se rangent")
+        XCTAssertLessThan(retour.frame.maxX, app.buttons["Mon profil"].frame.minX, "sans toucher le rond du profil")
+        XCTAssertLessThan(retour.frame.maxY, 120, "dans l'en-tête")
+        retour.tap()
+        attendre(2)
+        photo("autre-jour-retour")
+        XCTAssertFalse(retour.exists, "de retour à aujourd'hui")
+        XCTAssertFalse(contenant("Dim. 6 déc.").exists)
     }
 
     /// La même barre pour tous : trois onglets de la même largeur dans leur capsule, le + à part, à droite, à la même hauteur.

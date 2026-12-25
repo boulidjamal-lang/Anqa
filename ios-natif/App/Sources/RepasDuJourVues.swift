@@ -1,8 +1,8 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Les cartes des repas de l'écran Repas (`renderMeals`, `friseJourneeHTML`) : la frise de la journée, l'en-tête de chaque
-/// repas (icône du moment, total, barre d'équilibre, macros), ses aliments, et l'invitation d'un repas vide.
+/// Les repas de l'écran Repas (`renderMeals`, `friseJourneeHTML`) : la frise de la journée, repas repliés ; l'en-tête d'un repas ouvert
+/// (icône du moment, total, barre d'équilibre, macros), ses aliments.
 
 extension ModeleRepas.Macro {
     var couleur: Color {
@@ -84,18 +84,17 @@ struct LegendeMacros: View {
     }
 }
 
-/// L'en-tête d'un repas noté : l'icône, le nom et le nombre d'aliments (le toucher replie ou déplie la liste), le total, le
-/// « + », puis la barre d'équilibre et les macros.
+/// L'en-tête d'un repas ouvert : l'icône, le nom et le nombre d'aliments (le toucher le replie), le total, le « + », puis la barre
+/// d'équilibre et les macros.
 struct EnTeteRepas: View {
     let section: ModeleRepas.Section
-    let replie: Bool
-    let basculer: () -> Void
+    let replier: () -> Void
     let ajouter: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Button(action: basculer) {
+                Button(action: replier) {
                     HStack(spacing: 12) {
                         IconeRepas(repas: section.id)
                         VStack(alignment: .leading, spacing: 1) {
@@ -104,9 +103,7 @@ struct EnTeteRepas: View {
                                 .foregroundStyle(.primary)
                             HStack(spacing: 4) {
                                 Text(section.nombre)
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 9, weight: .bold))
-                                    .rotationEffect(.degrees(replie ? -90 : 0))
+                                Image(systemName: "chevron.up").font(.system(size: 9, weight: .bold))
                             }
                             .font(.caption.weight(.medium))
                             .foregroundStyle(Theme.gris)
@@ -125,7 +122,7 @@ struct EnTeteRepas: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(section.titre), \(section.nombre), \(ModeleRepas.nombre(section.kcal)) kcal")
-                .accessibilityHint(replie ? "Déplie la liste des aliments" : "Replie la liste des aliments")
+                .accessibilityHint("Replie ce repas")
                 BoutonPlusRepas(action: ajouter)
                     .accessibilityLabel("Ajouter un aliment : \(section.titre)")
             }
@@ -206,10 +203,14 @@ struct FondRepasVide: View {
     }
 }
 
-/// « Ta journée » : un rond par repas, plein s'il est noté (le toucher y mène), en pointillés sinon (le toucher l'ajoute),
-/// reliés par un fil qui avance avec les repas notés (`friseJourneeHTML`).
+/// « Tes repas du jour » : un rond par repas, plein s'il est noté (le toucher l'ouvre dessous, ou le replie), en pointillés sinon (le
+/// toucher l'ajoute), reliés par un fil qui avance avec les repas notés (`friseJourneeHTML`).
 struct FriseJournee: View {
     let modele: ModeleRepas
+    /// Son titre et le compte des repas notés (sans eux sur un petit iPhone).
+    var titre = true
+    /// Les repas ouverts, dont les aliments se lisent dessous.
+    var ouverts: Set<String> = []
     /// Le repas que propose l'heure (aujourd'hui seulement) : vide, son rond est corail, c'est là qu'on touche.
     var moment: String? = nil
     let toucher: (ModeleRepas.Section) -> Void
@@ -220,17 +221,19 @@ struct FriseJournee: View {
         let sections = modele.sections
         let faits = sections.filter { !$0.aliments.isEmpty }.count
         let dernier = sections.lastIndex { !$0.aliments.isEmpty } ?? 0
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Tes repas du jour").font(.system(size: 18, weight: .heavy, design: .rounded))
-                Spacer()
-                Text("\(faits)/\(sections.count) notés")
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Theme.encre)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Pastel.sable.fond, in: Capsule())
-                    .contentTransition(.numericText())
+        VStack(alignment: .leading, spacing: 10) {
+            if titre {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Tes repas du jour").font(.system(size: 18, weight: .heavy, design: .rounded))
+                    Spacer()
+                    Text("\(faits)/\(sections.count) notés")
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.encre)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Pastel.sable.fond, in: Capsule())
+                        .contentTransition(.numericText())
+                }
             }
             ZStack(alignment: .topLeading) {
                 GeometryReader { g in
@@ -249,18 +252,22 @@ struct FriseJournee: View {
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(sections) { s in
                         Button { toucher(s) } label: {
-                            EtapeFrise(section: s, court: Self.courts[s.id] ?? s.titre, duMoment: s.id == moment,
+                            EtapeFrise(section: s, court: Self.courts[s.id] ?? s.titre, duMoment: s.id == moment, ouvert: ouverts.contains(s.id),
                                        conseil: modele.cibles.cible > 0 ? "≈\u{a0}" + ModeleRepas.conseil(cible: modele.cibles.cible, repas: s.id) : "")
                         }
                         .buttonStyle(.plain)
                         .frame(maxWidth: .infinity)
                         .accessibilityLabel(s.aliments.isEmpty ? "\(s.titre), à ajouter" : "\(s.titre), \(ModeleRepas.nombre(s.kcal)) kcal")
+                        .accessibilityHint(s.aliments.isEmpty ? "" : ouverts.contains(s.id) ? "Replie ce repas" : "Montre ses aliments")
                     }
                 }
             }
         }
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
         .carteOlive(24)
+        // La place de son ombre : la ligne de la liste la couperait.
+        .padding(.bottom, 4)
     }
 }
 
@@ -268,6 +275,7 @@ private struct EtapeFrise: View {
     let section: ModeleRepas.Section
     let court: String
     var duMoment = false
+    var ouvert = false
     let conseil: String
 
     var body: some View {
@@ -294,18 +302,28 @@ private struct EtapeFrise: View {
             }
             .frame(width: 52, height: 52)
             .animation(.spring(response: 0.45, dampingFraction: 0.6), value: fait)
+            // Ouvert : cerclé d'encre, comme un choix.
+            .overlay { Circle().strokeBorder(Theme.encre, lineWidth: 2.5).padding(-4).opacity(fait && ouvert ? 1 : 0) }
             Text(court)
                 .font(.caption.weight(.bold))
                 .foregroundStyle(fait ? Theme.encre : Theme.gris)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            Text(fait ? "\(ModeleRepas.nombre(section.kcal)) kcal" : conseil)
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(Theme.gris)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            HStack(spacing: 2) {
+                Text(fait ? "\(ModeleRepas.nombre(section.kcal)) kcal" : conseil)
+                    .font(.caption2.weight(.medium))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if fait {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8, weight: .bold))
+                        .rotationEffect(.degrees(ouvert ? 180 : 0))
+                }
+            }
+            .foregroundStyle(Theme.gris)
         }
+        .animation(.snappy(duration: 0.25), value: ouvert)
         .contentShape(Rectangle())
     }
 }

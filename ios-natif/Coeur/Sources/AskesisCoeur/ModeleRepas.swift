@@ -220,12 +220,15 @@ public final class ModeleRepas {
         return liste
     }
 
-    /// « Décembre 2026 » : le mois du jour au centre de la semaine.
-    nonisolated public static func moisEtAnnee(_ jour: String) -> String {
-        guard let n = Jours.numero(jour) else { return "" }
-        let (a, m, _) = Jours.civil(n)
-        return mois[m - 1].prefix(1).uppercased() + mois[m - 1].dropFirst() + " \(a)"
+    /// Le jour affiché, en court, dans l'en-tête quand ce n'est pas aujourd'hui : « Hier », « Mer. 23 déc. » (avec l'année quand ce n'est
+    /// pas celle en cours).
+    public var jourEnCourt: String { Self.enCourt(jour, aujourdHui: application.aujourdHui()) }
+
+    nonisolated static func enCourt(_ jour: String, aujourdHui: String) -> String {
+        if Jours.ecart(de: aujourdHui, a: jour) == -1 { return "Hier" }
+        return ModeleAjout.jourCourt(jour) + (jour.prefix(4) == aujourdHui.prefix(4) ? "" : " " + jour.prefix(4))
     }
+
     /// Ce qu'il faut dire après un geste (« Plus de 6 L d'eau aujourd'hui… »).
     public private(set) var message: String?
 

@@ -8,8 +8,11 @@ APP="$1"
 SORTIE="$2"
 BUNDLE="com.jambou.askesis"
 ECRANS_TOUS="connexion creation oubli accord repas defi palier-badges olive olive-ajout olive-ajouts journee suivi pesee quantite ajout portion recherche trouve code manuel profil seance ajout-seance programme edition encours exercices bilan passee fiche consignes perso cardio saisiecardio corps courbe-7j compo mesures ajout-mesure nutrition nutrition2 resume resume2 regularite activite activite2 muscu muscu2 muscu3 recettes fiche-recette editeur-recette ingredients analyse-saisie analyse analyse-apple profil-ia ia-absente profil-bas verrou ia-serveur analyse-periode analyse-journee idees photos saison bilan-saison programme-progres reglages-zones reglages-seance maintenance programme-ia programme-ia-recap programme-ia-resultat seance-corps seance-dos seance-femme seance-femme-dos bienvenue coach premiers-pas interets gymbro gymbro-classement gymbro-amis gymbro-defi gymbro-fiche gymbro-direct encours-duo profil-modif salut repas-liste astuces astuces-seance astuces-encours astuces-progres astuces-profil recherche-code annonce admin admin-compte admin-tableau admin-signalements admin-erreurs admin-serveur admin-aliments admin-recettes admin-exercices admin-message admin-journal admin-maintenance notifications-coupees"
-# Seulement certains écrans (vérification rapide) : la variable ECRANS_DEMANDES, noms séparés par des espaces.
-ECRANS="${ECRANS_DEMANDES:-$ECRANS_TOUS}"
+# Seulement certains écrans (vérification rapide) : la variable ECRANS_DEMANDES, noms séparés par des espaces. « iphone:iPhone_17_Pro »
+# parmi eux : sur ce modèle-là (sinon, le plus grand).
+MODELE=$(tr ' ' '\n' <<< "${ECRANS_DEMANDES:-}" | sed -n 's/^iphone://p' | head -1)
+ECRANS=$(tr ' ' '\n' <<< "${ECRANS_DEMANDES:-}" | grep -v '^iphone:' | tr '\n' ' ' || true)
+[ -n "${ECRANS// /}" ] || ECRANS="$ECRANS_TOUS"
 mkdir -p "$SORTIE"
 
 # L'indexation Spotlight du Mac s'emballe quand le simulateur s'installe : elle ne sert à rien ici.
@@ -19,15 +22,18 @@ sudo -n mdutil -a -i off >/dev/null 2>&1 || true
 read -r UDID NOM < <(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 choix = []
+voulu = sys.argv[1].replace("_", " ")
 for rt, appareils in json.load(sys.stdin)["devices"].items():
     if "iOS" not in rt:
         continue
     version = [int(x) for x in re.findall(r"\d+", rt.split("iOS")[-1])]
     for a in appareils:
         if a["name"].startswith("iPhone") and not re.search(r"Duo|Fold|Flip", a["name"]):
-            choix.append((version, "Pro Max" in a["name"], a["name"], a["udid"]))
+            choix.append((a["name"] == voulu, version, "Pro Max" in a["name"], a["name"], a["udid"]))
 choix.sort()
-print(choix[-1][3], choix[-1][2])')
+if voulu and not choix[-1][0]:
+    sys.exit("pas de " + voulu + " ici : " + ", ".join(sorted({c[3] for c in choix})))
+print(choix[-1][4], choix[-1][3])' "$MODELE")
 echo "Simulateur : $NOM ($UDID)"
 
 xcrun simctl boot "$UDID" 2>/dev/null || true

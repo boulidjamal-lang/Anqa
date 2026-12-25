@@ -113,7 +113,7 @@ attend l'app (« Ouvre Askēsis pour ta journée »).
 
 ### « Mon profil »
 
-Il n'a pas d'onglet : le rond en haut à droite de Jour, Séance et Progrès (`RondProfil` : ma photo, le halo de synchronisation) l'ouvre en feuille, par-dessus l'onglet où l'on est ; « Fermer » y revient.
+Il n'a pas d'onglet : le rond en haut à droite (`RondProfil` : ma photo, le halo de synchronisation) l'ouvre en feuille, par-dessus l'onglet où l'on est ; « Fermer » y revient. C'est le même rond pour Jour, Séance et Progrès, posé une seule fois par-dessus les onglets : même taille, même place (`PlaceDuRondProfil` lui garde la sienne dans la barre de Progrès).
 Toi d'abord (vitrine, Gymbro — et Administration sous lui, pour le compte administrateur seulement —, objectif, corps), puis une seule section « Réglages ». Les badges sont dans la fenêtre « Palier et badges » (toucher le palier de l'écran du jour), la grille de régularité dans Progrès › Résumé. Les réglages :
 une page par sujet (les réglages de la musculation sont dans l'onglet Séance, le passe de saison s'ouvre par les défis de la semaine, en haut de Jour) ; dans Affichage et aide, « Signaler un problème » (une ligne « signalement » dans `erreurs_appli`, lue dans
 Administration › Erreurs) ; dans Compte, « Exporter mes données » (un fichier JSON, `Application.exportDonnees`) (Rappels, Santé et appareils, Intelligence artificielle,
@@ -521,14 +521,18 @@ Sur un Mac de GitHub : Actions → « App iOS » → cocher « Seulement tester 
 ## Le haut de l'écran Repas
 
 - **Cartes des repas** (App : `RepasDuJourVues.swift` ; règles dans `ModeleRepas.swift`, vérifiées contre l'appli web sur 160 journées, `generer-repas-cartes.js`) :
-  la frise « Ta journée » (un rond par repas, un fil qui avance avec les repas notés ; un repas noté y mène, un repas vide s'ajoute), puis
-  chaque repas en carte — icône du moment sur un dégradé, nom et nombre d'aliments (le toucher replie ou déplie la liste, retenu sur
-  l'iPhone), total, « + », barre d'équilibre (part des calories de chaque macro) et macros en grammes ; chaque aliment a son icône
-  teintée de sa macro dominante. Un repas vide tient sur une ligne en pointillés, avec la part de l'objectif qui lui revient
-  (« ≈ 580 kcal pour ce repas »).
+  la frise « Tes repas du jour » : un rond par repas, avec ses calories, reliés par un fil qui avance avec les repas notés. Un repas vide
+  s'ajoute d'un toucher (la part de l'objectif qui lui revient est écrite dessous, « ≈ 580 ») ; un repas noté s'ouvre juste dessous —
+  icône du moment, nom et nombre d'aliments, total, « + », barre d'équilibre (part des calories de chaque macro) et macros en grammes,
+  puis ses aliments, l'icône teintée de leur macro dominante — et se replie de même. Tous sont repliés à l'ouverture de l'app et d'un
+  jour à l'autre.
+- **Tout tient sans défiler, repas repliés** (`DispositionJour.swift`, `DispositionJourTests`) : les cartes qui portent du texte (la semaine, le
+  résumé, Hector) prennent leur hauteur, mesurée ; les écarts et les tuiles des pas et de l'eau se partagent le reste, de l'iPhone 844 au
+  Pro Max. Un mini perd le titre « Tes repas du jour », un SE se fait défiler. Rien d'autre ne fixe de hauteur : une carte qui grandit
+  se paie ici. Pour voir l'écran à une autre taille : `ecrans="iphone:iPhone_17_Pro repas"` (captures) ou `gestes iphone:… tests…`.
 - **Semaine en roulette, anneaux concentriques, « Il te reste »** (App : `HeroRepas.swift`) : un anneau par jour (calories face à l'objectif), les quatre anneaux du jour
   (calories, protéines, glucides, lipides), le reste à manger, la séance prévue déjà comptée, le détail fibres / sucres / sel / gras saturés ; toucher une macro ouvre sa
-  courbe dans Progrès. L'écran n'a pas de barre de dates en haut : la roulette (mois, « Aujourd'hui », jours, témoin de synchronisation) fait ce travail, et ses jours voisins restent bien lisibles. Au-dessus, un en-tête toujours là (App : `SalutDemarrage.swift`, texte dans `Salut.swift`, vérifié) : le logo, le palier de la saison et la photo de profil qui ouvre Profil (pas de date : la roulette des jours la donne). Au lancement, les trois défis de la semaine se montrent, puis rentrent l'un après l'autre dans le palier (`DefisEnLigne`) ; « Bonjour » ou « Bonsoir » (de 18 h à 4 h) avec le nom d'utilisateur prend leur place, puis s'efface. Toucher le palier ressort les défis ou les range (`Application.defisSortis`) ; toucher un défi ouvre son détail en haut du passe de saison, d'où l'on va à ses badges. Les calculs des cartes (`CartesRepas.swift` : anneau d'un jour, carte « Pas du jour », carte « Poids ») sont vérifiés contre l'appli web sur
+  courbe dans Progrès. Pas de mois écrit : la roulette dit le jour. Au-dessus, un en-tête toujours là, même quand la page défile (App : `SalutDemarrage.swift`, texte dans `Salut.swift`, vérifié) : le logo et le palier de la saison ; un autre jour affiché, sa date (« Mer. 23 déc. ») et « Aujourd'hui », qui y ramène. Au lancement, les trois défis de la semaine se montrent, puis rentrent l'un après l'autre dans le palier (`DefisEnLigne`) ; « Bonjour » ou « Bonsoir » (de 18 h à 4 h) avec le nom d'utilisateur prend leur place, puis s'efface. Toucher le palier ressort les défis ou les range (`Application.defisSortis`) ; toucher un défi ouvre son détail en haut du passe de saison, d'où l'on va à ses badges. Les calculs des cartes (`CartesRepas.swift` : anneau d'un jour, carte « Pas du jour », carte « Poids ») sont vérifiés contre l'appli web sur
   240 cas (`CartesRepasTests`, `Tests/generer-cartes-repas.js`).
 - **Gourde** (App : `Gourde.swift`) : la bouteille de verre de l'appli web, dessinée image par image (verre, eau à surface simulée par ressorts, bulles, filet qui tombe,
   bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Les pas et l'eau sont côte à côte (`CartesRepasVues.swift`) : une chaussure à l'encre, comme Hector,

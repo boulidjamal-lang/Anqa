@@ -7,17 +7,28 @@ import AskesisCoeur
 /// total ne s'écrit qu'au lâcher. Toucher un dessin ouvre la saisie exacte. (Le poids se note et se suit dans Progrès › Corps.)
 struct CarteEauPas: View {
     let modele: ModeleRepas
+    /// La hauteur des tuiles : elle suit la place de l'écran (`DispositionJour`).
+    let hauteur: CGFloat
     let saisir: (SaisieRapide.Mode) -> Void
 
     var body: some View {
         HStack(spacing: 10) {
-            TuilePas(modele: modele) { saisir(.pas) }
-            TuileEau(modele: modele) { saisir(.eau) }
+            TuilePas(modele: modele, mesures: MesuresTuile(hauteur: hauteur)) { saisir(.pas) }
+            TuileEau(modele: modele, mesures: MesuresTuile(hauteur: hauteur)) { saisir(.eau) }
         }
-        // La même hauteur pour les deux, et la place de leur ombre en bas : la ligne de la liste la coupait.
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(height: hauteur)
+        // La place de leur ombre en bas : la ligne de la liste la coupait.
         .padding(.bottom, 4)
     }
+}
+
+/// Les mesures d'une tuile, d'après sa hauteur : le dessin (86 points au plus) et les deux boutons, l'un au-dessus de l'autre. Leur rond
+/// rétrécit un peu sur un petit iPhone, pas la zone qui répond au doigt : chacun a sa moitié de la tuile.
+private struct MesuresTuile {
+    let hauteur: CGFloat
+    static let marge: CGFloat = 8
+    var dessin: CGFloat { min(86, hauteur - 2 * Self.marge - 21) }
+    var bouton: CGFloat { min(44, (hauteur - 2 * Self.marge - 4) / 2) }
 }
 
 /// Le fond commun des deux tuiles, et la quantité en cours (« +1 500 pas ») posée en haut à gauche pendant un appui.
@@ -26,9 +37,7 @@ private struct FondTuile: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(.vertical, 12)
             .padding(.leading, 8)
-            .padding(.trailing, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .carteOlive(24)
             .overlay(alignment: .topLeading) {
@@ -62,8 +71,9 @@ private func texteAttente(_ x: Double, pas: Bool) -> String {
 
 /// La chaussure : l'olive monte du talon vers la pointe et fonce à mesure qu'on approche des 7 500 pas (le repère santé), où ses
 /// ailes s'ouvrent.
-struct TuilePas: View {
+private struct TuilePas: View {
     let modele: ModeleRepas
+    let mesures: MesuresTuile
     /// Ouvre la saisie exacte des pas.
     let ouvrir: () -> Void
     @State private var attente = 0.0
@@ -77,11 +87,11 @@ struct TuilePas: View {
     private var atteint: Bool { pas >= Self.repere }
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
             Button(action: ouvrir) {
                 VStack(spacing: 5) {
                     VueChaussure(part: min(1, pas / Self.repere))
-                        .frame(height: 86)
+                        .frame(height: mesures.dessin)
                         .scaleEffect(rebond ? 1.12 : 1)
                     Text(atteint ? JSONValeur.nombreFr(pas, decimales: 0) + "\u{a0}pas ✓" : JSONValeur.nombreFr(pas, decimales: 0) + " / 7\u{a0}500")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -91,15 +101,15 @@ struct TuilePas: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Pas du jour : \(JSONValeur.nombreFr(pas, decimales: 0)) sur 7\u{a0}500")
             .accessibilityHint("Touche pour noter tes pas")
-            VStack(spacing: 8) {
-                BoutonRepete(symbole: "plus", libelle: "Ajouter 500 pas", actif: pas < 100_000, tic: { avancer(500) }, valider: valider, annuler: annuler)
-                BoutonRepete(symbole: "minus", libelle: "Retirer 500 pas", actif: pas > 0, tic: { avancer(-500) }, valider: valider, annuler: annuler)
+            VStack(spacing: 0) {
+                BoutonRepete(symbole: "plus", libelle: "Ajouter 500 pas", rond: mesures.bouton, cote: .bottom, actif: pas < 100_000, tic: { avancer(500) }, valider: valider, annuler: annuler)
+                BoutonRepete(symbole: "minus", libelle: "Retirer 500 pas", rond: mesures.bouton, cote: .top, actif: pas > 0, tic: { avancer(-500) }, valider: valider, annuler: annuler)
             }
         }
         .modifier(FondTuile(etiquette: etiquette))
@@ -265,8 +275,9 @@ private struct FormeChaussure: Shape {
 
 /// La gourde (`VueGourde`, son eau qui ondule et penche avec le téléphone) : chaque pas de l'appui la remplit ou la vide aussitôt,
 /// le filet coule tant qu'on tient + ; le total s'écrit au lâcher.
-struct TuileEau: View {
+private struct TuileEau: View {
     let modele: ModeleRepas
+    let mesures: MesuresTuile
     /// Ouvre la saisie d'une autre quantité.
     let ouvrir: () -> Void
     @State private var moteur = MoteurGourde()
@@ -281,15 +292,17 @@ struct TuileEau: View {
     private var atteint: Bool { modele.eau.besoin > 0 && bu >= modele.eau.besoin }
 
     var body: some View {
-        HStack(spacing: 6) {
+        // La gourde fait 86 points, dans une toile de 112.
+        let k = mesures.dessin / 86
+        HStack(spacing: 0) {
             Button(action: ouvrir) {
                 VStack(spacing: 5) {
                     // La toile garde de la place au-dessus du bouchon pour le filet d'eau, et un peu dessous pour l'ombre :
                     // elle mord sur les marges.
                     VueGourde(moteur: moteur, part: VersementEau.part(bu, modele.eau.besoin), atteint: atteint)
-                        .frame(height: 112)
-                        .padding(.top, -23)
-                        .padding(.bottom, -7)
+                        .frame(height: 112 * k)
+                        .padding(.top, -23 * k)
+                        .padding(.bottom, -7 * k)
                     Text(Repas.texteLitres(bu) + " / " + modele.eau.litresBesoin + "\u{a0}L" + (atteint ? " ✓" : ""))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .monospacedDigit()
@@ -298,15 +311,15 @@ struct TuileEau: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Eau bue : \(Repas.texteLitres(bu)) litre sur \(modele.eau.litresBesoin)\(atteint ? ", besoin du jour couvert" : "")")
             .accessibilityHint("Touche pour une autre quantité")
-            VStack(spacing: 8) {
-                BoutonRepete(symbole: "plus", libelle: "Ajouter 250 ml", actif: bu < 10_000, tic: { avancer(250) }, valider: valider, annuler: annuler)
-                BoutonRepete(symbole: "minus", libelle: "Retirer 250 ml", actif: bu > 0, tic: { avancer(-250) }, valider: valider, annuler: annuler)
+            VStack(spacing: 0) {
+                BoutonRepete(symbole: "plus", libelle: "Ajouter 250 ml", rond: mesures.bouton, cote: .bottom, actif: bu < 10_000, tic: { avancer(250) }, valider: valider, annuler: annuler)
+                BoutonRepete(symbole: "minus", libelle: "Retirer 250 ml", rond: mesures.bouton, cote: .top, actif: bu > 0, tic: { avancer(-250) }, valider: valider, annuler: annuler)
             }
         }
         .modifier(FondTuile(etiquette: etiquette))
@@ -382,6 +395,9 @@ struct TuileEau: View {
 struct BoutonRepete: View {
     let symbole: String
     let libelle: String
+    /// Le rond dessiné, et le bord de la tuile vers l'autre bouton : il s'en approche à deux points, le reste de sa moitié répond aussi.
+    let rond: CGFloat
+    let cote: VerticalEdge
     let actif: Bool
     let tic: () -> Void
     let valider: () -> Void
@@ -413,10 +429,14 @@ struct BoutonRepete: View {
         } label: {
             Image(systemName: symbole)
                 .font(.system(size: 17, weight: .bold))
-                .frame(width: 44, height: 44)
+                .frame(width: rond, height: rond)
                 .overlay(Circle().strokeBorder(Theme.encre.opacity(0.85), lineWidth: 1.8))
                 .foregroundStyle(Theme.encre)
-                .contentShape(Circle())
+                .padding(cote == .bottom ? .bottom : .top, 2)
+                .padding(.leading, 6)
+                .padding(.trailing, 10)
+                .frame(maxHeight: .infinity, alignment: cote == .bottom ? .bottom : .top)
+                .contentShape(Rectangle())
         }
         .buttonStyle(StyleRepete { oui in
             if oui {

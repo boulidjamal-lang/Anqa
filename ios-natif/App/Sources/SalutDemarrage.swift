@@ -1,11 +1,14 @@
 import SwiftUI
 import AskesisCoeur
 
-/// L'en-tête de l'écran du jour (style Olive) : le logo d'Askēsis, le palier de la saison dans son rond corail (l'anneau autour est
-/// l'XP déjà gagnée vers le suivant), les trois défis de la semaine et la photo de profil (elle ouvre le profil). Au lancement, les
-/// défis se montrent quelques secondes puis rentrent dans le palier ; « Bonjour » ou « Bonsoir » et le nom d'utilisateur prennent
-/// leur place, puis s'effacent. Toucher le palier ressort les défis, ou les range ; toucher un défi ouvre son détail.
+/// L'en-tête de l'écran du jour (style Olive), posé au-dessus de la page qui défile dessous : le logo d'Askēsis, le palier de la saison
+/// dans son rond (l'anneau autour est l'XP déjà gagnée vers le suivant) et les trois défis de la semaine ; la photo de profil, à droite,
+/// est la même sur les trois onglets (`RondProfil`). Au lancement, les défis se montrent quelques secondes puis rentrent dans le
+/// palier ; « Bonjour » ou « Bonsoir » et le nom d'utilisateur prennent leur place, puis s'effacent. Un autre jour affiché : sa date et
+/// le retour à aujourd'hui. Toucher le palier ressort les défis, ou les range ; toucher un défi ouvre son détail.
 struct SalutDemarrage: View {
+    /// L'écran du jour.
+    let ecran: ModeleRepas
     @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
     @Environment(\.accessibilityReduceMotion) private var sansMouvement
@@ -16,8 +19,12 @@ struct SalutDemarrage: View {
     @State private var touche = false
     /// Un cran à chaque défi qui entre dans le palier ou en sort : il tressaille.
     @State private var passages = 0
-    /// Le mot d'accueil est à l'écran.
-    @State private var accueil = false
+    /// Ce qui est à l'écran à la place des défis.
+    @State private var milieu: Milieu?
+    /// Quand le dernier défi sera rentré : rien ne s'écrit par-dessus eux.
+    @State private var libre = Date.distantPast
+
+    private enum Milieu { case accueil, autreJour }
 
     private enum Fenetre: Identifiable {
         case badges
@@ -31,13 +38,16 @@ struct SalutDemarrage: View {
         }
     }
 
-    /// La photo, et la marge au-dessus et au-dessous : son halo dépasse de 7,5 points, sa lueur de 8 de plus.
-    static let photo: CGFloat = 42
-    static let margeHalo: CGFloat = 16
+    static let hauteur: CGFloat = 44
     static let ecart: CGFloat = 12
 
-    /// Le mot d'accueil, à la place des défis une fois rangés, le temps du lancement (une capture ne le montre que si elle le demande).
-    private var bonjour: Bool { application.salutAffiche && !application.defisSortis && [nil, "salut", "lancement"].contains(demonstration) }
+    /// Ce qui prend la place des défis une fois rangés : la date d'un autre jour ; aujourd'hui, le mot d'accueil, le temps du lancement
+    /// (une capture ne le montre que si elle le demande).
+    private var voulu: Milieu? {
+        guard !application.defisSortis else { return nil }
+        if !ecran.estAujourdHui { return .autreJour }
+        return application.salutAffiche && [nil, "salut", "lancement"].contains(demonstration) ? .accueil : nil
+    }
 
     var body: some View {
         let sortis = application.defisSortis
@@ -69,28 +79,48 @@ struct SalutDemarrage: View {
                 if let defis = modele?.passe.semaine, !defis.isEmpty {
                     DefisEnLigne(defis: defis, sortis: sortis) { fenetre = .passe($0.cle) }
                 }
-                if accueil {
+                switch milieu {
+                case .accueil:
                     Text(Salut.bonjour(application.maintenant, pseudo: application.pseudo))
                         .font(.system(size: 18, weight: .heavy, design: .rounded))
                         .foregroundStyle(Theme.encre)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .transition(.opacity.combined(with: .move(edge: .leading)))
+                case .autreJour:
+                    autreJour.transition(.opacity)
+                case nil:
+                    EmptyView()
                 }
             }
-            // Le mot d'accueil attend que le dernier défi soit rentré (il s'écrivait par-dessus) ; il s'en va tout de suite quand on
-            // les ressort.
-            .task(id: bonjour) {
-                if bonjour { try? await Task.sleep(for: .seconds(DefisEnLigne.duree(modele?.passe.semaine?.count ?? 0) + 0.04)) }
+            // Ce qui s'écrit là attend que le dernier défi soit rentré ; il s'en va tout de suite quand on les ressort.
+            .task(id: voulu) {
+                let attente = libre.timeIntervalSinceNow
+                if voulu != nil && attente > 0 { try? await Task.sleep(for: .seconds(attente)) }
                 guard !Task.isCancelled else { return }
-                withAnimation(.easeOut(duration: 0.3)) { accueil = bonjour }
+                withAnimation(.easeOut(duration: 0.3)) { milieu = voulu }
             }
-            RondProfil(taille: Self.photo)
         }
-        .padding(.horizontal, 16)
-        // La rangée de la liste coupe ce qui dépasse : de la place pour le halo de la photo et sa lueur. Les défis, plus hauts que
-        // la photo, tiennent dedans : la page ne bouge pas quand ils se rangent.
-        .frame(height: Self.photo + 2 * Self.margeHalo)
+        .padding(.leading, 4)
+        .padding(.trailing, RondProfil.zone + Self.ecart)
+        .scenePadding(.horizontal)
+        .frame(height: Self.hauteur)
+        // Ce qui défile dessous s'efface derrière lui, jusqu'au bord de l'écran.
+        .background {
+            VStack(spacing: 0) {
+                Theme.fond
+                LinearGradient(colors: [Theme.fond, Theme.fond.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 8)
+            }
+            .padding(.bottom, -6)
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
+        }
+        // Un autre jour choisi pendant que les défis sont sortis : ils se rangent, sa date prend leur place.
+        .onChange(of: ecran.jour) { _, _ in
+            guard !ecran.estAujourdHui, application.defisSortis else { return }
+            touche = true
+            montrerDefis(false)
+        }
         .accessibilityElement(children: .contain)
         .sensoryFeedback(.selection, trigger: passages) { _, _ in touche }
         .task(id: application.version) {
@@ -126,11 +156,36 @@ struct SalutDemarrage: View {
         withAnimation(.easeInOut(duration: 0.45)) { application.salutAffiche = false }
     }
 
+    /// Un autre jour : sa date, et le retour.
+    private var autreJour: some View {
+        HStack(spacing: 10) {
+            Text(ecran.jourEnCourt)
+                .font(.system(size: 16, weight: .heavy, design: .rounded))
+                .foregroundStyle(Theme.encre)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Button {
+                withAnimation(.easeOut(duration: 0.25)) { ecran.aller(ecran.aujourdHui) }
+            } label: {
+                Text("Aujourd'hui")
+                    .font(.system(size: 12.5, weight: .heavy))
+                    .foregroundStyle(Theme.accentSurSable)
+                    .padding(.horizontal, 12)
+                    .frame(height: 28)
+                    .background(Theme.creux, in: Capsule())
+                    .fixedSize()
+                    .toucherLarge(8, cotes: 4)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     /// Sort les trois défis du palier, ou les y range ; il tressaille à chacun qui passe.
     private func montrerDefis(_ oui: Bool) {
         guard application.defisSortis != oui else { return }
-        application.defisSortis = oui
         let nombre = modele?.passe.semaine?.count ?? 0
+        if !oui { libre = Date().addingTimeInterval(DefisEnLigne.duree(nombre) + 0.04) }
+        application.defisSortis = oui
         guard !sansMouvement else {
             passages += 1
             return
@@ -144,19 +199,19 @@ struct SalutDemarrage: View {
     }
 }
 
-/// Le rond du profil, en haut à droite de Jour, Séance et Progrès : ma photo et, en halo autour, le voyant de synchronisation.
-/// Il ouvre « Mon profil ».
+/// Le rond du profil, en haut à droite : ma photo et, en halo autour, le voyant de synchronisation. Il ouvre « Mon profil ». Le même
+/// sur les trois onglets, posé une seule fois par-dessus eux (`Onglets`) : il ne bouge pas quand on passe de l'un à l'autre.
 struct RondProfil: View {
-    @Environment(Application.self) private var application
-    let taille: CGFloat
     /// La place prise, plus large que la photo : toute entière, elle répond au doigt.
-    var zone: CGFloat?
+    static let zone: CGFloat = 44
+    private static let photo: CGFloat = 32
+    @Environment(Application.self) private var application
 
     var body: some View {
         Button { application.rappelTouche = "profil" } label: {
-            BulleGymbro(pseudo: application.pseudo ?? "?", taille: taille, avatar: application.profilSocial?.avatar, cadre: application.cadreChoisi())
-                .overlay { HaloSynchro(synchro: application.synchro).padding(-taille / 7) }
-                .frame(width: zone, height: zone)
+            BulleGymbro(pseudo: application.pseudo ?? "?", taille: Self.photo, avatar: application.profilSocial?.avatar, cadre: application.cadreChoisi())
+                .overlay { HaloSynchro(synchro: application.synchro).padding(-Self.photo / 7) }
+                .frame(width: Self.zone, height: Self.zone)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -165,17 +220,17 @@ struct RondProfil: View {
     }
 }
 
-/// Le rond du profil dans la barre du haut d'un onglet (Séance, Progrès), à la taille de ses voisins et sans leur bulle de verre.
-struct RondProfilEnBarre: ToolbarContent {
+/// La place du rond du profil dans la barre du haut d'un onglet : ses voisins se rangent à sa gauche.
+struct PlaceDuRondProfil: ToolbarContent {
     var body: some ToolbarContent {
         if #available(iOS 26.0, *) {
-            ToolbarItem(placement: .topBarTrailing) { rond }.sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .topBarTrailing) { vide }.sharedBackgroundVisibility(.hidden)
         } else {
-            ToolbarItem(placement: .topBarTrailing) { rond }
+            ToolbarItem(placement: .topBarTrailing) { vide }
         }
     }
 
-    private var rond: some View { RondProfil(taille: 32, zone: 44) }
+    private var vide: some View { Color.clear.frame(width: RondProfil.zone, height: RondProfil.zone).accessibilityHidden(true) }
 }
 
 /// Le voyant de synchronisation, en halo autour de la photo : olive quand tout est enregistré, entamé et qui tourne pendant

@@ -16,7 +16,7 @@ private func nombreFr(_ n: Int) -> String { JSONValeur.nombreFr(Double(n), decim
 
 /// Le palier de la saison dans son rond d'encre, en haut de Jour ; l'anneau autour se remplit jusqu'au palier suivant.
 struct RondPalier: View {
-    static let taille: CGFloat = 48
+    static let taille: CGFloat = 44
     let passe: PasseSaison
 
     var body: some View {
@@ -30,10 +30,10 @@ struct RondPalier: View {
                 .opacity(passe.pourcentage > 0 ? 1 : 0)
                 .animation(.spring(response: 0.6, dampingFraction: 0.8), value: passe.pourcentage)
             Text("\(passe.palier)")
-                .font(.system(size: 17, weight: .black, design: .rounded))
+                .font(.system(size: 16, weight: .black, design: .rounded))
                 .foregroundStyle(Theme.fond)
                 .monospacedDigit()
-                .frame(width: 36, height: 36)
+                .frame(width: 32, height: 32)
                 .background(Theme.encre, in: Circle())
         }
         .frame(width: Self.taille, height: Self.taille)
@@ -41,7 +41,7 @@ struct RondPalier: View {
     }
 }
 
-/// Les trois défis de la semaine, en haut de Jour : un anneau et son compte chacun ; relevé, il est plein et coché. Rangés, ils sont dans
+/// Les trois défis de la semaine, en haut de Jour : un anneau et, à côté, son compte ; relevé, il est plein et coché. Rangés, ils sont dans
 /// le palier, à leur gauche : ils y rentrent l'un après l'autre (le plus proche d'abord) et en ressortent de même, le plus loin
 /// d'abord. Toucher un défi ouvre son détail.
 struct DefisEnLigne: View {
@@ -64,6 +64,8 @@ struct DefisEnLigne: View {
         _places = State(initialValue: sortis)
     }
 
+    /// L'anneau d'un défi, au bord gauche de sa place.
+    private static let anneau: CGFloat = 32
     /// Le milieu du palier, vu du bord gauche de la rangée : l'écart de l'en-tête et la moitié du palier.
     static let palier: CGFloat = -(SalutDemarrage.ecart + RondPalier.taille / 2)
     /// Le temps entre deux défis, et celui que met le premier à rentrer.
@@ -72,17 +74,18 @@ struct DefisEnLigne: View {
     static func duree(_ nombre: Int) -> Double { trajet + cadence * Double(max(0, nombre - 1)) + 0.12 }
 
     var body: some View {
+        let place = largeur / CGFloat(max(1, defis.count))
         HStack(spacing: 0) {
             if presents {
                 ForEach(Array(defis.enumerated()), id: \.element.id) { rang, d in
-                    Button { ouvrir(d) } label: { anneau(d).frame(maxWidth: .infinity).contentShape(Rectangle()) }
+                    Button { ouvrir(d) } label: { anneau(d).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
                         .buttonStyle(.plain)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Défi de la semaine : \(d.court), \(d.fait) sur \(d.but)")
                         .accessibilityHint("Ouvre son détail")
                         .accessibilityAddTraits(.isButton)
                         .modifier(Rangement(sorti: places, attente: Self.cadence * Double(places ? defis.count - 1 - rang : rang),
-                                            dx: Self.palier - largeur * (CGFloat(rang) + 0.5) / CGFloat(max(1, defis.count)), sansMouvement: sansMouvement))
+                                            dx: Self.palier - place * CGFloat(rang) - Self.anneau / 2, milieu: Self.anneau / 2 / max(1, place), sansMouvement: sansMouvement))
                         // De retour sous le palier, ils en sortent aussitôt.
                         .onAppear { places = sortis }
                 }
@@ -107,6 +110,8 @@ struct DefisEnLigne: View {
         let sorti: Bool
         let attente: Double
         let dx: CGFloat
+        /// Le milieu de son anneau, dans sa place (0 : le bord gauche).
+        let milieu: CGFloat
         let sansMouvement: Bool
 
         func body(content: Content) -> some View {
@@ -114,33 +119,33 @@ struct DefisEnLigne: View {
             content
                 .opacity(sorti ? 1 : 0)
                 .animation(sansMouvement ? .easeInOut(duration: 0.25) : .linear(duration: 0.06).delay(sorti ? attente : attente + DefisEnLigne.trajet), value: sorti)
-                // L'anneau fait 38 des 56 points du défi : son milieu est 9 points au-dessus de celui du palier.
-                .scaleEffect(range ? 0.25 : 1, anchor: UnitPoint(x: 0.5, y: 19.0 / 56))
-                .offset(x: range ? dx : 0, y: range ? 9 : 0)
+                .scaleEffect(range ? 0.25 : 1, anchor: UnitPoint(x: milieu, y: 0.5))
+                .offset(x: range ? dx : 0)
                 .animation((sorti ? Animation.spring(response: 0.48, dampingFraction: 0.68) : .easeIn(duration: DefisEnLigne.trajet)).delay(attente), value: sorti)
         }
     }
 
     private func anneau(_ d: DefiSemaine) -> some View {
-        VStack(spacing: 3) {
+        HStack(spacing: 4) {
             ZStack {
-                Circle().stroke(Theme.creux, lineWidth: 4).padding(2)
+                Circle().stroke(Theme.creux, lineWidth: 3.5).padding(2)
                 Circle()
                     .trim(from: 0, to: d.but > 0 ? min(1, Double(d.fait) / Double(d.but)) : 0)
-                    .stroke(Theme.olive, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .stroke(Theme.olive, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .padding(2)
                     .opacity(d.fait > 0 ? 1 : 0)
                     .animation(.spring(response: 0.6, dampingFraction: 0.8), value: d.fait)
                 Image(systemName: d.ok ? "checkmark" : symboleDefi(d.cle))
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 11.5, weight: .bold))
                     .foregroundStyle(d.ok ? Theme.oliveTexte : Theme.encre)
             }
-            .frame(width: 38, height: 38)
+            .frame(width: Self.anneau, height: Self.anneau)
             (Text("\(d.fait)").foregroundStyle(d.ok ? Theme.oliveTexte : Theme.encre) + Text(" / \(d.but)").foregroundStyle(Theme.gris))
                 .font(.system(size: 12.5, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
     }
 }

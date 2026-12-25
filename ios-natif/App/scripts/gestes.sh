@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Les tests de gestes (dossier Gestes) dans un simulateur : ils touchent l'app de démonstration comme un doigt, et gardent
 # le journal et les photos prises en route.
-# Usage : scripts/gestes.sh <dossier de sortie> « gestes [fois:N] [journal] [tests…] » : « fois:N » rejoue ces tests sur une
+# Usage : scripts/gestes.sh <dossier de sortie> « gestes [fois:N] [journal] [iphone:Modèle] [tests…] » : « fois:N » rejoue ces tests sur une
 #         app fraîchement installée (les questions de l'iPhone sont reposées) ; « journal » garde ce que l'iPhone a noté des
-#         notifications (gardé aussi quand un test échoue).
+#         notifications (gardé aussi quand un test échoue) ; « iphone:iPhone_17_Pro » les passe sur ce modèle (sinon, le plus grand).
 #         scripts/gestes.sh <dossier de sortie> « robot [écrans…] » [part sur parts] : chaque bouton de chaque écran.
 set -uo pipefail
 SORTIE="$1"
@@ -13,6 +13,7 @@ PARTS="${4:-1}"
 mkdir -p "$SORTIE"
 FOIS=1
 JOURNAL=
+MODELE=
 SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests -only-testing:AskesisGestes/NotificationsTests)
 # « gestes testUn testDeux » : seulement ces tests-là, pour vérifier vite une correction.
 if [[ "$QUOI" == "gestes "* ]]; then
@@ -21,6 +22,7 @@ if [[ "$QUOI" == "gestes "* ]]; then
     case "$t" in
       fois:*) FOIS="${t#fois:}"; continue ;;
       journal) JOURNAL=oui; continue ;;
+      iphone:*) MODELE="${t#iphone:}"; continue ;;
     esac
     f=$(grep -lE "func $t\(\)" Gestes/*.swift | head -1)
     [ -n "$f" ] || { echo "test inconnu : $t"; exit 1; }
@@ -44,15 +46,19 @@ fi
 UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 choix = []
+voulu = sys.argv[1].replace("_", " ")
 for rt, appareils in json.load(sys.stdin)["devices"].items():
     if "iOS" not in rt:
         continue
     version = [int(x) for x in re.findall(r"\d+", rt.split("iOS")[-1])]
     for a in appareils:
         if a["name"].startswith("iPhone") and not re.search(r"Duo|Fold|Flip", a["name"]):
-            choix.append((version, "Pro Max" in a["name"], a["name"], a["udid"]))
+            choix.append((a["name"] == voulu, version, "Pro Max" in a["name"], a["name"], a["udid"]))
 choix.sort()
-print(choix[-1][3])')
+if voulu and not choix[-1][0]:
+    sys.exit("pas de " + voulu + " ici : " + ", ".join(sorted({c[3] for c in choix})))
+print(choix[-1][4])' "$MODELE")
+[ -n "$UDID" ] || exit 1
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 # Une passe des tests ; la première compile, les suivantes repartent d'une app réinstallée.

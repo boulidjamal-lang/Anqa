@@ -244,11 +244,11 @@ struct Onglets: View {
         }
         .overlay(alignment: .bottom) {
             BarreOnglets(onglet: $onglet) { ajouts[onglet, default: 0] += 1 }
-            // Derrière la barre, le contenu qui défile s'efface dans le fond, un peu au-dessus d'elle et jusqu'au bord de l'écran.
+            // Derrière la barre, le contenu qui défile s'efface dans le fond, de juste au-dessus d'elle jusqu'au bord de l'écran.
             // (Sans hauteur fixe : avec elle, le fondu s'arrêtait à la barre et le contenu réapparaissait dessous, coupé net.)
             .background {
-                LinearGradient(stops: [.init(color: Theme.fond.opacity(0), location: 0), .init(color: Theme.fond.opacity(0.5), location: 0.24),
-                                       .init(color: Theme.fond.opacity(0.94), location: 0.5), .init(color: Theme.fond, location: 0.7)],
+                LinearGradient(stops: [.init(color: Theme.fond.opacity(0), location: 0), .init(color: Theme.fond.opacity(0.7), location: 0.24),
+                                       .init(color: Theme.fond.opacity(0.96), location: 0.45), .init(color: Theme.fond, location: 0.62)],
                                startPoint: .top, endPoint: .bottom)
                     .padding(.top, -BarreOnglets.fondu)
                     .ignoresSafeArea(edges: .bottom)
@@ -257,6 +257,8 @@ struct Onglets: View {
             // Le clavier passe par-dessus la barre (elle ne remonte pas avec lui).
             .ignoresSafeArea(.keyboard)
         }
+        // Le rond du profil, un seul pour les trois onglets : la même taille et la même place partout.
+        .overlay(alignment: .topTrailing) { RondProfil().scenePadding(.trailing) }
     }
 
     /// Ce qui suit l'app pendant qu'elle est ouverte : gymbros, administration, séances en direct, notifications touchées.

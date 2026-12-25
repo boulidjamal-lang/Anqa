@@ -237,7 +237,6 @@ struct EcranSeance: View {
                 Button { reglages = .seance } label: { Image(systemName: "slider.horizontal.3") }
                     .accessibilityLabel("Réglages musculation")
             }
-            RondProfilEnBarre()
         }
         .sheet(item: $reglages) { page in FeuilleReglagesMuscu(page: page) }
         .sheet(isPresented: $programmeIA) { FeuilleProgrammeIA() }

@@ -3,7 +3,8 @@ import WidgetKit
 import UIKit
 import AskesisCoeur
 
-/// « Repas du jour » : l'objectif, ce qui a été mangé, les quatre repas.
+/// « Jour » : l'objectif, ce qui a été mangé, Hector, les pas et l'eau, les quatre repas. Repas repliés, tout se voit sans défiler
+/// (`DispositionJour`) ; un repas touché s'ouvre dessous.
 struct EcranRepas: View {
     /// Le + de la barre d'onglets touché (un compteur) : l'ajout du repas du moment s'ouvre.
     var ajoutDemande = 0
@@ -31,11 +32,12 @@ struct EcranRepas: View {
     /// La fiche d'une recette ouverte depuis le coach.
     @State private var recetteCoach: RecetteDuCoach?
     @Environment(DiscussionHector.self) private var hector
-    /// Les repas repliés, gardés sur cet appareil d'un jour à l'autre (`mc_repas_replies`).
-    @AppStorage("repas-replies") private var repliesTexte = ""
-    /// Les mêmes, dans l'état de l'écran : un changement de réglage gardé ne s'anime pas, celui-ci si (la liste des aliments
-    /// s'ouvre et se ferme comme une liste d'iOS).
-    @State private var repliesEtat: Set<String>?
+    /// Les repas ouverts, dont les aliments se lisent sous « Tes repas du jour » ; tous repliés à l'ouverture de l'app et d'un jour à
+    /// l'autre : l'écran entier se voit alors sans défiler.
+    @State private var ouverts: Set<String> = []
+    /// La hauteur des cartes qui portent du texte, mesurée : les autres se partagent le reste.
+    @State private var hauteurResume: CGFloat = 184
+    @State private var hauteurHector: CGFloat = 82
 
     var body: some View {
         NavigationStack {
@@ -107,40 +109,35 @@ struct EcranRepas: View {
         ajout = ModeleAjout(application: application, jour: modele.jour, repas: Calculs.repasDuMoment(heure: heure))
     }
 
-    @ViewBuilder
     private func contenu(_ modele: ModeleRepas) -> some View {
-        ScrollViewReader { defilement in
-            liste(modele, defilement)
-                .task {
-                    // Pour les captures : le bas de l'écran (l'eau, les pas, la pesée), le coach, ou les repas.
-                    guard ["suivi", "coach", "repas-liste"].contains(demonstration ?? "") else { return }
-                    try? await Task.sleep(for: .milliseconds(demonstration == "suivi" ? 400 : 900))
-                    switch demonstration {
-                    case "coach": defilement.scrollTo("coach", anchor: .top)
-                    case "repas-liste": defilement.scrollTo("frise", anchor: .top)
-                    // Au centre : en bas, la barre d'onglets flottante le cacherait.
-                    default: defilement.scrollTo("suivi", anchor: .center)
+        GeometryReader { g in
+            ScrollViewReader { defilement in
+                liste(modele, defilement, disposition(g.size.height))
+                    .task {
+                        // Pour les captures : un repas ouvert, avec ses aliments.
+                        guard demonstration == "repas-liste" else { return }
+                        try? await Task.sleep(for: .milliseconds(900))
+                        ouvrir("breakfast", defilement)
                     }
-                }
+            }
         }
     }
 
+    /// La place de chaque carte dans un écran de cette hauteur, entre l'en-tête et la barre (deux points au-dessus de la semaine, huit
+    /// au-dessus de la barre).
+    private func disposition(_ hauteur: CGFloat) -> DispositionJour {
+        let hectorParle = !constats.isEmpty || application.iaPourTexte
+        return DispositionJour(place: hauteur - SalutDemarrage.hauteur - BarreOnglets.hauteur - 2,
+                               cartes: [SemaineRepas.hauteur, hauteurResume] + (hectorParle ? [hauteurHector] : []))
+    }
+
     @ViewBuilder
-    private func liste(_ modele: ModeleRepas, _ defilement: ScrollViewProxy) -> some View {
+    private func liste(_ modele: ModeleRepas, _ defilement: ScrollViewProxy, _ disposition: DispositionJour) -> some View {
         // L'astuce de l'écran (une à la fois), une fois le salut du démarrage replié.
         let astuce = application.salutAffiche && demonstration == nil ? nil
             : application.astuce(ecran: "repas", presentes: ["repas-semaine", "repas-bilan", "repas-stats", "repas-plus"])
         let defiler = { defilement.montrerAstuce() }
         List {
-            // L'en-tête : le logo, le palier et la photo, toujours là ; les défis de la semaine au lancement, puis rangés dans le
-            // palier ; « Bonjour » ou « Bonsoir » seulement au démarrage, effacé au bout de quelques secondes.
-            Section {
-                SalutDemarrage()
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-            }
-            // L'en-tête a ses propres marges (la place du halo de la photo) : l'écart avec la suite reste le même.
-            .listSectionSpacing(4)
             // Le message de l'administrateur à tous (`annonce`), jusqu'à ce que la personne le ferme.
             if let annonce = application.annonce {
                 Section {
@@ -168,6 +165,7 @@ struct EcranRepas: View {
             SectionAstuce(affichee: astuce, id: "repas-bilan", defiler: defiler)
             Section {
                 ResumeRepas(modele: modele, detail: { journee = true }, macro: { application.progresDemande = "repas" }, profil: { application.rappelTouche = "profil" })
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteurResume = $0 }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
@@ -176,6 +174,7 @@ struct EcranRepas: View {
                 Section {
                     CarteCoach(constats: constats, dejaEcrit: $coachEcrit, agir: { agirCoach($0, modele) },
                                discuter: application.iaPourTexte ? { hector.ouvrir(application, jour: modele) } : nil)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteurHector = $0 }
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                         .id("coach")
@@ -190,6 +189,7 @@ struct EcranRepas: View {
                             .foregroundStyle(Theme.encre)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteurHector = $0 }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
@@ -197,7 +197,7 @@ struct EcranRepas: View {
             // Les pas (la chaussure) et l'eau (la gourde), côte à côte.
             SectionAstuce(affichee: astuce, id: "repas-stats", defiler: defiler)
             Section {
-                CarteEauPas(modele: modele) { mode in
+                CarteEauPas(modele: modele, hauteur: disposition.tuile) { mode in
                     // La pesée est toujours celle d'aujourd'hui : elle ne se propose pas sur un autre jour.
                     if mode != .poids || modele.estAujourdHui { saisie = modele.saisie(mode) }
                 }
@@ -205,24 +205,24 @@ struct EcranRepas: View {
                 .listRowBackground(Color.clear)
                 .id("suivi")
             }
-            // Ta journée : un rond par repas, reliés par un fil qui avance avec les repas notés.
+            SectionAstuce(affichee: astuce, id: "repas-plus", defiler: defiler)
+            // Tes repas du jour : un rond par repas, reliés par un fil qui avance avec les repas notés. Repliés, ils sont tous là.
             Section {
-                FriseJournee(modele: modele, moment: modele.estAujourdHui ? Calculs.repasDuMoment(heure: Calendar.current.component(.hour, from: application.maintenant)) : nil) { section in
+                FriseJournee(modele: modele, titre: disposition.titreDesRepas, ouverts: ouverts, moment: modele.estAujourdHui ? Calculs.repasDuMoment(heure: Calendar.current.component(.hour, from: application.maintenant)) : nil) { section in
                     if section.aliments.isEmpty {
                         ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
+                    } else if ouverts.contains(section.id) {
+                        replier(section.id)
                     } else {
-                        withAnimation(.snappy) { defilement.scrollTo("repas-" + section.id, anchor: .top) }
+                        ouvrir(section.id, defilement)
                     }
                 }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .id("frise")
             }
-            SectionAstuce(affichee: astuce, id: "repas-plus", defiler: defiler)
-            // Seuls les repas notés ont leur carte : un repas vide s'ajoute depuis son rond, dans « Tes repas du jour » (qui
-            // donne aussi ce qu'il conseille de manger) ; une ligne « Ajouter ton… » de plus redirait la même chose.
-            ForEach(modele.sections.filter { !$0.aliments.isEmpty }) { section in
-                    let replie = replies.contains(section.id)
+            // Les repas ouverts, avec leurs aliments : son rond, ou son titre, replie chacun.
+            ForEach(modele.sections.filter { !$0.aliments.isEmpty && ouverts.contains($0.id) }) { section in
                     Section {
                         if let donnees = section.photo, let image = UIImage(data: donnees) {
                             Image(uiImage: image)
@@ -236,25 +236,30 @@ struct EcranRepas: View {
                                 .listRowSeparator(.hidden)
                                 .accessibilityLabel("Photo du repas")
                         }
-                        EnTeteRepas(section: section, replie: replie) {
-                            basculer(section.id)
+                        EnTeteRepas(section: section) {
+                            replier(section.id)
                         } ajouter: {
                             ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
                         }
-                        .id("repas-" + section.id)
-                        if !replie {
-                            ForEach(section.aliments) { aliment in
-                                ligne(aliment, modele)
-                            }
+                        ForEach(section.aliments) { aliment in
+                            ligne(aliment, modele)
                         }
                     }
             }
         }
         .listStyle(.insetGrouped)
-        .listSectionSpacing(14)
-        .contentMargins(.top, 0, for: .scrollContent)
-        // Pas de barre du haut : la roulette des jours (mois, « Aujourd'hui », jours) fait déjà ce travail ; le témoin de synchro est dans son en-tête.
+        .listSectionSpacing(disposition.ecart)
+        .contentMargins(.top, 2, for: .scrollContent)
+        .contentMargins(.bottom, 0, for: .scrollContent)
+        // Tout tient : la page ne bouge pas sous le doigt.
+        .scrollBounceBehavior(.basedOnSize)
+        // L'en-tête reste en haut : le logo, le palier (les défis de la semaine au lancement, puis rangés dedans), la date d'un autre
+        // jour ; « Bonjour » ou « Bonsoir » seulement au démarrage. Pas de barre du système.
+        .safeAreaInset(edge: .top, spacing: 0) { SalutDemarrage(ecran: modele) }
         .toolbar(.hidden, for: .navigationBar)
+        // Un autre jour : ses repas, repliés.
+        .onChange(of: modele.jour) { _, _ in ouverts = [] }
+        .animation(.snappy, value: disposition)
         .safeAreaInset(edge: .bottom) {
             if let annulation = modele.annulation {
                 HStack(spacing: 12) {
@@ -439,14 +444,19 @@ struct EcranRepas: View {
         }
     }
 
-    private var replies: Set<String> { repliesEtat ?? Set(repliesTexte.split(separator: ",").map(String.init)) }
+    /// Un repas touché : ses aliments s'ouvrent sous « Tes repas du jour », qui monte leur faire de la place et reste sous les yeux.
+    private func ouvrir(_ repas: String, _ defilement: ScrollViewProxy) {
+        withAnimation(.smooth(duration: 0.3)) { _ = ouverts.insert(repas) }
+        touches += 1
+        Task {
+            // La liste pose d'abord la carte.
+            try? await Task.sleep(for: .milliseconds(60))
+            withAnimation(.smooth(duration: 0.35)) { defilement.scrollTo("frise", anchor: .top) }
+        }
+    }
 
-    /// Replie ou déplie un repas (`basculerRepas`).
-    private func basculer(_ repas: String) {
-        var r = replies
-        if r.contains(repas) { r.remove(repas) } else { r.insert(repas) }
-        withAnimation(.smooth(duration: 0.3)) { repliesEtat = r }
-        repliesTexte = r.sorted().joined(separator: ",")
+    private func replier(_ repas: String) {
+        withAnimation(.smooth(duration: 0.3)) { _ = ouverts.remove(repas) }
         touches += 1
     }
 
