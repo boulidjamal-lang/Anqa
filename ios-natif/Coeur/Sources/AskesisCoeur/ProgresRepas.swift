@@ -119,7 +119,7 @@ extension SeriesProgres {
             let mange = consomme[i] ?? 0
             if estWe { we.append(mange) } else { semaine.append(mange) }
             let t = cible[i] ?? 0
-            if t > 0 && abs(mange - t) > t * 0.1 {
+            if t > 0 && (Regles.natives ? !dansCible[i] : abs(mange - t) > t * 0.1) {
                 horsCible += 1
                 if estWe { horsCibleWe += 1 }
             }
@@ -145,7 +145,7 @@ extension SeriesProgres {
                 ProgresRepas.Cle(titre: "Moyenne / jour", valeur: fr(b.moyConso) + " kcal", ton: .neutre, sous: "Objectif moyen " + fr(b.moyCible) + " · " + ecart,
                                  evolution: Self.variationCalories(b, avant), large: false),
                 ProgresRepas.Cle(titre: "Dans la cible", valeur: "\(b.dansLaCible) / \(b.joursRemplis) j", ton: b.partCible >= 70 ? .bon : b.partCible >= 40 ? .attention : .mauvais,
-                                 sous: Regles.natives ? "ni 10 % dessous, ni 5 % dessus" : "à ± 10 % de l’objectif", evolution: avant.flatMap { Self.variation(b.partCible, $0.partCible, enPoints: true) }, large: false),
+                                 sous: Regles.natives ? "ni 10 % dessous, ni \(margeCible) % dessus" : "à ± 10 % de l’objectif", evolution: avant.flatMap { Self.variation(b.partCible, $0.partCible, enPoints: true) }, large: false),
                 ProgresRepas.Cle(titre: "Protéines", valeur: b.protParKg.map { virgule(JSONValeur.chaineJS(MathJS.arrondi($0 * 10) / 10)) + " g/kg" } ?? "—",
                                  ton: b.protParKg.map { $0 >= seuilProteines ? .bon : .attention } ?? .neutre,
                                  sous: b.protParKg.map { $0 >= seuilProteines ? "Suffisant pour le muscle" : "Vise au moins \(fr(seuilProteines, 1)) g/kg" } ?? "",

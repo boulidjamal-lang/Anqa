@@ -49,6 +49,7 @@ extension Cibles {
 
     /// La part de l'objectif qu'on peut manger en plus sans l'avoir dépassé.
     public var marge: Double { objectif == .texte("masse") ? Regles.depassementMasse : Regles.depassement }
+    var margePourCent: Int { Int(MathJS.arrondi(marge * 100)) }
 
     public func etat(mange kcal: Double) -> Etat {
         if MathJS.arrondi(cible - kcal) >= 0 { return .reste }

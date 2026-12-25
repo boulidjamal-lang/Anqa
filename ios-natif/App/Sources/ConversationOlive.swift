@@ -59,7 +59,7 @@ final class DiscussionHector {
                                    proteinesMange: jour.totaux.proteines, proteinesCible: jour.cibles.proteines,
                                    repasNotes: jour.sections.filter { !$0.aliments.isEmpty }.map(\.titre), repasTotal: jour.sections.count,
                                    pas: jour.pas.nombre, eauBue: jour.eau.bu, eauBesoin: jour.eau.besoin,
-                                   seancePrevue: jour.seancePrevueHeros?.moment, serie: serie)
+                                   seancePrevue: jour.seancePrevueHeros?.moment, serie: serie, marge: jour.cibles.marge)
     }
 
     /// La tournure du salut d'Hector : le jour de l'année (elle change d'un jour à l'autre, pas à chaque ouverture).

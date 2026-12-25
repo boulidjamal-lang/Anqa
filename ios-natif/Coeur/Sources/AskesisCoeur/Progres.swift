@@ -27,6 +27,8 @@ public struct SeriesProgres: Equatable, Sendable {
     public let rempli: [Bool]
     /// Le jour est dans sa cible de calories, aux règles de l'app (`Cibles.dansLaCible`).
     let dansCible: [Bool]
+    /// De combien on peut le passer aujourd'hui sans en sortir, en % (5, ou 15 en prise de masse).
+    let margeCible: Int
     public let sportMin: [Double]
     /// Les minutes de chaque sport connu.
     public let sports: [String: [Double]]
@@ -115,7 +117,7 @@ extension Calculs {
         }
         let vise = MathJS.nombre(profil["poidsVise"])
         return SeriesProgres(aujourdHui: aujourdHui, etiquettes: etiquettes, consomme: consomme, cible: cible, cibleP: cibleP, cibleC: cibleC, cibleF: cibleF, proteines: proteines,
-                             glucides: glucides, lipides: lipides, pas: pas, eauBue: eauBue, eauObjectif: eauObjectif, poids: poids, rempli: rempli, dansCible: dansCible, sportMin: sportMin, sports: sports,
+                             glucides: glucides, lipides: lipides, pas: pas, eauBue: eauBue, eauObjectif: eauObjectif, poids: poids, rempli: rempli, dansCible: dansCible, margeCible: cibles(jour: aujourdHui).margePourCent, sportMin: sportMin, sports: sports,
                              grasse: grasse, muscle: muscle, os: os, eau: eau, dernierPoids: dernierPoidsConnu(aujourdHui), mesures: mesures, poidsVise: vise > 0 ? vise : nil)
     }
 }

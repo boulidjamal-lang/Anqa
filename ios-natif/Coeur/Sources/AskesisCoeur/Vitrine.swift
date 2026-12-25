@@ -99,9 +99,9 @@ extension Calculs {
                 }
                 if kc > 0 {
                     suivis += 1
-                    let cibleJour = cibles(jour: d).cible
+                    let c = cibles(jour: d), cibleJour = c.cible
                     let cible = cibleJour != 0 && !cibleJour.isNaN ? cibleJour : 2000, r = kc / cible
-                    n = r >= 0.9 && r <= 1.1 ? 3 : r >= 0.6 ? 2 : 1
+                    n = (Regles.natives ? c.dansLaCible(mange: kc) : r >= 0.9 && r <= 1.1) ? 3 : r >= 0.6 ? 2 : 1
                 }
             }
             cases.append(.init(jour: d, niveau: n, vide: false, aujourdHui: d == auj))
@@ -122,8 +122,8 @@ extension Calculs {
         let sept = (0..<7).map { Jours.decaler(auj, -$0 - 1) }
         let dansCible = sept.filter { d in
             guard let j = journees[d], MathJS.vrai(j["meals"]) else { return false }
-            let k = Calculs.totaux(j).kcal, t = cibles(jour: d).cible
-            return k > 0 && abs(k - t) <= t * 0.1
+            let k = Calculs.totaux(j).kcal, c = cibles(jour: d), t = c.cible
+            return k > 0 && (Regles.natives ? c.dansLaCible(mange: k) : abs(k - t) <= t * 0.1)
         }.count
         let hydrate = sept.filter { d in
             guard let j = journees[d] else { return false }
@@ -159,7 +159,9 @@ extension Calculs {
             badge("seances", nbSeances >= 100 ? "Centurion" : "Séances", nbSeances >= 10 ? "\(nbSeances) au total" : "Objectif : 10 séances", ok: nbSeances >= 10, valeur: nbSeances >= 10 ? "\(nbSeances)" : "",
                   explication: "Chaque séance de musculation enregistrée compte, depuis ta toute première.", niveaux: niveaux("seances", Double(nbSeances), "séances")),
             badge("cible", "Pile poil", dansCible >= 5 ? "\(dansCible) j sur 7 dans la cible" : "5 jours sur 7 dans la cible", ok: dansCible >= 5,
-                  explication: "Sur les 7 derniers jours, 5 jours à moins de 10 % de ton objectif calorique. Il se garde en tenant le rythme.", progres: (Double(dansCible), 5), unite: "jours dans la cible"),
+                  explication: Regles.natives
+                      ? "Sur les 7 derniers jours, 5 jours dans ta cible : au plus 10 % sous ton objectif calorique, \(cibles(jour: auj).margePourCent) % au-dessus. Il se garde en tenant le rythme."
+                      : "Sur les 7 derniers jours, 5 jours à moins de 10 % de ton objectif calorique. Il se garde en tenant le rythme.", progres: (Double(dansCible), 5), unite: "jours dans la cible"),
             badge("record", "Record", record ? "Battu ce mois-ci" : "Bats une charge", ok: record,
                   explication: "Bats, dans les 30 derniers jours, ton meilleur 1RM estimé (la charge que tu pourrais soulever une fois) sur un exercice."),
             badge("eau", "Hydraté", hydrate >= 5 ? "\(hydrate) j sur 7" : "5 jours sur 7 d’eau", ok: hydrate >= 5, explication: "Atteins ton objectif d’eau 5 jours sur les 7 derniers.", progres: (Double(hydrate), 5), unite: "jours"),

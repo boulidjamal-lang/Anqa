@@ -37,7 +37,8 @@ public enum OliveAgent {
     /// La journée en une phrase : calories, protéines, repas notés, pas, eau, séance, jours suivis.
     static func resume(_ c: OliveParle.Contexte) -> String {
         let reste = c.kcalCible - c.kcalMange
-        let calories = reste >= 0 ? "il lui reste \(nombre(reste)) kcal" : "\(nombre(-reste)) kcal au-dessus de son objectif"
+        let calories = reste >= 0 ? "il lui reste \(nombre(reste)) kcal"
+            : c.atteint ? "objectif atteint, \(nombre(-reste)) kcal au-dessus, sans le dépasser" : "\(nombre(-reste)) kcal au-dessus de son objectif"
         let repas = c.repasNotes.isEmpty ? "aucun repas noté" : "repas notés : " + c.repasNotes.joined(separator: ", ")
         let seance = c.seancePrevue.map { "séance de musculation prévue \($0)" } ?? "pas de séance prévue"
         return "\(nombre(c.kcalMange)) kcal mangées sur un objectif de \(nombre(c.kcalCible)) kcal (\(calories)), \(nombre(c.proteinesMange)) g de protéines sur \(nombre(c.proteinesCible)) g, \(repas), \(nombre(c.pas)) pas, \(Repas.texteLitres(c.eauBue)) L d'eau sur \(Repas.texteLitres(c.eauBesoin)) L, \(seance), \(c.serie) jour\(c.serie > 1 ? "s" : "") suivi\(c.serie > 1 ? "s" : "") d'affilée"
@@ -151,7 +152,7 @@ public enum OliveAgent {
             if poids > 0 { ligne += ", pesée \(nombre(poids, decimales: 1)) kg" }
             lignes.append(ligne + ".")
         }
-        lignes.append("Jours notés : \(notes) sur 7, dont \(dansLaCible) \(Regles.natives ? "dans la cible (au plus 10 % en dessous et 5 % au-dessus de l'objectif calorique)" : "à moins de 10 % de l'objectif calorique").")
+        lignes.append("Jours notés : \(notes) sur 7, dont \(dansLaCible) \(Regles.natives ? "dans la cible (au plus 10 % en dessous et \(calculs.cibles(jour: aujourdHui).margePourCent) % au-dessus de l'objectif calorique)" : "à moins de 10 % de l'objectif calorique").")
         return lignes.joined(separator: "\n")
     }
 

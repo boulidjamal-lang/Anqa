@@ -36,7 +36,7 @@ public enum AnalysePeriode {
         Période : \(series.etiquettes[s]) → \(series.etiquettes[dernier]) (\(b.jours) jours, dont \(b.joursRemplis) renseignés).
         Calories consommées : \(js(b.moyConso)) kcal/j en moyenne, pour un objectif de \(js(b.moyCible)) kcal/j.
         Écart moyen : \(signe)\(js(b.ecartMoyen)) kcal/j, soit \(js(b.ecartCumule)) kcal cumulés.
-        \(Regles.natives ? "Jours dans la cible (au plus 10 % en dessous et 5 % au-dessus)" : "Jours à ± 10 % de l'objectif") : \(b.dansLaCible) sur \(b.joursRemplis) (\(js(b.partCible)) %).
+        \(Regles.natives ? "Jours dans la cible (au plus 10 % en dessous et \(series.margeCible) % au-dessus)" : "Jours à ± 10 % de l'objectif") : \(b.dansLaCible) sur \(b.joursRemplis) (\(js(b.partCible)) %).
         Protéines : \(proteines).
         Poids : \(nf(b.poidsDebut)) kg → \(nf(b.poidsFin)) kg (tendance lissée\(Regles.natives ? "" : " sur 7 jours"), \(b.pesees) pesées).
         Variation réelle : \(reel) ; variation prédite par la balance énergétique : \(prevu).

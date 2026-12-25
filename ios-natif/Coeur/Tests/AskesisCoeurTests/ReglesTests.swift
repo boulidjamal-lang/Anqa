@@ -499,6 +499,24 @@ final class ReglesMesuresTests: XCTestCase {
 /// Hector : la journée à jour à chaque message, un aliment d'hier, une quantité qui se règle sur sa carte.
 @MainActor
 final class ReglesHectorTests: XCTestCase {
+    /// L'après-midi : 1 kcal de trop n'est pas un dépassement, et un vrai dépassement ne reçoit pas « Bravo ! ».
+    func testHectorAuDessusDeLObjectif() {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        func c(_ mange: Double, marge: Double = 0.05) -> OliveParle.Contexte {
+            OliveParle.Contexte(pseudo: "alex.fit", heure: 15, kcalMange: mange, kcalCible: 2000, proteinesMange: 100, proteinesCible: 130, repasNotes: ["Déjeuner"], repasTotal: 4,
+                                pas: 5000, eauBue: 1000, eauBesoin: 2500, seancePrevue: nil, serie: 0, marge: marge)
+        }
+        XCTAssertTrue(OliveAgent.etat(c(2060)).contains("objectif atteint, 60 kcal au-dessus, sans le dépasser"))
+        XCTAssertTrue(OliveAgent.etat(c(2400)).contains("400 kcal au-dessus de son objectif"))
+        XCTAssertTrue(OliveAgent.etat(c(2200, marge: 0.15)).contains("objectif atteint"), "en prise de masse")
+        for g in 0..<2 {
+            XCTAssertFalse(OliveParle.accueil(c(2060), graine: g).contains("dépassé"))
+            let trop = OliveParle.accueil(c(2400), graine: g)
+            XCTAssertTrue(trop.contains("dîner léger") && !trop.contains("Bravo"), trop)
+        }
+    }
+
     private final class Fil: ConversationIA {
         var recus: [(message: String, etat: String)] = []
         func repondre(_ message: String) async throws -> String { recus.append((message, "")); return "[Point de l'app, il est 14 h.] D'accord." }
@@ -786,6 +804,34 @@ final class ReglesTendanceTests: XCTestCase {
             func dans(_ plus: Double) -> Int { Calculs(coffre: coffre(plus, "maintien"), aujourdHui: "2026-12-25").seriesProgres().bilan(.jours7).dansLaCible }
             XCTAssertEqual([-0.12, -0.08, 0.04, 0.08].map(dans), [0, 1, 1, 0])
         }
+    }
+
+    /// La même limite partout : la moyenne, le badge « Pile poil », la grille de régularité, le week-end, et ce que lit Hector.
+    func testLaMemeCiblePartout() {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let auj = "2026-12-25"
+        // Un compte sans pesée ni pas : l'objectif est le même tous les jours. Chaque jour noté dépasse de `plus` (en part de l'objectif).
+        func compte(_ plus: Double, _ objectif: String) -> Coffre {
+            var c = Coffre()
+            c.profil = ["height": 178, "age": 29, "gender": "m", "weight": 75]
+            c.journees = ["2026-12-01": ["goal": .texte(objectif), "meals": [:]]]
+            let cible = Calculs(coffre: c, aujourdHui: auj).cibles(jour: "2026-12-20").cible
+            for k in 1...9 {
+                c.journees[Jours.decaler(auj, -k)] = ["meals": ["lunch": [["name": "Repas", "grams": 100, "kcal": .nombre(cible * (1 + plus)), "p": 0, "c": 0, "f": 0]]]]
+            }
+            return c
+        }
+        func dedans(_ plus: Double, _ objectif: String) -> [Bool] {
+            let coffre = compte(plus, objectif), c = Calculs(coffre: coffre, aujourdHui: auj), s = c.seriesProgres()
+            let cases = c.regularite().cases.filter { $0.niveau > 0 }
+            return [s.bilan(.jours7).partCible > 50, c.badges(carnet: Carnet(coffre: coffre)).first { $0.cle == "cible" }!.ok,
+                    cases.contains { $0.niveau == 3 }, (s.ecartWeekEnd(s.taille - 10, s.taille - 1)?.horsCible ?? 0) == 0]
+        }
+        XCTAssertEqual(dedans(0.04, "maintien"), [true, true, true, true])
+        XCTAssertEqual(dedans(0.08, "maintien"), [false, false, false, false], "8 % de trop : hors de la cible partout")
+        XCTAssertEqual(dedans(0.08, "masse"), [true, true, true, true], "en prise de masse, 8 % de plus y restent")
+        XCTAssertTrue(OliveAgent.semaine(compte(0.08, "masse"), aujourdHui: auj).contains("6 dans la cible (au plus 10 % en dessous et 15 % au-dessus"))
     }
 }
 

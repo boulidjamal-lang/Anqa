@@ -24,9 +24,11 @@ public enum OliveParle {
         public var seancePrevue: String?
         /// Les jours suivis d'affilée.
         public var serie: Int
+        /// La part de l'objectif qu'on peut manger en plus sans l'avoir dépassé (`Cibles.marge`).
+        public var marge: Double
 
         public init(pseudo: String?, heure: Int, kcalMange: Double, kcalCible: Double, proteinesMange: Double, proteinesCible: Double,
-                    repasNotes: [String], repasTotal: Int, pas: Double, eauBue: Double, eauBesoin: Double, seancePrevue: String?, serie: Int) {
+                    repasNotes: [String], repasTotal: Int, pas: Double, eauBue: Double, eauBesoin: Double, seancePrevue: String?, serie: Int, marge: Double = 0.05) {
             self.pseudo = pseudo
             self.heure = heure
             self.kcalMange = kcalMange
@@ -40,7 +42,11 @@ public enum OliveParle {
             self.eauBesoin = eauBesoin
             self.seancePrevue = seancePrevue
             self.serie = serie
+            self.marge = marge
         }
+
+        /// L'objectif de calories est passé, mais pas dépassé (règles de l'app).
+        var atteint: Bool { Regles.natives && kcalMange > kcalCible && kcalMange <= kcalCible * (1 + marge) }
     }
 
     /// Le prénom d'Hector pour toi : le nom d'utilisateur jusqu'au premier signe qui n'est pas une lettre (« alex.fit » → « Alex »).
@@ -76,6 +82,9 @@ public enum OliveParle {
             phrase = reste > 150
                 ? choisir(["Re\(a) ! Il te reste \(nombre(reste)) kcal aujourd'hui. Je t'aide à bien les placer ?",
                            "Coucou\(a) ! Encore \(nombre(reste)) kcal à manger aujourd'hui, on y va tranquillement ?"])
+                : Regles.natives && reste < 0 && !c.atteint
+                ? choisir(["Re\(a) ! Tes calories du jour sont déjà passées, rien de grave. On cherche un dîner léger ?",
+                           "Hey\(a) ! Tu as déjà dépassé ton objectif du jour. Un dîner léger et des protéines, je te montre ?"])
                 : choisir(["Re\(a) ! Ta journée est presque bouclée côté calories. Bravo !",
                            "Hey\(a) ! Belle journée jusqu'ici. Une question pour moi ?"])
         case 18..<22:
@@ -107,7 +116,7 @@ public enum OliveParle {
     /// Ce que l'app sait de la journée, en lignes simples pour l'IA.
     static func journee(_ c: Contexte) -> String {
         let reste = c.kcalCible - c.kcalMange
-        let calories = reste >= 0 ? "\(nombre(reste)) kcal restantes" : Regles.natives && -reste <= c.kcalCible * Regles.depassement ? "objectif atteint, \(nombre(-reste)) kcal au-dessus" : "dépassement de \(nombre(-reste)) kcal"
+        let calories = reste >= 0 ? "\(nombre(reste)) kcal restantes" : c.atteint ? "objectif atteint, \(nombre(-reste)) kcal au-dessus" : "dépassement de \(nombre(-reste)) kcal"
         let repas = c.repasNotes.isEmpty ? "aucun pour l'instant" : c.repasNotes.joined(separator: ", ")
         return """
         - Calories : \(nombre(c.kcalMange)) kcal mangées sur un objectif de \(nombre(c.kcalCible)) kcal (\(calories)).
