@@ -80,8 +80,9 @@ extension Cibles {
 extension Calculs {
     // MARK: Le déficit de la sèche
 
-    /// Ce que la sèche retire à la dépense de cette personne, en part arrondie au centième. Sans âge ni taille connus : le déficit entier.
-    func deficitSeche(_ poids: Double) -> Double {
+    /// Ce que la sèche retire à la dépense de cette personne, en part arrondie au centième. Ce qu'on ne sait pas d'elle (âge, taille, poids)
+    /// ne le réduit pas : les valeurs prises d'office (175 cm, 70 kg) feraient des maigreurs qui n'existent pas.
+    func deficitSeche(_ poids: Double?) -> Double {
         guard Regles.natives else { return Regles.deficit }
         if mineur { return 0 }
         guard let imc = imcConnu(poids) else { return Regles.deficit }
@@ -90,20 +91,21 @@ extension Calculs {
     }
 
     /// Perdre du poids n'est pas conseillé à cette personne (maigreur, ou moins de 18 ans) : l'app ne l'en félicite pas et ne l'y pousse pas.
-    func perteDeconseillee(_ poids: Double) -> Bool { Regles.natives && deficitSeche(poids) == 0 }
+    func perteDeconseillee(_ poids: Double?) -> Bool { Regles.natives && deficitSeche(poids) == 0 }
 
     var mineur: Bool {
         let age = MathJS.nombre(profil["age"])
         return age > 0 && age < Regles.majorite
     }
 
-    private func imcConnu(_ poids: Double) -> Double? {
+    private func imcConnu(_ poids: Double?) -> Double? {
         let taille = MathJS.nombre(profil["height"]) / 100
-        return taille >= 1 ? poids / (taille * taille) : nil
+        guard let poids, taille >= 1 else { return nil }
+        return poids / (taille * taille)
     }
 
     /// Pourquoi le déficit est réduit, en une phrase ; rien quand il est entier.
-    func noteDeficit(_ poids: Double) -> String? {
+    func noteDeficit(_ poids: Double?) -> String? {
         let deficit = deficitSeche(poids)
         if deficit >= Regles.deficit { return nil }
         if mineur { return "Avant 18 ans, la sèche garde les calories du maintien : tu grandis encore." }

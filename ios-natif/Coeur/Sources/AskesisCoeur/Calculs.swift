@@ -331,13 +331,17 @@ public struct Calculs {
 
     /// Le dernier poids noté à cette date (`dernierPoidsConnu`) : sans lui, chaque journée repartirait à 70 kg.
     public func dernierPoidsConnu(_ avant: String) -> Double {
+        dernierPoids(avant) ?? (Regles.natives ? 70 : MathJS.nombre(profil["weight"], ou: 70))
+    }
+
+    /// Le même, ou rien : les 70 kg d'office ne sont le poids de personne.
+    func dernierPoids(_ avant: String) -> Double? {
         var i = Calculs.dernierIndexAvant(jours, avant)
         while i >= 0 {
             if let w = Calculs.poidsNote(journees[jours[i]]?["weight"]) { return w }
             i -= 1
         }
-        if Regles.natives { return Calculs.poidsNote(profil["weight"]) ?? 70 }
-        return MathJS.nombre(profil["weight"], ou: 70)
+        return Regles.natives ? Calculs.poidsNote(profil["weight"]) : nil
     }
 
     /// Un poids noté ; rien s'il manque ou, dans l'app, s'il n'est pas possible.
@@ -1030,7 +1034,7 @@ public struct Calculs {
         // L'objectif s'hérite du dernier changement explicite : changer d'objectif aujourd'hui ne touche jamais les
         // journées passées.
         let objectif: JSONValeur = MathJS.vrai(journee?["goal"]) ? journee!["goal"]! : dernierObjectifConnu(reference)
-        let deficit = deficitSeche(poids)
+        let poidsConnu = Calculs.poidsNote(journee?["weight"]) ?? dernierPoids(reference), deficit = deficitSeche(poidsConnu)
         let adj = objectif == .texte("seche") ? -deficit : objectif == .texte("masse") ? 0.15 : 0
         var cible = MathJS.arrondi(tdee * (1 + adj))
         // Le déficit ne passe jamais sous le métabolisme de base (ajusté s'il baisse), ni sous 1 200 / 1 500 kcal.
@@ -1063,7 +1067,7 @@ public struct Calculs {
                       correction: correction, ajustement: ajustement, depensePas: MathJS.arrondi(d.pas), poids: poids,
                       poidsEstime: Calculs.poidsNote(journee?["weight"]) == nil, objectif: objectif, sousPlancher: sousPlancher,
                       plancherRaison: plancher > plancherBmr ? "minimum" : "metabolisme",
-                      deficit: objectif == .texte("seche") ? deficit : 0, noteDeficit: objectif == .texte("seche") ? noteDeficit(poids) : nil,
+                      deficit: objectif == .texte("seche") ? deficit : 0, noteDeficit: objectif == .texte("seche") ? noteDeficit(poidsConnu) : nil,
                       estime: !(MathJS.nombre(profil["age"]) > 0 && MathJS.nombre(profil["height"]) > 0))
     }
 

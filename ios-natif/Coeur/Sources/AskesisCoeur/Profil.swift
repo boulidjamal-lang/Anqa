@@ -40,7 +40,7 @@ public struct FicheProfil: Equatable, Sendable {
         balanceReglable = accesPro
         suitLaBalance = coffre.profil["ajustementBalance"] != .bool(false) && accesPro
         noteBalance = calculs.texteAjustement()
-        noteDeficit = objectif == "seche" ? calculs.noteDeficit(calculs.dernierPoidsConnu(aujourdHui)) : nil
+        noteDeficit = objectif == "seche" ? calculs.noteDeficit(calculs.dernierPoids(aujourdHui)) : nil
         sexe = coffre.profil["gender"] == .texte("f") ? "f" : "m"
         age = FicheProfil.champ(coffre.profil["age"]) ?? "25"
         taille = FicheProfil.champ(coffre.profil["height"]) ?? "175"

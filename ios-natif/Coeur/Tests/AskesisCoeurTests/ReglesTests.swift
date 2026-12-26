@@ -128,6 +128,11 @@ final class ReglesTests: XCTestCase {
         XCTAssertEqual(cibles(80, age: 18).t.deficit, 0.2)
         // Sans âge ni taille, on ne sait pas : la règle générale (les valeurs par défaut des calculs feraient une maigreur de 50 kg).
         XCTAssertEqual(cibles(50, age: nil, taille: nil).t.deficit, 0.2)
+        // Sans aucune pesée, les calculs prennent 70 kg : une personne de 1,97 m n'est pas maigre pour autant.
+        let sansPesee = Calculs(journees: ["2026-12-09": ["goal": "seche"]], profil: ["gender": "m", "age": 30, "height": 197], aujourdHui: "2026-12-09")
+        XCTAssertEqual(sansPesee.cibles(jour: "2026-12-09").deficit, 0.2)
+        XCTAssertNil(sansPesee.cibles(jour: "2026-12-09").noteDeficit)
+        XCTAssertEqual(sansPesee.cibles(jour: "2026-12-09").poids, 70)
         // Un excès de lundi n'est pas repris les jours suivants non plus.
         XCTAssertGreaterThan(cibles(65, objectif: "maintien", surplus: 2000).t.reprise, 0)
         XCTAssertEqual(cibles(51, objectif: "maintien", surplus: 2000).t.reprise, 0)
