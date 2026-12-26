@@ -19,7 +19,7 @@ Puis (19 décembre 2026) la révision `0c072b167758c7d673001694afa577bc84c0b774`
 L'entraînement lui-même (l'adaptateur LoRA, ~100 Mo) : celui du **4e** est dans le dépôt privé `Askesis/gemma-repas-lora` : le suivant en repartira tout seul. Celui du **3e** n'est que dans la sortie de son notebook Kaggle.
 
 Pour l'ouvrir :
-- Kaggle : Create › New Notebook, puis File › Import Notebook. Dans Settings : Accelerator « GPU T4 x2 » et Internet « On » (téléphone vérifié). Dans Add-ons › Secrets : coche `HF_TOKEN`. Dans Input › Add Input › Your Work : le notebook du dernier entraînement (le +). La cellule 1 dit ce qui manque : il faut quatre ✅.
+- Kaggle : Create › New Notebook, puis File › Import Notebook. Dans Settings : Accelerator « GPU T4 x2 » et Internet « On » (téléphone vérifié). Dans Add-ons › Secrets : coche `HF_TOKEN`. Rien à attacher : le dernier entraînement vient du dépôt privé `gemma-repas-lora` (un notebook attaché ne sert que si ce dépôt ne répond pas). La cellule 1 dit ce qui manque : il faut quatre ✅.
 - Colab : Fichier › Importer un notebook.
 
 `ESSAI_RAPIDE` : environ 40 minutes, rien n'est envoyé. Décoché par défaut ; le vrai entraînement prend 8 à 9 h.
@@ -100,7 +100,7 @@ Par source (erreur moyenne, puis aliments retrouvés) : JFB 241 → 168 kcal, 25
 
 Ne pas apprendre « type : recette » pour tous les repas de plusieurs aliments : dans l'app, ce mot change le bouton en « Créer la recette et l'ajouter ».
 
-## Cinquième entraînement (préparé le 26 décembre 2026, à lancer après le quatrième)
+## Cinquième entraînement (préparé le 26 décembre 2026)
 
 Le but : que Gemma pèse mieux les repas de plusieurs aliments. Il y manquait des assiettes dont chaque aliment est pesé.
 
@@ -120,7 +120,7 @@ Environ 10 600 exemples, dont un sur dix d'un seul aliment : 5 à 6 h d'entraîn
 - Ce qui se voit sans avoir été pesé (surtout les sauces en libre-service de Flavoria, 214 assiettes en tout) est nommé, et ses grammes ne s'apprennent pas (`"grams:mayonnaise"` dans `masquer`, `champs_caches` cellule 7).
 - Les étiquettes de Flavoria ont été comparées aux photos : un classifieur par aliment et par jour montre les assiettes où l'étiquette et la photo se contredisent (`flavoria_controle.py`), regardées une par une. Une centaine d'assiettes corrigées, et onze jours où un bac de crudités ne contenait pas ce que disait le menu (`flavoria_corrections.txt`).
 - La comparaison garde les 295 repas aux calories connues et les 60 repas suisses, et y ajoute 62 assiettes de Flavoria et 50 plateaux de FLIC, de jours jamais montrés. Elle sépare calories connues et poids connus, et dit quelle part du vrai poids Gemma annonce.
-- L'envoi est permis si l'erreur sur les calories baisse d'au moins 5 % ; ou si elle ne monte pas (à 2 % près) et que Gemma retrouve au moins 5 points d'aliments de plus (repas suisses et cantines) ou se trompe d'au moins 10 % de moins sur les poids. La référence est la meilleure des deux : « Avant », ou les 180 kcal du troisième entraînement.
+- L'envoi est permis si l'erreur sur les calories baisse d'au moins 5 % ; ou si elle ne monte pas (à 2 % près) et que Gemma retrouve au moins 5 points d'aliments de plus (repas suisses et cantines) ou se trompe d'au moins 10 % de moins sur les poids. La référence est la meilleure des deux : « Avant », ou les 118 kcal du quatrième entraînement. Si « Avant » est bien au-dessus, l'entraînement repris n'est pas le bon : le notebook s'arrête avant d'entraîner.
 - Un gros téléchargement coupé reprend où il en était. Flavoria n'est lu que par morceaux (1,4 Go sur 2,6). Si Zenodo ou Google Drive ne répondent pas, l'entraînement continue sans ces photos et le dit.
 
 Le choix des photos (`cantines/`, dossier de travail donné par `CANTINES`) : `flavoria_index.py` et `flavoria_lire.py` (les photos de l'archive, les pesées de chaque plateau), `flavoria_choisir.py` (les associer, écarter les pesées invraisemblables), `flavoria_bras.py` (la photo la plus dégagée de chaque repas), `flavoria_finir.py` (assiettes cachées écartées, sauces ajoutées, corrections), `flic_choisir.py` (menu de chaque jour vérifié à l'œil), `suisse_2.py` (les photos suisses restantes, tri un peu moins sévère), `ecrire_choix.py` (les listes collées dans le notebook). Les noms français de Flavoria sont dans `flavoria_noms_fr.txt` ; `sortes.txt` donne à chaque plat des valeurs courantes pour 100 g, que Gemma lit sans les apprendre.
