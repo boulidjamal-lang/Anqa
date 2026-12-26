@@ -1,14 +1,11 @@
 # Entraîner Gemma sur des photos de repas
 
-`Gemma_repas_Askesis.ipynb` est un notebook pour Kaggle ou Google Colab (carte graphique T4 gratuite). Il :
+`Gemma_repas_Askesis.ipynb` est un notebook pour Kaggle ou Google Colab (carte graphique T4 gratuite), réglé pour le quatrième entraînement (plus bas). Il :
 
-1. entraîne Gemma 4 E2B (LoRA, Unsloth) au format exact de l'app (consigne de `MoteurGemma.analyserRepas`, schéma JSON) sur :
-   - **Nutrition5k** (Google, CC BY 4.0) : ~2 600 assiettes pesées, photographiées du dessus, avec la mesure de profondeur sur une photo sur deux ;
-   - **SNAPMe** (ministère de l'agriculture américain, CC BY-SA 4.0) : ~1 300 repas du quotidien photographiés au téléphone. Les quantités viennent du carnet alimentaire des participants, pas d'une balance. Gemma traduit les noms américains en français avant l'entraînement ;
-   - **NutritionVerse-Real** (université de Waterloo) : ~620 photos d'assiettes pesées, prises à l'iPhone. **Décoché par défaut** (`AJOUT_NUTRITIONVERSE = False`) : sa licence, CC BY-NC-SA 4.0, interdirait l'usage commercial du modèle.
-2. n'apprend pas les champs que ces bases ne connaissent pas : type, nom, marge, x et y.
-3. compare Gemma avant et après sur des repas jamais vus (120 de Nutrition5k, 40 de SNAPMe, et 30 de NutritionVerse-Real s'il est coché), source par source. Il s'arrête si l'erreur ne baisse pas d'au moins 5 %.
-4. arrête l'entraînement de lui-même au bout de `HEURES_MAX` heures (9 par défaut) pour que la suite finisse avant la limite de 12 h de Kaggle. L'entraînement est gardé dans `/kaggle/working`.
+1. entraîne Gemma 4 E2B (LoRA, Unsloth) au format exact de l'app (consigne de `MoteurGemma.analyserRepas`, schéma JSON), en repartant du dernier entraînement ;
+2. n'apprend pas ce que les photos ne disent pas : type, nom du repas, x et y partout ; et, selon la source, les grammes ou les valeurs pour 100 g ;
+3. compare Gemma avant et après sur des repas jamais vus, source par source. Il s'arrête s'il ne fait pas mieux que le Gemma de l'app ;
+4. arrête l'entraînement de lui-même au bout de `HEURES_MAX` heures (10 par défaut) pour que la suite finisse avant la limite de 12 h de Kaggle. L'entraînement est gardé dans `/kaggle/working` ;
 5. convertit Gemma en MLX 4 bits et le range exactement comme `mlx-community/gemma-4-e2b-it-4bit` à la révision de l'app :
    - mêmes 2 511 tenseurs ;
    - mêmes fichiers d'accompagnement.
@@ -19,13 +16,13 @@ Adopté (18 décembre 2026) : `IALocale.modeles` pointe sur `Askesis/gemma-4-e2b
 
 Puis (19 décembre 2026) la révision `0c072b167758c7d673001694afa577bc84c0b774` du troisième entraînement (mêmes fichiers, mêmes tailles, mêmes 2 511 tenseurs). Comme les tailles sont identiques, la reprise du téléchargement aurait gardé l'ancienne version : l'app écrit maintenant la révision en cours dans le dossier (`.revision`) et efface au lancement toute autre version du modèle.
 
-L'entraînement lui-même (l'adaptateur LoRA, ~100 Mo) est gardé dans le dépôt **privé** `Askesis/gemma-repas-lora` : un prochain entraînement pourra en repartir (reprise à ajouter au notebook).
+L'entraînement lui-même (l'adaptateur LoRA, ~100 Mo) : celui du **2e** est dans le dépôt privé `Askesis/gemma-repas-lora`, celui du **3e** seulement dans la sortie du notebook Kaggle. Le quatrième range le sien dans le dépôt privé : le suivant en repartira tout seul.
 
 Pour l'ouvrir :
-- Kaggle : Create › New Notebook, puis File › Import Notebook. Dans Settings : Accelerator « GPU T4 x2 » et Internet « On » (téléphone vérifié). Dans Add-ons › Secrets : ajoute `HF_TOKEN` et coche-le.
+- Kaggle : Create › New Notebook, puis File › Import Notebook. Dans Settings : Accelerator « GPU T4 x2 » et Internet « On » (téléphone vérifié). Dans Add-ons › Secrets : coche `HF_TOKEN`. Dans Input › Add Input › Your Work : le notebook du dernier entraînement (le +). La cellule 1 dit ce qui manque : il faut quatre ✅.
 - Colab : Fichier › Importer un notebook.
 
-`ESSAI_RAPIDE` est coché par défaut (environ 30 minutes, rien n'est envoyé). Décoche-le pour le vrai entraînement (environ 5 à 6 h).
+`ESSAI_RAPIDE` : environ 40 minutes, rien n'est envoyé. Décoché par défaut ; le vrai entraînement prend 8 à 9 h.
 
 ## Résultats
 
@@ -58,6 +55,24 @@ Résultat (Kaggle, 18-19 décembre 2026, environ 8 h ; 12 269 exemples, 1 534 pa
 Par source (erreur moyenne) : JFB 268 → 241 kcal, Nutrition5k 123 → 109, vues de côté 103 → 92, NutritionVerse-Real 606 → 452, SimpleFood45 89 → 31, SNAPMe 215 → 205 kcal mais 62 → 106 % en erreur relative (il surestime de petits repas de SNAPMe : à surveiller, ce sont les photos les plus proches de l'app).
 
 Les essais ratés avant celui-ci, tous par manque de mémoire de la machine (environ 29 Go) : la liste d'exemples gardait les 12 000 photos ouvertes (corrigé : le collateur ouvre chaque photo au moment du pas) ; la version d'Unsloth du 18 décembre à 13 h change le rangement de l'entraînement en mémoire (le notebook installe maintenant `unsloth==2026.12.10` et `unsloth_zoo==2026.12.8`, celles des entraînements réussis) ; la mémoire est rendue au système après chaque étape et relevée (« 🧠 Mémoire »).
+
+## Quatrième entraînement (préparé le 26 décembre 2026)
+
+Le but : que Gemma nomme tous les aliments d'une photo.
+
+Pourquoi il n'en nommait qu'un, mesuré sur les 295 réponses du banc (`liaison/`) : quand il donne au repas le nom de son premier aliment (« poulet grillé »), il s'arrête à cet aliment 140 fois sur 156 alors qu'il y en a plusieurs ; quand il lui donne un autre nom (« petit-déjeuner »), il en liste plusieurs 46 fois sur 46. Les entraînements d'avant l'avaient appris sans le vouloir : un repas de plusieurs aliments s'y appelait toujours « Assiette composée », un aliment seul portait son nom. Le nom n'était pas appris, mais Gemma lit ce qu'il vient d'écrire.
+
+Ce qui change :
+- le nom et le type du repas ne disent plus combien il y a d'aliments (`entete`, cellule 5) ;
+- une photo sur six ne montre qu'un aliment, au lieu de près d'une sur deux ;
+- **MyFoodRepo** (EPFL, Suisse, CC BY 4.0) : 5 600 photos de repas du quotidien prises au téléphone, dont 4 900 à plusieurs aliments, choisies parmi 37 910. Chaque aliment y est nommé, sans poids : Gemma n'y apprend que les noms. Étiquettes traduites en français (498 noms). Écartées : les photos dont l'étiquette semble oublier un aliment (repérées par un classifieur appris sur les autres photos), les presque-doublons, les floues ;
+- la marge d'erreur de chaque poids est apprise (30, 50 ou 60 % selon l'aliment, d'après les erreurs mesurées) : Gemma disait 100 % une fois sur deux ;
+- trois réponses sur quatre sont écrites avec des espaces, comme Gemma les écrit de lui-même ;
+- la comparaison compte aussi les aliments retrouvés, avec 60 repas suisses vérifiés à l'œil en plus des 295 repas du troisième entraînement. L'envoi est permis si l'erreur sur les calories baisse d'au moins 5 %, ou si elle ne monte pas (à 2 % près) et que Gemma retrouve au moins 10 points d'aliments de plus sur les repas suisses.
+
+Le choix des photos (`suisse/`, dossier de travail donné par `SUISSE`) : `index.py` (les étiquettes des quatre fichiers de la copie Hugging Face), `empreintes.py` (une empreinte SigLIP2 par photo, environ 40 minutes sur 4 processeurs), `bruit.py` (les aliments qu'on voit sans étiquette), `choisir.py`, `planche_test.py` (les planches regardées à l'œil), `finir_choix.py` (les rangs collés dans le notebook). Les noms français sont dans `noms_fr.txt`, les familles d'aliments dans `familles.py`.
+
+Ne pas apprendre « type : recette » pour tous les repas de plusieurs aliments : dans l'app, ce mot change le bouton en « Créer la recette et l'ajouter ».
 
 ## Écarté
 

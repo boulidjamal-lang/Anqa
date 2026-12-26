@@ -1,0 +1,498 @@
+bread-white|pain blanc|pain
+salad-leaf-salad-green|salade verte|salade
+butter|beurre|beurre
+tomato-raw|tomate|crudite
+coffee-with-caffeine|café|cafe
+bread-wholemeal|pain complet|pain
+carrot-raw|carotte|crudite
+rice|riz|feculent
+egg|œuf|oeuf
+apple|pomme|fruit
+mixed-vegetables|légumes mélangés|legume
+jam|confiture|confiture
+wine-red|vin rouge|vin
+banana|banane|fruit
+cheese|fromage|fromage
+potatoes-steamed|pommes de terre vapeur|pdt
+espresso-with-caffeine|expresso|cafe
+tea|thé|the
+cucumber|concombre|crudite
+bread-whole-wheat|pain complet|pain
+white-coffee-with-caffeine|café au lait|cafelait
+hard-cheese|fromage à pâte dure|fromage
+mixed-salad-chopped-without-sauce|salade composée|salade
+wine-white|vin blanc|vin
+tomato-sauce|sauce tomate|sauce
+strawberries|fraises|fruit
+pasta-spaghetti|spaghettis|pates
+honey|miel|miel
+bell-pepper-red-raw|poivron rouge|crudite
+avocado|avocat|avocat
+parmesan|parmesan|fromage
+broccoli|brocoli|legume
+braided-white-loaf|brioche tressée|pain
+dark-chocolate|chocolat noir|chocolat
+chips-french-fries|frites|frites
+chicken|poulet|volaille
+pizza-margherita-baked|pizza margherita|pizza
+zucchini|courgette|legume
+blueberries|myrtilles|fruit
+herbal-tea|tisane|the
+mayonnaise|mayonnaise|mayo
+mixed-nuts|mélange de noix|noix
+salami|salami|charcuterie
+pear|poire|fruit
+gruyere|gruyère|fromage
+beer|bière|biere
+juice-orange|jus d'orange|jus
+yaourt-yahourt-yogourt-ou-yoghourt-natural|yaourt nature|yaourt
+pasta|pâtes|pates
+dairy-ice-cream|glace|glace
+almonds|amandes|noix
+salmon|saumon|poisson
+leaf-spinach|épinards|legume
+croissant|croissant|viennoiserie
+pasta-penne|penne|pates
+tea-green|thé vert|the
+cake-chocolate|gâteau au chocolat|gateau
+onion|oignon|crudite
+soft-cheese|fromage à pâte molle|fromage
+mandarine|mandarine|fruit
+orange|orange|fruit
+salmon-smoked|saumon fumé|poisson
+milk|lait|lait
+biscuits|biscuits|biscuit
+cappuccino|cappuccino|cafelait
+bread-sourdough|pain au levain|pain
+french-beans|haricots verts|legume
+tea-black|thé noir|the
+bread-french-white-flour|baguette|pain
+raspberries|framboises|fruit
+bread-grain|pain aux céréales|pain
+tofu|tofu|tofu
+ham-raw|jambon cru|charcuterie
+red-radish|radis|crudite
+grapes|raisin|fruit
+ham-cooked|jambon blanc|charcuterie
+sauce-cream|sauce à la crème|sauce
+black-olives|olives noires|olive
+mozzarella|mozzarella|fromagefrais
+kiwi|kiwi|fruit
+salad-rocket|roquette|salade
+risotto-without-cheese-cooked|risotto|feculent
+hummus|houmous|sauce
+pasta-twist|fusilli|pates
+sweet-potato|patate douce|pdt
+balsamic-salad-dressing|vinaigrette balsamique|vinaigrette
+cucumber-pickled|cornichons|crudite
+eggplant|aubergine|legume
+fennel|fenouil|legume
+dried-meat|viande séchée|charcuterie
+crepe-plain|crêpe nature|crepe
+bread|pain|pain
+birchermuesli-prepared-no-sugar-added|bircher muesli|porridge
+green-asparagus|asperges vertes|legume
+ratatouille|ratatouille|legume
+salad-lambs-ear|mâche|salade
+egg-scrambled-prepared|œufs brouillés|oeuf
+hamburger-bread-meat-ketchup|hamburger|sandwich
+soup-vegetable|soupe de légumes|soupe
+feta|feta|fromagefrais
+apricots|abricots|fruit
+curry-vegetarian|curry de légumes|plat
+cauliflower|chou-fleur|legume
+quinoa|quinoa|feculent
+semi-hard-cheese|fromage à pâte pressée|fromage
+mushrooms|champignons|legume
+french-salad-dressing|sauce salade crémeuse|vinaigrette
+sugar-melon|melon|fruit
+bacon-frying|bacon grillé|charcuterie
+green-olives|olives vertes|olive
+flakes-oat|flocons d'avoine|cereales
+apple-pie|tarte aux pommes|gateau
+chocolate|chocolat|chocolat
+mashed-potatoes-prepared-with-full-fat-milk-with-butter|purée de pommes de terre|puree
+walnut|noix|noix
+fruit-salad|salade de fruits|fruit
+ristretto-with-caffeine|ristretto|cafe
+bolognaise-sauce|sauce bolognaise|sauce
+witloof-chicory|endive|salade
+muesli|muesli|cereales
+pasta-wholemeal|pâtes complètes|pates
+beetroot-steamed-without-addition-of-salt|betterave cuite|legume
+soup-pumpkin|soupe de potiron|soupe
+pizza-with-vegetables-baked|pizza aux légumes|pizza
+nectarine|nectarine|fruit
+fish|poisson|poisson
+cashew-nut|noix de cajou|noix
+chicken-curry-cream-coconut-milk-curry-spices-paste|curry de poulet|plat
+tart|tarte|gateau
+chickpeas|pois chiches|legumineuse
+bread-toast|pain grillé|pain
+mushroom|champignons|legume
+salad-dressing|vinaigrette|vinaigrette
+chicken-breast|blanc de poulet|volaille
+crisps|chips|chips
+praline|chocolat praliné|chocolat
+ketchup|ketchup|condiment
+pasta-linguini-parpadelle-tagliatelle|tagliatelles|pates
+milk-chocolate|chocolat au lait|chocolat
+sauce-savoury|sauce|sauce
+crunch-muesli|granola|cereales
+hazelnut-chocolate-spread-nutella-ovomaltine-caotina|pâte à tartiner au chocolat|tartiner
+sauce-pesto|pesto|vinaigrette
+guacamole|guacamole|avocat
+baked-potato|pomme de terre au four|pdt
+cheese-for-raclette|fromage à raclette|fromage
+bread-nut|pain aux noix|pain
+peanut-butter|beurre de cacahuète|tartiner
+roll-of-half-white-or-white-flour-with-large-void|petit pain|pain
+leek|poireau|legume
+corn|maïs|legume
+pancakes|pancakes|crepe
+caprese-salad-tomato-mozzarella|salade tomate mozzarella|fromagefrais
+sauce-roast|jus de viande|sauce
+bread-wholemeal-toast|pain complet grillé|pain
+cookies|cookies|biscuit
+red-cabbage|chou rouge|legume
+sushi|sushis|plat
+pasta-noodles|nouilles|pates
+rice-basmati|riz basmati|feculent
+couscous|semoule de couscous|feculent
+cottage-cheese|cottage cheese|yaourt
+beef|bœuf|viande
+lemon|citron|fruit
+mango|mangue|fruit
+croissant-with-chocolate-filling|pain au chocolat|viennoiserie
+berries|fruits rouges|fruit
+fresh-cheese|fromage frais|fromagefrais
+cream|crème|creme
+chicken-cut-into-stripes-only-meat|émincé de poulet|volaille
+wine-rose|vin rosé|vin
+bread-half-white|pain bis|pain
+lentils|lentilles|legumineuse
+spaetzle|spätzle|pates
+sausage|saucisse|saucisse
+tuna|thon|poisson
+pistachio|pistaches|noix
+syrup-diluted-ready-to-drink|sirop à l'eau|soda
+watermelon-fresh|pastèque|fruit
+kolhrabi|chou-rave|crudite
+peas|petits pois|legume
+brownie|brownie|gateau
+plums|prunes|fruit
+pasta-hornli|coquillettes|pates
+peanut|cacahuètes|noix
+thickened-cream-35|crème épaisse|creme
+salt-cake-vegetables-filled|tarte aux légumes|tartesalee
+pomegranate|grenade|fruit
+lasagne-meat-prepared|lasagnes à la bolognaise|plat
+pork|porc|viande
+bread-black|pain noir|pain
+omelette-plain|omelette|oeuf
+peach|pêche|fruit
+applesauce-unsweetened-canned|compote de pommes|fruit
+pineapple|ananas|fruit
+potato-gnocchi|gnocchis|pates
+soup-of-lentils-dahl-dhal|dahl de lentilles|legumineuse
+goat-cheese-soft|fromage de chèvre|fromagefrais
+bread-fruit|pain aux fruits secs|pain
+gluten-free-bread|pain sans gluten|pain
+grits-polenta-maize-flour|polenta|feculent
+tiramisu|tiramisu|gateau
+mustard|moutarde|condiment
+pumpkin|courge|legume
+potatoes-au-gratin-dauphinois-prepared|gratin dauphinois|gratin
+roll-with-pieces-of-chocolate|petit pain au chocolat|viennoiserie
+rosti|rösti|frites
+cream-cheese|fromage à tartiner|fromagefrais
+dates|dattes|fruitsec
+chicken-leg|cuisse de poulet|volaille
+sweet-corn-canned|maïs|legume
+corn-crisps|chips de maïs|chips
+vegetables|légumes|legume
+beef-filet|filet de bœuf|viande
+beef-minced-only-meat|bœuf haché|viande
+greek-yaourt-yahourt-yogourt-ou-yoghourt|yaourt grec|yaourt
+blue-mould-cheese|fromage bleu|fromage
+sour-cream|crème aigre|creme
+ham|jambon|charcuterie
+tea-peppermint|infusion à la menthe|the
+ice-tea|thé glacé|soda
+rice-noodles-vermicelli|vermicelles de riz|pates
+taboule-prepared-with-couscous|taboulé|feculent
+bread-pita|pain pita|pain
+pizza-with-ham-baked|pizza au jambon|pizza
+fruit-tart|tarte aux fruits|gateau
+country-fries|pommes de terre rissolées|frites
+tomme|tomme|fromage
+white-asparagus|asperges blanches|legume
+vegetable-mix-peas-and-carrots|petits pois et carottes|legume
+dried-raisins|raisins secs|fruitsec
+fajita-bread-only|tortilla de blé|pain
+rice-whole-grain|riz complet|feculent
+bread-5-grain|pain aux céréales|pain
+quiche-with-cheese-baked-with-puff-pastry|quiche au fromage|tartesalee
+carrot-steamed-without-addition-of-salt|carottes cuites|legume
+greek-salad|salade grecque|salade
+green-bean-steamed-without-addition-of-salt|haricots verts|legume
+chocolate-mousse|mousse au chocolat|dessert
+juice-apple|jus de pomme|jus
+lye-pretzel-soft|bretzel|pain
+hazelnut|noisettes|noix
+bread-rye|pain de seigle|pain
+shrimp-prawn-large|gambas|crustace
+brioche|brioche|viennoiserie
+ham-croissant|croissant au jambon|viennoiserie
+sauce-soya|sauce soja|condiment
+chinese-cabbage|chou chinois|legume
+capers|câpres|condiment
+sesame-seeds|graines de sésame|graines
+fruit-coulis|coulis de fruits|confiture
+veal-sausage|saucisse de veau|saucisse
+vegetable-au-gratin-baked|gratin de légumes|gratin
+white-cabbage|chou blanc|legume
+kefir-drink|kéfir|lait
+shrimp-prawn-small|crevettes|crustace
+swiss-chard|blettes|legume
+butter-spread-puree-almond|purée d'amandes|tartiner
+focaccia|focaccia|pain
+oil-vinegar-salad-dressing|vinaigrette|vinaigrette
+porridge-prepared-with-partially-skimmed-milk|porridge|porridge
+chocolate-cookies|cookies au chocolat|biscuit
+savoury-puff-pastry|feuilleté salé|tartesalee
+frying-sausage|saucisse grillée|saucisse
+beef-cut-into-stripes-only-meat|émincé de bœuf|viande
+celeriac|céleri-rave|legume
+tea-verveine|infusion à la verveine|the
+beef-sirloin-steak|steak|viande
+bacon-cooking|lard|charcuterie
+chili-con-carne-prepared|chili con carne|plat
+pumpkin-seeds|graines de courge|graines
+wienerli-swiss-sausage|saucisse knack|saucisse
+breadcrumbs-unspiced|chapelure|pain
+bread-ticino|pain blanc|pain
+mixed-seeds|mélange de graines|graines
+beans-kidney|haricots rouges|legumineuse
+sunflower-seeds|graines de tournesol|graines
+sauce-mushroom|sauce aux champignons|sauce
+crisp-bread-wasa|pain croustillant|biscuit
+sauce-curry|sauce curry|sauce
+cervelat|cervelas|saucisse
+cherries|cerises|fruit
+bacon|bacon|charcuterie
+sun-dried-tomatoe|tomates séchées|condiment
+meat-terrine-pate|terrine de viande|charcuterie
+pasta-in-butterfly-form-farfalle|farfalle|pates
+basil|basilic|herbe
+bouillon|bouillon|soupe
+smoothie|smoothie|jus
+falafel-balls|falafels|panee
+pasta-in-conch-form|conchiglie|pates
+pine-nuts|pignons de pin|noix
+figs|figues|fruit
+spinach-steamed-without-addition-of-salt|épinards cuits|legume
+rusk-wholemeal|biscotte complète|biscuit
+curds-natural-with-at-most-10-fidm|fromage blanc|yaourt
+quiche-with-spinach-baked-with-cake-dough|quiche aux épinards|tartesalee
+brussel-sprouts|choux de Bruxelles|legume
+muffin|muffin|gateau
+sauerkraut|choucroute|legume
+coconut|noix de coco|noix
+zucchini-stewed-without-addition-of-fat-without-addition-of-salt|courgettes cuites|legume
+pizza-with-ham-with-mushrooms-baked|pizza jambon champignons|pizza
+veggie-burger|galette végétarienne|tofu
+beef-roast|rôti de bœuf|viande
+chicken-nuggets|nuggets de poulet|panee
+emmental-cheese|emmental|fromage
+bell-pepper-red-stewed-without-addition-of-fat-without-addition-of-salt|poivron rouge cuit|legume
+pie-plum-baked-with-cake-dough|tarte aux prunes|gateau
+hamburger|hamburger|sandwich
+rice-wild|riz sauvage|feculent
+meatloaf|pain de viande|viande
+cordon-bleu-from-pork-schnitzel-fried|cordon bleu|panee
+cream-spinach|épinards à la crème|legume
+garlic|ail|condiment
+parsley|persil|herbe
+white-bread-with-butter-eggs-and-milk|pain au lait|viennoiserie
+chestnuts|châtaignes|feculent
+alfa-sprouts|graines germées|salade
+juice-multifruit|jus multifruit|jus
+crackers|crackers|biscuit
+bread-spelt|pain d'épeautre|pain
+beetroot-raw|betterave|crudite
+risotto-with-mushrooms-cooked|risotto aux champignons|feculent
+dough-puff-pastry-shortcrust-bread-pizza-dough|pâte feuilletée|viennoiserie
+sauce-carbonara|sauce carbonara|sauce
+high-protein-pasta-made-of-lentils-peas|pâtes de lentilles|pates
+artichoke|artichaut|legume
+pork-escalope|escalope de porc|viande
+spring-onion-scallion|oignons verts|crudite
+apple-crumble|crumble aux pommes|gateau
+lemon-cake|cake au citron|gateau
+sorbet|sorbet|glace
+fish-fingers-breaded|bâtonnets de poisson pané|panee
+shoots|jeunes pousses|salade
+curd|fromage blanc|yaourt
+pasta-ravioli-stuffing|raviolis|pates
+bulgur|boulgour|feculent
+cantonese-fried-rice|riz cantonais|feculent
+croutons|croûtons|pain
+coca-cola|Coca-Cola|soda
+kaki|kaki|fruit
+fondue|fondue au fromage|fromage
+pasta-tortelloni-stuffing|tortellinis|pates
+latte-macchiato-with-caffeine|latte macchiato|cafelait
+seeds|graines|graines
+lentils-green-du-puy-du-berry|lentilles vertes|legumineuse
+cocktail|cocktail|cocktail
+vanille-cream-cooked-custard-creme-dessert|crème dessert à la vanille|dessert
+grapefruit-pomelo|pamplemousse|fruit
+croissant-wholegrain|croissant complet|viennoiserie
+panna-cotta|panna cotta|dessert
+cheesecake|cheesecake|gateau
+spinach-raw|épinards crus|salade
+brie|brie|fromage
+spring-roll-fried|nems|panee
+sandwich-ham-cheese-and-butter|sandwich jambon fromage|sandwich
+pie-apricot-baked-with-cake-dough|tarte aux abricots|gateau
+sauce-sweet-sour|sauce aigre-douce|sauce
+cheddar|cheddar|fromage
+sauce-cocktail|sauce cocktail|mayo
+chicken-wing|ailes de poulet|volaille
+bouillon-vegetable|bouillon de légumes|soupe
+tuna-in-oil-drained|thon à l'huile|poisson
+paprika-chips|chips au paprika|chips
+lamb|agneau|viande
+tartar-sauce|sauce tartare|mayo
+waffle|gaufre|crepe
+pork-chop|côte de porc|viande
+buckwheat-grain-peeled|sarrasin|feculent
+cocoa-powder|cacao en poudre|condiment
+processed-cheese|fromage fondu|fromage
+lemon-pie|tarte au citron|gateau
+cenovis-yeast-spread|pâte à tartiner à la levure|condiment
+meringue|meringue|bonbon
+dips|sauce apéritif|sauce
+rice-waffels|galettes de riz soufflé|biscuit
+coca-cola-zero|cola sans sucre|the
+processed-meat-charcuterie|charcuterie|charcuterie
+lamb-chop|côtelette d'agneau|viande
+nuts|mélange de noix|noix
+fruit-compotes|compote de fruits|fruit
+bread-meat-substitute-lettuce-sauce|burger végétarien|sandwich
+romanesco|chou romanesco|legume
+chocolate-egg-small|œuf en chocolat|chocolat
+sweets-candies|bonbons|bonbon
+biscuit-with-butter|petit-beurre|biscuit
+beans-white|haricots blancs|legumineuse
+coconut-milk|lait de coco|creme
+cod|cabillaud|poisson
+coleslaw-chopped-without-sauce|coleslaw|crudite
+minced-meat|viande hachée|viande
+bread-olive|pain aux olives|pain
+carrot-cake|gâteau aux carottes|gateau
+pecan-nut|noix de pécan|noix
+soup-tomato|soupe de tomates|soupe
+aperitif-with-alcohol-aperol-spritz|spritz|cocktail
+ebly|blé|feculent
+halloumi|halloumi|fromage
+coffee-decaffeinated|café décaféiné|cafe
+pie-rhubarb-baked-with-cake-dough|tarte à la rhubarbe|gateau
+shrimp-boiled|crevettes cuites|crustace
+cake-oblong|cake|gateau
+fish-crunchies-battered|beignets de poisson|panee
+balsamic-vinegar|vinaigre balsamique|condiment
+croque-monsieur|croque-monsieur|sandwich
+lasagne-vegetable-prepared|lasagnes aux légumes|plat
+banana-cake|gâteau à la banane|gateau
+butter-herb|beurre aux herbes|beurre
+damson-plum|quetsches|fruit
+bean-seeds|haricots|legumineuse
+prosecco|prosecco|vin
+soup-miso|soupe miso|soupe
+meat|viande|viande
+white-chocolate|chocolat blanc|chocolat
+celery|céleri branche|crudite
+anchovies|anchois|poisson
+chia-grains|graines de chia|graines
+bouquet-garni|herbes aromatiques|herbe
+mousse|mousse|dessert
+pearl-onions|petits oignons|crudite
+bacon-raw|lardons|charcuterie
+fig-dried|figues sèches|fruitsec
+sugar-glazing|glaçage au sucre|bonbon
+hamburger-bun|pain à hamburger|pain
+maple-syrup-concentrate|sirop d'érable|miel
+soup-cream-of-vegetables|velouté de légumes|soupe
+milk-chocolate-with-hazelnuts|chocolat au lait aux noisettes|chocolat
+popcorn-salted|pop-corn salé|chips
+savoury-puff-pastry-stick|flûtes feuilletées|biscuit
+coriander|coriandre|herbe
+savoy-cabbage-steamed-without-addition-of-salt|chou vert cuit|legume
+perch-fillets-lake|filets de perche|poisson
+kebab-in-pita-bread|kebab|sandwich
+rice-jasmin|riz jasmin|feculent
+tzatziki|tzatziki|sauce
+linseeds|graines de lin|graines
+potato-salad-with-mayonnaise-yogurt-dressing|salade de pommes de terre|pdt
+chives|ciboulette|herbe
+french-pizza-from-alsace-baked|tarte flambée|pizza
+pork-roast|rôti de porc|viande
+mix-of-dried-fruits-and-nuts|mélange de fruits secs|noix
+mustard-dijon|moutarde|condiment
+naan-indien-bread|naan|pain
+sauce-sweet-salted-asian|sauce asiatique sucrée-salée|sauce
+soya-drink-soy-milk|lait de soja|lait
+meat-balls|boulettes de viande|viande
+cooked-sausage|saucisse cuite|saucisse
+sekt|vin mousseux|vin
+margarine|margarine|beurre
+tartar-meat|tartare de bœuf|viande
+philadelphia|fromage à tartiner|fromagefrais
+soup-potato|soupe de pommes de terre|soupe
+pastry-flaky|pâte feuilletée|viennoiserie
+soya-yaourt-yahourt-yogourt-ou-yoghourt|yaourt au soja|yaourt
+champagne|champagne|vin
+turnover-with-meat-small-meat-pie-empanadas|chausson à la viande|tartesalee
+tete-de-moine|tête-de-moine|fromage
+faux-mage-cashew-vegan-chers|fromage végétal|fromage
+gummi-bears-fruit-jellies-jelly-babies-with-fruit-essence|bonbons gélifiés|bonbon
+chocolate-milk-chocolate-drink|chocolat chaud|lait
+blackberry|mûres|fruit
+cake-marble|gâteau marbré|gateau
+macaroon|macarons|biscuit
+grissini|gressins|biscuit
+chorizo|chorizo|charcuterie
+ham-turkey|jambon de dinde|charcuterie
+mango-dried|mangue séchée|fruitsec
+dumplings|raviolis vapeur|pates
+chocolate-filled|chocolat fourré|chocolat
+oat-milk|lait d'avoine|lait
+eggplant-caviar|caviar d'aubergine|sauce
+corn-flakes|corn flakes|cereales
+smoked-cooked-sausage-of-pork-and-beef-meat-sausag|saucisse fumée|saucisse
+apricot-dried|abricots secs|fruitsec
+brazil-nut|noix du Brésil|noix
+mushroom-average-stewed-without-addition-of-fat-without-addition-of-salt|champignons cuits|legume
+tea-rooibos|rooibos|the
+tea-spice|thé aux épices|the
+m-m-s|M&M's|chocolat
+mungbean-sprouts|pousses de soja|crudite
+tea-ginger|infusion au gingembre|the
+black-forest-tart|forêt-noire|gateau
+italian-salad-dressing|vinaigrette à l'italienne|vinaigrette
+tea-fruit|infusion aux fruits|the
+tomato-stewed-without-addition-of-fat-without-addition-of-salt|tomates cuites|legume
+buckwheat-pancake|galette de sarrasin|crepe
+white-radish|radis blanc|crudite
+light-beer|bière légère|biere
+bagel-without-filling|bagel|pain
+cake-salted|cake salé|tartesalee
+oil|huile|huile
+water||
+water-mineral||
+ice-cubes||
+water-with-lemon-juice||
+glucose-drink-50g|EXCLURE|
+goat-average-raw|EXCLURE|
