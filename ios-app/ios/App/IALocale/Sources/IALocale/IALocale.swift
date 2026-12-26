@@ -21,20 +21,20 @@ public struct ModeleLocal: Sendable {
     var dossierNom: String { String(depot.split(separator: "/").last ?? "") }
 }
 
-/// L'IA locale : Gemma 4 E2B (4 bits) tourne sur l'iPhone, sans réseau une fois
+/// L'IA locale : Gemma 4 E2B tourne sur l'iPhone, sans réseau une fois
 /// téléchargé. Pour les iPhone sans Apple Intelligence. (Qwen3-VL 4B, essayé,
 /// voyait moins bien et bouclait : retiré.)
 ///
-/// C'est Gemma entraîné sur des photos de repas (voir ia-entrainement/). 1er
-/// entraînement (Nutrition5k, SNAPMe) : sur 160 repas jamais vus, erreur moyenne
-/// de 203 à 142 kcal. 2e, repris du 1er (+ vues de côté, JFB, NutritionVerse-Real,
-/// Food Portion Benchmark, SimpleFood45) : sur 295 repas jamais vus, erreur moyenne
-/// de 211 à 180 kcal, médiane de 109 à 94 kcal, réponses lisibles de 272 à 285.
-/// Même format, mêmes 2 511 tenseurs que mlx-community/gemma-4-e2b-it-4bit.
+/// C'est Gemma entraîné sur des photos de repas (voir ia-entrainement/). Au 4e
+/// entraînement (+ 5 600 repas suisses, MyFoodRepo), sur les mêmes repas jamais vus :
+/// erreur moyenne de 173 à 118 kcal, médiane de 89 à 50 kcal, 63 % des aliments
+/// retrouvés au lieu de 36 %. Couches de langue en 6 bits (au lieu de 4 : la
+/// compression lui faisait perdre 40 kcal), table par couche en 4 bits, sans la
+/// partie audio : 1 757 tenseurs, et environ 0,6 Go de mémoire en plus une fois chargé.
 public enum IALocale {
     public static let modeles: [ModeleLocal] = [
         ModeleLocal(id: "gemma", nom: "Gemma 4 E2B", depot: "Askesis/gemma-4-e2b-askesis-repas-4bit",
-                    revision: "0c072b167758c7d673001694afa577bc84c0b774", taille: 3_600_000_000, finsDeTour: ["<turn|>"])
+                    revision: "a8b1a5139413fb563aeef3d43d3d9456e6022f4b", taille: 3_541_825_436, finsDeTour: ["<turn|>"])
     ]
     static let cleChoix = "IALocale.modele"
     /// Le modèle choisi (Gemma par défaut).
@@ -48,7 +48,7 @@ public enum IALocale {
         noter("Modèle choisi : \(choisi.nom)")
         liberer()
     }
-    /// Mémoire libre qu'il faut à l'app pour charger le modèle (3,6 Go) avec
+    /// Mémoire libre qu'il faut à l'app pour charger le modèle (3,5 Go) avec
     /// de la marge pour la photo et la génération ; puis, modèle chargé, pour
     /// lancer une analyse.
     static let memoireNecessaire = 5_000_000_000
@@ -80,53 +80,53 @@ public enum IALocale {
 
     /// Dans « Application Support » (qu'iOS ne vide pas, contrairement aux
     /// caches), exclu de la sauvegarde iCloud.
-    static func dossier(_ m: ModeleLocal) -> URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("IALocale/\(m.dossierNom)", isDirectory: true)
+    static var racine: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("IALocale", isDirectory: true)
     }
+    static func versions(_ m: ModeleLocal) -> VersionsModele { VersionsModele(racine: racine, nom: m.dossierNom, revision: m.revision) }
     /// Les modèles essayés puis retirés (Qwen3-VL 2B et 4B) et le Gemma d'origine,
     /// remplacé par Gemma entraîné : effacés, leurs 1,8, 3,1 et 3,6 Go rendus.
     static var anciensModeles: [URL] {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return ["Qwen3-VL-2B-Instruct-4bit", "Qwen3-VL-4B-Instruct-4bit", "gemma-4-e2b-it-4bit"].map {
-            base.appendingPathComponent("IALocale/\($0)", isDirectory: true)
+        ["Qwen3-VL-2B-Instruct-4bit", "Qwen3-VL-4B-Instruct-4bit", "gemma-4-e2b-it-4bit"].map {
+            racine.appendingPathComponent($0, isDirectory: true)
         }
     }
+    /// Au lancement : les modèles retirés, les téléchargements abandonnés d'une
+    /// ancienne version, et la version précédente une fois la nouvelle là.
     public static func effacerAncienModele() {
         let fm = FileManager.default
         for d in anciensModeles where fm.fileExists(atPath: d.path) { try? fm.removeItem(at: d) }
-        // Une autre version du même modèle (un entraînement précédent) a les mêmes fichiers, aux mêmes
-        // tailles : seules les valeurs changent. La reprise du téléchargement, qui garde les fichiers de
-        // la bonne taille, la prendrait pour la nouvelle. Elle est effacée (3,6 Go rendus).
-        for m in modeles {
-            let rep = dossier(m)
-            guard fm.fileExists(atPath: rep.path), !telecharge(m) else { continue }
-            if (try? String(contentsOf: marqueVersion(m), encoding: .utf8)) != m.revision { try? fm.removeItem(at: rep) }
-        }
+        for m in modeles { versions(m).menage() }
     }
-    static func marqueComplet(_ m: ModeleLocal) -> URL { dossier(m).appendingPathComponent(".complet-\(m.revision)") }
-    /// La version en cours de téléchargement dans le dossier (écrite avant le premier fichier).
-    static func marqueVersion(_ m: ModeleLocal) -> URL { dossier(m).appendingPathComponent(".revision") }
 
     /// 6 Go de mémoire au moins (iPhone 12 Pro et suivants) : en dessous, le
     /// modèle et la photo ne tiennent pas.
     public static var memoireSuffisante: Bool { ProcessInfo.processInfo.physicalMemory >= 5_500_000_000 }
-    public static func telecharge(_ m: ModeleLocal = choisi) -> Bool { FileManager.default.fileExists(atPath: marqueComplet(m).path) }
+    /// Une version entière du modèle est sur l'iPhone : celle de l'app, ou une
+    /// plus ancienne, qui répond en attendant la nouvelle.
+    public static func telecharge(_ m: ModeleLocal = choisi) -> Bool { versions(m).actif != nil }
+    /// La version de l'app est sur l'iPhone.
+    public static func aJour(_ m: ModeleLocal = choisi) -> Bool { versions(m).aJour }
 
     // MARK: - Téléchargement
 
     struct FichierDepot: Decodable { let type: String; let path: String; let size: Int64? }
 
     /// Télécharge les fichiers du modèle (reprend ceux déjà là). `progression`
-    /// reçoit une valeur de 0 à 1.
+    /// reçoit une valeur de 0 à 1. La version précédente répond jusqu'au bout,
+    /// si l'iPhone a la place des deux.
     public static func telecharger(_ m: ModeleLocal = choisi, progression: @escaping @Sendable (Double) -> Void) async throws {
         effacerAncienModele()
-        if telecharge(m) { progression(1); return }
-        let rep = Self.dossier(m), depot = m.depot, revision = m.revision
+        let v = versions(m)
+        if v.aJour { progression(1); return }
+        try FileManager.default.createDirectory(at: racine, withIntermediateDirectories: true)
+        let disque = try? racine.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
+        v.fairePlace(libre: max(disque?.volumeAvailableCapacityForImportantUsage ?? 0, Int64(disque?.volumeAvailableCapacity ?? 0)), taille: m.taille)
+        let rep = v.dossier, depot = m.depot, revision = m.revision
         try FileManager.default.createDirectory(at: rep, withIntermediateDirectories: true)
         var valeurs = URLResourceValues(); valeurs.isExcludedFromBackup = true
         var d = rep; try? d.setResourceValues(valeurs)
-        try revision.write(to: marqueVersion(m), atomically: true, encoding: .utf8)
 
         let liste = URL(string: "https://huggingface.co/api/models/\(depot)/tree/\(revision)")!
         let (donnees, _) = try await URLSession.shared.data(from: liste)
@@ -147,7 +147,11 @@ public enum IALocale {
             }
             faits += f.size ?? 0
         }
-        FileManager.default.createFile(atPath: marqueComplet(m).path, contents: Data())
+        FileManager.default.createFile(atPath: v.marqueComplet.path, contents: Data())
+        // La nouvelle version est entière : l'ancienne sort de la mémoire et du disque.
+        await Moteur.partage.liberer()
+        v.menage()
+        noter("Nouvelle version prête : \(m.nom), \(m.revision.prefix(8))")
         progression(1)
     }
 
@@ -177,8 +181,7 @@ public enum IALocale {
     public static func supprimer(_ m: ModeleLocal = choisi) throws {
         effacerAncienModele()
         Task { await Moteur.partage.liberer() }
-        let rep = Self.dossier(m)
-        if FileManager.default.fileExists(atPath: rep.path) { try FileManager.default.removeItem(at: rep) }
+        try versions(m).toutEffacer()
     }
 
     // MARK: - Réponse
@@ -246,6 +249,7 @@ struct PontTokenizer: MLXLMCommon.Tokenizer {
 actor Moteur {
     static let partage = Moteur()
     private var conteneur: ModelContainer?
+    /// Le dossier de la version chargée.
     private var conteneurId: String?
 
     struct SansTelechargement: Downloader {
@@ -257,9 +261,11 @@ actor Moteur {
 
     func charger() async throws -> ModelContainer {
         let m = IALocale.choisi
-        if let conteneur, conteneurId == m.id { return conteneur }
+        // La version de l'app, sinon la précédente (la nouvelle n'est pas encore téléchargée).
+        let actif = IALocale.versions(m).actif
+        if let conteneur, conteneurId == actif?.lastPathComponent { return conteneur }
         if conteneur != nil { liberer() }
-        guard IALocale.telecharge(m) else {
+        guard let dossier = actif else {
             throw NSError(domain: "IALocale", code: 2, userInfo: [NSLocalizedDescriptionKey: "Télécharge d'abord l'IA locale (Profil › Intelligence artificielle)."])
         }
         // Assez de mémoire libre ? Sinon iOS fermerait l'app en plein chargement.
@@ -271,7 +277,6 @@ actor Moteur {
         // Peu de cache GPU : la mémoire va au modèle et à la photo.
         MLX.Memory.cacheLimit = 64 * 1024 * 1024
         IALocale.noter("Chargement de \(m.nom)…")
-        let dossier = IALocale.dossier(m)
         if m.id == "gemma" { Moteur.alleger(dossier) }
         let configuration = ModelConfiguration(directory: dossier, extraEOSTokens: m.finsDeTour)
         let c = try await VLMModelFactory.shared.loadContainer(
@@ -279,7 +284,7 @@ actor Moteur {
         IALocale.noter("Modèle chargé")
         if m.id == "gemma" { await Moteur.laisserPLESurDisque(c, dossier: dossier) }
         conteneur = c
-        conteneurId = m.id
+        conteneurId = dossier.lastPathComponent
         return c
     }
 

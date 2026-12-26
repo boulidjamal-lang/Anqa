@@ -9,12 +9,14 @@
 5. convertit Gemma en MLX, vérifie qu'il est rangé exactement comme `mlx-community/gemma-4-e2b-it-4bit` à la révision de l'app (mêmes 2 511 tenseurs, mêmes fichiers d'accompagnement), puis passe ses couches de langue en 6 bits et retire l'audio.
 6. l'envoie sur le compte Hugging Face de l'utilisateur, avec la licence de la donnée la plus stricte : CC BY-NC-SA 4.0 avec les sources cochées aujourd'hui (pas d'usage commercial). Le jeton `HF_TOKEN` vient des Secrets de Kaggle ou de Colab.
 
-Le modèle publié garde la même taille (3,6 Go) : seuls les nombres changent, pas leur quantité.
-Adopté (18 décembre 2026) : `IALocale.modeles` pointe sur `Askesis/gemma-4-e2b-askesis-repas-4bit` à la révision `62afd51836b8085dad2a6467fe995c5ef382380e` (mêmes 10 fichiers et 2 511 tenseurs que l'original, vérifiés). L'ancien Gemma est effacé au lancement ; il faut retélécharger 3,6 Go. Reste à l'essayer sur un iPhone.
+Le modèle publié pèse 3,5 Go (3,6 Go jusqu'au troisième entraînement).
+Depuis le 26 décembre 2026, `IALocale.modeles` pointe sur la révision `a8b1a5139413fb563aeef3d43d3d9456e6022f4b` (quatrième entraînement, 3 541 825 436 octets, 1 757 tenseurs ; chaque partie a bien le nombre de bits que dit `config.json`). L'app garde un dossier par révision : l'ancienne version répond jusqu'à ce que la nouvelle soit téléchargée.
+
+Avant : (18 décembre 2026) `IALocale.modeles` pointe sur `Askesis/gemma-4-e2b-askesis-repas-4bit` à la révision `62afd51836b8085dad2a6467fe995c5ef382380e` (mêmes 10 fichiers et 2 511 tenseurs que l'original, vérifiés). L'ancien Gemma est effacé au lancement ; il faut retélécharger 3,6 Go. Reste à l'essayer sur un iPhone.
 
 Puis (19 décembre 2026) la révision `0c072b167758c7d673001694afa577bc84c0b774` du troisième entraînement (mêmes fichiers, mêmes tailles, mêmes 2 511 tenseurs). Comme les tailles sont identiques, la reprise du téléchargement aurait gardé l'ancienne version : l'app écrit maintenant la révision en cours dans le dossier (`.revision`) et efface au lancement toute autre version du modèle.
 
-L'entraînement lui-même (l'adaptateur LoRA, ~100 Mo) : celui du **2e** est dans le dépôt privé `Askesis/gemma-repas-lora`, celui du **3e** seulement dans la sortie du notebook Kaggle. Le quatrième range le sien dans le dépôt privé : le suivant en repartira tout seul.
+L'entraînement lui-même (l'adaptateur LoRA, ~100 Mo) : celui du **4e** est dans le dépôt privé `Askesis/gemma-repas-lora` : le suivant en repartira tout seul. Celui du **3e** n'est que dans la sortie de son notebook Kaggle.
 
 Pour l'ouvrir :
 - Kaggle : Create › New Notebook, puis File › Import Notebook. Dans Settings : Accelerator « GPU T4 x2 » et Internet « On » (téléphone vérifié). Dans Add-ons › Secrets : coche `HF_TOKEN`. Dans Input › Add Input › Your Work : le notebook du dernier entraînement (le +). La cellule 1 dit ce qui manque : il faut quatre ✅.
@@ -81,6 +83,20 @@ La compression, aussi. Les mesures de Kaggle portent sur Gemma en 16 bits ; l'ap
 Passer en 6 bits seulement l'attention, les MLP, la table des mots ou les couches des recettes mixtes ne suffit pas (0,16 à 0,22). La table par couche, elle, ne perd rien en 4 bits (0,002). Le notebook met donc toutes les couches de langue en 6 bits et retire la partie audio, que l'app n'utilise pas (`Gemma4.sanitize` de mlx-swift-lm l'écarte) : 3,51 Go à télécharger au lieu de 3,55, 1 757 tenseurs au lieu de 2 511, environ 0,6 Go de mémoire en plus. `config.json` dit le nombre de bits de chaque partie ; l'app le lit déjà. Reste à mesurer sur le banc et sur un iPhone.
 
 Le choix des photos (`suisse/`, dossier de travail donné par `SUISSE`) : `index.py` (les étiquettes des quatre fichiers de la copie Hugging Face), `empreintes.py` (une empreinte SigLIP2 par photo, environ 40 minutes sur 4 processeurs), `bruit.py` (les aliments qu'on voit sans étiquette), `choisir.py`, `planche_test.py` (les planches regardées à l'œil), `finir_choix.py` (les rangs collés dans le notebook). Les noms français sont dans `noms_fr.txt`, les familles d'aliments dans `familles.py`.
+
+Résultat (Kaggle, 26 décembre 2026, 9 h 30 ; 13 131 exemples, 1 642 pas), adopté sans forcer l'envoi :
+
+| Sur les repas jamais vus | Avant (3e entraînement) | Après |
+|---|---|---|
+| Réponses lisibles (sur 355) | 349 | 345 |
+| Aliments par repas (3,5 en vrai) | 1,7 | 3,1 |
+| Aliments retrouvés | 36 % | 63 % |
+| Aliments justes | 75 % | 72 % |
+| Erreur moyenne | 173 kcal | 118 kcal |
+| Erreur médiane | 89 kcal | 50 kcal |
+| Erreur moyenne en grammes | 113 g | 77 g |
+
+Par source (erreur moyenne, puis aliments retrouvés) : JFB 241 → 168 kcal, 25 → 53 % ; Nutrition5k 99 → 67 kcal, 41 → 64 % ; vues de côté 92 → 64 kcal, 40 → 60 % ; NutritionVerse-Real 452 → 230 kcal, 43 → 85 % ; SNAPMe 182 → 173 kcal, 29 → 47 % ; SimpleFood45 31 → 44 kcal (5 photos) ; repas suisses 39 → 79 % des aliments retrouvés.
 
 Ne pas apprendre « type : recette » pour tous les repas de plusieurs aliments : dans l'app, ce mot change le bouton en « Créer la recette et l'ajouter ».
 

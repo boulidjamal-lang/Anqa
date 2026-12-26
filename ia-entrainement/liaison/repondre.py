@@ -1,10 +1,11 @@
-# Les réponses du Gemma de l'app (3e entraînement) sur les assiettes de test, une ligne JSON par assiette (reprend où il en était).
+# Les réponses du Gemma de l'app sur les assiettes de test, une ligne JSON par assiette (reprend où il en était).
 import json, os, sys, time, random
 import torch
 from PIL import Image
 from transformers import AutoProcessor, AutoModelForImageTextToText
 S = os.environ.get("BANC", "travail")  # le dossier de travail : banc/, gemma3e/, essai/run3/ (voir LISEZMOI)
-MODELE, SORTIE = f"{S}/gemma3e/modele-hf", f"{S}/banc/reponses.jsonl"
+# MODELE : le dossier au format Hugging Face (vers_hf.py) ; SORTIE : ses réponses. Un fichier par version, pour les comparer.
+MODELE, SORTIE = os.environ.get("MODELE", f"{S}/gemma3e/modele-hf"), os.environ.get("SORTIE", f"{S}/banc/reponses.jsonl")
 torch.set_num_threads(int(os.environ.get("FILS", "4")))
 test = json.load(open(f"{S}/banc/test.json"))
 # Ordre mélangé, sources alternées : des résultats partiels restent équilibrés.

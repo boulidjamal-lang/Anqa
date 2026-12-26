@@ -10,7 +10,7 @@ import FoundationModels
 #endif
 
 /// L'IA de l'iPhone, au choix dans Réglages › Intelligence artificielle : Apple Intelligence (iPhone 15 Pro et plus) ou
-/// Gemma, le modèle téléchargé une fois (`IALocale`, 3,6 Go, iPhone avec 6 Go de mémoire). Sans choix, Apple Intelligence
+/// Gemma, le modèle téléchargé une fois (`IALocale`, 3,5 Go, iPhone avec 6 Go de mémoire). Sans choix, Apple Intelligence
 /// quand elle est là, sinon Gemma. Rien ne sort de l'iPhone avec Gemma.
 struct MoteurIPhone: MoteurLocalIA {
     private let apple = MoteurApple()
@@ -223,19 +223,29 @@ final class TelechargementGemma {
         #endif
     }
 
-    /// Efface, en arrière-plan, les modèles remplacés (le Gemma d'origine, les Qwen essayés) : l'app ne s'en sert plus.
+    /// L'app connaît une version de Gemma plus récente que celle de cet iPhone, qui répond en attendant.
+    static var nouvelleVersion: Bool {
+        #if canImport(IALocale)
+        return IALocale.telecharge() && !IALocale.aJour()
+        #else
+        return false
+        #endif
+    }
+
+    /// Efface, en arrière-plan, les modèles remplacés (le Gemma d'origine, les Qwen essayés, la version d'avant une fois la
+    /// nouvelle téléchargée) : l'app ne s'en sert plus.
     static func effacerAnciens() {
         #if canImport(IALocale)
         Task.detached(priority: .utility) { IALocale.effacerAncienModele() }
         #endif
     }
 
-    /// « 3,6 Go ».
+    /// « 3,54 Go ».
     static var taille: String {
         #if canImport(IALocale)
         return ByteCountFormatter.string(fromByteCount: IALocale.choisi.taille, countStyle: .file)
         #else
-        return "3,6 Go"
+        return "3,54 Go"
         #endif
     }
 

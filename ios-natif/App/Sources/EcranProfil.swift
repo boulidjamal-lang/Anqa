@@ -543,6 +543,12 @@ private struct PageIA: View {
             } else if TelechargementGemma.telecharge {
                 LibelleReglage(symbole: "cpu.fill", titre: "Gemma 4 E2B",
                                precision: "Téléchargé : répond sans réseau, lit les photos et discute avec Hector.")
+                if TelechargementGemma.nouvelleVersion {
+                    Button { gemma.telecharger(application) } label: {
+                        LigneVers(symbole: "arrow.down.circle.fill", titre: "Mettre à jour Gemma (\(TelechargementGemma.taille))",
+                                  precision: "Une version qui lit mieux les repas. En Wi-Fi de préférence ; l'actuelle répond en attendant.")
+                    }
+                }
                 Button(role: .destructive) { supprimerGemma = true } label: {
                     Text("Supprimer le modèle (\(TelechargementGemma.taille))")
                 }
