@@ -197,7 +197,8 @@ public enum IALocale {
     }
 
     /// Une réponse dont la forme est imposée par un schéma JSON (génération
-    /// guidée) : toujours un JSON valide, jamais de texte autour.
+    /// guidée) : toujours un JSON valide, jamais de texte autour. Trop longue
+    /// pour `maxTokens`, elle est coupée après son dernier élément entier.
     public static func repondreJSON(consigne: String, schema: String, image: CGImage?, maxTokens: Int = 900) async throws -> String {
         noter("Analyse demandée (format imposé\(image == nil ? "" : ", avec photo"))")
         do {
@@ -441,10 +442,17 @@ actor Moteur {
             }
             IALocale.noter("Génération…")
             var sortie = ""
-            _ = try GuidedGenerationLoop.run(input: preparee, context: context, constraint: contrainte,
-                                             maxTokens: maxTokens, vocabSize: gt.vocabSize) { morceau in
-                sortie += morceau
-                return true
+            do {
+                _ = try GuidedGenerationLoop.run(input: preparee, context: context, constraint: contrainte,
+                                                 maxTokens: maxTokens, vocabSize: gt.vocabSize) { morceau in
+                    sortie += morceau
+                    return true
+                }
+            } catch let erreur where !(erreur is CancellationError) {
+                // Une liste plus longue que la place : ce qui est entier est gardé, plutôt que de tout perdre.
+                guard let refermee = JSONCoupe.refermer(sortie) else { throw erreur }
+                IALocale.noter("Réponse coupée à \(sortie.count) caractères : sa partie entière est gardée")
+                return refermee
             }
             return sortie
         }

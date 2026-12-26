@@ -99,7 +99,8 @@ struct MoteurGemma: MoteurLocalIA {
             : "Analyse ce repas d'après la photo. L'utilisateur précise : « \(texte) ». Chaque aliment qu'il nomme doit figurer dans ta liste.")
         if image != nil, let mesure { consigne += " " + mesure }
         consigne += " Réponds en JSON : type (« recette » pour un plat cuisiné ou assemblé, sinon « aliment »), nom (du plat si c'est une recette), aliments (au plus 12) avec name (nom courant en français), grams (poids mangé), marge (en %), kcal100, p100, c100, f100 (pour 100 g), x et y (position sur la photo de 0 à 100, -1 sans photo)."
-        let json = try await Self.json(consigne: consigne, schema: Self.schemaRepas, image: image, maxTokens: 900)
+        // Environ 85 jetons par aliment, 12 aliments au plus.
+        let json = try await Self.json(consigne: consigne, schema: Self.schemaRepas, image: image, maxTokens: 1200)
         return Self.sansPosition(json, photo: image != nil)
     }
 
