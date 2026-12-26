@@ -548,11 +548,11 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
 
 ## Le corps de la musculation et les vidéos de démonstration
 
-- **Mannequin** (`Mannequin.swift`, `CorpsMuscles.swift`, App : `CorpsMannequin.swift`, `HeroSemaineMuscu.swift`) : les planches face et dos, homme et
+- **Mannequin** (`Mannequin.swift`, `CorpsMuscles.swift`, App : `CorpsMannequin.swift`) : les planches face et dos, homme et
   femme, de l'appli web (`Ressources/mannequin.json`, écrit par `Tests/generer-mannequin.js`). Un lecteur de tracés SVG (M L H V C S Q T A Z) les
   ramène à des segments ; chaque tracé a la longueur, la boîte et les extrémités que le navigateur lui mesure (325 tracés, `MannequinTests`), et
   le cadrage d'un corps (`cadrageCorps` : de face ou de dos, haut du corps ou jambes) est celui de l'appli web (1 600 cas). Utilisé dans « Ta semaine »
-  (corps qui pivote, couleurs de zone), la séance du jour, les cartes et l'aperçu des programmes, le détail d'une séance passée, la fiche d'un exercice.
+  et la séance en cours (la planche, plus bas), les cartes et l'aperçu des programmes, le détail d'une séance passée, la fiche d'un exercice.
   Les trapèzes du dos sont redessinés dans l'app (`Mannequin.trapezes`, `Tests/generer-trapezes.js`) — la planche du site en fait un
   cerf-volant à bords droits qui découpait les dorsaux en triangles ; ceux de l'app suivent le cou et l'épine de l'omoplate et recouvrent les
   rhomboïdes (symétrie, contour et recouvrement vérifiés par `MannequinTests`).
@@ -562,6 +562,13 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   muscles, hachures le long des fibres, cheveux noirs, visage (images `corps-encre-homme-face`, `-homme-dos`, `-femme-face`, `-femme-dos`). Les
   mêmes couleurs de papier et d'encre en clair et en sombre (`Encre`), comme la chaussure et la gourde. Tout est calculé d'après les mêmes tracés
   par `Dessins/corps/encre.py`, à relancer quand la planche ou les trapèzes changent. Les cadres sont ceux de l'app (`Mannequin.cadreDessine`) : un buste montre toute la tête, les jambes partent de la taille, sans les mains.
+- **La planche du corps** (`PlancheMuscles.swift`, App : `PlancheCorps.swift`) : face et dos à 150 points de large, posés sur le fond sans carte, et trois noms de
+  chaque côté au plus, chacun relié à son muscle comme sur une planche d'anatomie : ses séries sur 7 jours et le début de sa zone idéale (« 8/16 »), la coche quand
+  il y est, le rouge au-delà du maximum. À gauche ceux qui se voient de face, à droite ceux du dos ; un muscle visible des deux côtés prend la place libre ;
+  « + 3 autres » pour le reste (`PlancheMusclesTests`). Le point de chaque muscle (`Mannequin.reperes`) est écrit par `Dessins/corps/reperes.js`, à relancer quand
+  `corps-aplats.json` change. En séance, les noms sont les muscles principaux du programme, et un toucher ouvre la liste de tous ; dans « Ta semaine »
+  (`SemaineMuscu.swift`), les plus travaillés ces 7 derniers jours, et un toucher ouvre Progrès. Une seule ligne au-dessus (« 58 séries · 2 séances ») : le reste
+  (records, zones, progression) est dans Progrès.
 - **Vidéos SmartWorkout** (bêta, `VideosSW.swift`, `Tests/generer-videos-sw.js`) : la table `VIDEOS_SMARTWORKOUT` de l'appli web (1 057 exercices,
   `VideosSWTests`). Les fichiers (`assets/videos-sw` du dépôt mon-coach, 92 Mo) sont copiés par la chaîne de compilation dans `ios-natif/App/VideosSW`
   (jamais dans ce dépôt) ; sans eux, l'app compile et montre le corps de chaque exercice. `VideosSW.actif = false` avant toute sortie publique.
@@ -576,17 +583,17 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   jour à l'autre.
 - **Tout tient sans défiler, repas repliés** (`DispositionJour.swift`, `DispositionJourTests`) : les cartes qui portent du texte (la semaine, le
   résumé, Hector) prennent leur hauteur, mesurée ; les écarts et les tuiles des pas et de l'eau se partagent le reste, de l'iPhone 844 au
-  Pro Max. Un mini perd le titre « Tes repas du jour », un SE se fait défiler. Rien d'autre ne fixe de hauteur : une carte qui grandit
+  Pro Max. Un mini perd le titre « Tes repas du jour » les jours bavards, un SE se fait défiler. Rien d'autre ne fixe de hauteur : une carte qui grandit
   se paie ici. Pour voir l'écran à une autre taille : `ecrans="iphone:iPhone_17_Pro repas"` (captures) ou `gestes iphone:… tests…`.
 - **Semaine en roulette, anneaux concentriques, « Il te reste »** (App : `HeroRepas.swift`) : un anneau par jour (calories face à l'objectif), les quatre anneaux du jour
-  (calories, protéines, glucides, lipides), le reste à manger, la séance prévue déjà comptée, le détail fibres / sucres / sel / gras saturés ; toucher une macro ouvre sa
+  (calories, protéines, glucides, lipides) posés sur le fond sans carte (leur piste y est un peu plus foncée : `Theme.creuxSurFond`), le reste à manger, la séance prévue déjà comptée, le détail fibres / sucres / sel / gras saturés ; toucher une macro ouvre sa
   courbe dans Progrès. Pas de mois écrit : la roulette dit le jour. Au-dessus, un en-tête toujours là, même quand la page défile (App : `SalutDemarrage.swift`, texte dans `Salut.swift`, vérifié) : le logo et le palier de la saison ; un autre jour affiché, sa date (« Mer. 23 déc. ») et « Aujourd'hui », qui y ramène. Au lancement, les trois défis de la semaine se montrent, puis rentrent l'un après l'autre dans le palier (`DefisEnLigne`) ; « Bonjour » ou « Bonsoir » (de 18 h à 4 h) avec le nom d'utilisateur prend leur place, puis s'efface. Toucher le palier ressort les défis ou les range (`Application.defisSortis`) ; toucher un défi ouvre son détail en haut du passe de saison, d'où l'on va à ses badges. Les calculs des cartes (`CartesRepas.swift` : anneau d'un jour, carte « Pas du jour », carte « Poids ») sont vérifiés contre l'appli web sur
   240 cas (`CartesRepasTests`, `Tests/generer-cartes-repas.js`).
 - **Gourde** (App : `Gourde.swift`) : la bouteille de l'appli web, à l'encre comme la chaussure (les images de la bouteille et du bouchon viennent de
   `Dessins/gourde/` : `node export.js`), animée image par image par-dessus le papier (eau en aplat à surface simulée par ressorts, vaguelettes, bulles,
   filet qui tombe, bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Au calme depuis sept secondes, elle s'endort (plus d'image à calculer) ; un geste ou un appui la réveille. Les pas et l'eau sont côte à côte (`CartesRepasVues.swift`) : une chaussure à l'encre, comme Hector,
   qui verdit du talon vers la pointe à mesure qu'on approche des 7 500 pas (des ailes s'ouvrent alors à son talon, celles des sandales d'Hermès ; le
-  dessin et ses deux images viennent de `Dessins/chaussure/` : `node export.js`), et la gourde, chacune avec + au-dessus de − (500 pas ou 250 ml par touche ; tenu, le
+  dessin et ses deux images viennent de `Dessins/chaussure/` : `node export.js`), et la gourde, posées sur le fond ; à côté de chacune, une tuile avec seulement + au-dessus de − (500 pas ou 250 ml par touche ; tenu, le
   bouton continue de plus en plus vite et le total s'écrit une seule fois au lâcher ; un appui annulé par le défilement n'écrit rien) et la valeur en petit
   dessous ; toucher le dessin ouvre la saisie exacte. Le poids se suit dans Progrès › Corps. Le versement lui-même est calculé dans le cœur (`VersementEau.swift`) : chaque
   appui ajoute sa montée à celles en route, l'eau ne s'arrête donc pas quand on appuie encore, et un appui à la fin d'un filet en lance un autre derrière lui (`VersementEauTests`).
@@ -596,8 +603,9 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
 - **Mes séances prévues** (`SeancesPrevues.swift` ; plus affichées dans le profil depuis décembre 2026, redondantes avec l'onglet Séance — les jours restent repérés d'après les habitudes) : la séance d'aujourd'hui (avec « Pas de séance aujourd'hui » / « J'ai une séance
   aujourd'hui »), celles des six jours suivants, les jours repérés / choisis / aucun, le programme de chaque jour. Les textes et les réglages du profil après chaque geste sont
   ceux de l'appli web (360 cas, 397 gestes : `SeancesPrevuesTests`, `Tests/generer-seances-prevues.js`).
-- **Corps de la séance en cours** (`CorpsSeance.swift`, App : `CorpsSeanceVues.swift`) : les muscles de la semaine — séance en cours comprise — dans la couleur de leur zone, un cadran par
-  muscle, l'alerte au-delà de 10 séries d'un muscle dans une séance.
+- **Corps de la séance en cours** (`CorpsSeance.swift`, App : `CorpsDeLaSeance`) : les muscles de la semaine — séance en cours comprise — dans la couleur de leur zone, la planche et la
+  liste de tous les muscles avec ce qu'il manque à chacun, l'alerte au-delà de 10 séries d'un muscle dans une séance.
+- **Pendant une séance** (`ModeleSeance.enSeance`), l'onglet Séance n'en propose aucune autre : ni celle du jour, ni la suivante, ni une séance vide ; Hector non plus.
 - **Bilan initial** (`BilanInitial.swift`, App : `BilanInitialVues.swift`) : le questionnaire de la première connexion (sexe, âge, taille, poids, activité, objectif, puis l'objectif calculé),
   proposé quand le profil du compte n'a pas son marqueur `onboarding` et qu'il a été relu au serveur. Erreurs et objectif vérifiés sur 500 cas (`BilanInitialTests`).
 - **Aides** (App : `AidesMuscu.swift`) : « Comment lire le tempo ? » (le « ? » à côté du tempo d'un exercice, dans la séance et dans un programme) et « Créer une bonne routine » (sous les programmes), comme dans l'appli web.

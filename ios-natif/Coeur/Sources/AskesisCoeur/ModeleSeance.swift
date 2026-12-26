@@ -53,7 +53,10 @@ public final class ModeleSeance {
     /// La même, sans les chronos : elle ne change que si la séance change. L'écran se dessine d'après elle, et ne lit dans `vue`
     /// que les chiffres qui avancent ; sinon il se referait en entier chaque seconde, les menus ouverts avec lui.
     public private(set) var ecran: Entrainement.Vue?
-    /// Le corps de la séance en cours : les muscles de la semaine, un cadran par muscle.
+    /// Une séance est en cours. À part de `vue`, qui change chaque seconde : l'onglet se dessine d'après elle (il ne propose alors
+    /// aucune autre séance).
+    public private(set) var enSeance = false
+    /// Le corps de la séance en cours : les muscles de la semaine, leurs noms autour.
     public private(set) var corpsEnCours: Entrainement.CorpsEnCours?
     public var question: Question?
     /// Ce qu'on vient de retirer et qu'on peut encore remettre.
@@ -143,6 +146,7 @@ public final class ModeleSeance {
         vue = nouvelle
         let figee = nouvelle?.fige
         if figee != ecran { ecran = figee }
+        if enSeance != (nouvelle != nil) { enSeance = nouvelle != nil }
     }
 
     /// Une série telle qu'elle est à cet instant : son repos, son chronomètre (le bloc de l'exercice, lui, est figé : `fige`).

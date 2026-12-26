@@ -475,6 +475,15 @@ final class DemonstrationTests: XCTestCase {
         XCTAssertTrue(pecs.detail.hasPrefix("Pectoraux · "), pecs.detail)
         XCTAssertNil(corps.alerte)
         XCTAssertGreaterThanOrEqual(corps.cadrans.filter { !$0.secondaire }.count, 3)
+        // Autour du corps, les muscles principaux du programme ; la liste a tous ceux de la semaine, une seule fois chacun.
+        XCTAssertEqual(corps.planche.gauche.map(\.groupe), ["epaules", "pectoraux", "biceps"])
+        XCTAssertEqual(corps.planche.droite.map(\.groupe), ["triceps", "dos"])
+        XCTAssertEqual(corps.planche.gauche[1].series, pecs.texteSemaine)
+        let liste = (corps.cadrans + corps.autres).map(\.groupe)
+        XCTAssertEqual(Set(liste).count, liste.count)
+        XCTAssertTrue(Set(corps.semaine.map(\.groupe)).isSubset(of: liste))
+        XCTAssertEqual(corps.planche.autres, liste.count - 5)
+        XCTAssertTrue(pecs.phrase.hasSuffix("."), pecs.phrase)
         // La séance est gardée sur l'appareil : un autre écran la retrouve.
         XCTAssertEqual(ModeleSeance(application: a).vue?.progression, "1/15 séries · exo 1/5")
         // Une seconde séance demandée pendant celle-ci : la question, et « Annuler » ne change rien.

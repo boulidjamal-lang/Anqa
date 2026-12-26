@@ -184,7 +184,7 @@ struct EcranSeanceEnCours: View {
                     ZoneDuo { feuille = .inviter }
                     if let corps = modele.corpsEnCours {
                         EmplacementAstuce(affichee: astuce, id: "session-volume", defiler: defiler)
-                        CarteCorpsSeance(corps: corps, femme: modele.femme)
+                        CorpsDeLaSeance(corps: corps, femme: modele.femme)
                     }
                     if vue.exercices.isEmpty {
                         Text("Ajoute un premier exercice pour commencer.")

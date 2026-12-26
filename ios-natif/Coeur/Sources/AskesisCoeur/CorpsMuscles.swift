@@ -39,6 +39,8 @@ extension Carnet {
         public let enZoneIdeale: Int
         public let aTravailler: Int
         public let records: Int
+        /// Les noms autour du corps : les muscles les plus travaillés.
+        public let planche: PlancheMuscles
     }
 
     public func corpsSemaine(aujourdHui auj: String) -> CorpsSemaine {
@@ -66,7 +68,9 @@ extension Carnet {
         return CorpsSemaine(libelle: natif ? "7 derniers jours" : Cardio.libelleSemaine(auj), zones: zones, series: series(cetteSemaine), seances: cetteSemaine.count,
                             commencee: series(depuis(Calculs.lundiDe(auj))) > 0,
                             seriesPrecedentes: series(precedente), seancesPrecedentes: precedente.count,
-                            enZoneIdeale: toutes.filter { $0 == "mav" }.count, aTravailler: toutes.filter { $0 == "sous" || $0 == "mv" }.count, records: records)
+                            enZoneIdeale: toutes.filter { $0 == "mav" }.count, aTravailler: toutes.filter { $0 == "sous" || $0 == "mv" }.count, records: records,
+                            planche: PlancheMuscles(cumul.filter { $0.value > 0 }.map { PoidsGroupe(groupe: $0.key, n: $0.value) }
+                                .sorted { $0.n != $1.n ? $0.n > $1.n : $0.groupe < $1.groupe }, profil: profil, femme: profil["gender"] == .texte("f")))
     }
 }
 

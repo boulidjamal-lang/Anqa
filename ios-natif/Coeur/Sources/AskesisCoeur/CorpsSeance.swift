@@ -1,14 +1,14 @@
 import Foundation
 
 /// Le corps de la séance en cours (`renderCorpsSession`) : chaque muscle dans la couleur de sa zone de la semaine — séance en cours
-/// comprise —, un cadran par muscle travaillé (l'anneau des cinq zones rempli jusqu'aux séries de la semaine, la part d'aujourd'hui
-/// en plus clair), et une alerte quand un muscle dépasse dix séries dans la séance.
+/// comprise —, le nom des muscles de la séance autour (`PlancheMuscles`), leurs séries et leur zone en toutes lettres dans une liste,
+/// et une alerte quand un muscle dépasse dix séries dans la séance.
 extension Entrainement {
     /// Au-delà, chaque série supplémentaire d'un muscle dans une même séance rapporte peu (`SERIES_MAX_SEANCE`).
     public static let seriesMaxSeance = 10.0
 
     public struct CorpsEnCours: Equatable, Sendable {
-        /// Le cadran d'un muscle.
+        /// Où en est un muscle.
         public struct Cadran: Equatable, Sendable, Identifiable {
             public var id: String { groupe }
             public let groupe: String
@@ -19,9 +19,9 @@ extension Entrainement {
             /// Sa zone (« sous », « mv », « mev », « mav », « mrv »), et son nom court (« Zone idéale »).
             public let zone: String
             public let zoneCourt: String
-            /// Un muscle qui travaille aussi, sans être le principal d'un exercice : cadran plus discret.
+            /// Un muscle qui travaille aussi, sans être le principal d'un exercice.
             public let secondaire: Bool
-            /// Les bornes de ses zones : entretien, progression, idéale, trop ; l'anneau va jusqu'à `fin`.
+            /// Les bornes de ses zones : entretien, progression, idéale, trop, et un peu au-delà.
             public let mv: Double, mev: Double, mav: Double, mrv: Double, fin: Double
             /// « 12 », « 7,5 ».
             public let texteSemaine: String
@@ -29,13 +29,20 @@ extension Entrainement {
             public let texteAujourdHui: String
             /// « Pectoraux · Zone idéale · 12 séries cette semaine dont 3 aujourd'hui. Parfait : encore 10 séries… ».
             public let detail: String
+            /// « Ça progresse : encore 4 séries pour la zone idéale. »
+            public let phrase: String
         }
 
         /// Les muscles travaillés cette semaine, du plus au moins travaillé : leurs séries.
         public let semaine: [Carnet.PoidsGroupe]
         /// La zone de chaque muscle travaillé cette semaine, pour colorer le corps.
         public let zones: [String: String]
+        /// Les muscles de la séance, les principaux d'abord.
         public let cadrans: [Cadran]
+        /// Les autres muscles travaillés cette semaine.
+        public let autres: [Cadran]
+        /// Les noms autour du corps : les muscles de la séance.
+        public let planche: PlancheMuscles
         /// « Pectoraux (12) : plus de 10 séries dans cette séance. Au-delà, chaque série rapporte peu : répartis-les sur la semaine. »
         public let alerte: String?
     }
@@ -78,7 +85,7 @@ extension Entrainement {
                 + (a > 0 ? " dont \(ZonesVolume.formatSeries(a)) aujourd'hui" : "") + ". " + ZonesVolume.phrase(z, v) + "."
             return CorpsEnCours.Cadran(groupe: g, nom: Bibliotheque.nomGroupe(g), semaine: v, aujourdHui: a, zone: cle, zoneCourt: court, secondaire: secondaire,
                                        mv: z.mv, mev: z.mev, mav: z.mav, mrv: z.mrv, fin: z.mrv + 4, texteSemaine: ZonesVolume.formatSeries(v),
-                                       texteAujourdHui: a > 0 ? "+\(ZonesVolume.formatSeries(a)) auj." : "", detail: detail)
+                                       texteAujourdHui: a > 0 ? "+\(ZonesVolume.formatSeries(a)) auj." : "", detail: detail, phrase: ZonesVolume.phrase(z, v) + ".")
         }
         let cadrans = principaux.compactMap { cadran($0, secondaire: false) } + secondaires.compactMap { cadran($0, secondaire: true) }
 
@@ -90,6 +97,14 @@ extension Entrainement {
             .sorted { $0.n != $1.n ? $0.n > $1.n : $0.groupe < $1.groupe }
         var zones: [String: String] = [:]
         for t in travailles { if let cle = ZonesVolume.cle(t.groupe, t.n, profil: carnet.profil) { zones[t.groupe] = cle } }
-        return CorpsEnCours(semaine: travailles, zones: zones, cadrans: cadrans, alerte: alerte)
+        let dansLaSeance = Set(cadrans.map(\.groupe))
+        let autres = travailles.filter { !dansLaSeance.contains($0.groupe) }.compactMap { cadran($0.groupe, secondaire: true) }
+        // Autour du corps : les muscles principaux de la séance ; à moins de quatre, ceux qui travaillent aussi les rejoignent ; une
+        // séance encore vide montre ceux de la semaine.
+        var nommes = Array(cadrans.filter { !$0.secondaire } + cadrans.filter(\.secondaire).prefix(max(0, 4 - principaux.count)))
+        if nommes.isEmpty { nommes = autres }
+        let planche = PlancheMuscles(nommes.map { Carnet.PoidsGroupe(groupe: $0.groupe, n: $0.semaine) }, autres: cadrans.count + autres.count - nommes.count,
+                                     profil: carnet.profil, femme: carnet.profil["gender"] == .texte("f"))
+        return CorpsEnCours(semaine: travailles, zones: zones, cadrans: cadrans, autres: autres, planche: planche, alerte: alerte)
     }
 }

@@ -245,7 +245,7 @@ struct EcranSeance: View {
         .onChange(of: application.astucesRelancees) { _, _ in defilement.montrerAstuce() }
         .task {
             // Pour les captures : le corps de la semaine, entier.
-            guard ["seance-corps", "seance-dos", "seance-femme", "seance-femme-dos"].contains(demonstration ?? "") else { return }
+            guard ["seance-corps", "seance-femme"].contains(demonstration ?? "") else { return }
             try? await Task.sleep(for: .milliseconds(800))
             defilement.scrollTo("semaine", anchor: .center)
         }
@@ -365,27 +365,31 @@ struct EcranSeance: View {
     /// Séance › Musculation : la séance à faire, les programmes, la bibliothèque, les séances passées.
     @ViewBuilder
     private func musculation(_ modele: ModeleSeance, astuce: AstuceAffichee?, defiler: @escaping () -> Void) -> some View {
-            // Une semaine commencée : « Ta semaine » d'abord ; sinon la séance à faire passe devant (`renderVitrineMuscu`).
-            if let corps = modele.corps, corps.commencee {
+            // Une semaine commencée, ou une séance en cours : « Ta semaine » d'abord ; sinon la séance à faire passe devant
+            // (`renderVitrineMuscu`).
+            if let corps = modele.corps, corps.commencee || modele.enSeance {
                 SectionAstuce(affichee: astuce, id: "seance-corps", defiler: defiler)
-                heroSemaine(modele, corps)
+                semaine(modele, corps)
             }
-            Section {
-                if let duJour = modele.duJour {
-                    CarteSeanceDuJour(seance: duJour, femme: modele.femme) {
-                        apercu = modele.apercu(duJour.programme.rang)
-                    } demarrer: {
-                        demarrer(duJour.programme.id, modele)
-                    }
-                    .ligneDeCartes()
-                } else {
-                    CartePremiereSeance { demarrer(nil, modele) }
+            // Pendant une séance, aucune autre n'est proposée.
+            if !modele.enSeance {
+                Section {
+                    if let duJour = modele.duJour {
+                        CarteSeanceDuJour(seance: duJour, femme: modele.femme) {
+                            apercu = modele.apercu(duJour.programme.rang)
+                        } demarrer: {
+                            demarrer(duJour.programme.id, modele)
+                        }
                         .ligneDeCartes()
+                    } else {
+                        CartePremiereSeance { demarrer(nil, modele) }
+                            .ligneDeCartes()
+                    }
                 }
             }
-            if let corps = modele.corps, !corps.commencee {
+            if let corps = modele.corps, !corps.commencee, !modele.enSeance {
                 SectionAstuce(affichee: astuce, id: "seance-corps", defiler: defiler)
-                heroSemaine(modele, corps)
+                semaine(modele, corps)
             }
             SectionAstuce(affichee: astuce, id: "seance-programmes", defiler: defiler)
             Section {
@@ -437,10 +441,12 @@ struct EcranSeance: View {
                         LibelleReglage(symbole: "sparkles", titre: "Programme par IA", precision: "Construit d'après tes objectifs et ton emploi du temps")
                     }
                 }
-                Button {
-                    demarrer(nil, modele)
-                } label: {
-                    LibelleReglage(symbole: "play.fill", titre: "Séance vide", precision: "Tu ajoutes les exercices au fil de la séance")
+                if !modele.enSeance {
+                    Button {
+                        demarrer(nil, modele)
+                    } label: {
+                        LibelleReglage(symbole: "play.fill", titre: "Séance vide", precision: "Tu ajoutes les exercices au fil de la séance")
+                    }
                 }
                 Button {
                     aideRoutine = true
@@ -496,9 +502,9 @@ struct EcranSeance: View {
             }
     }
 
-    private func heroSemaine(_ modele: ModeleSeance, _ corps: Carnet.CorpsSemaine) -> some View {
+    private func semaine(_ modele: ModeleSeance, _ corps: Carnet.CorpsSemaine) -> some View {
         Section {
-            HeroSemaineMuscu(corps: corps, femme: modele.femme) { application.progresDemande = "muscu" }
+            SemaineMuscu(corps: corps, femme: modele.femme) { application.progresDemande = "muscu" }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .id("semaine")
@@ -566,6 +572,9 @@ struct CarteSeanceEnCours: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.gris)
                     .monospacedDigit()
+                    // Sur une ligne : le chrono passait seul dessous.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             Spacer(minLength: 8)
             Text("Reprendre")

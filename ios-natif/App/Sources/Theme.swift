@@ -50,6 +50,8 @@ enum Theme {
     static let fond = Color(uiColor: uiFond)
     /// Le creux sable posé dans une carte ou sur le fond : pastilles, cases, pistes des anneaux et des barres.
     static let creux = couleur(clair: 0xE9DFCC, sombre: 0x352E28)
+    /// Le même, posé sur le fond de l'écran sans carte : un peu plus foncé en clair, où il s'y perdait.
+    static let creuxSurFond = couleur(clair: 0xDFD3BD, sombre: 0x352E28)
     /// Un champ de saisie posé sur le fond : comme une carte (il doit se voir).
     static let champ = carte
     /// Le texte posé SUR la couleur d'accent : blanc en clair, presque noir sur le corail clair du thème sombre.

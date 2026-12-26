@@ -192,31 +192,71 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertEqual(relu.value as? String, "7,5")
     }
 
-    /// Le doigt posé sur le corps de « Ta semaine » : vers le haut, la page défile ; de côté, le corps tourne.
+    /// Un nom autour du corps : « Pectoraux : 6,5 séries en 7 jours, … ».
+    private func muscle(_ nom: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", nom + " : ")).firstMatch
+    }
+
+    /// Le doigt posé sur le corps de « Ta semaine » : vers le haut, la page défile ; de côté, rien ne s'ouvre ; touché, il ouvre le
+    /// détail dans Progrès.
     func testLeCorpsNeBloquePasLaPage() {
         ouvrir("seance", "Séance du jour")
         let corps = contenant("Corps vu de")
         XCTAssertTrue(corps.waitForExistence(timeout: 5))
         centrer(corps)
         photo("corps-au-milieu")
+        XCTAssertLessThan(corps.frame.height, app.frame.height / 4, "il ne prend plus tout l'écran")
+        XCTAssertTrue(muscle("Pectoraux").exists && muscle("Dos").exists, "ses muscles ont leur nom")
         let avant = corps.frame.minY
         let doigt = corps.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         doigt.press(forDuration: 0.05, thenDragTo: doigt.withOffset(CGVector(dx: 0, dy: -170)))
         attendre(1.5)
         photo("corps-defile")
         XCTAssertLessThan(corps.frame.minY, avant - 80, "la page défile")
-        XCTAssertTrue(contenant("Corps vu de face").exists, "sans tourner le corps")
+        XCTAssertTrue(app.buttons["Séance"].firstMatch.isSelected, "sans rien ouvrir")
         centrer(corps)
         let cote = corps.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
-        cote.press(forDuration: 0.05, thenDragTo: cote.withOffset(CGVector(dx: -190, dy: 0)))
+        cote.press(forDuration: 0.05, thenDragTo: cote.withOffset(CGVector(dx: -110, dy: 0)))
         attendre(1.5)
-        photo("corps-tourne")
-        XCTAssertTrue(contenant("Corps vu de dos").exists, "de côté, il tourne")
-        // Le bouton dessous fait le même demi-tour.
-        app.buttons["Voir l'avant"].tap()
+        XCTAssertTrue(app.buttons["Séance"].firstMatch.isSelected, "de côté non plus")
+        corps.tap()
+        XCTAssertTrue(bouton("Période analysée").waitForExistence(timeout: 8), "touché, il ouvre Progrès")
         attendre(1.5)
-        photo("corps-face")
-        XCTAssertTrue(contenant("Corps vu de face").exists, "le bouton le retourne")
+        photo("corps-ouvre-progres")
+        XCTAssertTrue(app.buttons["Muscu"].firstMatch.isSelected, "sur la musculation")
+    }
+
+    /// En séance, les muscles du programme ont leur nom autour du corps, chacun de son côté ; un nom touché ouvre la liste de tous.
+    func testLesMusclesDeLaSeanceAutourDuCorps() {
+        ouvrir("encours", "Développé couché avec barre")
+        let corps = contenant("Corps vu de")
+        XCTAssertTrue(corps.waitForExistence(timeout: 5))
+        attendre(3)
+        photo("planche")
+        for nom in ["Épaules", "Pectoraux", "Biceps"] { XCTAssertLessThan(muscle(nom).frame.maxX, corps.frame.minX, "\(nom) à gauche") }
+        for nom in ["Triceps", "Dos"] { XCTAssertGreaterThan(muscle(nom).frame.minX, corps.frame.maxX, "\(nom) à droite") }
+        XCTAssertLessThan(muscle("Épaules").frame.maxY, muscle("Biceps").frame.minY, "l'un sous l'autre")
+        let liste = app.navigationBars["Tes muscles sur 7 jours"]
+        for (nom, e) in [("un muscle", muscle("Pectoraux")), ("le corps", corps), ("les autres", bouton("autres muscles"))] {
+            e.tap()
+            XCTAssertTrue(liste.waitForExistence(timeout: 5), "toucher \(nom) n'ouvre pas la liste")
+            attendre(1)
+            if nom == "un muscle" { photo("planche-liste") }
+            liste.buttons["Fermer"].tap()
+            attendre(1)
+            XCTAssertFalse(liste.exists)
+        }
+    }
+
+    /// Pendant une séance, l'onglet n'en propose aucune autre : ni la prochaine, ni une séance vide.
+    func testPasDAutreSeancePendantUneSeance() {
+        seanceReduite()
+        photo("onglet-pendant-la-seance")
+        for titre in ["Séance du jour", "Prochaine séance", "Commencer Haut du corps"] { XCTAssertFalse(contenant(titre).exists, titre) }
+        XCTAssertTrue(contenant("Ta semaine").exists)
+        amener(bouton("Nouveau programme"))
+        XCTAssertFalse(contenant("Séance vide").exists, "Séance vide")
+        photo("onglet-pendant-la-seance-bas")
     }
 
     /// Le coach réécrit son message quand un chiffre change : les boutons du dessous ne bougent pas.

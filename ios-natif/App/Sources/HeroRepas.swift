@@ -61,7 +61,7 @@ struct AnneauxConcentriques: View {
 
     private func anneau(rayon: Double, epaisseur: Double, part: Double, degrade: LinearGradient, echelle: Double) -> some View {
         ZStack {
-            Circle().stroke(Theme.creux, lineWidth: epaisseur * echelle)
+            Circle().stroke(Theme.creuxSurFond, lineWidth: epaisseur * echelle)
             Circle()
                 .trim(from: 0, to: max(0.0001, min(1, part)))
                 .stroke(degrade, style: StrokeStyle(lineWidth: epaisseur * echelle, lineCap: .round))
@@ -75,7 +75,7 @@ struct AnneauxConcentriques: View {
 
 /// Le résumé du jour : les anneaux, ce qu'il reste à manger (« Il te reste 2 140 / 2 140 kcal »), les protéines, glucides et lipides ;
 /// fibres, sucres et sel sur une ligne quand des aliments les portent (leurs repères sont dans « Ta journée »).
-/// Toucher une macro ouvre sa courbe dans Progrès ; le reste de la carte, d'où vient l'objectif (`.summary-card`).
+/// Toucher une macro ouvre sa courbe dans Progrès ; le reste, d'où vient l'objectif (`.summary-card`). Posé sur le fond, sans carte.
 struct ResumeRepas: View {
     let modele: ModeleRepas
     /// Ouvre « Ta journée » : d'où vient l'objectif.
@@ -97,11 +97,11 @@ struct ResumeRepas: View {
     private func fr(_ x: Double) -> String { ModeleRepas.nombre(x).replacingOccurrences(of: "\u{a0}", with: "\u{202f}") }
 
     var body: some View {
-        // Les anneaux et « Il te reste », dans une carte d'Olive : l'olive pour les calories, trois neutres pour les macros, les
-        // chiffres en police arrondie. Chaque ligne qui peut rétrécir a une hauteur fixe : la liste mesurait la carte avec le texte à sa
-        // taille normale, la dessinait avec le texte rétréci, et la page dépassait de la différence.
+        // Les anneaux et « Il te reste » : l'olive pour les calories, trois neutres pour les macros, les chiffres en police arrondie.
+        // Chaque ligne qui peut rétrécir a une hauteur fixe : la liste mesurait le bloc avec le texte à sa taille normale, le
+        // dessinait avec le texte rétréci, et la page dépassait de la différence.
         VStack(spacing: 8) {
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: 18) {
                 AnneauxConcentriques(kcal: part(modele.totaux.kcal, modele.cibles.cible), proteines: part(modele.totaux.proteines, modele.cibles.proteines),
                                      glucides: part(modele.totaux.glucides, modele.cibles.glucides), lipides: part(modele.totaux.lipides, modele.cibles.lipides),
                                      depasse: modele.etat == .depasse, centre: ModeleRepas.nombre(modele.totaux.kcal))
@@ -168,12 +168,7 @@ struct ResumeRepas: View {
             }
             if let detailNutri = modele.detailNutri { nutri(detailNutri) }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .carteOlive(26)
-        // La place de son ombre : la ligne de la liste la coupait.
-        .padding(.bottom, 4)
-        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .contentShape(Rectangle())
         .auToucher(detail)
         .accessibilityElement(children: .contain)
         .accessibilityHint("Montre d'où vient l'objectif du jour")

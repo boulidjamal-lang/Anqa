@@ -2,9 +2,10 @@ import SwiftUI
 import UIKit
 import AskesisCoeur
 
-/// Les pas et l'eau de l'écran Repas, côte à côte : la chaussure qui se remplit vers les 7 500 pas et la gourde qui se remplit,
-/// chacune avec + au-dessus de −. Une touche fait 500 pas ou 250 ml ; tenu, le bouton continue de plus en plus vite, et le
-/// total ne s'écrit qu'au lâcher. Toucher un dessin ouvre la saisie exacte. (Le poids se note et se suit dans Progrès › Corps.)
+/// Les pas et l'eau de l'écran Repas, côte à côte : la chaussure qui se remplit vers les 7 500 pas et la gourde qui se remplit, posées
+/// sur le fond ; à côté de chacune, une tuile avec + au-dessus de −. Une touche fait 500 pas ou 250 ml ; tenu, le bouton continue de
+/// plus en plus vite, et le total ne s'écrit qu'au lâcher. Toucher un dessin ouvre la saisie exacte. (Le poids se note et se suit
+/// dans Progrès › Corps.)
 struct CarteEauPas: View {
     let modele: ModeleRepas
     /// La hauteur des tuiles : elle suit la place de l'écran (`DispositionJour`).
@@ -12,7 +13,7 @@ struct CarteEauPas: View {
     let saisir: (SaisieRapide.Mode) -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 18) {
             TuilePas(modele: modele, mesures: MesuresTuile(hauteur: hauteur)) { saisir(.pas) }
             TuileEau(modele: modele, mesures: MesuresTuile(hauteur: hauteur)) { saisir(.eau) }
         }
@@ -22,24 +23,36 @@ struct CarteEauPas: View {
     }
 }
 
-/// Les mesures d'une tuile, d'après sa hauteur : le dessin (86 points au plus) et les deux boutons, l'un au-dessus de l'autre. Leur rond
-/// rétrécit un peu sur un petit iPhone, pas la zone qui répond au doigt : chacun a sa moitié de la tuile.
+/// La hauteur du dessin d'après celle du bloc (86 points au plus), son chiffre dessous.
 private struct MesuresTuile {
     let hauteur: CGFloat
-    static let marge: CGFloat = 8
-    var dessin: CGFloat { min(86, hauteur - 2 * Self.marge - 21) }
-    var bouton: CGFloat { min(44, (hauteur - 2 * Self.marge - 4) / 2) }
+    var dessin: CGFloat { min(86, hauteur - 8 - 21) }
 }
 
-/// Le fond commun des deux tuiles, et la quantité en cours (« +1 500 pas ») posée en haut à gauche pendant un appui.
-private struct FondTuile: ViewModifier {
+/// Le + et le −, seuls dans leur tuile : chacun en a une moitié entière.
+private struct PlusMoins: View {
+    let plus: BoutonRepete
+    let moins: BoutonRepete
+
+    var body: some View {
+        VStack(spacing: 0) {
+            plus
+            Capsule().fill(Theme.creux).frame(width: 26, height: 1.5)
+            moins
+        }
+        .frame(width: 54)
+        .frame(maxHeight: .infinity)
+        .carteOlive(27)
+    }
+}
+
+/// La quantité en cours (« +1 500 pas ») posée en haut à gauche pendant un appui.
+private struct QuantiteEnCours: ViewModifier {
     let etiquette: String?
 
     func body(content: Content) -> some View {
         content
-            .padding(.leading, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .carteOlive(24)
             .overlay(alignment: .topLeading) {
                 if let etiquette {
                     Text(etiquette)
@@ -51,7 +64,6 @@ private struct FondTuile: ViewModifier {
                         .background(Theme.carte, in: Capsule())
                         .overlay(Capsule().strokeBorder(Theme.encre.opacity(0.1), lineWidth: 1))
                         .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
-                        .padding(8)
                         .transition(.opacity)
                         .accessibilityHidden(true)
                 }
@@ -107,12 +119,10 @@ private struct TuilePas: View {
             .buttonStyle(.pose)
             .accessibilityLabel("Pas du jour : \(JSONValeur.nombreFr(pas, decimales: 0)) sur 7\u{a0}500")
             .accessibilityHint("Touche pour noter tes pas")
-            VStack(spacing: 0) {
-                BoutonRepete(symbole: "plus", libelle: "Ajouter 500 pas", rond: mesures.bouton, cote: .bottom, actif: pas < 100_000, tic: { avancer(500) }, valider: valider, annuler: annuler)
-                BoutonRepete(symbole: "minus", libelle: "Retirer 500 pas", rond: mesures.bouton, cote: .top, actif: pas > 0, tic: { avancer(-500) }, valider: valider, annuler: annuler)
-            }
+            PlusMoins(plus: BoutonRepete(symbole: "plus", libelle: "Ajouter 500 pas", actif: pas < 100_000, tic: { avancer(500) }, valider: valider, annuler: annuler),
+                      moins: BoutonRepete(symbole: "minus", libelle: "Retirer 500 pas", actif: pas > 0, tic: { avancer(-500) }, valider: valider, annuler: annuler))
         }
-        .modifier(FondTuile(etiquette: etiquette))
+        .modifier(QuantiteEnCours(etiquette: etiquette))
         .sensoryFeedback(.selection, trigger: tics)
         .sensoryFeedback(.success, trigger: bravo)
         // Un autre jour : ce qui était en cours d'appui ne le suit pas.
@@ -316,12 +326,10 @@ private struct TuileEau: View {
             .buttonStyle(.pose)
             .accessibilityLabel("Eau bue : \(Repas.texteLitres(bu)) litre sur \(modele.eau.litresBesoin)\(atteint ? ", besoin du jour couvert" : "")")
             .accessibilityHint("Touche pour une autre quantité")
-            VStack(spacing: 0) {
-                BoutonRepete(symbole: "plus", libelle: "Ajouter 250 ml", rond: mesures.bouton, cote: .bottom, actif: bu < 10_000, tic: { avancer(250) }, valider: valider, annuler: annuler)
-                BoutonRepete(symbole: "minus", libelle: "Retirer 250 ml", rond: mesures.bouton, cote: .top, actif: bu > 0, tic: { avancer(-250) }, valider: valider, annuler: annuler)
-            }
+            PlusMoins(plus: BoutonRepete(symbole: "plus", libelle: "Ajouter 250 ml", actif: bu < 10_000, tic: { avancer(250) }, valider: valider, annuler: annuler),
+                      moins: BoutonRepete(symbole: "minus", libelle: "Retirer 250 ml", actif: bu > 0, tic: { avancer(-250) }, valider: valider, annuler: annuler))
         }
-        .modifier(FondTuile(etiquette: etiquette))
+        .modifier(QuantiteEnCours(etiquette: etiquette))
         .sensoryFeedback(.selection, trigger: tics)
         .sensoryFeedback(.success, trigger: bravo)
         .onAppear {
@@ -387,16 +395,13 @@ private struct TuileEau: View {
 
 // MARK: Le bouton qui se répète
 
-/// Un bouton rond + ou −, cerclé au trait comme la chaussure (sans couleur : la couleur reste au dessin) : une touche fait un
-/// pas ; tenu, il en refait, de plus en plus vite (`tic`). Au lâcher, `valider` enregistre le total une seule fois ; si le
+/// Un + ou un −, à l'encre (la couleur reste au dessin), qui répond sur toute sa moitié de la tuile : une touche fait un pas ; tenu,
+/// il en refait, de plus en plus vite (`tic`). Au lâcher, `valider` enregistre le total une seule fois ; si le
 /// doigt part faire défiler l'écran (l'appui est annulé sans être lâché sur le bouton) ou glisse de côté, `annuler` l'oublie.
 /// VoiceOver et le clavier font une touche.
 struct BoutonRepete: View {
     let symbole: String
     let libelle: String
-    /// Le rond dessiné, et le bord de la tuile vers l'autre bouton : il s'en approche à deux points, le reste de sa moitié répond aussi.
-    let rond: CGFloat
-    let cote: VerticalEdge
     let actif: Bool
     let tic: () -> Void
     let valider: () -> Void
@@ -435,14 +440,9 @@ struct BoutonRepete: View {
             valider()
         } label: {
             Image(systemName: symbole)
-                .font(.system(size: 17, weight: .bold))
-                .frame(width: rond, height: rond)
-                .overlay(Circle().strokeBorder(Theme.encre.opacity(0.85), lineWidth: 1.8))
+                .font(.system(size: 21, weight: .bold))
                 .foregroundStyle(Theme.encre)
-                .padding(cote == .bottom ? .bottom : .top, 2)
-                .padding(.leading, 6)
-                .padding(.trailing, 10)
-                .frame(maxHeight: .infinity, alignment: cote == .bottom ? .bottom : .top)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
         .buttonStyle(StyleRepete { oui in

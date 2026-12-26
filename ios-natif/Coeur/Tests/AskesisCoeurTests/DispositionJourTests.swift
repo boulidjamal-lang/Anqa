@@ -13,41 +13,41 @@ final class DispositionJourTests: XCTestCase {
 
     func testToutTientSurLesIPhone() {
         // La semaine, le résumé et Hector, tels qu'ils sont d'habitude ; puis un jour bavard (fibres et sucres, trois lignes d'Hector).
-        let habituel = [80.0, 180, 82], bavard = [80.0, 198, 98]
+        let habituel = [80.0, 147, 82], bavard = [80.0, 169, 98]
         for (nom, p, titre) in [("Pro Max 956", place(ecran: 956, haut: 62), true), ("Pro 874", place(ecran: 874, haut: 62), true),
                                 ("Plus 932", place(ecran: 932, haut: 59), true), ("Plus 926", place(ecran: 926, haut: 47), true),
                                 ("852", place(ecran: 852, haut: 59), true), ("844", place(ecran: 844, haut: 47), true),
-                                ("mini 812", place(ecran: 812, haut: 50), false)] {
+                                ("mini 812", place(ecran: 812, haut: 50), true)] {
             let d = DispositionJour(place: p, cartes: habituel)
             XCTAssertTrue(d.tient, nom)
             XCTAssertEqual(d.titreDesRepas, titre, nom)
             XCTAssertLessThanOrEqual(hauteur(d, habituel), p + 0.001, nom)
             XCTAssertTrue(DispositionJour.ecarts.contains(d.ecart) && DispositionJour.tuiles.contains(d.tuile), nom)
-            // Sur un mini, un jour bavard dépasse d'une ligne : elle se fait défiler.
-            if nom.hasPrefix("mini") { continue }
+            // Un jour bavard tient aussi : sur un mini, en perdant le titre des repas.
             let b = DispositionJour(place: p, cartes: bavard)
             XCTAssertTrue(b.tient, "\(nom), un jour bavard")
+            XCTAssertEqual(b.titreDesRepas, !nom.hasPrefix("mini"), "\(nom), un jour bavard")
             XCTAssertLessThanOrEqual(hauteur(b, bavard), p + 0.001, nom)
         }
     }
 
     /// Plus l'écran est grand, plus les cartes respirent ; tout ce qui reste est rempli tant qu'il y a de quoi.
     func testLaPlaceSePartage() {
-        var avant = DispositionJour(place: 560, cartes: [80, 180, 82])
+        var avant = DispositionJour(place: 560, cartes: [80, 147, 82])
         for p in stride(from: 562.0, through: 900, by: 2) {
-            let d = DispositionJour(place: p, cartes: [80, 180, 82])
+            let d = DispositionJour(place: p, cartes: [80, 147, 82])
             if d.titreDesRepas == avant.titreDesRepas {
                 XCTAssertGreaterThanOrEqual(d.ecart, avant.ecart - 0.001)
                 XCTAssertGreaterThanOrEqual(d.tuile, avant.tuile - 0.001)
             }
-            if d.tient && d.tuile < DispositionJour.tuiles.upperBound { XCTAssertEqual(hauteur(d, [80, 180, 82]), p, accuracy: 0.001) }
+            if d.tient && d.tuile < DispositionJour.tuiles.upperBound { XCTAssertEqual(hauteur(d, [80, 147, 82]), p, accuracy: 0.001) }
             avant = d
         }
     }
 
     /// Un iPhone trop court (SE) : au plus serré, et le reste se fait défiler.
     func testUnIPhoneTropCourt() {
-        let d = DispositionJour(place: place(ecran: 667, haut: 20, bas: 0), cartes: [80, 180, 82])
+        let d = DispositionJour(place: place(ecran: 667, haut: 20, bas: 0), cartes: [80, 147, 82])
         XCTAssertFalse(d.tient)
         XCTAssertFalse(d.titreDesRepas)
         XCTAssertEqual(d.ecart, DispositionJour.ecarts.lowerBound)
@@ -56,7 +56,7 @@ final class DispositionJourTests: XCTestCase {
 
     /// Sans Hector (pas d'IA, rien à dire), sa place va aux autres.
     func testSansHector() {
-        let avec = DispositionJour(place: 654, cartes: [80, 180, 82]), sans = DispositionJour(place: 654, cartes: [80, 180])
+        let avec = DispositionJour(place: 654, cartes: [80, 147, 82]), sans = DispositionJour(place: 654, cartes: [80, 147])
         XCTAssertGreaterThan(sans.tuile, avec.tuile)
         XCTAssertTrue(sans.tient)
     }

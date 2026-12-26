@@ -47,14 +47,14 @@ public enum Astuces {
               "Touche un repas noté : ses aliments s'ouvrent dessous. Un repas vide s'ajoute d'un toucher : " + (ia ? "une recette, un aliment, une photo ou un code-barres." : "une recette, un aliment ou un code-barres.")),
             // Séance
             a("seance-mode", "seance", groupe: "muscu", "Musculation ou cardio", "Juste au-dessus, passe à ton cardio : course, vélo, natation, HIIT…"),
-            a("seance-corps", "seance", groupe: "muscu", "Ta semaine de muscu", "Ton corps se colore selon le volume de la semaine : vert en zone idéale. Touche-le pour le détail."),
+            a("seance-corps", "seance", groupe: "muscu", "Ta semaine de muscu", "Ton corps se colore selon tes séries des 7 derniers jours : vert en zone idéale. Autour, tes muscles les plus travaillés. Touche-le pour le détail."),
             a("seance-programmes", "seance", groupe: "muscu", "Tes programmes",
               "Touche un programme pour le voir et lancer la séance. Pour en créer un ou parcourir les exercices, c'est juste en dessous."),
             a("seance-ia", "seance", groupe: "muscu", ia: true, "Programme par l'IA",
               "Ton objectif, tes jours et ton matériel : l'IA te propose un programme complet, à modifier ensuite."),
             // La séance en cours
             a("session-volume", "seance", partie: "session", groupe: "muscu", "Le volume de ta semaine",
-              "Un cadran par muscle : tes séries de la semaine, de « trop peu » à « trop ». Touche un muscle pour ce qu'il te reste."),
+              "Les muscles de ta séance autour du corps : leurs séries sur 7 jours, et combien il en faut pour la zone idéale. La coche : tu y es. Touche un muscle pour le détail."),
             a("session-series", "seance", partie: "session", groupe: "muscu", "Tes séries",
               "« Préc. » reprend ta dernière fois. Touche le numéro d'une série pour la marquer (échauffement, dégressif…) ; coche-la quand elle est faite : le repos démarre."),
             a("session-glisser", "seance", partie: "session", groupe: "muscu", "Déplacer, retirer, remplacer",

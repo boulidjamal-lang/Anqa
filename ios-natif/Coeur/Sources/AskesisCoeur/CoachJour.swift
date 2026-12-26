@@ -469,7 +469,8 @@ extension Calculs {
                 var seance = ""
                 if let prevue = sp {
                     seance = ", séance <b>\(echapper(nomPrevu(prevue)))</b> \(echapper(momentSeance(prevue))) comprise"
-                } else if let p = prochaine, !aEntraine, !seancesPrevuesConnues() {
+                // Dans l'app, pas d'autre séance pendant qu'on en fait une.
+                } else if let p = prochaine, !aEntraine, !seancesPrevuesConnues(), !(Regles.natives && seanceEnCours) {
                     seance = ", et ta séance <b>\(echapper(p["nom"]?.chaineJSOuVide ?? "undefined"))</b> (\(echapper(Coach.liste(libGroupes(programme: p)))))"
                 }
                 let nom = qui.isEmpty ? "" : " " + echapper(qui)
