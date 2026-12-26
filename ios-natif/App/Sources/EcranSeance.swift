@@ -414,16 +414,18 @@ struct EcranSeance: View {
                                 }
                             }
                         }
-                        .padding(.horizontal, 16)
                         .padding(.vertical, 2)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
             } header: {
-                Text("Mes programmes")
+                // Au même bord que « Ta semaine » et que les cartes : iOS rentre ses titres de 16 points.
+                Text("Mes programmes").padding(.leading, -16)
             } footer: {
-                if !modele.programmes.isEmpty { Text("Appui long sur un programme : le modifier, le dupliquer, le supprimer.") }
+                if !modele.programmes.isEmpty {
+                    Text("Appui long sur un programme : le modifier, le dupliquer, le supprimer.").padding(.leading, -16)
+                }
             }
             // Les actions dans leur propre bloc : collées sous les vignettes (fond transparent), leur fond gris commençait
             // sans coins arrondis, sous un trait.
