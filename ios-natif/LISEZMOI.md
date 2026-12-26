@@ -301,11 +301,13 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   ensuite, les entrées de ta base proposées pour chaque aliment (et, pour l'appli web, le choix de l'IA parmi elles),
   l'aliment ajouté par son nom, Open Food Facts cherché par nom. `LiaisonIA.swift` — ce que l'app native en fait
   depuis le 19 décembre 2026, réglé sur un banc d'essai (`ia-entrainement/liaison/`) : le poids estimé par l'IA (sans
-  sa marge), ta base au même nom, sinon la table CIQUAL quand l'aliment y est trouvé avec certitude, sinon les
+  sa marge), ta base au même nom, sinon la table CIQUAL quand c'est sûrement le même aliment, sinon les
   valeurs de l'IA ; plus de second appel à l'IA pour choisir, ni de liste de tes aliments habituels dans la consigne
   des IA de l'iPhone (Gemma y recopiait des aliments absents de l'assiette). `ReferenceAliments.swift` — la table CIQUAL 2020 de
   l'Anses (licence ouverte Etalab, 3 170 aliments, `Ressources/ciqual.json`) et la recherche d'un nom dedans (mot
-  principal, cuisson, morceau). `ClientIA.swift` — le dialogue
+  principal, cuisson, morceau). Depuis le 26 décembre 2026, une entrée n'est prise d'office que si elle a tous les mots du nom et le nom
+  tout ce qu'elle a de particulier ; avant, un « pain de viande » était compté comme du pain, une « patate douce » comme des
+  pommes de terre et un « thé » comme des feuilles de thé (232 kcal pour 100 g). Les entrées seulement proches restent proposées. `ClientIA.swift` — le dialogue
   avec la fonction « ia » du serveur : l'analyse déposée et relancée par le serveur, les relances de l'appli quand le
   serveur n'a pas la table des analyses, l'annulation, les refus dits clairement, le retour dans l'appli d'une analyse
   restée au serveur. `ApplicationIA.swift` — l'accord de la personne (gardé dans son profil), l'analyse gardée sur

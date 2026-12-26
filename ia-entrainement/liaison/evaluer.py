@@ -24,7 +24,25 @@ def lire_json(texte):
                 try:
                     o = json.loads(texte[debut:i + 1]); return o if isinstance(o, dict) else None
                 except ValueError: return None
-    return None
+    return refermer(texte[debut:])
+
+def refermer(texte):
+    """Une réponse coupée par la limite de jetons : ses aliments entiers sont gardés, comme dans l'app (JSONCoupe.swift)."""
+    ouverts, chaine, echap, fin, fermer = [], False, False, None, ""
+    for i, ch in enumerate(texte):
+        if chaine:
+            if echap: echap = False
+            elif ch == "\\": echap = True
+            elif ch == '"': chaine = False
+        elif ch == '"': chaine = True
+        elif ch in "{[": ouverts.append("}" if ch == "{" else "]")
+        elif ch in "}]":
+            if not ouverts or ouverts.pop() != ch: return None
+            if ouverts and ouverts[-1] == "]": fin, fermer = i + 1, "".join(reversed(ouverts))
+    if fin is None: return None
+    try:
+        o = json.loads(texte[:fin] + fermer); return o if isinstance(o, dict) else None
+    except ValueError: return None
 
 def nombre(v, d=None):
     try:
@@ -47,7 +65,7 @@ def aliments_ia(r):
 
 def charger():
     test = {e["plat"]: e for e in json.load(open(f"{S}/banc/test.json"))}
-    rep = [json.loads(l) for l in open(f"{S}/banc/reponses.jsonl")]
+    rep = [json.loads(l) for l in open(os.environ.get("REPONSES", f"{S}/banc/reponses.jsonl"))]
     table = ciqual_lien.charger()
     repas, illisibles = [], []
     for r in rep:
@@ -55,8 +73,8 @@ def charger():
         al = aliments_ia(r["reponse"])
         if al is None: illisibles.append(r["source"]); continue
         for a in al:
-            m = table.chercher(a["nom"], 1)
-            a["ref"] = (m[0][0], m[0][1]) if m else None
+            # L'entrée de CIQUAL qui est sûrement le même aliment, et son score.
+            a["ref"] = next(((s, x) for s, x, meme in table.chercher(a["nom"]) if meme), None)
         v = e["vrais_aliments"]
         vrai = {"kcal": e["vrai_kcal"], "p": sum(x["grams"] * x["p100"] / 100 for x in v)}
         repas.append({"plat": r["plat"], "source": r["source"], "al": al, "vrai": vrai})

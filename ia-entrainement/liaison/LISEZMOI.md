@@ -39,6 +39,30 @@ D'où la nouvelle liaison : grammes de l'IA (« ± marge » affichée, pas ajout
 
 Non mesurable ici : ta base et la base partagée (données de production), et l'ancien choix par l'IA.
 
+## Le même aliment, ou rien (26 décembre 2026)
+
+En relisant ce que la table donnait pour un millier de noms (ceux que Gemma a appris ou écrits, et 330 aliments courants), l'entrée prise d'office n'était pas toujours le bon aliment :
+
+| Nom donné par l'IA | Pris avant | Maintenant |
+|---|---|---|
+| thé | Thé, feuille (232 kcal) | l'estimation de l'IA |
+| pain de viande | Pain (aliment moyen) : 54 g de glucides au lieu de 0 | l'estimation de l'IA |
+| patate douce | Pomme de terre, cuite | Patate douce, crue |
+| poulet | Poulet, viande, crue (113 kcal) | l'estimation de l'IA |
+| riz blanc, quinoa, pâtes | l'estimation de l'IA (l'entrée crue, à plus d'un facteur 2, était refusée) | l'entrée cuite |
+| noix | Noix, fraîche (378 kcal) | l'estimation de l'IA |
+| jambon | Jambon cru | l'estimation de l'IA |
+| steak haché 5 % | Steak haché, cuit (aliment moyen), 231 kcal | Steak haché 5 % MG, cuit, 155 kcal |
+
+Les règles ajoutées (`ciqual_lien.py`, et les mêmes dans l'app) :
+
+1. l'entrée a tous les mots du nom (sauf la cuisson, comparée à part) et le nom a la garniture et le pourcentage de l'entrée ; sinon elle est seulement proposée ;
+2. une viande, un poisson, un œuf ou une céréale crus ne sont trouvés que si le nom dit « cru » ;
+3. feuille, graine, purée, fumé, fourré, germé, frais, moulu : comptés comme des formes transformées, à éviter quand le nom ne les demande pas ;
+4. « patate douce », « sans sucre » et « 5 % » se lisent d'un bloc ; « non salé », « rayon frais », « à réchauffer » ne comptent pas.
+
+L'app et le prototype donnent exactement les mêmes entrées et les mêmes scores sur les 1 384 noms de `noms.txt` (`vecteurs_swift.py`).
+
 ## Liste des aliments habituels dans la consigne
 
 L'app ajoutait à la consigne les aliments que tu manges souvent, avec « quand c'est le même aliment, reprends exactement son nom ». Même Gemma, mêmes 40 repas (10 par source), avec et sans une liste de 20 aliments courants (`habitudes.py`, `habitudes_analyse.py`), 37 réponses lisibles des deux côtés :
@@ -61,8 +85,9 @@ Ils lisent et écrivent dans le dossier donné par la variable `BANC` (par défa
 | `repondre.py` | Les réponses de Gemma, une ligne JSON par repas ; reprend où il en était. `FILS` règle le nombre de fils. |
 | `construire_ciqual.py` | La table CIQUAL en JSON pour le banc et, en 2e argument, pour l'app (fichier identique à celui de l'app). |
 | `ciqual_lien.py` | Le prototype de la recherche dans CIQUAL (mot principal, cuisson, morceau, mots pondérés). |
-| `vecteurs_swift.py` | Les 508 noms qui vérifient que `ReferenceAliments.swift` trouve exactement comme le prototype. |
-| `evaluer.py` | La comparaison des façons de faire (validation croisée, bootstrap). |
+| `vecteurs_swift.py` | Les 1 384 noms (`noms.txt`) qui vérifient que `ReferenceAliments.swift` trouve exactement comme le prototype. |
+| `evaluer.py` | La comparaison des façons de faire (validation croisée, bootstrap). `REPONSES` choisit le fichier de réponses, donc la version de Gemma. |
+| `strategie_app.py` | La façon de l'app face à l'IA brute, pour une ou plusieurs versions de Gemma : à repasser à chaque nouvel entraînement. |
 | `decomposer.py` | D'où vient l'erreur : poids, densité, nombre d'aliments. |
 | `corriger.py` | Les corrections du total (facteur, affine, selon le nombre d'aliments). |
 | `habitudes.py` | Les réponses de Gemma avec la liste des aliments habituels dans la consigne. |
