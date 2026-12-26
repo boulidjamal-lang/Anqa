@@ -57,7 +57,7 @@ Ils lisent et écrivent dans le dossier donné par la variable `BANC` (par défa
 | Script | Rôle |
 |---|---|
 | `construire_test.py` | Les 295 assiettes de test, en exécutant les cellules du notebook (traduction remplacée par l'identité). |
-| `vers_hf.py` | Le Gemma de l'app (MLX 4 bits) en bfloat16 au format Hugging Face, par morceaux (mémoire bornée). |
+| `vers_hf.py` | Le Gemma de l'app (MLX, 4 ou 6 bits) en bfloat16 au format Hugging Face, par morceaux (mémoire bornée). |
 | `repondre.py` | Les réponses de Gemma, une ligne JSON par repas ; reprend où il en était. `FILS` règle le nombre de fils. |
 | `construire_ciqual.py` | La table CIQUAL en JSON pour le banc et, en 2e argument, pour l'app (fichier identique à celui de l'app). |
 | `ciqual_lien.py` | Le prototype de la recherche dans CIQUAL (mot principal, cuisson, morceau, mots pondérés). |
