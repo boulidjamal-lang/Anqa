@@ -367,7 +367,7 @@ struct VueBilan: View {
                         .multilineTextAlignment(.center)
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
         }
         .background(Theme.fond.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) {

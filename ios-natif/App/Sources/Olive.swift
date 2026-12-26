@@ -206,21 +206,44 @@ struct SurLeFond<Contenu: View>: View {
     /// Pour y faire défiler la liste (`scrollTo`).
     let id: String
     let ecart: CGFloat
+    /// La ligne du dessus a déjà l'écart en bas : pas un deuxième en haut, qui ferait un trou.
+    var suite = false
     @ViewBuilder let contenu: Contenu
 
     var body: some View {
+        let ligne = contenu.padding(.top, suite ? 0 : ecart).padding(.bottom, ecart)
         if #available(iOS 26.0, *) {
-            SwiftUI.Section { posee(contenu.padding(.vertical, ecart).scenePadding(.horizontal)) }
+            SwiftUI.Section { posee(AuBordDesCartes { ligne }) }
                 .listSectionSpacing(0)
                 .listSectionMargins(.horizontal, 0)
         } else {
-            SwiftUI.Section { posee(contenu.padding(.vertical, ecart)) }
+            SwiftUI.Section { posee(ligne) }
                 .listSectionSpacing(0)
         }
     }
 
     private func posee(_ ligne: some View) -> some View {
         ligne.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden).id(id)
+    }
+}
+
+/// Dans une ligne qui va d'un bord de l'écran à l'autre, met le contenu au bord des cartes. C'est la marge des listes d'iOS : 20 points sur
+/// les grands iPhone (dès 414 points de large), 16 sur les autres (`scenePadding` n'en met que 16 partout).
+private struct AuBordDesCartes: Layout {
+    private func marge(_ largeur: CGFloat) -> CGFloat { largeur >= 414 ? 20 : 16 }
+
+    private func place(_ proposition: ProposedViewSize, _ largeur: CGFloat) -> ProposedViewSize {
+        ProposedViewSize(width: max(0, largeur - 2 * marge(largeur)), height: proposition.height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let contenu = subviews.first else { return .zero }
+        guard let largeur = proposal.width, largeur.isFinite else { return contenu.sizeThatFits(proposal) }
+        return CGSize(width: largeur, height: contenu.sizeThatFits(place(proposal, largeur)).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.minX + marge(bounds.width), y: bounds.minY), proposal: place(proposal, bounds.width))
     }
 }
 

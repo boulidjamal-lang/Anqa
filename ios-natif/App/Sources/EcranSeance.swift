@@ -369,7 +369,8 @@ struct EcranSeance: View {
             // (`renderVitrineMuscu`).
             if let corps = modele.corps, corps.commencee || modele.enSeance {
                 SectionAstuce(affichee: astuce, id: "seance-corps", defiler: defiler)
-                semaine(modele, corps)
+                // Sans séance en cours, elle suit la rangée des gymbros, qui a déjà son écart en bas.
+                semaine(modele, corps, suite: !modele.enSeance && astuce?.astuce.id != "seance-corps")
             }
             // Pendant une séance, aucune autre n'est proposée.
             if !modele.enSeance {
@@ -392,7 +393,9 @@ struct EcranSeance: View {
                 semaine(modele, corps)
             }
             SectionAstuce(affichee: astuce, id: "seance-programmes", defiler: defiler)
-            SurLeFond(id: "programmes", ecart: EcartOnglet.cartes) {
+            // Juste sous « Ta semaine », qui a déjà son écart en bas.
+            let sousLaSemaine = modele.corps.map { modele.enSeance || !$0.commencee } ?? false
+            SurLeFond(id: "programmes", ecart: EcartOnglet.cartes, suite: sousLaSemaine && astuce?.astuce.id != "seance-programmes") {
                 VStack(alignment: .leading, spacing: 10) {
                     TitreSurFond(texte: "Mes programmes").padding(.bottom, 2)
                     if modele.programmes.isEmpty {
@@ -506,8 +509,8 @@ struct EcranSeance: View {
             }
     }
 
-    private func semaine(_ modele: ModeleSeance, _ corps: Carnet.CorpsSemaine) -> some View {
-        SurLeFond(id: "semaine", ecart: EcartOnglet.cartes) {
+    private func semaine(_ modele: ModeleSeance, _ corps: Carnet.CorpsSemaine, suite: Bool = false) -> some View {
+        SurLeFond(id: "semaine", ecart: EcartOnglet.cartes, suite: suite) {
             SemaineMuscu(corps: corps, femme: modele.femme) { application.progresDemande = "muscu" }
         }
     }
