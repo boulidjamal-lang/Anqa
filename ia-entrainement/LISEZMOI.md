@@ -1,10 +1,10 @@
 # Entraîner Gemma sur des photos de repas
 
-`Gemma_repas_Askesis.ipynb` est un notebook pour Kaggle ou Google Colab (carte graphique T4 gratuite), réglé pour le quatrième entraînement (plus bas). Il :
+`Gemma_repas_Askesis.ipynb` est un notebook pour Kaggle ou Google Colab (carte graphique T4 gratuite), réglé pour le cinquième entraînement (plus bas). Il :
 
 1. entraîne Gemma 4 E2B (LoRA, Unsloth) au format exact de l'app (consigne de `MoteurGemma.analyserRepas`, schéma JSON), en repartant du dernier entraînement ;
 2. n'apprend pas ce que les photos ne disent pas : type, nom du repas, x et y partout ; et, selon la source, les grammes ou les valeurs pour 100 g ;
-3. compare Gemma avant et après sur des repas jamais vus, source par source. Il s'arrête s'il ne fait pas mieux que le Gemma de l'app ;
+3. compare Gemma avant et après sur des repas jamais vus, source par source. S'il ne fait pas mieux que le Gemma de l'app, rien n'est converti ni envoyé, et le notebook finit sans erreur (l'entraînement reste dans sa sortie) ;
 4. arrête l'entraînement de lui-même au bout de `HEURES_MAX` heures (10 par défaut) pour que la suite finisse avant la limite de 12 h de Kaggle. L'entraînement est gardé dans `/kaggle/working` ;
 5. convertit Gemma en MLX, vérifie qu'il est rangé exactement comme `mlx-community/gemma-4-e2b-it-4bit` à la révision de l'app (mêmes 2 511 tenseurs, mêmes fichiers d'accompagnement), puis passe ses couches de langue en 6 bits et retire l'audio.
 6. l'envoie sur le compte Hugging Face de l'utilisateur, avec la licence de la donnée la plus stricte : CC BY-NC-SA 4.0 avec les sources cochées aujourd'hui (pas d'usage commercial). Le jeton `HF_TOKEN` vient des Secrets de Kaggle ou de Colab.
@@ -84,6 +84,36 @@ Le choix des photos (`suisse/`, dossier de travail donné par `SUISSE`) : `index
 
 Ne pas apprendre « type : recette » pour tous les repas de plusieurs aliments : dans l'app, ce mot change le bouton en « Créer la recette et l'ajouter ».
 
+## Cinquième entraînement (préparé le 26 décembre 2026, à lancer après le quatrième)
+
+Le but : que Gemma pèse mieux les repas de plusieurs aliments. Il y manquait des assiettes dont chaque aliment est pesé.
+
+| Photos | Combien | Ce que Gemma y apprend |
+|---|---|---|
+| **Flavoria** (université de Turku, Finlande ; CC BY 4.0) : un self où chaque plat est posé sur une balance, 5 aliments par assiette | 747 assiettes, montrées 2 fois | noms et grammes |
+| **FLIC** (universités de Milan-Bicocca et de Parme, Italie ; CC BY 4.0) : plateaux de cantine, pleins puis avec les restes | 322 plateaux, montrés 2 fois | noms et grammes |
+| **MyFoodRepo** (Suisse) : aucune des 5 600 photos du quatrième | 2 432 | noms |
+| **Nutrition5k** de côté : une autre caméra pour chaque assiette | 1 900 | tout |
+| **Nutrition5k** du dessus : d'autres assiettes qu'au quatrième, retournées | 950 | tout |
+| **Food Portion Benchmark** : aucune des photos des troisième et quatrième | 700 | noms et grammes |
+| SNAPMe, JFB, NutritionVerse-Real, SimpleFood45 : les mêmes, en miroir | 2 457 | comme avant |
+
+Environ 10 600 exemples, dont un sur dix d'un seul aliment : 5 à 6 h d'entraînement, 9 h en tout.
+
+- La deuxième photo d'une assiette de Flavoria (détourée en rond sur fond noir) est tournée au hasard et posée sur une table, avec son ombre (`sur_table`) : elle ressemble à une photo de téléphone. Celle d'un plateau de FLIC est retournée.
+- Ce qui se voit sans avoir été pesé (surtout les sauces en libre-service de Flavoria, 214 assiettes en tout) est nommé, et ses grammes ne s'apprennent pas (`"grams:mayonnaise"` dans `masquer`, `champs_caches` cellule 7).
+- Les étiquettes de Flavoria ont été comparées aux photos : un classifieur par aliment et par jour montre les assiettes où l'étiquette et la photo se contredisent (`flavoria_controle.py`), regardées une par une. Une centaine d'assiettes corrigées, et onze jours où un bac de crudités ne contenait pas ce que disait le menu (`flavoria_corrections.txt`).
+- La comparaison garde les 295 repas aux calories connues et les 60 repas suisses, et y ajoute 62 assiettes de Flavoria et 50 plateaux de FLIC, de jours jamais montrés. Elle sépare calories connues et poids connus, et dit quelle part du vrai poids Gemma annonce.
+- L'envoi est permis si l'erreur sur les calories baisse d'au moins 5 % ; ou si elle ne monte pas (à 2 % près) et que Gemma retrouve au moins 5 points d'aliments de plus (repas suisses et cantines) ou se trompe d'au moins 10 % de moins sur les poids. La référence est la meilleure des deux : « Avant », ou les 180 kcal du troisième entraînement.
+- Un gros téléchargement coupé reprend où il en était. Flavoria n'est lu que par morceaux (1,4 Go sur 2,6). Si Zenodo ou Google Drive ne répondent pas, l'entraînement continue sans ces photos et le dit.
+
+Le choix des photos (`cantines/`, dossier de travail donné par `CANTINES`) : `flavoria_index.py` et `flavoria_lire.py` (les photos de l'archive, les pesées de chaque plateau), `flavoria_choisir.py` (les associer, écarter les pesées invraisemblables), `flavoria_bras.py` (la photo la plus dégagée de chaque repas), `flavoria_finir.py` (assiettes cachées écartées, sauces ajoutées, corrections), `flic_choisir.py` (menu de chaque jour vérifié à l'œil), `suisse_2.py` (les photos suisses restantes, tri un peu moins sévère), `ecrire_choix.py` (les listes collées dans le notebook). Les noms français de Flavoria sont dans `flavoria_noms_fr.txt` ; `sortes.txt` donne à chaque plat des valeurs courantes pour 100 g, que Gemma lit sans les apprendre.
+
 ## Écarté
 
 - **MM-Food-100K** (Hugging Face) : licence OpenRAIL-M réservée à l'usage non commercial, et des valeurs grossières (par exemple 300 g de poulet frit annoncés à 400 kcal) qui apprendraient des erreurs à Gemma.
+- **FoodLogAthl-218** (Japon) : réservé aux universités. **UTokyoFood3D** : formulaire qui demande d'appartenir à une université.
+- **Intake24**, repas nordiques, **LeFood-Set** : photos derrière une connexion ou un contrôle anti-robot, donc pas téléchargeables par le notebook.
+- **CGMacros** : pas de noms d'aliments. **NutriConv**, **PANCAKE** : trop peu de photos, trop petites. **DishSeg24K** (cantines chinoises) : noms sans poids, cuisine éloignée de celle de l'app.
+- **ASA24** (ministère américain, 17 146 photos de portions, chacune à un poids connu) : un seul aliment détouré par photo, 307 × 230 pixels au plus. Possible plus tard pour les portions.
+- **foodv2** (Turquie) : photos prises sur des sites de livraison.

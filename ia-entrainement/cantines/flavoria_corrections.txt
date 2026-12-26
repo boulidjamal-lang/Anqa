@@ -1,0 +1,119 @@
+# Ce qu'on voit contre ce que dit la balance (vu à l'œil). D'abord assiette par assiette (« + » visible sans pesée, « − » pesé mais absent de la photo,
+# « x » écartée, « a → b » un autre aliment), puis bac par bac : le nom prévu au menu n'était pas toujours ce qu'il y avait dedans ce jour-là.
+1 − salade de pâtes ; − chou rouge et carottes râpés ; − concombre et mandarine ; + tzatziki
+51 + tzatziki
+59 − maïs ; − concombre et mandarine ; + tzatziki
+74 + tzatziki
+78 + tzatziki
+79 + tzatziki
+82 + tzatziki
+89 + tzatziki
+93 + tzatziki
+98 + tzatziki
+108 + tzatziki
+117 + tzatziki
+134 + tzatziki
+135 + tzatziki
+160 + tzatziki
+184 + tzatziki
+323 + tzatziki
+427 + tzatziki
+428 + tzatziki
+532 + tzatziki
+209 + pita aux falafels ; + tzatziki
+212 − cornichons
+327 + salade verte
+584 + carottes râpées
+714 − cornichons
+779 + cornichons
+817 + cornichons
+396 + pâtes
+550 + purée de pommes de terre
+211 + chou râpé ; + salade de pâtes
+588 chou râpé → carottes râpées
+228 + salade verte
+393 − cornichons
+659 + lasagnes à la bolognaise
+724 + boulettes de poisson
+198 + concombre et mandarine
+448 + salade de pâtes
+593 + gratin dauphinois
+247 + maïs, haricots et chou-fleur ; + salade verte
+257 + poisson pané
+243 + salade verte
+252 + salade verte
+260 + salade verte
+352 + brocoli et chou-fleur
+452 + riz
+520 + carottes et chou râpés
+617 x
+169 − petits pois, maïs et carottes
+273 + pommes de terre à l'eau
+332 + petits pois, maïs et carottes
+530 + concombre
+552 − petits pois, maïs et carottes
+614 − petits pois, maïs et carottes ; + concombre
+664 − steaks hachés ; − pommes de terre à l'eau
+33 + tortilla ; + salade verte
+298 + poitrine de porc
+483 + poitrine de porc
+296 + betteraves
+321 + ragoût de bœuf
+457 + haricots
+473 − betteraves ; − carottes râpées ; + carottes râpées ; + salade verte
+503 + paella aux fruits de mer
+633 x
+723 + paella aux fruits de mer
+810 + carottes râpées ; + salade verte
+250 + carottes et chou râpés
+613 + riz
+731 + ananas et orange
+214 + porc sauce barbecue
+435 + nouilles sautées au poulet
+800 + nouilles sautées au poulet
+207 − tomates et oignons
+217 + potatoes
+361 − pâtes
+397 + carottes et radis râpés
+632 + salade verte
+681 + carottes et radis râpés
+818 + salade verte
+653 + olives ; + salade verte ; + tomates
+734 − maïs et choux de Bruxelles
+66 + salade verte
+225 + confiture d'airelles
+137 + confiture d'airelles
+289 + confiture d'airelles
+181 − betteraves
+413 − chou rouge et carottes râpés
+733 + purée de pommes de terre ; + maïs et pastèque ; + olives
+595 + cornichons
+408 − burger aux pois chiches
+84 + sauce blanche
+63 − chou râpé
+94 x
+527 + poitrine de porc
+566 + salade de pâtes
+696 + tomates et haricots
+459 + chou rouge et carottes râpés ; + salade verte
+549 − maïs
+149 + pommes de terre à l'eau
+13 − salade verte ; − carottes et chou râpés
+122 − brocoli et chou-fleur ; − salade verte ; − carottes et chou râpés
+545 + salade verte
+441 + courgette et orange
+666 − betteraves
+589 + carottes et chou râpés
+339 + carottes et chou râpés
+805 + tomates et oignons
+2020-10-20 chou râpé → chou rouge et carottes râpés
+2020-10-21 chou râpé → chou rouge râpé
+2020-10-26 tomates et haricots → tomates et haricots verts
+2020-10-28 chou râpé → chou rouge râpé
+2020-10-29 brocoli et chou-fleur → choux de Bruxelles et poivron ; cornichons → betteraves ; chou rouge et carottes râpés → carottes et chou râpés
+2020-10-30 maïs et pastèque → maïs
+2020-11-03 carottes et chou râpés → chou rouge et carottes râpés
+2020-11-04 petits pois, maïs et carottes → petits pois ; concombre → concombre et pastèque ; carottes et chou râpés → chou blanc râpé ; carottes râpées → chou rouge et carottes râpés
+2020-11-09 haricots → haricots verts
+2020-11-10 concombre et pastèque → concombre ; carottes et chou râpés → chou rouge et carottes râpés
+2020-11-11 carottes et chou râpés → chou rouge râpé ; brocoli et tomates → brocoli
