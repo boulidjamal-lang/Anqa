@@ -393,39 +393,43 @@ struct EcranSeance: View {
             }
             SectionAstuce(affichee: astuce, id: "seance-programmes", defiler: defiler)
             Section {
-                if modele.programmes.isEmpty {
-                    Text("Aucun programme pour l’instant. Lance une séance vide : tu pourras en faire un programme à la fin.")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.gris)
-                } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
-                            ForEach(modele.programmes) { programme in
-                                Button {
-                                    apercu = modele.apercu(programme.rang)
-                                } label: {
-                                    VignetteProgramme(programme: programme, femme: modele.femme)
-                                }
-                                .buttonStyle(.plain)
-                                .contextMenu {
-                                    Button { modele.modifierProgramme(programme.id) } label: { Label("Modifier", systemImage: "pencil") }
-                                    Button { modele.dupliquerProgramme(programme.id) } label: { Label("Dupliquer", systemImage: "plus.square.on.square") }
-                                    Button(role: .destructive) { modele.demanderSuppression(programme: programme.id) } label: { Label("Supprimer", systemImage: "trash") }
+                VStack(alignment: .leading, spacing: 10) {
+                    TitreSurFond(texte: "Mes programmes").padding(.bottom, 2)
+                    if modele.programmes.isEmpty {
+                        Text(modele.enSeance ? "Aucun programme pour l’instant. À la fin de ta séance, tu pourras en faire un."
+                             : "Aucun programme pour l’instant. Lance une séance vide : tu pourras en faire un programme à la fin.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.gris)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(modele.programmes) { programme in
+                                    Button {
+                                        apercu = modele.apercu(programme.rang)
+                                    } label: {
+                                        VignetteProgramme(programme: programme, femme: modele.femme)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .contextMenu {
+                                        Button { modele.modifierProgramme(programme.id) } label: { Label("Modifier", systemImage: "pencil") }
+                                        Button { modele.dupliquerProgramme(programme.id) } label: { Label("Dupliquer", systemImage: "plus.square.on.square") }
+                                        Button(role: .destructive) { modele.demanderSuppression(programme: programme.id) } label: { Label("Supprimer", systemImage: "trash") }
+                                    }
                                 }
                             }
                         }
-                        .padding(.vertical, 2)
+                        // La rangée file jusqu'au bord de l'écran : le programme suivant y dépasse.
+                        .scrollClipDisabled()
+                        Text("Appui long sur un programme : le modifier, le dupliquer, le supprimer.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.gris)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
                 }
-            } header: {
-                // Au même bord que « Ta semaine » et que les cartes : iOS rentre ses titres de 16 points.
-                Text("Mes programmes").padding(.leading, -16)
-            } footer: {
-                if !modele.programmes.isEmpty {
-                    Text("Appui long sur un programme : le modifier, le dupliquer, le supprimer.").padding(.leading, -16)
-                }
+                .padding(.vertical, 4)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
             // Les actions dans leur propre bloc : collées sous les vignettes (fond transparent), leur fond gris commençait
             // sans coins arrondis, sous un trait.
@@ -529,6 +533,32 @@ struct EcranSeance: View {
     private func demarrer(_ programme: String?, _ modele: ModeleSeance) {
         modele.demarrer(programme: programme)
         if modele.question == nil && modele.enCours { enGrand = true }
+    }
+}
+
+/// Le titre d'une partie posée sur le fond de l'onglet (« Ta semaine », « Mes programmes »), au bord des cartes : iOS met les siens en
+/// retrait, d'une distance qui change avec sa version.
+struct TitreSurFond: View {
+    let texte: String
+    /// Un compte, à droite (« 58 séries · 2 séances »).
+    var compte = ""
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(texte)
+                .font(.system(size: 18, weight: .heavy, design: .rounded))
+                .foregroundStyle(Theme.encre)
+            Spacer(minLength: 0)
+            if !compte.isEmpty {
+                Text(compte)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.gris)
+            }
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

@@ -21,20 +21,7 @@ struct SemaineMuscu: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Ta semaine")
-                    .font(.system(size: 18, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Theme.encre)
-                Spacer(minLength: 0)
-                if corps.series > 0 {
-                    Text(compte(corps.series, corps.seances))
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.gris)
-                }
-            }
-            .lineLimit(1)
-            .accessibilityElement(children: .combine)
+            TitreSurFond(texte: "Ta semaine", compte: corps.series > 0 ? compte(corps.series, corps.seances) : "")
             PlancheCorps(planche: corps.planche, femme: femme, zones: corps.zones, aide: "Ouvre le détail de la musculation dans Progrès") { _ in ouvrir() }
             if corps.series == 0 {
                 Text(corps.seriesPrecedentes > 0
