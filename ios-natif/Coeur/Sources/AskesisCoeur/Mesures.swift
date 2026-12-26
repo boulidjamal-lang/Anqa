@@ -69,7 +69,9 @@ extension Depot {
     /// dernière demande confirmation.
     public func alerte(_ s: SaisieMesures, aujourdHui: String, verifie: Bool = false) -> SaisieRapide.Alerte? {
         func fr(_ x: Double) -> String { JSONValeur.nombreFr(x, decimales: 1) }
-        func refus(_ texte: String) -> SaisieRapide.Alerte { .init(texte: texte, refus: true) }
+        // Un nombre ne se sépare pas de son unité en fin de ligne.
+        func colle(_ texte: String) -> String { ["%", "kg", "cm", "?", ":", "»"].reduce(texte.replacingOccurrences(of: "« ", with: "«\u{a0}")) { $0.replacingOccurrences(of: " " + $1, with: "\u{a0}" + $1) } }
+        func refus(_ texte: String) -> SaisieRapide.Alerte { .init(texte: colle(texte), refus: true) }
         var questions: [String] = []
         let poids = SaisieMesures.nombre(s.poids)
         if poids == nil && !Repas.rogner(s.poids).isEmpty { return refus("Poids total : « \(s.poids) » n'est pas un nombre.") }
@@ -105,7 +107,7 @@ extension Depot {
             }
         }
         if verifie || questions.isEmpty { return nil }
-        return .init(texte: questions.joined(separator: "\n\n"), refus: false)
+        return .init(texte: colle(questions.joined(separator: "\n\n")), refus: false)
     }
 
     /// Enregistre les mesures tapées, sauf si l'une est impossible ou étonne (`verifie` : elle vient d'être confirmée).

@@ -741,7 +741,13 @@ extension ReglesMesuresTests {
             d.aujourdHui = { auj }
             var s = d.ouvrirMesures(jour: auj, aujourdHui: auj)
             changer(&s)
-            return (d.valider(s, aujourdHui: auj, verifie: verifie), d)
+            // Les espaces insécables (« 18 % » d'un seul tenant) se lisent ici comme des espaces.
+            func lisible(_ t: String) -> String { t.replacingOccurrences(of: "\u{a0}", with: " ") }
+            switch d.valider(s, aujourdHui: auj, verifie: verifie) {
+            case .refus(let t): XCTAssertFalse(t.contains(" %") || t.contains(" kg"), t); return (.refus(lisible(t)), d)
+            case .question(let t): XCTAssertFalse(t.contains(" %") || t.contains(" kg"), t); return (.question(lisible(t)), d)
+            case let suite: return (suite, d)
+            }
         }
         func refus(_ texte: String, _ changer: (inout SaisieMesures) -> Void, ligne: UInt = #line) {
             let r = essai(changer)
