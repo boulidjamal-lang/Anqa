@@ -214,6 +214,7 @@ extension Calculs {
         let lisse = moyenneGlissante(series.poids, 7)
         func bonSens(_ d: Double?) -> String {
             guard let d, !(abs(d) < 0.1) else { return "" }
+            if d < 0 && perteDeconseillee(dernierPoidsConnu(aujourdHui)) { return "" }
             if objectif == "seche" || objectif == "recomposition" { return d < 0 ? "bon" : "mauvais" }
             return objectif == "masse" ? (d > 0 ? "bon" : "mauvais") : ""
         }

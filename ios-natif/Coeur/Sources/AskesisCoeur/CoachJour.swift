@@ -706,7 +706,11 @@ extension Calculs {
             if let rythme, actuel > 0 {
                 let sens: Double = vise.map { $0 - actuel > 0 ? 1 : $0 - actuel < 0 ? -1 : 0 } ?? (objectif == "seche" ? -1 : objectif == "masse" ? 1 : 0)
                 let r = abs(rythme), verbe = rythme < 0 ? "perds" : "prends"
-                if sens == 0 {
+                if sens < 0 && perteDeconseillee(t.poids) {
+                    if rythme <= -0.1 {
+                        ajouter("poids", 42, "poids", "Tu perds <b>\(kg(r))\u{a0}kg par semaine</b> : ce n'est pas conseillé \(mineur ? "avant 18 ans" : "à ton poids"). Remonte un peu tes calories.")
+                    }
+                } else if sens == 0 {
                     if r >= 0.25 { ajouter("poids", 22, "poids", "Tu \(verbe) <b>\(kg(r))\u{a0}kg par semaine</b> ces 4 dernières semaines, alors que tu vises le maintien.",
                                             court: "Tu \(verbe) <b>\(kg(r))\u{a0}kg par semaine</b> alors que tu vises le maintien.") }
                 } else if (rythme == 0 ? 0 : rythme < 0 ? -1.0 : 1.0) == sens && r >= 0.1 {

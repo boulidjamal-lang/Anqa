@@ -1150,6 +1150,37 @@ final class ReglesTendanceTests: XCTestCase {
         }
     }
 
+    /// Perdre du poids n'est ni félicité ni conseillé à une personne déjà maigre, ou mineure.
+    func testLeCoachNePoussePasAMaigrirQuiNeDoitPas() throws {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let auj = "2026-12-25"
+        func lu(_ poids: Double, age: Double, pente: Double, ajustement: Bool = true) -> (coach: String?, tuile: String?) {
+            var c = Coffre()
+            c.profil = ["height": 178, "age": .nombre(age), "gender": "m", "weight": .nombre(poids)]
+            if !ajustement { c.profil["ajustementBalance"] = .bool(false) }
+            c.journees = ["2026-10-01": ["goal": "seche", "meals": [:]]]
+            for k in 0..<60 { c.journees[Jours.decaler(auj, -k)] = ["weight": .nombre(MathJS.arrondi((poids + Double(k) * pente) * 10) / 10)] }
+            let calculs = Calculs(coffre: c, aujourdHui: auj), carnet = Carnet(coffre: c)
+            let coach = calculs.constatsCoach(ContexteCoach(jour: auj, carnet: carnet, aliments: [], maintenant: Date(timeIntervalSince1970: 1_798_200_000))).first { $0.cle == "poids" }
+            return (coach?.texte, calculs.progresResume(calculs.seriesProgres(), .jours30, carnet: carnet).tuiles.first { $0.titre == "Poids" }?.sens)
+        }
+        let adulte = lu(75, age: 29, pente: 0.05)
+        XCTAssertTrue(try XCTUnwrap(adulte.coach).contains("Tu perds"))
+        XCTAssertFalse(try XCTUnwrap(adulte.coach).contains("conseillé"))
+        XCTAssertEqual(adulte.tuile, "bon")
+        let maigre = lu(55, age: 29, pente: 0.05)
+        XCTAssertTrue(try XCTUnwrap(maigre.coach).hasSuffix("ce n'est pas conseillé à ton poids. Remonte un peu tes calories."), maigre.coach ?? "")
+        XCTAssertEqual(maigre.tuile, "")
+        let mineur = lu(75, age: 16, pente: 0.05)
+        XCTAssertTrue(try XCTUnwrap(mineur.coach).hasSuffix("ce n'est pas conseillé avant 18 ans. Remonte un peu tes calories."), mineur.coach ?? "")
+        XCTAssertEqual(mineur.tuile, "")
+        // Un poids qui ne bouge plus : « 100 à 150 kcal de moins par jour » ne vaut que pour l'adulte de poids normal.
+        XCTAssertTrue(try XCTUnwrap(lu(75, age: 29, pente: 0, ajustement: false).coach).contains("kcal de moins par jour"))
+        XCTAssertNil(lu(55, age: 29, pente: 0, ajustement: false).coach)
+        XCTAssertNil(lu(75, age: 16, pente: 0, ajustement: false).coach)
+    }
+
     func testLePremierDuMoisSEcrit1er() {
         XCTAssertEqual(DatesFr.apresLe("1 févr. 2027"), "1 févr. 2027", "comme l'appli web")
         Regles.natives = true

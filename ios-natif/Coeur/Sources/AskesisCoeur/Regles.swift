@@ -89,7 +89,10 @@ extension Calculs {
         return MathJS.arrondi(Regles.deficit * Swift.min(1, Swift.max(0, part)) * 100) / 100
     }
 
-    private var mineur: Bool {
+    /// Perdre du poids n'est pas conseillé à cette personne (maigreur, ou moins de 18 ans) : l'app ne l'en félicite pas et ne l'y pousse pas.
+    func perteDeconseillee(_ poids: Double) -> Bool { Regles.natives && deficitSeche(poids) == 0 }
+
+    var mineur: Bool {
         let age = MathJS.nombre(profil["age"])
         return age > 0 && age < Regles.majorite
     }
