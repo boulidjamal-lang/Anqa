@@ -199,6 +199,31 @@ extension ButtonStyle where Self == BoutonOlivePetit {
     static var petit: BoutonOlivePetit { BoutonOlivePetit() }
 }
 
+/// Une partie d'une liste posée sur le fond, sans carte (les anneaux du jour, la chaussure et la gourde, « Ta semaine », les programmes).
+/// L'écart avec ses voisines est dans sa ligne : ce qui en dépasse un peu, comme l'eau qu'on verse, n'est pas coupé. Et la ligne va d'un
+/// bord de l'écran à l'autre : iOS rogne le contenu aux coins arrondis de ses blocs (la première lettre d'un titre, la dernière d'un nombre).
+struct SurLeFond<Contenu: View>: View {
+    /// Pour y faire défiler la liste (`scrollTo`).
+    let id: String
+    let ecart: CGFloat
+    @ViewBuilder let contenu: Contenu
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            SwiftUI.Section { posee(contenu.padding(.vertical, ecart).scenePadding(.horizontal)) }
+                .listSectionSpacing(0)
+                .listSectionMargins(.horizontal, 0)
+        } else {
+            SwiftUI.Section { posee(contenu.padding(.vertical, ecart)) }
+                .listSectionSpacing(0)
+        }
+    }
+
+    private func posee(_ ligne: some View) -> some View {
+        ligne.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden).id(id)
+    }
+}
+
 extension View {
     /// Une carte d'Olive : fond blanc arrondi et ombre pleine en bas.
     func carteOlive(_ rayon: CGFloat = 24, fond: Color = Theme.carte, ombre: Color = Theme.ombreCarte) -> some View {

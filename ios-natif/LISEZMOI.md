@@ -556,16 +556,18 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   Les trapèzes du dos sont redessinés dans l'app (`Mannequin.trapezes`, `Tests/generer-trapezes.js`) — la planche du site en fait un
   cerf-volant à bords droits qui découpait les dorsaux en triangles ; ceux de l'app suivent le cou et l'épine de l'omoplate et recouvrent les
   rhomboïdes (symétrie, contour et recouvrement vérifiés par `MannequinTests`).
-  Le dessin est celui de l'app (`RenduMannequin`) : la silhouette entière, tête et cheveux compris (le contour de la planche, qui servait de
-  découpe, s'arrête aux oreilles : `Planche.silhouettes`) en papier, la couleur de chaque muscle travaillé jusqu'à son trait, un peu décalée
-  comme une couleur imprimée (`corps-aplats.json`), puis l'encre, dans le style d'Hector : contour épais dans l'ombre, un seul trait entre deux
-  muscles, hachures le long des fibres, cheveux noirs, visage (images `corps-encre-homme-face`, `-homme-dos`, `-femme-face`, `-femme-dos`). Les
-  mêmes couleurs de papier et d'encre en clair et en sombre (`Encre`), comme la chaussure et la gourde. Tout est calculé d'après les mêmes tracés
-  par `Dessins/corps/encre.py`, à relancer quand la planche ou les trapèzes changent. Les cadres sont ceux de l'app (`Mannequin.cadreDessine`) : un buste montre toute la tête, les jambes partent de la taille, sans les mains.
+  Le dessin est celui de l'app (`RenduMannequin`) : la silhouette en papier, les cheveux châtains (noirs, ils se perdaient sur le fond sombre), la
+  couleur de chaque muscle travaillé jusqu'à son trait, un peu décalée comme une couleur imprimée (`corps-aplats.json` : « papier », « cheveux », puis un
+  tracé par muscle), puis l'encre, dans le style d'Hector : contour épais dans l'ombre, un seul trait entre deux muscles, hachures le long des fibres
+  (images `corps-encre-homme-face`, `-homme-dos`, `-femme-face`, `-femme-dos`). Les mêmes couleurs en clair et en sombre (`Encre`), comme la chaussure et
+  la gourde. Le corps est calculé d'après les tracés de la planche par `Dessins/corps/encre.py`, à relancer quand la planche, les trapèzes ou les têtes
+  changent ; les têtes sont dessinées à la main dans `Dessins/corps/tetes.py` — lui, une frange courte et une barbe ; elle, un chignon haut, qui laisse
+  voir la nuque et les trapèzes — et remplacent celles de la planche. Les cadres sont ceux de l'app (`Mannequin.cadreDessine`) : un buste montre toute la tête, les jambes partent de la taille, sans les mains.
 - **La planche du corps** (`PlancheMuscles.swift`, App : `PlancheCorps.swift`) : face et dos à 150 points de large, posés sur le fond sans carte, et trois noms de
   chaque côté au plus, chacun relié à son muscle comme sur une planche d'anatomie : ses séries sur 7 jours et le début de sa zone idéale (« 8/16 »), la coche quand
   il y est, le rouge au-delà du maximum. À gauche ceux qui se voient de face, à droite ceux du dos ; un muscle visible des deux côtés prend la place libre ;
-  « + 3 autres » pour le reste (`PlancheMusclesTests`). Le point de chaque muscle (`Mannequin.reperes`) est écrit par `Dessins/corps/reperes.js`, à relancer quand
+  « + 3 autres » pour le reste. De haut en bas, les noms suivent le corps, sauf si un trait passait sur le point d'un autre muscle : l'ordre qui l'évite est
+  choisi (`PlancheMuscles.poser`), vérifié pour chaque trio de muscles, homme et femme, du petit iPhone au grand (`PlancheMusclesTests`). Le point de chaque muscle (`Mannequin.reperes`) est écrit par `Dessins/corps/reperes.js`, à relancer quand
   `corps-aplats.json` change. En séance, les noms sont les muscles principaux du programme, et un toucher ouvre la liste de tous ; dans « Ta semaine »
   (`SemaineMuscu.swift`), les plus travaillés ces 7 derniers jours, et un toucher ouvre Progrès. Une seule ligne au-dessus (« 58 séries · 2 séances ») : le reste
   (records, zones, progression) est dans Progrès.
@@ -593,7 +595,7 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   `Dessins/gourde/` : `node export.js`), animée image par image par-dessus le papier (eau en aplat à surface simulée par ressorts, vaguelettes, bulles,
   filet qui tombe, bouchon qui se dévisse, éclat à l'objectif), qui penche avec l'iPhone et clapote quand on le secoue (CoreMotion). Au calme depuis sept secondes, elle s'endort (plus d'image à calculer) ; un geste ou un appui la réveille. Les pas et l'eau sont côte à côte (`CartesRepasVues.swift`) : une chaussure à l'encre, comme Hector,
   qui verdit du talon vers la pointe à mesure qu'on approche des 7 500 pas (des ailes s'ouvrent alors à son talon, celles des sandales d'Hermès ; le
-  dessin et ses deux images viennent de `Dessins/chaussure/` : `node export.js`), et la gourde, posées sur le fond ; à côté de chacune, une tuile avec seulement + au-dessus de − (500 pas ou 250 ml par touche ; tenu, le
+  dessin et ses deux images viennent de `Dessins/chaussure/` : `node export.js`), et la gourde, posées sur le fond ; à côté de chacune, une tuile avec seulement + au-dessus de − (500 pas ou 250 ml par touche, écrits entre les deux ; tenu, le
   bouton continue de plus en plus vite et le total s'écrit une seule fois au lâcher ; un appui annulé par le défilement n'écrit rien) et la valeur en petit
   dessous ; toucher le dessin ouvre la saisie exacte. Le poids se suit dans Progrès › Corps. Le versement lui-même est calculé dans le cœur (`VersementEau.swift`) : chaque
   appui ajoute sa montée à celles en route, l'eau ne s'arrête donc pas quand on appuie encore, et un appui à la fin d'un filet en lance un autre derrière lui (`VersementEauTests`).

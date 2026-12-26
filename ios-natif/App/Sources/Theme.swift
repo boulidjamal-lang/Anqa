@@ -62,6 +62,8 @@ enum Theme {
 /// (Hector seul s'inverse en sombre : ses images ont leur version.) Les outils qui les dessinent sont dans `Dessins`.
 enum Encre {
     static let uiPapier = UIColor(hexa: 0xFFFDF8)
+    /// Les cheveux et la barbe du corps : noirs, ils disparaissaient sur le fond sombre.
+    static let uiCheveux = UIColor(hexa: 0x6B4A3A)
     static let papier = Color(uiColor: uiPapier)
     static let noir = Color(uiColor: UIColor(hexa: 0x17121F))
 }

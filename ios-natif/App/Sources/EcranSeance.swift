@@ -392,7 +392,7 @@ struct EcranSeance: View {
                 semaine(modele, corps)
             }
             SectionAstuce(affichee: astuce, id: "seance-programmes", defiler: defiler)
-            Section {
+            SurLeFond(id: "programmes", ecart: EcartOnglet.cartes) {
                 VStack(alignment: .leading, spacing: 10) {
                     TitreSurFond(texte: "Mes programmes").padding(.bottom, 2)
                     if modele.programmes.isEmpty {
@@ -428,8 +428,6 @@ struct EcranSeance: View {
                     }
                 }
                 .padding(.vertical, 4)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
             }
             // Les actions dans leur propre bloc : collées sous les vignettes (fond transparent), leur fond gris commençait
             // sans coins arrondis, sous un trait.
@@ -509,11 +507,8 @@ struct EcranSeance: View {
     }
 
     private func semaine(_ modele: ModeleSeance, _ corps: Carnet.CorpsSemaine) -> some View {
-        Section {
+        SurLeFond(id: "semaine", ecart: EcartOnglet.cartes) {
             SemaineMuscu(corps: corps, femme: modele.femme) { application.progresDemande = "muscu" }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .id("semaine")
         }
     }
 

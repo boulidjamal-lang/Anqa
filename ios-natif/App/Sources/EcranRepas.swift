@@ -165,11 +165,9 @@ struct EcranRepas: View {
                     .listRowBackground(Color.clear)
             }
             SectionAstuce(affichee: astuce, id: "repas-bilan", defiler: defiler)
-            Section {
+            SurLeFond(id: "resume", ecart: disposition.ecart) {
                 ResumeRepas(modele: modele, detail: { journee = true }, macro: { application.progresDemande = "repas" }, profil: { application.rappelTouche = "profil" })
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteurResume = $0 }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
             }
             // Le coach du jour : un conseil d'après la journée, la semaine, les séances et le poids.
             if !constats.isEmpty {
@@ -198,14 +196,11 @@ struct EcranRepas: View {
             }
             // Les pas (la chaussure) et l'eau (la gourde), côte à côte.
             SectionAstuce(affichee: astuce, id: "repas-stats", defiler: defiler)
-            Section {
+            SurLeFond(id: "suivi", ecart: disposition.ecart) {
                 CarteEauPas(modele: modele, hauteur: disposition.tuile) { mode in
                     // La pesée est toujours celle d'aujourd'hui : elle ne se propose pas sur un autre jour.
                     if mode != .poids || modele.estAujourdHui { saisie = modele.saisie(mode) }
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .id("suivi")
             }
             SectionAstuce(affichee: astuce, id: "repas-plus", defiler: defiler)
             // Tes repas du jour : un rond par repas, reliés par un fil qui avance avec les repas notés. Repliés, ils sont tous là.

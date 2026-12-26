@@ -16,13 +16,8 @@ struct PlancheCorps: View {
     let toucher: (String?) -> Void
     @Environment(\.colorScheme) private var schema
 
-    /// Un des deux dessins, l'écart entre eux, et la ligne « FACE », « DOS » dessous.
-    private static let figure = CGSize(width: 74, height: 153)
-    private static let ecart: CGFloat = 2, pied: CGFloat = 157
-    private static let largeurCorps = 2 * figure.width + ecart
-    static let hauteur: CGFloat = 171
-    /// Le trait tourne juste à côté du corps, à cette distance.
-    private static let coude: CGFloat = 3
+    private static let figure = CGSize(width: PlancheMuscles.largeurFigure, height: PlancheMuscles.hauteurFigure)
+    private static let ecart = CGFloat(PlancheMuscles.ecart), pied = CGFloat(PlancheMuscles.pied), hauteur = CGFloat(PlancheMuscles.hauteur)
     private static let police = UIFont.systemFont(ofSize: 14, weight: .semibold)
 
     private var couleurs: [String: UIColor] {
@@ -31,10 +26,12 @@ struct PlancheCorps: View {
 
     var body: some View {
         GeometryReader { g in
-            let bord = (g.size.width - Self.largeurCorps) / 2
+            let bord = (g.size.width - CGFloat(PlancheMuscles.largeurCorps)) / 2
             // Entre le nom et le corps, il reste toujours un bout de trait.
-            let place = max(40, bord - Self.coude - 17)
-            let poses = poser(planche.gauche, .face, bord: bord, place: place) + poser(planche.droite, .dos, bord: bord, place: place)
+            let place: CGFloat = max(40, bord - 20)
+            let poses = planche.poser(largeur: Double(g.size.width), femme: femme) { nom in
+                Double(min(place, ceil((nom as NSString).size(withAttributes: [.font: Self.police]).width)))
+            }
             ZStack(alignment: .topLeading) {
                 Button { toucher(nil) } label: { corps }
                     .buttonStyle(.pose)
@@ -81,7 +78,7 @@ struct PlancheCorps: View {
                 Text("FACE").frame(width: Self.figure.width)
                 Text("DOS").frame(width: Self.figure.width)
             }
-            .font(.system(size: 11, weight: .bold))
+            .font(.system(size: 10, weight: .bold))
             .tracking(1)
             .foregroundStyle(Theme.gris)
             .frame(height: Self.hauteur - Self.figure.height, alignment: .bottom)
@@ -100,46 +97,7 @@ struct PlancheCorps: View {
 
     // MARK: Les noms
 
-    /// Un nom à sa place : la hauteur de sa première ligne, et son trait, du bout du mot au muscle.
-    private struct Pose: Identifiable {
-        let nom: PlancheMuscles.Nom
-        let aGauche: Bool
-        let y: CGFloat
-        let debut: CGFloat, coude: CGFloat
-        let muscle: CGPoint
-        var id: String { nom.groupe }
-    }
-
-    private func poser(_ noms: [PlancheMuscles.Nom], _ vue: Mannequin.Vue, bord: CGFloat, place: CGFloat) -> [Pose] {
-        guard let cadre = Mannequin.planche(femme: femme)?.cadres[vue] else { return [] }
-        // Le dessin entier dans son rectangle, centré, comme `RenduMannequin`.
-        let l = CGFloat(cadre.largeur), h = CGFloat(cadre.hauteur)
-        let s = min(Self.figure.width / l, Self.figure.height / h)
-        let x0 = bord + (vue == .dos ? Self.figure.width + Self.ecart : 0) + (Self.figure.width - l * s) / 2
-        let y0 = (Self.figure.height - h * s) / 2
-        let muscles = noms.map { n in CGPoint(x: x0 + CGFloat(n.x - cadre.x) * s, y: y0 + CGFloat(n.y - cadre.y) * s) }
-        let hauteurs = Self.repartir(muscles.map(\.y))
-        let largeur = 2 * bord + Self.largeurCorps, aGauche = vue == .face
-        return noms.indices.map { i in
-            let mot = min(place, ceil((noms[i].nom as NSString).size(withAttributes: [.font: Self.police]).width)) + 7
-            return Pose(nom: noms[i], aGauche: aGauche, y: hauteurs[i], debut: aGauche ? mot : largeur - mot,
-                        coude: aGauche ? bord - Self.coude : largeur - bord + Self.coude, muscle: muscles[i])
-        }
-    }
-
-    /// La hauteur de chaque nom : un peu au-dessus de son muscle, assez loin des autres, et tous au-dessus du bas de la planche.
-    private static func repartir(_ muscles: [CGFloat]) -> [CGFloat] {
-        guard !muscles.isEmpty else { return [] }
-        let haut: CGFloat = 14, bas: CGFloat = 112, n = CGFloat(muscles.count - 1)
-        let pas = n > 0 ? min(64, (bas - haut) / n) : 0
-        var y = min(max(muscles[0] - 14, haut), bas - n * pas)
-        return muscles.indices.map { i in
-            if i > 0 { y = min(max(y + pas, muscles[i] - 14), bas - (n - CGFloat(i)) * pas) }
-            return y
-        }
-    }
-
-    private func etiquette(_ p: Pose, place: CGFloat) -> some View {
+    private func etiquette(_ p: PlancheMuscles.Pose, place: CGFloat) -> some View {
         let n = p.nom, bord: Alignment = p.aGauche ? .leading : .trailing
         return VStack(alignment: p.aGauche ? .leading : .trailing, spacing: 0) {
             Text(n.nom)
@@ -170,15 +128,15 @@ struct PlancheCorps: View {
     }
 
     /// Les traits, en encre sur un liseré du fond : ils se lisent aussi en passant sur le corps.
-    private func traits(_ poses: [Pose], largeur: CGFloat) -> some View {
+    private func traits(_ poses: [PlancheMuscles.Pose], largeur: CGFloat) -> some View {
         let lignes = Path { chemin in
             for p in poses {
                 chemin.move(to: CGPoint(x: p.debut, y: p.y))
                 chemin.addLine(to: CGPoint(x: p.coude, y: p.y))
-                chemin.addLine(to: p.muscle)
+                chemin.addLine(to: CGPoint(x: p.muscle.x, y: p.muscle.y))
             }
         }
-        func points(_ r: CGFloat) -> Path {
+        func points(_ r: Double) -> Path {
             Path { chemin in for p in poses { chemin.addEllipse(in: CGRect(x: p.muscle.x - r, y: p.muscle.y - r, width: 2 * r, height: 2 * r)) } }
         }
         return ZStack {

@@ -76,4 +76,46 @@ final class PlancheMusclesTests: XCTestCase {
             for cote in [p.gauche, p.droite] { XCTAssertEqual(cote.map(\.y), cote.map(\.y).sorted()) }
         }
     }
+
+    /// Les traits, pour chaque trio de muscles de chaque côté, des petits iPhone aux grands : aucun ne passe sur le point d'un autre
+    /// muscle (il reste un point et demi de fond entre les deux encres) ni ne croise un autre trait, et les noms ont chacun leur place.
+    func testLesTraitsNeSeGenentPas() throws {
+        let largeurs = ["Épaules": 54.0, "Pectoraux": 69, "Triceps": 48, "Dos": 27, "Quadriceps": 76, "Fessiers": 56, "Ischio-jambiers": 101, "Biceps": 44, "Abdominaux": 81, "Mollets": 50, "Avant-bras": 71]
+        var genes: [String] = []
+        for femme in [false, true] {
+            for vue in Mannequin.Vue.allCases {
+                let points = try XCTUnwrap(Mannequin.reperes[femme]?[vue]).sorted { $0.key < $1.key }
+                for i in points.indices { for j in points.indices where j >= i { for k in points.indices where k >= j {
+                    let trio = Set([i, j, k]).map { points[$0] }.sorted { $0.value.y < $1.value.y }
+                    let noms = trio.map { PlancheMuscles.Nom(groupe: $0.key, nom: Bibliotheque.nomGroupe($0.key), series: "9", zone: "mev", etat: .avant("12"), x: $0.value.x, y: $0.value.y, lu: "") }
+                    let p = PlancheMuscles(gauche: vue == .face ? noms : [], droite: vue == .dos ? noms : [])
+                    for largeur in [343.0, 370, 400] {
+                        let poses = p.poser(largeur: largeur, femme: femme) { largeurs[$0] ?? 70 }
+                        XCTAssertEqual(poses.count, noms.count)
+                        for (a, b) in zip(poses, poses.dropFirst()) { XCTAssertGreaterThanOrEqual(b.y - a.y, 48.9) }
+                        for a in poses {
+                            XCTAssertTrue((14.0...112).contains(a.y))
+                            for b in poses where b.id != a.id {
+                                let d = PlancheMuscles.distance(b.muscle, .init(x: a.coude, y: a.y), a.muscle)
+                                if d < 4.5 || PlancheMuscles.seCroisent(.init(x: a.coude, y: a.y), a.muscle, .init(x: b.coude, y: b.y), b.muscle) {
+                                    genes.append("\(femme ? "femme" : "homme") \(vue) \(Int(largeur)) : \(a.id) sur \(b.id) (\(noms.map(\.groupe).joined(separator: ", "))) \((d * 10).rounded() / 10)")
+                                }
+                            }
+                        }
+                    }
+                } } }
+            }
+        }
+        XCTAssertEqual(genes, [])
+    }
+
+    /// Les pectoraux sont entre l'épaule et le biceps : en deuxième, leur trait passait sur le point du biceps ; il passe dessous.
+    func testLeTraitDesPectorauxEviteLeBiceps() {
+        let p = planche([("epaules", 5.5), ("pectoraux", 6.5), ("biceps", 4.5), ("triceps", 7), ("dos", 3)])
+        XCTAssertEqual(noms(p.gauche), ["Épaules", "Pectoraux", "Biceps"])
+        XCTAssertEqual(p.poser(largeur: 370, femme: false) { _ in 60 }.filter(\.aGauche).map(\.nom.nom), ["Épaules", "Biceps", "Pectoraux"])
+        // Sans rien qui gêne, de haut en bas comme les muscles.
+        let q = planche([("pectoraux", 8.5), ("biceps", 11.5), ("avant_bras", 9)])
+        XCTAssertEqual(q.poser(largeur: 370, femme: false) { _ in 60 }.map(\.nom.nom), ["Pectoraux", "Biceps", "Avant-bras"])
+    }
 }

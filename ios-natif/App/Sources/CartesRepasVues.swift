@@ -29,53 +29,43 @@ private struct MesuresTuile {
     var dessin: CGFloat { min(86, hauteur - 8 - 21) }
 }
 
-/// Le + et le −, seuls dans leur tuile : chacun en a une moitié entière.
+/// Le + et le −, seuls dans leur tuile : chacun en a une moitié entière. Pendant un appui, ce qu'il ajoute ou retire s'écrit entre eux.
 private struct PlusMoins: View {
+    let quantite: String?
     let plus: BoutonRepete
     let moins: BoutonRepete
 
     var body: some View {
         VStack(spacing: 0) {
             plus
-            Capsule().fill(Theme.creux).frame(width: 26, height: 1.5)
+            Capsule().fill(Theme.creux).frame(width: 26, height: 1.5).opacity(quantite == nil ? 1 : 0)
             moins
         }
         .frame(width: 54)
         .frame(maxHeight: .infinity)
+        .overlay {
+            if let quantite {
+                Text(quantite)
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.encre)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 3)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: quantite == nil)
         .carteOlive(27)
     }
 }
 
-/// La quantité en cours (« +1 500 pas ») posée en haut à gauche pendant un appui.
-private struct QuantiteEnCours: ViewModifier {
-    let etiquette: String?
-
-    func body(content: Content) -> some View {
-        content
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .topLeading) {
-                if let etiquette {
-                    Text(etiquette)
-                        .font(.system(size: 12, weight: .heavy, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.encre)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Theme.carte, in: Capsule())
-                        .overlay(Capsule().strokeBorder(Theme.encre.opacity(0.1), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
-                        .transition(.opacity)
-                        .accessibilityHidden(true)
-                }
-            }
-            .animation(.easeOut(duration: 0.25), value: etiquette == nil)
-    }
-}
-
-/// « +1 500 pas », « −250 ml », « +1,5 L ».
+/// « +1 500 », « −250 ml », « +1,5 L ».
 private func texteAttente(_ x: Double, pas: Bool) -> String {
     let signe = x < 0 ? "−" : "+", v = abs(x)
-    if pas { return signe + JSONValeur.nombreFr(v, decimales: 0) + "\u{a0}pas" }
+    if pas { return signe + JSONValeur.nombreFr(v, decimales: 0) }
     return signe + (v >= 1000 ? Repas.texteLitres(v) + "\u{a0}L" : JSONValeur.nombreFr(v, decimales: 0) + "\u{a0}ml")
 }
 
@@ -119,10 +109,11 @@ private struct TuilePas: View {
             .buttonStyle(.pose)
             .accessibilityLabel("Pas du jour : \(JSONValeur.nombreFr(pas, decimales: 0)) sur 7\u{a0}500")
             .accessibilityHint("Touche pour noter tes pas")
-            PlusMoins(plus: BoutonRepete(symbole: "plus", libelle: "Ajouter 500 pas", actif: pas < 100_000, tic: { avancer(500) }, valider: valider, annuler: annuler),
+            PlusMoins(quantite: etiquette,
+                      plus: BoutonRepete(symbole: "plus", libelle: "Ajouter 500 pas", actif: pas < 100_000, tic: { avancer(500) }, valider: valider, annuler: annuler),
                       moins: BoutonRepete(symbole: "minus", libelle: "Retirer 500 pas", actif: pas > 0, tic: { avancer(-500) }, valider: valider, annuler: annuler))
         }
-        .modifier(QuantiteEnCours(etiquette: etiquette))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sensoryFeedback(.selection, trigger: tics)
         .sensoryFeedback(.success, trigger: bravo)
         // Un autre jour : ce qui était en cours d'appui ne le suit pas.
@@ -312,6 +303,8 @@ private struct TuileEau: View {
                         .frame(height: 112 * k)
                         .padding(.top, -23 * k)
                         .padding(.bottom, -7 * k)
+                        // Son pied sur la même ligne que celui de la chaussure.
+                        .frame(height: mesures.dessin, alignment: .bottom)
                     Text(Repas.texteLitres(bu) + " / " + modele.eau.litresBesoin + "\u{a0}L" + (atteint ? " ✓" : ""))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .monospacedDigit()
@@ -326,10 +319,11 @@ private struct TuileEau: View {
             .buttonStyle(.pose)
             .accessibilityLabel("Eau bue : \(Repas.texteLitres(bu)) litre sur \(modele.eau.litresBesoin)\(atteint ? ", besoin du jour couvert" : "")")
             .accessibilityHint("Touche pour une autre quantité")
-            PlusMoins(plus: BoutonRepete(symbole: "plus", libelle: "Ajouter 250 ml", actif: bu < 10_000, tic: { avancer(250) }, valider: valider, annuler: annuler),
+            PlusMoins(quantite: etiquette,
+                      plus: BoutonRepete(symbole: "plus", libelle: "Ajouter 250 ml", actif: bu < 10_000, tic: { avancer(250) }, valider: valider, annuler: annuler),
                       moins: BoutonRepete(symbole: "minus", libelle: "Retirer 250 ml", actif: bu > 0, tic: { avancer(-250) }, valider: valider, annuler: annuler))
         }
-        .modifier(QuantiteEnCours(etiquette: etiquette))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sensoryFeedback(.selection, trigger: tics)
         .sensoryFeedback(.success, trigger: bravo)
         .onAppear {

@@ -90,18 +90,20 @@ enum RenduMannequin {
         }
     }
 
-    /// La forme que la couleur de chaque muscle remplit, jusqu'à son trait d'encre : `corps-aplats.json` (« homme-face » → « chest » →
-    /// son tracé), sorti du même dessin que l'encre (`Dessins/corps`).
+    /// Ce qui se peint sous l'encre, sorti du même dessin qu'elle (`Dessins/corps`) : `corps-aplats.json` donne, pour « homme-face »…, la
+    /// silhouette (« papier »), les cheveux (« cheveux »), et la forme de chaque muscle jusqu'à son trait (« chest »…).
     private static let aplats: [String: [String: String]] = {
         guard let adresse = Bundle.main.url(forResource: "corps-aplats", withExtension: "json"), let donnees = try? Data(contentsOf: adresse) else { return [:] }
         return (try? JSONDecoder().decode([String: [String: String]].self, from: donnees)) ?? [:]
     }()
 
-    /// Le corps dans `taille`, comme un SVG « meet », à l'encre comme Hector : le papier, la couleur de chaque groupe travaillé, un peu
-    /// décalée (une couleur imprimée), puis l'encre (`corps-encre-homme-face`… : contour, muscles, hachures, cheveux, visage).
+    /// Le corps dans `taille`, comme un SVG « meet », à l'encre comme Hector : le papier, les cheveux, la couleur de chaque groupe
+    /// travaillé, un peu décalée (une couleur imprimée), puis l'encre (`corps-encre-homme-face`… : contour, muscles, hachures, tête).
     static func image(femme: Bool, vue: Mannequin.Vue, partie: Partie, couleurs: [String: UIColor], taille: CGSize, echelle: CGFloat) -> UIImage? {
         guard taille.width > 1, taille.height > 1, let planche = Mannequin.planche(femme: femme), let entier = planche.cadres[vue],
-              let zone = cadre(partie, vue, femme, planche), let silhouette = planche.silhouettes[vue] else { return nil }
+              let zone = cadre(partie, vue, femme, planche) else { return nil }
+        let nom = "\(femme ? "femme" : "homme")-\(vue.rawValue)"
+        guard let formes = aplats[nom], let papier = formes["papier"] else { return nil }
         let cle = [femme ? "f" : "h", vue.rawValue, "\(partie)", "\(Int(taille.width))x\(Int(taille.height))@\(echelle)",
                    couleurs.keys.sorted().map { "\($0)=\(hexa(couleurs[$0]!))" }.joined(separator: ";")].joined(separator: "|")
         if let image = images.object(forKey: cle as NSString) { return image }
@@ -114,18 +116,22 @@ enum RenduMannequin {
             let s = min(Double(taille.width) / zone.largeur, Double(taille.height) / zone.hauteur)
             g.translateBy(x: (Double(taille.width) - zone.largeur * s) / 2 - zone.x * s, y: (Double(taille.height) - zone.hauteur * s) / 2 - zone.y * s)
             g.scaleBy(x: s, y: s)
-            let nom = "\(femme ? "femme" : "homme")-\(vue.rawValue)"
             let feuille = CGRect(x: entier.x, y: entier.y, width: entier.largeur, height: entier.hauteur)
             g.saveGState()
             // Les jambes seules : rien à côté (les mains y flotteraient).
             if partie == .jambes { g.clip(to: CGRect(x: zone.x, y: zone.y, width: zone.largeur, height: zone.hauteur)) }
             g.saveGState()
-            g.addPath(chemin(nom, silhouette))
+            g.addPath(chemin("\(nom)-papier", CheminSVG(papier)))
             g.clip()
             g.setFillColor(Encre.uiPapier.cgColor)
             g.fill(feuille)
+            if let cheveux = formes["cheveux"] {
+                g.setFillColor(Encre.uiCheveux.cgColor)
+                g.addPath(chemin("\(nom)-cheveux", CheminSVG(cheveux)))
+                g.fillPath()
+            }
             g.translateBy(x: 2.3, y: 1.9)
-            for (slug, trace) in (aplats[nom] ?? [:]).sorted(by: { $0.key < $1.key }) {
+            for (slug, trace) in formes.sorted(by: { $0.key < $1.key }) {
                 guard let couleur = Mannequin.groupeParSlug[slug].flatMap({ couleurs[$0] }) else { continue }
                 g.setFillColor(couleur.cgColor)
                 g.addPath(chemin("\(nom)-\(slug)", CheminSVG(trace)))
