@@ -13,8 +13,8 @@ final class NotificationsTests: XCTestCase {
 
     /// Un repos de quinze secondes, plus ce que le simulateur met parfois à faire son travail : montrer une notification déjà
     /// partie (deux étapes d'iOS y attendent jusqu'à dix secondes chacune), dessiner la séance en direct, passer un appui de
-    /// l'écran verrouillé à l'app (vu : treize secondes).
-    private static let patience: TimeInterval = 60
+    /// l'écran verrouillé à l'app (vu : quarante-neuf secondes sur un Mac chargé ; iOS lance un programme à lui à chaque appui).
+    private static let patience: TimeInterval = 120
 
     private func attendre(_ secondes: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(secondes)) }
 
@@ -127,9 +127,10 @@ final class NotificationsTests: XCTestCase {
         XCTAssertTrue(contenant("Repos terminé", dans: accueil).waitForExistence(timeout: Self.patience))
         attendre(2)
         let faite = accueil.buttons["Série faite"].firstMatch, comptee = contenant("3/15 séries", dans: accueil)
-        for _ in 0..<3 {
+        // Un autre appui seulement si le premier s'est perdu : fait trop tôt, il compte la série suivante, la carte à peine redessinée.
+        for _ in 0..<2 {
             faite.tap()
-            if comptee.waitForExistence(timeout: 10) { break }
+            if comptee.waitForExistence(timeout: Self.patience) { break }
         }
         attendre(2)
         photo("verrou-serie-faite")
