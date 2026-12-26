@@ -206,7 +206,9 @@ final class EnchainementsTests: XCTestCase {
         centrer(corps)
         photo("corps-au-milieu")
         XCTAssertLessThan(corps.frame.height, app.frame.height / 4, "il ne prend plus tout l'écran")
-        XCTAssertTrue(muscle("Pectoraux").exists && muscle("Dos").exists, "ses muscles ont leur nom")
+        let noms = app.buttons.matching(NSPredicate(format: "label CONTAINS 'en 7 jours, '")).allElementsBoundByIndex
+        XCTAssertEqual(noms.filter { $0.frame.maxX < corps.frame.minX }.count, 3, "trois muscles à gauche")
+        XCTAssertEqual(noms.filter { $0.frame.minX > corps.frame.maxX }.count, 3, "trois à droite")
         let avant = corps.frame.minY
         let doigt = corps.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         doigt.press(forDuration: 0.05, thenDragTo: doigt.withOffset(CGVector(dx: 0, dy: -170)))
