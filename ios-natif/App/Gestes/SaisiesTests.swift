@@ -98,6 +98,31 @@ final class SaisiesTests: XCTestCase {
         XCTAssertFalse(feuille.exists, "la feuille est fermée")
     }
 
+    /// « 185 » pour 18,5 % de masse grasse : refusé, la feuille reste ouverte ; une valeur loin de la dernière demande ; corrigée, elle passe.
+    func testUneMesureImpossibleEstRefusee() {
+        ouvrir("mesures", "Composition (corps entier)")
+        let feuille = app.navigationBars["Mesures"], gras = app.textFields.element(boundBy: 1)
+        taper("185", dans: gras)
+        app.buttons["Enregistrer"].firstMatch.tap()
+        XCTAssertTrue(app.alerts["Valeur impossible"].waitForExistence(timeout: 5), "la valeur impossible n'est pas arrêtée")
+        photo("mesure-impossible")
+        app.alerts.buttons["Corriger"].tap()
+        attendre(1)
+        XCTAssertTrue(feuille.exists)
+        XCTAssertEqual(gras.value as? String, "185", "ce qui était tapé est toujours là")
+        taper("45", dans: gras)
+        app.buttons["Enregistrer"].firstMatch.tap()
+        XCTAssertTrue(app.alerts["Tu confirmes ?"].waitForExistence(timeout: 5), "la valeur étonnante passe sans question")
+        photo("mesure-etonnante")
+        app.alerts.buttons["Corriger"].tap()
+        attendre(1)
+        taper("18", dans: gras)
+        app.buttons["Enregistrer"].firstMatch.tap()
+        attendre(1.5)
+        XCTAssertFalse(app.alerts.firstMatch.exists, "aucune question pour une valeur ordinaire")
+        XCTAssertFalse(feuille.exists, "la feuille est fermée")
+    }
+
     /// Un aliment noté : la quantité se remplace d'un toucher, et il change de repas.
     func testCorrigerUnAliment() {
         ouvrir("quantite", "Enregistrer")

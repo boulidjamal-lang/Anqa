@@ -529,6 +529,11 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   jour (un filtre) au lieu de comparer deux moyennes ; elle bouge d'une dizaine de kcal d'un lundi à l'autre, plus d'une centaine. Les pas ne rapportent
   plus de kcal au-delà de 10 000. Protéines : 2,6 g par kilo de masse maigre en sèche et recomposition, 2,2 sinon, mesurée ou estimée : plus de saut.
   Dépassé : plus de 5 % au-dessus (15 % en prise de masse), la même limite partout (`Cibles.etat`). En prise de masse, un jour trop mangé ne se reprend pas.
+  Lipides : 0,8 g par kilo, sans sortir de 25 à 30 % des calories (au seul poids, un jour à 1 631 kcal ne laissait que 52 g de glucides). Le déficit de la sèche
+  diminue sous un IMC de 20, il n'y en a plus à 18,5 ni avant 18 ans : la raison s'écrit dans « Ta journée », le profil et le bilan de la première connexion
+  (`noteDeficit`). Les pas habituels ne comptent aujourd'hui que chez qui ne note pas ses pas : sinon l'objectif tombait à la première synchro du matin.
+- **Mesures** (`Depot.alerte(_: SaisieMesures…)`) : une valeur impossible est refusée (« 185 » pour 18,5 % donnait un métabolisme négatif), une pesée ou une
+  masse grasse loin de la dernière demande confirmation ; déjà notée, elle ne compte pas dans les calculs (`Regles.poidsPossible`, `grassePossible`).
 - **Conseil des repas** : ce qui reste aujourd'hui, partagé entre les repas encore vides.
 - **Pesées** (`Pesees.swift`, `PeseesVues.swift`) : la première du matin (dès 4 h) ; à plus de 3 kg de l'habitude, une question ; une pesée effacée n'est
   jamais reprise de la balance ni de Santé (`profil.peseesRetirees`). La courbe : `Tendance.swift`, relue dans les deux sens, sans le retard d'une moyenne.

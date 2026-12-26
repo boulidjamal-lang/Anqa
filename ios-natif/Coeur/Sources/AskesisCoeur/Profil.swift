@@ -24,6 +24,8 @@ public struct FicheProfil: Equatable, Sendable {
     public let balanceReglable: Bool
     /// Où en est l'ajustement cette semaine (`texteAjustement`).
     public let noteBalance: String
+    /// Pourquoi la sèche n'a pas tout son déficit (personne déjà mince, ou mineure) ; rien sinon.
+    public let noteDeficit: String?
     /// « m » ou « f ».
     public let sexe: String
     /// L'âge et la taille (cm) tels que les champs les montrent : ceux du profil, sinon ceux que les calculs prennent
@@ -38,6 +40,7 @@ public struct FicheProfil: Equatable, Sendable {
         balanceReglable = accesPro
         suitLaBalance = coffre.profil["ajustementBalance"] != .bool(false) && accesPro
         noteBalance = calculs.texteAjustement()
+        noteDeficit = objectif == "seche" ? calculs.noteDeficit(calculs.dernierPoidsConnu(aujourdHui)) : nil
         sexe = coffre.profil["gender"] == .texte("f") ? "f" : "m"
         age = FicheProfil.champ(coffre.profil["age"]) ?? "25"
         taille = FicheProfil.champ(coffre.profil["height"]) ?? "175"

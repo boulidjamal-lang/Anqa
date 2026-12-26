@@ -189,6 +189,7 @@ public enum OliveAgent {
         let vise = MathJS.nombre(coffre.profil["poidsVise"], ou: 0)
         if vise > 0 { lignes.append("Poids visé : \(nombre(vise, decimales: 1)) kg.") }
         lignes.append("Cibles du jour : \(nombre(t.cible)) kcal, protéines \(nombre(t.proteines)) g, glucides \(nombre(t.glucides)) g, lipides \(nombre(t.lipides)) g.")
+        if let deficit = t.noteDeficit { lignes.append("Ce que l'app lui dit de sa sèche : « \(deficit) »") }
         return lignes.joined(separator: "\n")
     }
 }

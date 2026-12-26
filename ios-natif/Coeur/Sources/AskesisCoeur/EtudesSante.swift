@@ -31,13 +31,19 @@ public enum EtudesSante {
             EtudeSante("Séances et marche", "Ce que dépense chaque activité, d'après son intensité (MET) et ton poids.",
                         "Compendium of Physical Activities, Journal of Sport and Health Science, 2024", "https://doi.org/10.1016/j.jshs.2023.10.010"),
             EtudeSante("Un kilo de poids", "Environ 7 700 kcal par kilo pris ou perdu, plus ou moins selon ta masse grasse.",
-                        "Hall, International Journal of Obesity, 2008", "https://doi.org/10.1038/sj.ijo.0803720")
+                        "Hall, International Journal of Obesity, 2008", "https://doi.org/10.1038/sj.ijo.0803720"),
+            EtudeSante("Sèche et poids déjà bas", "Le risque pour la santé remonte sous un IMC de 20, nettement sous 18,5 : l'app y réduit le déficit, puis l'arrête.",
+                        "Global BMI Mortality Collaboration, The Lancet, 2016", "https://doi.org/10.1016/S0140-6736(16)30175-1"),
+            EtudeSante("Sèche avant 18 ans", "À l'adolescence, un régime augmente le risque d'obésité et de troubles alimentaires : l'app n'y met pas de déficit.",
+                        "Golden et coll., Pediatrics, 2016", "https://doi.org/10.1542/peds.2016-1649")
         ]),
         ("Nutrition", [
             EtudeSante("Protéines en sèche", "2,3 à 3,1 g par kilo de masse maigre quand on mange moins et qu'on s'entraîne ; l'app vise 2,6.",
                         "Helms et coll., International Journal of Sport Nutrition and Exercise Metabolism, 2014", "https://doi.org/10.1123/ijsnem.2013-0054"),
             EtudeSante("Protéines pour le muscle", "Au-delà de 1,6 g par kilo de poids et par jour, en prendre plus n'apporte presque rien.",
                         "Morton et coll., British Journal of Sports Medicine, 2018", "https://doi.org/10.1136/bjsports-2017-097608"),
+            EtudeSante("Lipides et glucides", "15 à 30 % des calories en lipides quand on sèche en s'entraînant, le reste en glucides ; l'app ne dépasse jamais 30 %.",
+                        "Helms et coll., Journal of the International Society of Sports Nutrition, 2014", "https://doi.org/10.1186/1550-2783-11-20"),
             EtudeSante("Masse grasse estimée", "D'après la taille, le poids, l'âge et le sexe, quand la balance ne la donne pas.",
                         "Deurenberg et coll., British Journal of Nutrition, 1991", "https://doi.org/10.1079/BJN19910073"),
             EtudeSante("Eau", "2 L par jour pour une femme, 2,5 L pour un homme, aliments compris ; l'app l'ajuste au poids, à l'âge et au sport.",

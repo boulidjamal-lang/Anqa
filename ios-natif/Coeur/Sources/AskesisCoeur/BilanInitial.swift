@@ -40,7 +40,7 @@ public enum BilanInitial {
         /// « 2 140 ».
         public let cible: String
         public let lignes: [(libelle: String, valeur: String)]
-        /// Ce qui est dit quand l'objectif a été relevé au plancher.
+        /// Ce qui est dit quand l'objectif a été relevé au plancher, ou quand la sèche n'a pas tout son déficit.
         public let plancher: String?
 
         public static func == (a: Apercu, b: Apercu) -> Bool {
@@ -60,7 +60,8 @@ public enum BilanInitial {
         let plancher: String? = !t.sousPlancher ? nil : t.plancherRaison == "minimum"
             ? "Ton objectif ne descend pas sous \(n(t.cible)) kcal, le minimum conseillé pour rester en forme."
             : "Ton objectif ne descend pas sous ton métabolisme de base : en dessous, tu perdrais surtout du muscle et de l'énergie."
-        return Apercu(cible: n(t.cible), lignes: lignes, plancher: plancher)
+        let notes = [t.noteDeficit, plancher].compactMap { $0 }
+        return Apercu(cible: n(t.cible), lignes: lignes, plancher: notes.isEmpty ? nil : notes.joined(separator: " "))
     }
 }
 

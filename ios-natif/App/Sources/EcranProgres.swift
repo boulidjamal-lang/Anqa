@@ -193,7 +193,7 @@ struct EcranProgres: View {
             FeuilleSaisieRapide(saisie: saisie) { saisie, verifie in modele.valider(saisie, verifie: verifie) }
         }
         .sheet(item: $mesures) { ouvertes in
-            FeuilleMesures(saisie: ouvertes.saisie, mensurationsDabord: ouvertes.mensurationsDabord) { modele.enregistrer($0) }
+            FeuilleMesures(saisie: ouvertes.saisie, mensurationsDabord: ouvertes.mensurationsDabord) { modele.enregistrer($0, verifie: $1) }
         }
         .sheet(isPresented: $ajoutOuvert, onDismiss: {
             suite?()
@@ -652,8 +652,11 @@ struct MesuresOuvertes: Identifiable {
 struct FeuilleMesures: View {
     @State var saisie: SaisieMesures
     var mensurationsDabord = false
-    let enregistrer: (SaisieMesures) -> Void
+    /// Enregistre les mesures (le second paramètre : elles viennent d'être confirmées) et dit ce qu'elles sont devenues.
+    let valider: (SaisieMesures, Bool) -> Depot.SuiteSaisie
     @State private var depart: SaisieMesures?
+    @State private var question: String?
+    @State private var refus: String?
     @Environment(\.dismiss) private var fermer
     @FocusState private var champ: String?
 
@@ -683,8 +686,7 @@ struct FeuilleMesures: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Enregistrer") {
                         champ = nil
-                        enregistrer(saisie)
-                        fermer()
+                        enregistrer(verifie: false)
                     }
                     .fontWeight(.semibold)
                 }
@@ -693,9 +695,31 @@ struct FeuilleMesures: View {
                     Button("OK") { champ = nil }.fontWeight(.semibold)
                 }
             }
+            .alert("Tu confirmes ?", isPresented: Binding(get: { question != nil }, set: { _ in })) {
+                Button("Garder") {
+                    question = nil
+                    enregistrer(verifie: true)
+                }
+                Button("Corriger", role: .cancel) { question = nil }
+            } message: {
+                Text(question ?? "")
+            }
+            .alert("Valeur impossible", isPresented: Binding(get: { refus != nil }, set: { _ in })) {
+                Button("Corriger", role: .cancel) { refus = nil }
+            } message: {
+                Text(refus ?? "")
+            }
         }
         .onAppear { if depart == nil { depart = saisie } }
         .gardeLaSaisie(depart.map { $0 != saisie } ?? false)
+    }
+
+    private func enregistrer(verifie: Bool) {
+        switch valider(saisie, verifie) {
+        case .faite, .invalide: fermer()
+        case .refus(let texte): refus = texte
+        case .question(let texte): question = texte
+        }
     }
 
     private var mensurations: some View {

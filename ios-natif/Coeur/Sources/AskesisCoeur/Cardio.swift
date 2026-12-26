@@ -407,7 +407,7 @@ extension Depot {
         let jour = s.jour.isEmpty ? aujourdHui : s.jour
         let calculs = Calculs(coffre: coffre, aujourdHui: aujourdHui)
         let note = MathJS.nombre(coffre.journees[jour]?["weight"], ou: 0)
-        let poids = note != 0 ? note : calculs.dernierPoidsConnu(jour)
+        let poids = note != 0 && !Regles.natives ? note : calculs.dernierPoidsConnu(jour)
         let kcal = !s.type.isEmpty && minutes > 0
             ? MathJS.arrondi(Calculs.kcalSeance(type: .texte(s.type), minutes: .nombre(minutes), poids: poids, seriesFaites: 0, intensite: .nombre(s.intensite), distance: km.map { .nombre($0) },
                                                 metabolisme: calculs.metabolismeDeBase(poids: poids, jour: jour))) : 0

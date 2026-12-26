@@ -49,6 +49,190 @@ final class ReglesTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(proteines(60, gras: 26, objectif: "maintien", profil: femme) / 60, 1.6)
     }
 
+    // MARK: Lipides et glucides
+
+    /// Un jour bas, les lipides prenaient 41 % des calories et il restait 52 g de glucides (signalé sur une capture : 1 631 kcal).
+    func testUnJourBasGardeDesGlucides() {
+        func cibles(_ poids: Double, gras: Double, objectif: String = "seche", minutes: Double = 0) -> Cibles {
+            var p = homme, jour: [String: JSONValeur] = ["weight": .nombre(poids), "goal": .texte(objectif)]
+            p["mesures"] = ["2026-12-01": ["grassePct": .nombre(gras)]]
+            if minutes > 0 { jour["workouts"] = [["type": "course", "time": .nombre(minutes), "intensite": 3]] }
+            return Calculs(journees: ["2026-12-01": .objet(jour)], profil: p, aujourdHui: "2026-12-10").cibles(jour: "2026-12-01")
+        }
+        func part(_ t: Cibles) -> Double { t.lipides * 9 / t.cible }
+        for (poids, gras) in [(94.0, 23.5), (120, 35), (70, 15), (55, 25)] {
+            for objectif in ["seche", "maintien", "masse"] {
+                for minutes in [0.0, 60, 180] {
+                    let t = cibles(poids, gras: gras, objectif: objectif, minutes: minutes), qui = "\(poids) kg, \(objectif), \(minutes) min : \(t.cible) kcal, L \(t.lipides), G \(t.glucides)"
+                    XCTAssertLessThanOrEqual(part(t), 0.304, qui)
+                    XCTAssertGreaterThanOrEqual(part(t), 0.246, qui)
+                    XCTAssertGreaterThanOrEqual(t.glucides, 85, qui)
+                    XCTAssertEqual(t.proteines * 4 + t.glucides * 4 + t.lipides * 9, t.cible, accuracy: 4, "les trois font toujours le total (\(qui))")
+                }
+            }
+        }
+        // Un jour ordinaire, rien ne change : 0,8 g par kilo ; un jour très haut, 25 % des calories, comme avant.
+        let ordinaire = cibles(94, gras: 23.5, objectif: "maintien")
+        XCTAssertTrue((2300...2650).contains(ordinaire.cible), "\(ordinaire.cible)")
+        XCTAssertEqual(ordinaire.lipides, 75)
+        let haut = cibles(94, gras: 23.5, objectif: "maintien", minutes: 180)
+        XCTAssertEqual(haut.lipides, MathJS.arrondi(haut.cible * 0.25 / 9))
+        // La règle du site, elle, ne change pas.
+        let app = cibles(94, gras: 23.5)
+        Regles.natives = false
+        XCTAssertEqual(cibles(94, gras: 23.5).lipides, 75)
+        XCTAssertLessThan(app.lipides, 70)
+    }
+
+    // MARK: Le déficit de la sèche
+
+    /// Avant 18 ans et en maigreur, la sèche retirait 20 % comme aux autres.
+    func testPasDeDeficitEnMaigreurNiAvant18Ans() {
+        func cibles(_ poids: Double, age: Double? = 30, taille: Double? = 170, objectif: String = "seche", surplus: Double = 0) -> (t: Cibles, detail: DetailDepense) {
+            var p: [String: JSONValeur] = ["gender": "f"]
+            if let age { p["age"] = .nombre(age) }
+            if let taille { p["height"] = .nombre(taille) }
+            var j: [String: JSONValeur] = ["2026-12-09": ["weight": .nombre(poids), "goal": .texte(objectif), "steps": 9000]]
+            if surplus > 0 { j["2026-12-07"] = ["weight": .nombre(poids), "goal": .texte(objectif), "meals": ["dinner": [["name": "Fête", "kcal": .nombre(3000 + surplus)]]]] }
+            let c = Calculs(journees: j, profil: p, aujourdHui: "2026-12-09"), t = c.cibles(jour: "2026-12-09")
+            return (t, c.detailDepense(t, jour: "2026-12-09"))
+        }
+        // IMC de 22,5 : le déficit entier, sans rien en dire.
+        let normale = cibles(65)
+        XCTAssertEqual(normale.t.deficit, 0.2)
+        XCTAssertNil(normale.t.noteDeficit)
+        XCTAssertTrue(normale.detail.lignes.contains { $0.libelle == "Objectif (sèche −20 %)" })
+        // 17,6 : les calories du maintien, et la raison.
+        let maigre = cibles(51)
+        XCTAssertEqual(maigre.t.deficit, 0)
+        XCTAssertEqual(maigre.t.cible, maigre.t.depense)
+        XCTAssertEqual(maigre.t.cible, cibles(51, objectif: "maintien").t.cible)
+        XCTAssertEqual(maigre.t.noteDeficit, "Ton IMC est de 17,6 : perdre du poids n'est pas conseillé, la sèche garde les calories du maintien.")
+        XCTAssertTrue(maigre.detail.lignes.contains { $0.libelle == "Objectif (sèche sans déficit)" })
+        XCTAssertEqual(maigre.detail.note, maigre.t.noteDeficit)
+        // Entre les deux : il s'éteint peu à peu, l'objectif ne saute pas d'une pesée à l'autre.
+        let mince = cibles(56)
+        XCTAssertEqual(mince.t.deficit, 0.12)
+        XCTAssertEqual(mince.t.noteDeficit, "Tu es déjà mince (IMC de 19,4) : ta sèche est à −12 % au lieu de −20, et s'arrête à un IMC de 18,5.")
+        XCTAssertTrue(mince.detail.lignes.contains { $0.libelle == "Objectif (sèche −12 %)" })
+        var avant = cibles(50).t.cible
+        for dixieme in 501...620 {
+            let cible = cibles(Double(dixieme) / 10).t.cible
+            XCTAssertLessThan(abs(cible - avant), 45, "\(Double(dixieme) / 10) kg : \(avant) → \(cible)")
+            avant = cible
+        }
+        // 17 ans, quel que soit le poids ; à 18 ans, comme un adulte.
+        let mineure = cibles(80, age: 17)
+        XCTAssertEqual(mineure.t.cible, mineure.t.depense)
+        XCTAssertEqual(mineure.t.noteDeficit, "Avant 18 ans, la sèche garde les calories du maintien : tu grandis encore.")
+        XCTAssertEqual(cibles(80, age: 18).t.deficit, 0.2)
+        // Sans âge ni taille, on ne sait pas : la règle générale (les valeurs par défaut des calculs feraient une maigreur de 50 kg).
+        XCTAssertEqual(cibles(50, age: nil, taille: nil).t.deficit, 0.2)
+        // Un excès de lundi n'est pas repris les jours suivants non plus.
+        XCTAssertGreaterThan(cibles(65, objectif: "maintien", surplus: 2000).t.reprise, 0)
+        XCTAssertEqual(cibles(51, objectif: "maintien", surplus: 2000).t.reprise, 0)
+        XCTAssertEqual(cibles(65, age: 16, objectif: "maintien", surplus: 2000).t.reprise, 0)
+        // Ailleurs que dans la sèche, rien n'en parle.
+        XCTAssertNil(cibles(51, objectif: "maintien").t.noteDeficit)
+        XCTAssertEqual(cibles(51, objectif: "masse").t.cible, MathJS.arrondi(cibles(51, objectif: "masse").t.depense * 1.15), accuracy: 1)
+        // Le site, lui, ne change pas.
+        Regles.natives = false
+        XCTAssertEqual(cibles(51).t.deficit, 0.2)
+        XCTAssertNil(cibles(80, age: 17).t.noteDeficit)
+    }
+
+    /// Le bilan de la première connexion dit aussi pourquoi la sèche n'a pas de déficit ; la fiche du profil et Hector pareil.
+    func testLaRaisonDuDeficitReduitEstDitePartout() {
+        let a = BilanInitial.apercu(genre: "m", age: 16, taille: 178, poids: 70, pas: 6000, objectif: "seche", aujourdHui: "2026-12-10")
+        XCTAssertEqual(a.plancher, "Avant 18 ans, la sèche garde les calories du maintien : tu grandis encore.")
+        XCTAssertNil(BilanInitial.apercu(genre: "m", age: 16, taille: 178, poids: 70, pas: 6000, objectif: "maintien", aujourdHui: "2026-12-10").plancher)
+        var c = Coffre()
+        c.profil = ["height": 178, "age": 16, "gender": "m"]
+        c.journees["2026-12-10"] = ["weight": 70, "goal": "seche"]
+        XCTAssertEqual(FicheProfil(coffre: c, aujourdHui: "2026-12-10").noteDeficit, a.plancher)
+        XCTAssertTrue(OliveAgent.objectif(c, aujourdHui: "2026-12-10").contains("Avant 18 ans"))
+        c.profil["age"] = 30
+        XCTAssertNil(FicheProfil(coffre: c, aujourdHui: "2026-12-10").noteDeficit)
+        XCTAssertFalse(OliveAgent.objectif(c, aujourdHui: "2026-12-10").contains("Avant 18 ans"))
+    }
+
+    /// Ce que la séance prévue ajoute à l'objectif, dit avec le vrai déficit et le vrai plancher.
+    func testLaSeancePrevueSuitLeDeficit() {
+        func note(_ poids: Double, age: Double = 45, taille: Double = 155) -> String {
+            let p: [String: JSONValeur] = ["gender": "f", "age": .nombre(age), "height": .nombre(taille), "seancesPrevues": ["mode": "jours", "jours": [0, 1, 2, 3, 4, 5, 6]]]
+            let c = Calculs(journees: ["2026-12-09": ["weight": .nombre(poids), "goal": "seche"]], profil: p, aujourdHui: "2026-12-09")
+            XCTAssertNotNil(c.seancePrevueDuJour("2026-12-09"))
+            return c.ecranSeancesPrevues().noteAujourdHui
+        }
+        XCTAssertTrue(note(80).contains("en sèche, il ne descend jamais sous ton métabolisme de base") || note(80).contains("dépense −20\u{a0}%"), note(80))
+        XCTAssertTrue(note(52).contains("en sèche, il ne descend jamais sous le minimum conseillé (1\u{202f}200\u{a0}kcal)"), note(52))
+        XCTAssertTrue(note(70, age: 30, taille: 190).contains("sèche\u{a0}: dépense −12\u{a0}%"), note(70, age: 30, taille: 190))
+        XCTAssertTrue(note(60, age: 30, taille: 190).hasPrefix("Déjà comptée dans ton objectif."), note(60, age: 30, taille: 190))
+    }
+
+    // MARK: Ce qui est mal tapé
+
+    /// « 185 » pour 18,5 % de masse grasse : le métabolisme devenait négatif, l'objectif de protéines tombait à 0.
+    func testUneMasseGrasseOuUnPoidsImpossibleNeComptePas() {
+        func cibles(_ gras: [String: Double] = [:], poids: [String: JSONValeur] = ["2026-12-01": 82]) -> Cibles {
+            var p = homme
+            p["mesures"] = .objet(gras.mapValues { ["grassePct": .nombre($0)] })
+            return Calculs(journees: poids.mapValues { ["weight": $0, "goal": "seche"] }, profil: p, aujourdHui: "2026-12-10").cibles(jour: "2026-12-10")
+        }
+        let sansMesure = cibles(), juste = cibles(["2026-12-01": 18.5])
+        XCTAssertNotEqual(juste.metabolisme, sansMesure.metabolisme)
+        for faute in [185, 1850, 99, 85, 0.185, 1.85, 2, -18] {
+            XCTAssertEqual(cibles(["2026-12-05": faute]), sansMesure, "\(faute) % seul")
+            XCTAssertEqual(cibles(["2026-12-01": 18.5, "2026-12-05": faute]), juste, "\(faute) % après une bonne mesure")
+        }
+        for vrai in [3.0, 5, 45, 62, 70] { XCTAssertNotEqual(cibles(["2026-12-05": vrai]).metabolisme, sansMesure.metabolisme, "\(vrai) %") }
+        for faute: JSONValeur in [820, 8.2, 0, -82, "abc"] {
+            let t = cibles(poids: ["2026-12-01": 82, "2026-12-10": faute])
+            XCTAssertEqual([t.poids, t.cible, t.proteines], [82, sansMesure.cible, sansMesure.proteines], "\(faute) kg")
+            XCTAssertTrue(t.poidsEstime)
+        }
+    }
+
+    /// La reprise de la semaine, arrondie à la dizaine, passait jusqu'à 5 kcal sous le plancher.
+    func testLaRepriseNePassePasSousLePlancher() {
+        var vues = 0
+        for poids in stride(from: 60.0, through: 100, by: 0.5) {
+            let j: [String: JSONValeur] = ["2026-12-07": ["weight": .nombre(poids), "goal": "seche", "meals": ["dinner": [["name": "Fête", "kcal": 6000]]]],
+                                           "2026-12-09": ["weight": .nombre(poids), "goal": "seche", "steps": 8000]]
+            let t = Calculs(journees: j, profil: homme, aujourdHui: "2026-12-09").cibles(jour: "2026-12-09")
+            XCTAssertGreaterThanOrEqual(t.cible, t.plancher, "\(poids) kg")
+            if t.reprise > 0 { vues += 1 }
+        }
+        XCTAssertGreaterThan(vues, 40)
+    }
+
+    // MARK: Les pas du matin
+
+    /// Avec 10 000 pas d'habitude, l'objectif perdait 200 kcal d'un coup à la première synchro du matin.
+    func testLObjectifNeTombePasAuPremierPas() {
+        var p = homme
+        p["pasHabituels"] = 10_000
+        func cible(_ aujourdHui: Double?, hier: Double? = nil, jour: String = "2026-12-10") -> Double {
+            var j: [String: JSONValeur] = ["2026-12-01": ["weight": 80]]
+            if let hier { j["2026-12-09"] = ["steps": .nombre(hier)] }
+            if let aujourdHui { j["2026-12-10"] = ["steps": .nombre(aujourdHui)] }
+            return Calculs(journees: j, profil: p, aujourdHui: "2026-12-10").cibles(jour: jour).cible
+        }
+        // Qui note ses pas : l'objectif part du bas, puis ne fait que monter.
+        var avant = cible(nil, hier: 7000)
+        XCTAssertEqual(cible(0, hier: 7000), avant)
+        for pas in stride(from: 100.0, through: 12_000, by: 100) {
+            let c = cible(pas, hier: 7000)
+            XCTAssertGreaterThanOrEqual(c, avant, "\(pas) pas")
+            avant = c
+        }
+        XCTAssertEqual(avant, cible(10_000, hier: 7000))
+        // Qui ne les note pas : ses pas habituels, toute la journée ; un jour passé sans pas aussi.
+        XCTAssertEqual(cible(nil), avant)
+        XCTAssertEqual(cible(nil, hier: 7000, jour: "2026-12-08"), avant)
+        XCTAssertEqual(cible(0, hier: 0), avant)
+    }
+
     // MARK: La correction d'après la balance
 
     /// Une personne qui mange sa cible : le poids bouge selon sa vraie dépense, la balance avec l'eau du corps. Rend la
@@ -534,6 +718,65 @@ final class ReglesMesuresTests: XCTestCase {
         s.poids = "74"
         d.enregistrer(s)
         XCTAssertEqual(d.pesee("2026-12-25"), 74)
+    }
+}
+
+extension ReglesMesuresTests {
+    /// Une valeur impossible est refusée, une valeur qui étonne demande confirmation, le reste s'enregistre sans rien demander.
+    func testLaFenetreMesuresArreteLesFautesDeFrappe() {
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let auj = "2026-12-25"
+        func essai(_ changer: (inout SaisieMesures) -> Void, avant: Double? = 18.5, verifie: Bool = false) -> (suite: Depot.SuiteSaisie, depot: Depot) {
+            var c = Coffre()
+            c.profil = ["height": 178, "age": 29, "gender": "m"]
+            c.journees["2026-12-20"] = ["weight": 82]
+            if let avant { c.profil["mesures"] = ["2026-12-20": ["poids": 82, "grassePct": .nombre(avant)]] }
+            let d = Depot(coffre: c)
+            d.aujourdHui = { auj }
+            var s = d.ouvrirMesures(jour: auj, aujourdHui: auj)
+            changer(&s)
+            return (d.valider(s, aujourdHui: auj, verifie: verifie), d)
+        }
+        func refus(_ texte: String, _ changer: (inout SaisieMesures) -> Void, ligne: UInt = #line) {
+            let r = essai(changer)
+            XCTAssertEqual(r.suite, .refus(texte), line: ligne)
+            XCTAssertNil(r.depot.coffre.profil["mesures"]?[auj], "rien n'est noté", line: ligne)
+            XCTAssertEqual(essai(changer, verifie: true).suite, .refus(texte), "confirmer n'y change rien", line: ligne)
+        }
+        refus("Masse grasse : 185 %, ce n'est pas possible. Vérifie la saisie.") { $0.champs["grassePct"] = "185" }
+        refus("Masse grasse : 0,2 %, ce n'est pas possible. Vérifie la saisie.") { $0.champs["grassePct"] = "0,185" }
+        refus("Masse grasse : « 18,5,2 » n'est pas un nombre.") { $0.champs["grassePct"] = "18,5,2" }
+        refus("820 kg, ce n'est pas possible : vérifie la saisie (le poids est en kg).") { $0.poids = "820" }
+        refus("0 kg, ce n'est pas possible : vérifie la saisie (le poids est en kg).") { $0.poids = "0" }
+        refus("Poids total : « 82,,5 » n'est pas un nombre.") { $0.poids = "82,,5" }
+        refus("Muscle : 90 kg, plus que ton poids (82 kg). Vérifie la saisie.") { $0.champs["muscleKg"] = "90" }
+        refus("Hydratation : 5,5 %, ce n'est pas possible. Vérifie la saisie.") { $0.champs["eauPct"] = "5,5" }
+        refus("Tour de taille : 835 cm, ce n'est pas possible. Vérifie la saisie.") { $0.champs["tailleCm"] = "835" }
+
+        // Loin de la dernière mesure, ou de ce que la taille et le poids laissent attendre.
+        let loin = essai { $0.champs["grassePct"] = "28,5" }
+        XCTAssertEqual(loin.suite, .question("28,5 % de masse grasse, soit 10 points de plus que ta dernière mesure (18,5 %). Tu la gardes ?"))
+        XCTAssertNil(loin.depot.coffre.profil["mesures"]?[auj])
+        let garde = essai({ $0.champs["grassePct"] = "28,5" }, verifie: true)
+        XCTAssertEqual(garde.suite, .faite)
+        XCTAssertEqual(garde.depot.coffre.profil["mesures"]?[auj]?["grassePct"], 28.5)
+        XCTAssertEqual(essai({ $0.champs["grassePct"] = "55" }, avant: nil).suite, .question("55 % de masse grasse : avec ta taille et ton poids, on en attend environ 22 %. Tu la gardes ?"))
+        // Le poids pose la même question que la pesée rapide ; les deux ensemble, en une fois.
+        XCTAssertEqual(essai { $0.poids = "74" }.suite, .question("74 kg, soit 8 kg de moins que ta dernière pesée (82 kg, il y a 5 jours). Tu la gardes ?"))
+        guard case .question(let deux) = essai({ $0.poids = "74"; $0.champs["grassePct"] = "28,5" }).suite else { return XCTFail("une question était attendue") }
+        XCTAssertTrue(deux.contains("8 kg de moins") && deux.contains("10 points de plus"), deux)
+
+        // Une saisie ordinaire, même musclée, passe sans rien demander ; des champs vides aussi.
+        let bonne = essai { $0.poids = "82,4"; $0.champs["grassePct"] = "17,9"; $0.champs["muscleKg"] = "63"; $0.champs["osKg"] = "3,3"; $0.champs["eauPct"] = "58"; $0.champs["tailleCm"] = "83,5" }
+        XCTAssertEqual(bonne.suite, .faite)
+        XCTAssertEqual(bonne.depot.pesee(auj), 82.4)
+        XCTAssertEqual(essai({ $0.champs["grassePct"] = "8" }, avant: nil).suite, .faite)
+        XCTAssertEqual(essai { _ in }.suite, .faite)
+        // Rouvrir la fenêtre d'un jour déjà confirmé ne repose pas la question.
+        var encore = garde.depot.ouvrirMesures(jour: auj, aujourdHui: auj)
+        encore.champs["tailleCm"] = "83"
+        XCTAssertEqual(garde.depot.valider(encore, aujourdHui: auj), .faite)
     }
 }
 

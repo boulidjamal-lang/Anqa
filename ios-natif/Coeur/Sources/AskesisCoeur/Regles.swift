@@ -15,6 +15,23 @@ public enum Regles {
     /// Par kilo de masse maigre (mesurée, sinon estimée) : en sèche et en recomposition, puis sinon.
     static let proteinesSeche = 2.6, proteines = 2.2
 
+    // MARK: Les lipides
+
+    /// La plus grande part des calories qu'ils prennent (15 à 30 % en sèche, le reste en glucides : Helms et coll., 2014). Fixés au
+    /// seul poids, ils en prenaient 41 % un jour à 1 631 kcal : il restait 52 g de glucides à une personne de 94 kg.
+    static let lipidesMax = 0.3
+
+    // MARK: Le déficit de la sèche
+
+    /// 20 % de la dépense, moins chez une personne déjà mince : il s'éteint d'un IMC de 20, où le risque de mourir commence à remonter, à 18,5, où
+    /// il monte nettement (Global BMI Mortality Collaboration, 2016). Aucun avant 18 ans (Golden et coll., 2016).
+    static let deficit = 0.2, imcSansDeficit = 18.5, imcDeficitEntier = 20.0, majorite = 18.0
+
+    // MARK: Les mesures du corps
+
+    /// Hors de là, ce n'est pas un corps mais une faute de frappe (« 185 » pour 18,5 %) : la mesure d'avant sert à sa place.
+    static let poidsPossible = 20.0...400.0, grassePossible = 3.0...70.0
+
     // MARK: La correction d'après la balance
 
     /// Le filtre qui suit le poids et l'écart entre la vraie dépense et la formule, jour après jour. Réglé sur des personnes
@@ -61,6 +78,46 @@ extension Cibles {
 }
 
 extension Calculs {
+    // MARK: Le déficit de la sèche
+
+    /// Ce que la sèche retire à la dépense de cette personne, en part arrondie au centième. Sans âge ni taille connus : le déficit entier.
+    func deficitSeche(_ poids: Double) -> Double {
+        guard Regles.natives else { return Regles.deficit }
+        if mineur { return 0 }
+        guard let imc = imcConnu(poids) else { return Regles.deficit }
+        let part = (imc - Regles.imcSansDeficit) / (Regles.imcDeficitEntier - Regles.imcSansDeficit)
+        return MathJS.arrondi(Regles.deficit * Swift.min(1, Swift.max(0, part)) * 100) / 100
+    }
+
+    private var mineur: Bool {
+        let age = MathJS.nombre(profil["age"])
+        return age > 0 && age < Regles.majorite
+    }
+
+    private func imcConnu(_ poids: Double) -> Double? {
+        let taille = MathJS.nombre(profil["height"]) / 100
+        return taille >= 1 ? poids / (taille * taille) : nil
+    }
+
+    /// Pourquoi le déficit est réduit, en une phrase ; rien quand il est entier.
+    func noteDeficit(_ poids: Double) -> String? {
+        let deficit = deficitSeche(poids)
+        if deficit >= Regles.deficit { return nil }
+        if mineur { return "Avant 18 ans, la sèche garde les calories du maintien : tu grandis encore." }
+        let imc = JSONValeur.nombreFr(imcConnu(poids) ?? 0, decimales: 1)
+        return deficit > 0
+            ? "Tu es déjà mince (IMC de \(imc)) : ta sèche est à −\(Int(MathJS.arrondi(deficit * 100))) % au lieu de −20, et s'arrête à un IMC de 18,5."
+            : "Ton IMC est de \(imc) : perdre du poids n'est pas conseillé, la sèche garde les calories du maintien."
+    }
+
+    // MARK: Les pas
+
+    /// La personne note ses pas (Santé ou à la main) : un de ses sept derniers jours en a. Les pas d'aujourd'hui qui manquent ne sont
+    /// alors pas inconnus, ils ne sont pas encore faits : prendre ses pas habituels faisait tomber l'objectif d'un coup à la première synchro.
+    func suitSesPas(_ jour: String) -> Bool {
+        (1...7).contains { MathJS.nombre(journees[Jours.decaler(jour, -$0)]?["steps"]) > 0 }
+    }
+
     // MARK: Protéines
 
     /// Les protéines du jour : tant de grammes par kilo de masse maigre — mesurée par la balance, sinon estimée (Deurenberg)

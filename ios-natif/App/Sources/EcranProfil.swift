@@ -142,6 +142,7 @@ struct EcranProfil: View {
             Text("Objectif")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
+                if let deficit = modele.fiche.noteDeficit { Text(deficit) }
                 Text(modele.fiche.noteBalance)
                 if modele.fiche.objectif == "recomposition" {
                     Text(FicheProfil.noteRecomposition)

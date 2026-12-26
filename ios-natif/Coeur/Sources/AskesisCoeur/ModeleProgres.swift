@@ -208,9 +208,12 @@ public final class ModeleProgres {
         return application.depot?.ouvrirMesures(jour: auj, aujourdHui: auj)
     }
 
-    public func enregistrer(_ s: SaisieMesures) {
-        guard !lectureSeule else { return }
-        application.depot?.enregistrer(s)
+    /// Enregistre les mesures — sauf valeur impossible (refus) ou étonnante (question : `verifie` la confirme).
+    @discardableResult
+    public func enregistrer(_ s: SaisieMesures, verifie: Bool = false) -> Depot.SuiteSaisie {
+        guard !lectureSeule, let depot = application.depot else { return .invalide }
+        let suite = depot.valider(s, aujourdHui: application.aujourdHui(), verifie: verifie)
         rafraichir()
+        return suite
     }
 }

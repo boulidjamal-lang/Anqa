@@ -161,6 +161,10 @@ public struct Cibles: Equatable, Sendable {
     public var sousPlancher: Bool
     /// « minimum » (1 200 / 1 500 kcal) ou « metabolisme ».
     public var plancherRaison: String
+    /// Ce que la sèche retire à la dépense (0,2) ; 0 pour les autres objectifs.
+    public var deficit: Double
+    /// Pourquoi ce déficit est réduit (personne déjà mince, ou mineure), en une phrase.
+    public var noteDeficit: String?
     /// Âge ou taille absents : le métabolisme est calculé sur 25 ans et 175 cm.
     public var estime: Bool
 }
@@ -195,10 +199,12 @@ public struct DetailDepense: Equatable, Sendable {
         return explicationsWeb.map { e in
             switch e.titre {
             case "Vie courante": return (e.titre, "× 1,2, soit environ 4 000 pas. Les pas au-delà s'ajoutent, jusqu'à 10 000.")
+            case "Objectif": return (e.titre, e.texte + " Le déficit diminue sous un IMC de 20 ; il n'y en a plus sous 18,5, ni avant 18 ans.")
             case "Ajustement": return (e.titre, "tes repas notés et tes pesées disent peu à peu ce que tu dépenses vraiment, et corrigent la formule chaque lundi (±15 % au plus). Il faut 10 jours notés et 4 pesées sur deux semaines.")
             default: return e
             }
-        } + [("Protéines", "2,6 g par kilo de masse maigre en sèche et en recomposition, 2,2 g sinon : ta masse maigre mesurée, ou estimée d'après ta taille, ton poids et ton âge.")]
+        } + [("Protéines", "2,6 g par kilo de masse maigre en sèche et en recomposition, 2,2 g sinon : ta masse maigre mesurée, ou estimée d'après ta taille, ton poids et ton âge."),
+             ("Lipides et glucides", "0,8 g de lipides par kilo de poids, sans sortir de 25 à 30 % des calories. Les glucides sont ce qui reste.")]
     }
 
     static let explicationsWeb: [(titre: String, texte: String)] = [
@@ -327,19 +333,25 @@ public struct Calculs {
     public func dernierPoidsConnu(_ avant: String) -> Double {
         var i = Calculs.dernierIndexAvant(jours, avant)
         while i >= 0 {
-            let w = MathJS.nombre(journees[jours[i]]?["weight"])
-            if w.isFinite && w > 0 { return w }
+            if let w = Calculs.poidsNote(journees[jours[i]]?["weight"]) { return w }
             i -= 1
         }
+        if Regles.natives { return Calculs.poidsNote(profil["weight"]) ?? 70 }
         return MathJS.nombre(profil["weight"], ou: 70)
+    }
+
+    /// Un poids noté ; rien s'il manque ou, dans l'app, s'il n'est pas possible.
+    static func poidsNote(_ v: JSONValeur?) -> Double? {
+        let w = MathJS.nombre(v)
+        guard w.isFinite && w > 0 else { return nil }
+        return Regles.natives && !Regles.poidsPossible.contains(w) ? nil : w
     }
 
     /// La dernière pesée d'avant ce jour (`dernierePeseeAvant`) : son jour et son poids.
     public func dernierePeseeAvant(_ jour: String) -> (jour: String, poids: Double)? {
         var i = Calculs.dernierIndexAvant(jours, Jours.decaler(jour, -1))
         while i >= 0 {
-            let w = MathJS.nombre(journees[jours[i]]?["weight"])
-            if w.isFinite && w > 0 { return (jours[i], w) }
+            if let w = Calculs.poidsNote(journees[jours[i]]?["weight"]) { return (jours[i], w) }
             i -= 1
         }
         return nil
@@ -369,10 +381,13 @@ public struct Calculs {
             lignes.append(.init(libelle: "Ajustement d'après ta balance", valeur: (t.correction > 0 ? "+ " : "− ") + kcal(abs(t.correction))))
         }
         let objectif = t.objectif.texte ?? t.objectif.chaineJS
-        let nom = ["seche": "sèche −20 %", "masse": "masse +15 %", "maintien": "maintien", "recomposition": "recomposition"][objectif] ?? objectif
+        let seche = t.deficit > 0 ? "sèche −" + String(Int(MathJS.arrondi(t.deficit * 100))) + " %" : "sèche sans déficit"
+        let nom = ["seche": seche, "masse": "masse +15 %", "maintien": "maintien", "recomposition": "recomposition"][objectif] ?? objectif
         lignes.append(.init(libelle: "Dépense totale estimée", valeur: kcal(t.depense), total: true))
         lignes.append(.init(libelle: "Objectif (" + nom + ")", valeur: kcal(t.cible), total: true))
-        if t.sousPlancher { lignes.append(.init(libelle: "Ramené au métabolisme de base", valeur: "plancher", total: true)) }
+        if t.sousPlancher {
+            lignes.append(.init(libelle: Regles.natives && t.plancherRaison == "minimum" ? "Relevé au minimum conseillé" : "Ramené au métabolisme de base", valeur: "plancher", total: true))
+        }
         var note: String?
         if let a = t.ajustement, let reelle = a.reelle {
             note = Regles.natives ? "D'après tes repas et tes pesées, tu dépenses environ " + tel(reelle) + "\u{a0}kcal par jour ; la formule en prévoyait "
@@ -380,6 +395,7 @@ public struct Calculs {
                 : "D'après tes repas et ta balance des 4 dernières semaines, tu dépenses environ " + tel(reelle) + "\u{a0}kcal par jour ; la formule en prévoyait "
                 + (a.formule.map(tel) ?? "undefined") + ". Recalculé chaque lundi, 100\u{a0}kcal d'écart au plus d'une semaine à l'autre."
         }
+        if let deficit = t.noteDeficit { note = [deficit, note].compactMap { $0 }.joined(separator: "\n") }
         return DetailDepense(lignes: lignes, eau: .init(libelle: "Objectif eau", valeur: tel(quotaEau(jour)) + " ml"), note: note,
                              notePoids: t.poidsEstime ? "Aucun poids saisi pour ce jour : calcul basé sur " + JSONValeur.nombreFr(t.poids) + " kg (dernier poids connu)." : "")
     }
@@ -414,11 +430,14 @@ public struct Calculs {
     }
 
     /// Le dernier pourcentage de masse grasse mesuré à cette date (`derniereGrassePctConnue`).
-    public func derniereGrassePctConnue(_ avant: String) -> Double? {
+    public func derniereGrassePctConnue(_ avant: String) -> Double? { derniereGrasse(avant)?.pct }
+
+    /// La même, avec son jour. Dans l'app, une valeur impossible ne compte pas : la mesure d'avant sert.
+    func derniereGrasse(_ avant: String) -> (jour: String, pct: Double)? {
         var i = Calculs.dernierIndexAvant(joursMesures, avant)
         while i >= 0 {
             let g = MathJS.nombre(mesures[joursMesures[i]]?["grassePct"])
-            if g.isFinite && g > 0 { return g }
+            if g.isFinite && g > 0 && (!Regles.natives || Regles.grassePossible.contains(g)) { return (joursMesures[i], g) }
             i -= 1
         }
         return nil
@@ -743,7 +762,7 @@ public struct Calculs {
         var dureeBase: Double?
         if !base.isEmpty { dureeBase = MathJS.mediane(base.map { MathJS.nombre($0["dureeMin"]) }.filter { $0 > 0 }) }
         let duree = MathJS.arrondi((dureeBase ?? 0) != 0 ? dureeBase! : nbSeries * 3)
-        let poids = MathJS.nombre(journees[date]?["weight"], ou: dernierPoidsConnu(date))
+        let poids = Regles.natives ? dernierPoidsConnu(date) : MathJS.nombre(journees[date]?["weight"], ou: dernierPoidsConnu(date))
         let kcal = MathJS.arrondi(Calculs.kcalSeance(type: "musculation", minutes: .nombre(duree), poids: poids, seriesFaites: .nombre(nbSeries), intensite: nil,
                                                     metabolisme: metabolismeDeBase(poids: poids, jour: date)))
         let w = Calculs.jourSemaine(date)
@@ -847,8 +866,8 @@ public struct Calculs {
         if let connu = memoire.infos[d] { return connu }
         var r: InfosJour?
         if let j = journees[d], j.estVraiJS {
-            let kcal = Calculs.totaux(j).kcal, w = MathJS.nombre(j["weight"])
-            r = InfosJour(kcal: kcal, poids: w > 0 ? w : nil, formule: kcal > 0 ? MathJS.arrondi(depenseFormule(j, jour: d, gardee: true).depense) : nil)
+            let kcal = Calculs.totaux(j).kcal
+            r = InfosJour(kcal: kcal, poids: Calculs.poidsNote(j["weight"]), formule: kcal > 0 ? MathJS.arrondi(depenseFormule(j, jour: d, gardee: true).depense) : nil)
         }
         memoire.infos[d] = .some(r)
         return r
@@ -967,13 +986,14 @@ public struct Calculs {
     /// `gardee` : la journée est celle qui est gardée à cette date (pas une journée fabriquée le temps d'un calcul).
     func depenseFormule(_ journee: JSONValeur?, jour: String?, gardee: Bool) -> Depense {
         let reference = jourOuAujourdHui(jour)
-        let poids = MathJS.nombre(journee?["weight"], ou: dernierPoidsConnu(reference))
+        let poids = Regles.natives ? Calculs.poidsNote(journee?["weight"]) ?? dernierPoidsConnu(reference) : MathJS.nombre(journee?["weight"], ou: dernierPoidsConnu(reference))
         let bmr = metabolismeDeBase(poids: poids, jour: jour)
         var maigre: Double?
         if let g = derniereGrassePctConnue(reference) { maigre = poids * (1 - g / 100) }
         // Le facteur 1,2 inclut déjà environ 4 000 pas : on ne compte que le surplus, pondéré par la masse.
         let pasNotes = MathJS.nombre(journee?["steps"])
-        let pasDuJour = pasNotes > 0 ? pasNotes : MathJS.nombre(profil["pasHabituels"], ou: 0)
+        let pasAVenir = Regles.natives && jour == aujourdHui && suitSesPas(aujourdHui)
+        let pasDuJour = pasNotes > 0 ? pasNotes : pasAVenir ? 0 : MathJS.nombre(profil["pasHabituels"], ou: 0)
         let pasEnPlus = MathJS.max(0, (Regles.natives ? MathJS.min(pasDuJour, Regles.pasMax) : pasDuJour) - 4000)
         let pas = pasEnPlus * 0.03 * (poids / 70)
         var seances = 0.0
@@ -1010,7 +1030,8 @@ public struct Calculs {
         // L'objectif s'hérite du dernier changement explicite : changer d'objectif aujourd'hui ne touche jamais les
         // journées passées.
         let objectif: JSONValeur = MathJS.vrai(journee?["goal"]) ? journee!["goal"]! : dernierObjectifConnu(reference)
-        let adj = objectif == .texte("seche") ? -0.20 : objectif == .texte("masse") ? 0.15 : 0
+        let deficit = deficitSeche(poids)
+        let adj = objectif == .texte("seche") ? -deficit : objectif == .texte("masse") ? 0.15 : 0
         var cible = MathJS.arrondi(tdee * (1 + adj))
         // Le déficit ne passe jamais sous le métabolisme de base (ajusté s'il baisse), ni sous 1 200 / 1 500 kcal.
         let plancherBmr = MathJS.arrondi(bmr * (ajustement.map { MathJS.min(1, $0.facteur) } ?? 1))
@@ -1028,19 +1049,21 @@ public struct Calculs {
         let proteines = Regles.natives ? proteinesNatives(poids: poids, masseMaigre: d.masseMaigre, seche: seche) : MathJS.arrondi(refProteines * (seche ? 2.2 : 1.8))
         // Semaine équilibrée : ce qui a été mangé en trop depuis lundi est repris sur les jours qui restent.
         let cibleBase = cible
-        // En prise de masse, un excès n'est pas à rattraper (règles de l'app).
-        let sansReprise = Regles.natives && objectif == .texte("masse")
+        // En prise de masse, un excès n'est pas à rattraper (règles de l'app) ; ni chez qui un déficit ne va pas.
+        let sansReprise = Regles.natives && (objectif == .texte("masse") || deficit == 0)
         let reprise = sansSemaine || sansReprise || date == nil || MathJS.avant(date!, aujourdHui) ? 0 : repriseSemaineKcal(date!, cible: cible, plancher: plancher)
         cible -= reprise
-        // Les lipides ne descendent pas sous 0,8 g par kilo de poids total.
-        let lipides = MathJS.max(MathJS.arrondi(poids * 0.8), MathJS.arrondi((cible * 0.25) / 9))
+        // Les lipides ne descendent pas sous 0,8 g par kilo de poids total ; dans l'app, ils ne prennent jamais plus de 30 % des calories.
+        var lipides = MathJS.max(MathJS.arrondi(poids * 0.8), MathJS.arrondi((cible * 0.25) / 9))
+        if Regles.natives { lipides = MathJS.min(lipides, MathJS.arrondi(cible * Regles.lipidesMax / 9)) }
         let glucides = MathJS.max(0, MathJS.arrondi((cible - proteines * 4 - lipides * 9) / 4))
         return Cibles(cible: cible, proteines: proteines, glucides: glucides, lipides: lipides, cibleBase: cibleBase, reprise: reprise,
                       depenseSeances: MathJS.arrondi(d.seances), seancePrevue: d.prevue, prevueKcal: MathJS.arrondi(prevueKcal), prevueObjectif: prevueObjectif,
                       metabolisme: MathJS.arrondi(bmr), plancher: plancher, depense: MathJS.arrondi(tdee), depenseFormule: MathJS.arrondi(tdeeFormule),
                       correction: correction, ajustement: ajustement, depensePas: MathJS.arrondi(d.pas), poids: poids,
-                      poidsEstime: !(MathJS.nombre(journee?["weight"]) > 0), objectif: objectif, sousPlancher: sousPlancher,
+                      poidsEstime: Calculs.poidsNote(journee?["weight"]) == nil, objectif: objectif, sousPlancher: sousPlancher,
                       plancherRaison: plancher > plancherBmr ? "minimum" : "metabolisme",
+                      deficit: objectif == .texte("seche") ? deficit : 0, noteDeficit: objectif == .texte("seche") ? noteDeficit(poids) : nil,
                       estime: !(MathJS.nombre(profil["age"]) > 0 && MathJS.nombre(profil["height"]) > 0))
     }
 
@@ -1061,7 +1084,9 @@ public struct Calculs {
         if surplus <= 0 { return 0 }
         guard let w = Calculs.jourSemaine(jour) else { return 0 }
         let restants = Double(7 - ((w + 6) % 7))
-        let reprise = MathJS.min(MathJS.min(surplus / restants, cible * 0.15), MathJS.max(0, cible - (plancher.isNaN ? 0 : plancher)))
-        return MathJS.arrondi(reprise / 10) * 10
+        let marge = MathJS.max(0, cible - (plancher.isNaN ? 0 : plancher))
+        let reprise = MathJS.arrondi(MathJS.min(MathJS.min(surplus / restants, cible * 0.15), marge) / 10) * 10
+        // Arrondie à la dizaine, elle passait jusqu'à 5 kcal sous le plancher.
+        return Regles.natives ? MathJS.min(reprise, marge) : reprise
     }
 }

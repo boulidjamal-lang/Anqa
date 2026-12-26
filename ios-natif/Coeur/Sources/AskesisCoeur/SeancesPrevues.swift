@@ -102,19 +102,20 @@ extension Calculs {
             let origine = s.origine == "historique"
                 ? "d'après \(s.nbBase > 1 ? "tes \(s.nbBase) dernières séances" : "ta dernière séance")\(s.aProgramme ? " " + nom : "")"
                 : s.origine == "programme" ? "d'après les séries de \(nom)" : "sur une séance type"
-            // Ce que la séance ajoute à l'objectif n'est pas toujours sa dépense : en sèche, l'objectif est la dépense −20 % (en masse +15 %),
+            // Ce que la séance ajoute à l'objectif n'est pas toujours sa dépense : en sèche, l'objectif est la dépense −20 % au plus (en masse +15 %),
             // et jamais sous le métabolisme de base.
             let t = cibles(jour: auj), ajout = t.prevueObjectif, dep = s.kcal
             let objectif = t.objectif.texte ?? ""
-            let facteur = objectif == "seche" ? 0.8 : objectif == "masse" ? 1.15 : 1
+            let facteur = objectif == "seche" ? 1 - t.deficit : objectif == "masse" ? 1.15 : 1
             let effet: String
             if ajout == dep {
                 effet = "Déjà comptée dans ton objectif."
             } else if ajout < MathJS.arrondi(dep * facteur) - 1 {
-                effet = "\(ajout > 0 ? "Objectif +\(Calculs.frLocal(ajout))\u{a0}kcal seulement" : "Objectif inchangé") : en sèche, il ne descend jamais sous ton métabolisme de base"
-                    + "\(t.plancher != MathJS.arrondi(t.metabolisme) ? " ajusté" : "") (\(Calculs.frLocal(t.plancher))\u{a0}kcal), et il y serait déjà sans séance."
+                let plancher = Regles.natives && t.plancherRaison == "minimum" ? "le minimum conseillé" : "ton métabolisme de base" + (t.plancher != MathJS.arrondi(t.metabolisme) ? " ajusté" : "")
+                effet = "\(ajout > 0 ? "Objectif +\(Calculs.frLocal(ajout))\u{a0}kcal seulement" : "Objectif inchangé") : en sèche, il ne descend jamais sous \(plancher)"
+                    + " (\(Calculs.frLocal(t.plancher))\u{a0}kcal), et il y serait déjà sans séance."
             } else {
-                effet = "Objectif +\(Calculs.frLocal(ajout))\u{a0}kcal (\(objectif == "seche" ? "sèche\u{a0}: dépense −20\u{a0}%" : "masse\u{a0}: dépense +15\u{a0}%"))."
+                effet = "Objectif +\(Calculs.frLocal(ajout))\u{a0}kcal (\(objectif == "seche" ? "sèche\u{a0}: dépense −\(Int(MathJS.arrondi(t.deficit * 100)))\u{a0}%" : "masse\u{a0}: dépense +15\u{a0}%"))."
             }
             note = "\(effet) Estimée \(origine), puis remplacée par la vraie dépense."
             action = "Pas de séance aujourd'hui"
