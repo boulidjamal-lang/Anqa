@@ -71,7 +71,7 @@ def geste_demande(nom):
 def monter(nom):
     t0=time.time(); ex=geste_demande(nom); e=ex.EXOS[nom]; c=corps_mesure(); v=ex.Vue(e,c); petites=np.load(f"{W}/prog/{nom}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; poses=[e["geste"](c,x) for x in q]
     x0,x1,y0,y1=mt.SCENES[nom]; buste=e.get("buste")
-    if buste: y0=v.cadre[2]+.006
+    if buste: y0=max(v.cadre[2]+.006,mt.BAS_SCENE.get(nom,0))
     m=LARGE/(x1-x0); L=LARGE; H=round((y1-y0)*m/2)*2; k=m/v.e
     dec=decalages(petites,None,c,e,v,poses); print(nom,"poings : écart moyen",round(float(np.abs(dec).mean()*100),1),"cm, au plus",round(float(np.abs(dec).max()*100),1),"cm",flush=True)
     ct,st,cp,sp=np.cos(v.t),np.sin(v.t),np.cos(v.p),np.sin(v.p); droite=np.array([ct,0,st]); haut=np.array([st*sp,cp,-ct*sp])      # les axes de l'image, dans le monde
