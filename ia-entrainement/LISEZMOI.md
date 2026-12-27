@@ -158,6 +158,10 @@ Résultat (Kaggle, 27 décembre 2026, un peu moins de 9 h dont 386 minutes d'ent
 
 Tout le gain vient des deux cantines qu'il venait d'apprendre (grammes 125 → 96, aliments retrouvés 64 → 77 %). Sur les 355 autres repas, rien ne change : 118 → 121 kcal, 77 → 78 g, 64 → 65 % d'aliments retrouvés. Il a manqué l'envoi de peu (120 kcal auraient suffi, grâce aux noms), mais il n'aurait rien apporté aux repas de tous les jours, pour 3,5 Go à retélécharger. Encore plus de photos publiques n'améliorent donc plus ce modèle : un sixième entraînement du même genre n'est pas utile.
 
+## Deux étiquettes fausses (27 décembre 2026)
+
+Dans NutritionVerse-Real, le poulet entier porte les valeurs d'une barre de céréales (480 kcal, 64 g de glucides pour 100 g) et l'œuf dur celles du blanc d'œuf (48 kcal). Le Gemma de l'app les a apprises, avec le poids du plat, toujours le même : devant du poulet rôti, il récite 525 g à 480 kcal, soit 2 520 kcal. L'app les corrige (`liaison/LISEZMOI.md`). Le notebook lit maintenant les bonnes valeurs et laisse de côté les 32 assiettes qui montrent un poulet ou un pain de viande entier. Avant d'ajouter une collection : comparer ses valeurs à CIQUAL, et se méfier d'un aliment au poids toujours identique.
+
 ## Écarté
 
 - **MM-Food-100K** (Hugging Face) : licence OpenRAIL-M réservée à l'usage non commercial, et des valeurs grossières (par exemple 300 g de poulet frit annoncés à 400 kcal) qui apprendraient des erreurs à Gemma.

@@ -107,6 +107,29 @@ L'erreur sur les repas ne bouge pas (129 kcal ; écart à l'IA brute +1 [−3, +
 
 Pour 78 aliments, l'Anses ne donne pas une des trois macros, presque toujours les glucides (surtout les fruits et légumes de Martinique). Elle était comptée à zéro : melon à 5 kcal, galette de maïs à 44, sauce soja sucrée à 14, pecorino sans protéines. `construire_ciqual.py` la déduit maintenant : 100 g moins l'eau, les deux autres macros, les fibres, l'alcool et les cendres. Sur les 2 702 aliments dont on connaît tout, cette différence retrouve les glucides à 0,2 g près en médiane, à moins de 2,1 g pour 90 % et de 4,5 g pour 99 %. Quatre aliments dont l'eau est inconnue sont retirés.
 
+## « Depuis quand du poulet fait 2 500 kcal ? » (27 décembre 2026)
+
+Sur la photo d'une assiette de poulet et de légumes, l'app comptait « poulet rôti, 525 g, 2 520 kcal ». Rien n'était vu : tout était récité.
+
+- **D'où ça vient.** NutritionVerse-Real montre toujours les mêmes 45 aliments, au même poids. Son poulet entier (« near-whole-chicken ») pèse 525 g et porte, par erreur, les valeurs d'une barre de céréales : 480 kcal et 64 g de glucides pour 100 g. Gemma l'a vu sur 17 assiettes et le redonne dès qu'il écrit « poulet rôti » (93 % de chances de commencer par un 5). Si on lui fait écrire « poulet » sur la même photo, il voit 216 g à 200 kcal. Même chose pour le pain de viande entier (701 g) : 1 402 g, deux fois le plat, sur une assiette de JFB qui en porte 126 g.
+- **Les 45 aliments de cette collection, comparés à CIQUAL** : deux étiquettes fausses, le poulet entier et l'œuf dur (48 kcal, les valeurs du blanc). La seconde ne gêne pas l'app, qui prend « œuf dur » dans CIQUAL.
+
+Corrigé dans l'app (`LiaisonIA.swift`, `ReferenceAliments.swift`) :
+
+1. **« Poulet rôti » est dans la table** : « Poulet, viande et peau, rôti/cuit au four », 213 kcal. Aucune entrée ne ressemblait assez à ce nom sans plus.
+2. **Des valeurs impossibles ne sont jamais comptées** (`Table.corriger`). On compare ce que dit l'IA aux entrées qui sont le même aliment : calories hors de leur fourchette d'un facteur 1,5 et macros à 60 g ou plus de la plus proche, ou facteur 3 et 40 g. Alors l'entrée de CIQUAL les remplace. Réglé sur 346 valeurs justes : rien n'y est touché, sauf le boulgour de Nutrition5k, dont les valeurs sont celles du grain sec. Sur les 1 535 aliments cités par les deux Gemma, sept autres valeurs corrigées, toutes à raison (jus de fruit à 278 kcal, pain complet à 33, galette de riz à 43).
+3. **Un aliment de ta base créé avec ces valeurs** (« poulet rôti » à 480 kcal) n'est plus pris ni proposé, par l'analyse, par un ajout par nom ou par Hector. Il reste dans la base. Un aliment noté sec garde ses valeurs : c'est la composition qui trahit un autre aliment, pas la quantité d'eau.
+4. **Le poids d'un plat entier récité** (`PLATS_ENTIERS`) devient une portion ordinaire, à 60 % près : 200 g de poulet, 150 g de pain de viande. Seulement au gramme près (525, 701, ou leurs multiples) et si la personne ne l'a pas écrit.
+
+| Erreur moyenne par repas (kcal) | IA brute | Avant | Maintenant |
+|---|---|---|---|
+| Les 295 repas | 137 | 137 | **124** |
+| Sans NutritionVerse-Real (265) | 113 | 113 | **102** |
+
+L'écart (−13 [−43, +16]) tient à neuf repas : six bien plus justes (3 682 → 765 kcal pour 422 vraies), trois moins, les photos d'un poulet entier et de deux pains de viande posés sur la table. Personne ne les mange seul.
+
+Les vérités du banc ont été corrigées pour ces deux aliments (`VERITES` dans `evaluer.py`) : les tableaux plus haut, faits avant, comptaient le poulet à 480 kcal comme juste. Le notebook lit maintenant les bonnes valeurs et laisse de côté les 32 assiettes qui montrent un de ces deux plats entiers.
+
 ## Liste des aliments habituels dans la consigne
 
 L'app ajoutait à la consigne les aliments que tu manges souvent, avec « quand c'est le même aliment, reprends exactement son nom ». Même Gemma, mêmes 40 repas (10 par source), avec et sans une liste de 20 aliments courants (`habitudes.py`, `habitudes_analyse.py`), 37 réponses lisibles des deux côtés :
@@ -128,9 +151,9 @@ Ils lisent et écrivent dans le dossier donné par la variable `BANC` (par défa
 | `vers_hf.py` | Le Gemma de l'app (MLX, 4 ou 6 bits) en bfloat16 au format Hugging Face, par morceaux (mémoire bornée). |
 | `repondre.py` | Les réponses de Gemma, une ligne JSON par repas ; reprend où il en était. `FILS` règle le nombre de fils. |
 | `construire_ciqual.py` | La table CIQUAL en JSON pour le banc et, en 2e argument, pour l'app (fichier identique à celui de l'app). |
-| `ciqual_lien.py` | Le prototype de la recherche dans CIQUAL (mot principal, cuisson, morceau, mots pondérés) et de l'ordre des propositions. |
-| `vecteurs_swift.py` | Les 1 488 noms (`noms.txt`, avec les calories que Gemma leur donne) qui vérifient que `ReferenceAliments.swift` trouve et propose exactement comme le prototype. |
-| `evaluer.py` | La comparaison des façons de faire (validation croisée, bootstrap). `REPONSES` choisit le fichier de réponses, donc la version de Gemma. |
+| `ciqual_lien.py` | Le prototype de la recherche dans CIQUAL (mot principal, cuisson, morceau, mots pondérés), de l'ordre des propositions, des valeurs impossibles et des plats entiers récités. |
+| `vecteurs_swift.py` | Les 1 488 noms (`noms.txt`, avec ce que Gemma dit de 386 d'entre eux pour 100 g) qui vérifient que `ReferenceAliments.swift` trouve, propose, compte et corrige exactement comme le prototype. |
+| `evaluer.py` | La comparaison des façons de faire (validation croisée, bootstrap). `REPONSES` choisit le fichier de réponses, donc la version de Gemma. Corrige les deux étiquettes fausses de NutritionVerse-Real. |
 | `strategie_app.py` | La façon de l'app face à l'IA brute, pour une ou plusieurs versions de Gemma : à repasser à chaque nouvel entraînement. |
 | `decomposer.py` | D'où vient l'erreur : poids, densité, nombre d'aliments. |
 | `corriger.py` | Les corrections du total (facteur, affine, selon le nombre d'aliments). |

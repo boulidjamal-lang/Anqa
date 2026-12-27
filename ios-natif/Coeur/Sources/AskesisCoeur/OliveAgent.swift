@@ -363,16 +363,19 @@ extension OliveAgent {
         let nom = Repas.rogner(d.nom)
         guard !nom.isEmpty else { return nil }
         let g = min(2000, max(1, d.grammes.isFinite ? d.grammes : 100))
+        // Déjà mangé sous ce nom, sauf avec les valeurs d'un autre aliment (« poulet rôti » à 480 kcal, venu d'une réponse fausse de l'IA).
         let connu = habitudes?.suggestions(nom, limite: 5).first {
             OliveParle.normaliser($0.nom) == OliveParle.normaliser(nom) && $0.kcal100 > 0
+                && reference?.dUnAutre($0.nom, ValeursIA(kcal100: $0.kcal100, p100: $0.p100, c100: $0.c100, f100: $0.f100)) != true
         }
         let k = g / 100
         func borne(_ x: Double, _ haut: Double) -> Double { x.isFinite ? min(haut, max(0, x)) : 0 }
-        let sure = connu == nil ? reference?.prendre(nom, estime: borne(d.kcal100, 900))?.aliment : nil
-        let kcal100 = connu?.kcal100 ?? sure?.kcal ?? borne(d.kcal100, 900)
-        let p100 = connu?.p100 ?? sure?.p ?? borne(d.proteines100, 100)
-        let c100 = connu?.c100 ?? sure?.c ?? borne(d.glucides100, 100)
-        let f100 = connu?.f100 ?? sure?.f ?? borne(d.lipides100, 100)
+        let dites = ValeursIA(kcal100: borne(d.kcal100, 900), p100: borne(d.proteines100, 100), c100: borne(d.glucides100, 100), f100: borne(d.lipides100, 100))
+        let sure = connu == nil ? reference?.compter(nom, dites)?.aliment : nil
+        let kcal100 = connu?.kcal100 ?? sure?.kcal ?? dites.kcal100
+        let p100 = connu?.p100 ?? sure?.p ?? dites.p100
+        let c100 = connu?.c100 ?? sure?.c ?? dites.c100
+        let f100 = connu?.f100 ?? sure?.f ?? dites.f100
         return PropositionAjout(id: id, nom: connu?.nom ?? nom, grammes: MathJS.arrondi(g), repas: cleRepas(d.repas, heure: heure),
                                 kcal: MathJS.arrondi(kcal100 * k), proteines: MathJS.arrondi(p100 * k * 10) / 10,
                                 glucides: MathJS.arrondi(c100 * k * 10) / 10, lipides: MathJS.arrondi(f100 * k * 10) / 10,

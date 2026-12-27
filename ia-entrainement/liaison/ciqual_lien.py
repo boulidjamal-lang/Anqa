@@ -42,6 +42,8 @@ EN_TETE = {"baguette": "pain baguette", "pita": "pain pita", "blette": "bette bl
 SEULS = {"riz": "riz blanc", "puree": "pomme de terre puree", "noix": "noix cerneaux seches", "semoule": "semoule ble dur",
          "huile": "huile vegetale", "sucre": "sucre blanc", "chips": "chips pomme de terre", "creme": "creme lait",
          "cafe": "cafe non instantane non sucre pret boire", "the": "the infuse non sucre"}
+# « Poulet rôti » sans plus : le poulet entier, avec sa peau (la table a une entrée par morceau, et aucune ne disait « poulet rôti »).
+SEULS_ROTIS = {"poulet": "poulet viande peau roti cuit four"}
 # La « Crème de lait » de la table : ni un dessert, ni une crème de marrons.
 CREMES = {"fraiche", "liquide", "epaisse", "legere", "entiere", "fleurette"}
 
@@ -50,6 +52,11 @@ D_OFFICE = {"seches", "standard"}
 FACULTATIFS = {"nature"}  # « pâtes nature » : l'entrée n'a pas à le dire
 VAGUES = {"sauce"}  # de 38 à 518 kcal : « Sauce (aliment moyen) » n'en dit rien, elle est seulement proposée
 SEUIL = 0.7      # le score à partir duquel une entrée est prise d'office
+ECART_MAX = 2.0  # des calories plausibles : à moins d'un facteur 2 de celles que l'IA a vues
+# Les plats entiers que Gemma récite au lieu de les voir : (nom, poids du plat, portion ordinaire). Une collection d'entraînement
+# montrait toujours le même poulet de 525 g et le même pain de viande de 701 g ; il redonne ce poids, ou son double, au gramme près,
+# sur la photo de n'importe quelle assiette (1 402 g pour une tranche de 126 g).
+PLATS_ENTIERS = [("poulet rôti", 525, 200), ("pain de viande", 701, 150)]
 POIDS_CALORIES = 0.3  # ce qu'enlève à une entrée proposée un facteur 2 entre ses calories et celles que l'IA a vues
 # Mentions de la table qui ne changent pas l'aliment.
 MENTIONS = [m.split() for m in ("non sale", "non salee", "non sales", "non salees", "rayon frais", "sans precision", "tablette",
@@ -106,6 +113,7 @@ def garde(m):
 PAR_RACINE = {racine(m): v for m, v in SYNONYMES.items() if m not in ("pates", "frites")}  # « pâte » n'est pas « pâtes »
 EN_TETE_RACINE = {racine(m): v for m, v in EN_TETE.items()}
 SEULS_RACINE = {racine(m): v for m, v in SEULS.items()}
+SEULS_ROTIS_RACINE = {racine(m): v for m, v in SEULS_ROTIS.items()}
 VAGUES_RACINE = {racine(m) for m in VAGUES}
 CREMES_RACINE = {racine(m) for m in CREMES}
 
@@ -118,10 +126,13 @@ def elargir(ms):
     seuls son premier mot et celui du nom le peuvent : « thé », lu « thé infusé non sucré », n'est pas « Sucre blanc »."""
     tete = premier(ms)
     dits = [i for i, m in enumerate(ms) if garde(m) and MOT_CUISSON.get(racine(m)) not in ("cuit", "eau") and m not in FACULTATIFS]
+    nature = [i for i in dits if racine(ms[i]) not in MOT_CUISSON]
+    rotis = len(nature) == 1 and cuissons({racine(m) for m in ms if garde(m)}) in ({"four"}, {"four", "cuit"})
     res = []
     for i, m in enumerate(ms):
         r, suivant = racine(m), ms[i + 1] if i + 1 < len(ms) else ""
         if dits == [i] and r in SEULS_RACINE: s = SEULS_RACINE[r]  # seul, ou cuit sans plus (« riz frit » n'est pas du riz blanc)
+        elif rotis and nature == [i] and r in SEULS_ROTIS_RACINE: s = SEULS_ROTIS_RACINE[r]
         elif r == "patat" and racine(suivant) == "douc": s = None  # la patate douce n'est pas une pomme de terre
         elif i == tete and r == "crem" and racine(suivant) in CREMES_RACINE: s = SEULS_RACINE[r]
         else: s = (EN_TETE_RACINE.get(r) if i == tete else None) or SYNONYMES.get(m) or PAR_RACINE.get(r)
@@ -244,6 +255,33 @@ class Table:
         # Sous 5 kcal, les calories se valent. À égalité, l'ordre de `chercher`.
         note = lambda x: round(x[0] - POIDS_CALORIES * abs(math.log2(max(x[1]["kcal"], 5) / max(vu, 5))), 9)
         return sorted(res, key=lambda x: -note(x))[:k]
+
+    def corriger(self, nom, kcal, p, c, f):
+        """L'entrée à compter quand les valeurs annoncées pour `nom` sont impossibles (« poulet rôti » à 480 kcal et 64 g de glucides,
+        les valeurs d'une barre de céréales) ; sinon rien. On les compare aux entrées qui sont le même aliment. Impossibles : leurs
+        calories sortent de la fourchette d'un facteur 1,5 et leurs macros sont à 60 g ou plus de la plus proche ; ou d'un facteur 3 et
+        40 g. Réglé pour ne toucher à aucune valeur juste (346 vérifiées), seulement à ce qui ne se peut pas."""
+        memes = [e for _, e, meme in self.chercher(nom, 20) if meme]
+        if kcal <= 0 or not memes: return None
+        bas, haut = min(e["kcal"] for e in memes), max(e["kcal"] for e in memes)
+        hors = max(kcal / max(haut, 5), max(bas, 5) / kcal)
+        loin = min(abs(p - e["p"]) + abs(c - e["c"]) + abs(f - e["f"]) for e in memes)
+        return memes[0] if hors >= 1.5 and loin >= 60 or hors >= 3 and loin >= 40 else None
+
+    def compter(self, nom, kcal, p, c, f):
+        """L'entrée dont l'app compte les valeurs pour un aliment vu par l'IA, d'après ce qu'elle en dit pour 100 g ; rien, et ce sont
+        celles de l'IA. Celle prise d'office, sauf crue à plus d'un facteur 2 des calories vues sans cuisson dans le nom (des carottes à
+        100 kcal sont glacées, pas crues) ; sinon celle qui corrige des valeurs impossibles."""
+        juste, sure = self.corriger(nom, kcal, p, c, f), self.prendre(nom)
+        if sure:
+            e, vu, (principaux, secondaires, *_) = sure[1], juste["kcal"] if juste else kcal, mots_requete(nom)
+            cru = "cru" in cuissons(mots(e["nom"])) and not cuissons(set(principaux) | secondaires)
+            if not (cru and vu > 0 and e["kcal"] > 0 and not 1 / ECART_MAX <= e["kcal"] / vu <= ECART_MAX): return e
+        return juste
+
+def portion(nom, g):
+    """Le poids compté pour un aliment vu par l'IA à `g` grammes : le sien, sauf s'il récite celui d'un plat entier."""
+    return next((p for n, entier, p in PLATS_ENTIERS if nom.strip().lower() == n and g > 0 and g % entier == 0), g)
 
 def charger():
     return Table(json.load(open(f"{S}/banc/ciqual/ciqual.json")))

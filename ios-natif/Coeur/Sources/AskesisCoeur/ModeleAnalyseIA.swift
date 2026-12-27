@@ -88,7 +88,7 @@ extension RepasDetecte {
                 verification = a.cherche ? "À vérifier · estimé" : "recherche…"
             }
             let autres = a.cherche ? a.propositions.enumerated().filter { $0.element.nom != a.choisi }.prefix(3).map { AutreEntreeIA(rang: $0.offset, nom: $0.element.nom, kcal: $0.element.kcal100) } : []
-            let creer = a.choisi != nil && a.nomIA != nil && a.nomIA?.isEmpty == false ? a.nomIA.map { "Créer « \($0) »" } : nil
+            let creer = a.choisi != nil && !a.estimeImpossible && a.nomIA?.isEmpty == false ? a.nomIA.map { "Créer « \($0) »" } : nil
             return LigneAlimentIA(id: a.id, nom: a.nom, grammes: a.grammes, kcal: a.kcal100 * a.grammes / 100, nouveau: a.nouveau, source: source, enLigne: enLigne,
                                   verification: verification, detail: detail, autres: Array(autres), creer: creer)
         }
@@ -281,7 +281,7 @@ public final class ModeleAnalyseIA {
 
     /// La réponse de l'IA devient la liste des aliments à valider (`presenterAnalyseIA`).
     func presenter(textes: [String], description desc: String, photo avecPhoto: Bool) async {
-        guard let repasDetecte = AnalyseIA.presenter(textes: textes, description: desc, photo: avecPhoto) else {
+        guard let repasDetecte = AnalyseIA.presenter(textes: textes, description: desc, photo: avecPhoto, portions: true) else {
             etat = .saisie
             erreur = AnalyseIA.aucunAliment
             return

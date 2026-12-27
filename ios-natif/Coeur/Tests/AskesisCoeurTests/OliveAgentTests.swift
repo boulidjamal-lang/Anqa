@@ -144,6 +144,16 @@ final class OliveAgentTests: XCTestCase {
         XCTAssertEqual(try carte("carottes", 100).kcal, 200)
     }
 
+    /// Un poulet rôti noté un jour à 480 kcal (une réponse fausse de l'IA) ne revient pas dans une carte : la table, ni l'historique ni l'IA.
+    func testUneEtiquetteFausseNeRevientPas() async throws {
+        var k = coffre()
+        k.journees["2026-12-13"] = ["meals": ["lunch": [["name": "poulet rôti", "grams": 525, "kcal": 2520, "p": 47.3, "c": 338.1, "f": 112.9]]]]
+        let faux = DemandeAjout(nom: "poulet rôti", grammes: 200, repas: "déjeuner", kcal100: 480, proteines100: 9, glucides100: 64.4, lipides100: 21.5)
+        let carte = try XCTUnwrap(OliveAgent.proposition(faux, habitudes: Habitudes(coffre: k, nomsParCode: []), reference: TableReference.ciqual, heure: 13, id: 1))
+        XCTAssertEqual(carte.kcal, 426)
+        XCTAssertEqual(carte.origine, "CIQUAL (Anses)")
+    }
+
     func testLaCarteDAjoutSeConfirmeOuSAnnule() async {
         var proposer: (@MainActor (PropositionAjout) -> Void)?
         var notes: [PropositionAjout] = []

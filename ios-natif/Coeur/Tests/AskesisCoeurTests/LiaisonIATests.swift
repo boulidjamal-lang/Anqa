@@ -5,8 +5,12 @@ import XCTest
 /// (`ReferenceAliments.swift`), mises au point sur les réponses de Gemma à 295 repas aux valeurs connues.
 final class LiaisonIATests: XCTestCase {
     /// `top` : les trois entrées les plus proches (code, score, même aliment ou non) ; `pris` : celle qui est prise d'office ;
-    /// `propose` : les trois proposées, avec les calories que Gemma a données pour ce nom (0 : aucune).
-    struct Vecteur: Decodable { let nom: String; let top: [[Double]]; let pris: Int?; let kcal: Double; let propose: [Int] }
+    /// `ia` : ce que Gemma a dit de ce nom pour 100 g (calories, protéines, glucides, lipides ; zéro : rien) ; `propose` : les trois
+    /// proposées d'après ses calories ; `compte` : celle que l'app compte ; `corrige` : celle qui remplace des valeurs impossibles.
+    struct Vecteur: Decodable {
+        let nom: String, top: [[Double]], pris: Int?, ia: [Double], propose: [Int], compte: Int?, corrige: Int?
+        var dites: ValeursIA { ValeursIA(kcal100: ia[0], p100: ia[1], c100: ia[2], f100: ia[3]) }
+    }
 
     /// Le moteur Swift trouve exactement les mêmes aliments, avec les mêmes scores, que le prototype du banc d'essai,
     /// sur plus de mille noms (ceux que Gemma a appris ou donnés, et des aliments courants).
@@ -21,7 +25,9 @@ final class LiaisonIATests: XCTestCase {
             XCTAssertEqual(r.map(\.meme), v.top.map { $0[2] == 1 }, v.nom)
             for (a, b) in zip(r.map(\.score), v.top.map { $0[1] }) { XCTAssertEqual(a, b, accuracy: 1e-5, v.nom) }
             XCTAssertEqual(table.prendre(v.nom)?.aliment.code, v.pris, v.nom)
-            XCTAssertEqual(table.proposer(v.nom, kcal: v.kcal).map(\.aliment.code), v.propose, v.nom)
+            XCTAssertEqual(table.proposer(v.nom, kcal: v.ia[0]).map(\.aliment.code), v.propose, v.nom)
+            XCTAssertEqual(table.compter(v.nom, v.dites)?.aliment.code, v.compte, v.nom)
+            XCTAssertEqual(table.corriger(v.nom, v.dites)?.aliment.code, v.corrige, v.nom)
         }
     }
 
@@ -143,11 +149,39 @@ final class LiaisonIATests: XCTestCase {
         XCTAssertEqual(pris("tomate"), "Tomate, crue")
     }
 
+    func testPouletRotiSansPlus() {
+        for nom in ["poulet rôti", "Poulet rôti au four", "poulet rôti maison", "poulets rôtis"] { XCTAssertEqual(pris(nom), "Poulet, viande et peau, rôti/cuit au four", nom) }
+        for nom in ["poulet rôti sans peau", "poulet rôti aux herbes", "cuisse de poulet rôtie", "poulet grillé", "poulet cuit", "porc rôti"] {
+            XCTAssertNotEqual(pris(nom), "Poulet, viande et peau, rôti/cuit au four", nom)
+        }
+    }
+
+    func testValeursImpossibles() throws {
+        let table = try XCTUnwrap(TableReference.ciqual)
+        func corrige(_ nom: String, _ k: Double, _ p: Double, _ c: Double, _ f: Double) -> String? {
+            table.corriger(nom, ValeursIA(kcal100: k, p100: p, c100: c, f100: f))?.aliment.nom
+        }
+        // Les valeurs d'une barre de céréales sous le nom d'un poulet ; un jus six fois trop sucré ; un pain à 33 kcal.
+        XCTAssertEqual(corrige("poulet rôti", 480, 9, 64.4, 21.5), "Poulet, viande et peau, rôti/cuit au four")
+        XCTAssertEqual(corrige("jus de fruit", 278, 0.2, 68.5, 0), "Jus de fruits (aliment moyen)")
+        XCTAssertEqual(corrige("pain complet", 33, 3.4, 6.4, 0.5), "Pain de mie, complet")
+        // Tout ce qui se peut reste : frit, gras, sec, ou seulement loin de l'entrée la plus proche.
+        for (nom, v) in ["poulet rôti": [300, 24, 0, 22], "beurre": [717, 1, 0, 81], "tofu frit": [270, 19, 9, 20], "fromage frais": [350, 6.2, 5.5, 34],
+                         "sauce bolognaise": [150, 8, 6, 10], "riz": [350, 7, 78, 0.6], "pâtes": [353, 12, 71, 1.5], "lait de coco": [39, 1.5, 5.5, 2.1],
+                         "travers de porc": [100, 24.7, 0, 3.8], "salade": [150, 5, 6, 12], "café": [50, 2, 6, 2], "plat inconnu": [900, 0, 0, 100]] {
+            XCTAssertNil(corrige(nom, v[0], v[1], v[2], v[3]), nom)
+        }
+        XCTAssertNil(corrige("poulet rôti", 0, 0, 0, 0))
+        // Un autre aliment, ou le même à une autre concentration (sec, noté comme tel) ?
+        XCTAssertTrue(table.dUnAutre("poulet rôti", ValeursIA(kcal100: 480, p100: 9, c100: 64.4, f100: 21.5)))
+        XCTAssertFalse(table.dUnAutre("boulgour", ValeursIA(kcal100: 342, p100: 12, c100: 76, f100: 1.3)))
+    }
+
     // MARK: La liaison
 
-    private func aliment(_ nom: String, estime: Double = 100, marge: Double = 25, kcal: Double = 150) -> AlimentDetecte {
+    private func aliment(_ nom: String, estime: Double = 100, marge: Double = 25, kcal: Double = 150, p: Double = 5, c: Double = 20, f: Double = 4) -> AlimentDetecte {
         AlimentDetecte(nom: nom, grammes: MathJS.arrondi(estime * (1 + marge / 100)), estime: estime, marge: marge, calcul: "",
-                       nbEstimations: 1, fourchette: nil, kcal100: kcal, p100: 5, c100: 20, f100: 4)
+                       nbEstimations: 1, fourchette: nil, kcal100: kcal, p100: p, c100: c, f100: f)
     }
 
     private func repas(_ a: [AlimentDetecte]) -> RepasDetecte {
@@ -288,6 +322,11 @@ final class LiaisonIATests: XCTestCase {
         XCTAssertEqual(fromage?.source, "CIQUAL (Anses)")
         XCTAssertEqual(fromage?.nouveau, false)
         XCTAssertEqual(fromage?.cherche, true)
+        // Un des tiens créé avec les valeurs d'un autre aliment ne revient pas ; noté sec, il est bien le tien.
+        let faux = EntreeIA(nom: "Poulet rôti", kcal100: 480, p100: 9, c100: 64.4, f100: 21.5, source: "Ta base", enLigne: true, dansTaBase: true)
+        XCTAssertEqual(ajoute("poulet rôti", [faux]).0?.kcal100, 213)
+        let sec = EntreeIA(nom: "Boulgour", kcal100: 342, p100: 12, c100: 76, f100: 1.3, source: "Ta base", enLigne: true, dansTaBase: true)
+        XCTAssertEqual(ajoute("boulgour", [sec]).0?.kcal100, 342)
         // Sans réseau, la table répond : l'aliment lui-même, ou le plus proche (son nom se voit).
         XCTAssertEqual(ajoute("huile d'olive", []).0?.kcal100, 900)
         XCTAssertEqual(ajoute("crème fraîche", []).0?.nom.hasPrefix("Crème de lait"), true)
@@ -295,6 +334,58 @@ final class LiaisonIATests: XCTestCase {
         // Les règles de l'appli web, sans la table : la première trouvée.
         XCTAssertEqual(ajoute("Fromage", [blanc], reference: nil).0?.nom, "Fromage blanc 0 %")
         XCTAssertEqual(ajoute("Fromage", [], reference: nil).1, "Rien trouvé pour « Fromage ». Essaie un autre nom.")
+    }
+
+    /// « Depuis quand du poulet fait 2 500 kcal ? » : la réponse de Gemma à une assiette de poulet et de légumes. Le poids et les valeurs
+    /// du poulet sont une étiquette fausse apprise par cœur.
+    func testLePouletRotiRecite() throws {
+        let reponse = """
+        {"type": "aliment", "nom": "Poulet et légumes", "aliments": [
+        {"name": "poulet rôti", "grams": 525, "marge": 20, "kcal100": 480, "p100": 9.0, "c100": 64.4, "f100": 21.5, "x": 50, "y": 40},
+        {"name": "pommes de terre rôties", "grams": 125, "marge": 20, "kcal100": 149, "p100": 2.5, "c100": 22, "f100": 5.6, "x": 20, "y": 60}]}
+        """
+        let faux = EntreeIA(nom: "Poulet rôti", kcal100: 480, p100: 9, c100: 64.4, f100: 21.5, source: "Ta base", enLigne: true, dansTaBase: true)
+        // Même quand l'app l'a déjà créé dans la base avec ces valeurs : jamais pris, ni proposé.
+        for trouvees in [[], [faux]] {
+            var r = try XCTUnwrap(AnalyseIA.presenter(textes: [reponse], description: "", photo: true, portions: true))
+            r.lier(reference: TableReference.ciqual, enLigne: [0: trouvees])
+            let ligne = r.lignes[0]
+            XCTAssertEqual(ligne.nom, "poulet rôti")
+            XCTAssertEqual(ligne.grammes, 200)
+            XCTAssertEqual(ligne.kcal, 426)
+            XCTAssertEqual(ligne.source, "CIQUAL (Anses)")
+            XCTAssertEqual(ligne.detail, "portion ordinaire → 200 g · ±60 %")
+            XCTAssertNil(ligne.creer)                                           // rien à créer avec 480 kcal
+            XCTAssertFalse(ligne.autres.contains { $0.kcal > 300 })
+            r.proposer(0, -1)
+            XCTAssertEqual(r.aliments[0].kcal100, 213)
+            XCTAssertEqual(r.aliments[1].grammes, 125)                          // le reste de l'assiette ne bouge pas
+        }
+        // Le tien, s'il est juste, passe devant la table, même loin des calories fausses de l'IA.
+        var r = try XCTUnwrap(AnalyseIA.presenter(textes: [reponse], description: "", photo: true, portions: true))
+        r.lier(reference: TableReference.ciqual, enLigne: [0: [faux, entree("poulet rôti", 190)]])
+        XCTAssertEqual(r.aliments[0].kcal100, 190)
+        XCTAssertEqual(r.aliments[0].source, "Ta base")
+    }
+
+    func testUnPlatEntierReciteDevientUnePortion() throws {
+        func poids(_ nom: String, _ g: String, description: String = "", portions: Bool = true) throws -> AlimentDetecte {
+            let texte = "{\"type\": \"aliment\", \"nom\": \"\", \"aliments\": [{\"name\": \"\(nom)\", \(g), \"marge\": 20, \"kcal100\": 233, \"p100\": 26, \"c100\": 0, \"f100\": 14}]}"
+            return try XCTUnwrap(AnalyseIA.presenter(textes: [texte], description: description, photo: true, portions: portions)?.aliments.first)
+        }
+        XCTAssertEqual(try poids("Poulet rôti", "\"grams\": 525").estime, 200)
+        XCTAssertEqual(try poids("pain de viande", "\"grams\": 701").estime, 150)
+        XCTAssertEqual(try poids("pain de viande", "\"grams\": 1402").estime, 150)            // deux fois le plat
+        // Vu, calculé, ou écrit par la personne : son poids reste.
+        XCTAssertEqual(try poids("poulet rôti", "\"grams\": 210").estime, 210)
+        XCTAssertEqual(try poids("poulet", "\"grams\": 525").estime, 525)
+        XCTAssertEqual(try poids("poulet rôti", "\"unites\": 3, \"poids_unite\": 175").estime, 525)
+        XCTAssertEqual(try poids("poulet rôti", "\"grams\": 525", description: "525 g de poulet rôti").estime, 525)
+        XCTAssertEqual(try poids("poulet rôti", "\"grams\": 525", portions: false).estime, 525)  // les règles de l'appli web
+        // Un total donné par la personne garde les proportions, une fois la portion remise.
+        let total = try poids("poulet rôti", "\"grams\": 525", description: "180 g au total")
+        XCTAssertEqual(total.grammes, 180)
+        XCTAssertEqual(total.calcul, "")
     }
 
     func testUnPlatMaisonPrendLaMoyenneCIQUAL() {

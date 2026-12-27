@@ -310,7 +310,9 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   tout ce qu'elle a de particulier ; avant, un « pain de viande » était compté comme du pain, une « patate douce » comme des
   pommes de terre et un « thé » comme des feuilles de thé (232 kcal pour 100 g). Les entrées seulement proches restent proposées : ton aliment
   au nom proche d'abord, puis celles de CIQUAL qui vont le mieux par le nom et par les calories que l'IA a vues. Un aliment
-  ajouté par son nom et une carte d'Hector suivent la même règle. `ClientIA.swift` — le dialogue
+  ajouté par son nom et une carte d'Hector suivent la même règle. Depuis le 27 décembre 2026, des valeurs impossibles (« poulet rôti » à
+  480 kcal et 64 g de glucides, une étiquette fausse apprise par Gemma) sont remplacées par celles de CIQUAL, même dans un aliment déjà
+  créé avec elles, et le poids d'un plat entier qu'il récite (525 g) par une portion ordinaire. `ClientIA.swift` — le dialogue
   avec la fonction « ia » du serveur : l'analyse déposée et relancée par le serveur, les relances de l'appli quand le
   serveur n'a pas la table des analyses, l'annulation, les refus dits clairement, le retour dans l'appli d'une analyse
   restée au serveur. `ApplicationIA.swift` — l'accord de la personne (gardé dans son profil), l'analyse gardée sur

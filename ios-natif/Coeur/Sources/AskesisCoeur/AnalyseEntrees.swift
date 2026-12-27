@@ -173,7 +173,7 @@ extension AlimentDetecte {
 
     /// Aucune entrée ne convient : l'aliment est créé avec l'estimation de l'IA, si elle tient debout (`creerAlimentIA`).
     public mutating func creerDepuisEstimation() {
-        guard let v = estimeIA else { return }
+        guard let v = estimeIA, !estimeImpossible else { return }
         let n = (nomIA?.isEmpty == false ? nomIA : nil) ?? nom
         nom = n
         kcal100 = v.kcal100
@@ -307,14 +307,14 @@ extension RepasDetecte {
     ///   réseau. `nil` : les règles de l'appli web.
     public mutating func finirAjout(_ id: Int, propositions trouvees: [EntreeIA], reference: TableReference? = nil) -> String {
         guard let i = aliments.firstIndex(where: { $0.id == id }) else { return "" }
-        let nom = aliments[i].nom, cle = Calculs.normaliserRecherche(.texte(nom))
+        let nom = aliments[i].nom
         let propositions = reference == nil ? trouvees : Self.aProposer(nom, kcal: 0, reference: reference, trouvees: trouvees)
         if propositions.isEmpty {
             aliments.remove(at: i)
             return "Rien trouvé pour « \(nom) ». Essaie un autre nom."
         }
         aliments[i].propositions = propositions
-        if let e = trouvees.first(where: { $0.dansTaBase && Calculs.normaliserRecherche(.texte($0.nom)) == cle }) {
+        if let e = trouvees.first(where: { $0.dansTaBase && Self.memeNom($0, nom, reference) }) {
             aliments[i].appliquer(e)
         } else if let sure = reference?.prendre(nom) {
             aliments[i].appliquerReference(Self.entree(sure), nomIA: nom)

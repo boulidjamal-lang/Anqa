@@ -62,8 +62,18 @@ def aliments_ia(r):
                     "c": nombre(a.get("c100", a.get("c")), 0), "f": nombre(a.get("f100", a.get("f")), 0)})
     return res or None
 
+# Deux aliments de NutritionVerse-Real ont les valeurs d'un autre : le poulet entier celles d'une barre de céréales (480 kcal, 64 g de
+# glucides), l'œuf dur celles du blanc (48 kcal). Leurs vraies valeurs, de CIQUAL : kcal, protéines, glucides, lipides.
+VERITES = {("poulet rôti", 480): (213, 28.9, 2.1, 9.9), ("œuf dur", 48): (134, 13.5, 0.5, 8.6)}
+
 def charger():
     test = {e["plat"]: e for e in json.load(open(f"{S}/banc/test.json"))}
+    for e in test.values():
+        for a in e["vrais_aliments"]:
+            juste = e["source"] == "NutritionVerse-Real" and VERITES.get((a["name"], round(a["kcal100"])))
+            if juste:
+                e["vrai_kcal"] += a["grams"] * (juste[0] - a["kcal100"]) / 100
+                a["kcal100"], a["p100"], a["c100"], a["f100"] = juste
     rep = [json.loads(l) for l in open(os.environ.get("REPONSES", f"{S}/banc/reponses.jsonl"))]
     table = ciqual_lien.charger()
     repas, illisibles = [], []

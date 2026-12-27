@@ -48,6 +48,8 @@ public struct AlimentDetecte: Equatable, Sendable, Identifiable {
     public var nomIA: String?
     /// Les valeurs que l'IA avait estimées, gardées pour y revenir (« Créer … »).
     public var estimeIA: ValeursIA?
+    /// Elles sont impossibles pour cet aliment (`TableReference.corriger`) : on n'y revient pas.
+    public var estimeImpossible = false
     public var propositions: [EntreeIA] = []
     /// La recherche dans la base est faite.
     public var cherche = false
@@ -357,11 +359,13 @@ public enum AnalyseIA {
 
     /// La réponse de l'IA devient la liste des aliments à valider (`presenterAnalyseIA`, avant la recherche dans la base) :
     /// les textes de ses estimations (une à trois) sont lus et réunis ; `nil` si aucun aliment n'a été reconnu.
-    public static func presenter(textes: [String], description: String, photo: Bool) -> RepasDetecte? {
-        presenter(combiner(textes.map(lire)), description: description, photo: photo)
+    /// - Parameter portions: le poids d'un plat entier que Gemma récite devient une portion ordinaire (`remettreEnPortion`) ; non : les
+    ///   règles de l'appli web.
+    public static func presenter(textes: [String], description: String, photo: Bool, portions: Bool = false) -> RepasDetecte? {
+        presenter(combiner(textes.map(lire)), description: description, photo: photo, portions: portions)
     }
 
-    static func presenter(_ data: Estimations?, description: String, photo: Bool) -> RepasDetecte? {
+    static func presenter(_ data: Estimations?, description: String, photo: Bool, portions: Bool = false) -> RepasDetecte? {
         guard let data else { return nil }
         // Un petit modèle peut boucler (« poire, pomme, poire, pomme… ») : chaque aliment n'est gardé qu'une fois, et 12 au plus.
         var vus: Set<String> = []
@@ -398,6 +402,7 @@ public enum AnalyseIA {
             return d
         }
         for i in repas.aliments.indices { repas.aliments[i].id = i }
+        if portions { for i in repas.aliments.indices { repas.aliments[i].remettreEnPortion(description: description) } }
         repas.prochainId = repas.aliments.count
         let total = totalAnnonce(description), somme = repas.aliments.reduce(0) { $0 + $1.estime }
         if total != 0 && somme > 0 && abs(total - somme) > 5 {

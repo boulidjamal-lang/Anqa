@@ -133,12 +133,44 @@ public final class TableReference: @unchecked Sendable {
     /// L'entrée qui est sûrement cet aliment : la plus proche au score suffisant et qui soit le même ; sinon rien.
     public func prendre(_ nom: String) -> ReferenceTrouvee? { chercher(nom).first { $0.score >= Self.seuil && $0.meme } }
 
-    /// Celle dont on compte les valeurs pour un aliment nommé par l'IA, qui l'estime à `estime` kcal pour 100 g (0 : pas d'estimation).
-    /// Sans cuisson dans le nom, une entrée crue aux calories à plus d'un facteur 2 de l'estimation n'est pas prise : des carottes
-    /// à 100 kcal sont glacées, pas crues (40).
-    public func prendre(_ nom: String, estime: Double) -> ReferenceTrouvee? {
-        guard let r = prendre(nom) else { return nil }
-        return r.cru && !Self.cuissonPrecisee(nom) && !RepasDetecte.plausible(r.aliment.kcal, estime) ? nil : r
+    /// Celle dont on compte les valeurs pour un aliment vu par l'IA, d'après ce qu'elle en dit pour 100 g (tout à zéro : rien) ; `nil`, et ce
+    /// sont celles de l'IA. Celle prise d'office, sauf crue à plus d'un facteur 2 des calories vues sans cuisson dans le nom (des carottes
+    /// à 100 kcal sont glacées, pas crues : 40) ; sinon celle qui corrige des valeurs impossibles.
+    public func compter(_ nom: String, _ dites: ValeursIA) -> ReferenceTrouvee? {
+        let juste = corriger(nom, dites)
+        guard let sure = prendre(nom) else { return juste }
+        return sure.cru && !Self.cuissonPrecisee(nom) && !RepasDetecte.plausible(sure.aliment.kcal, juste?.aliment.kcal ?? dites.kcal100) ? juste : sure
+    }
+
+    /// L'entrée à compter quand les valeurs pour 100 g annoncées pour ce nom sont impossibles : « poulet rôti » à 480 kcal et 64 g de
+    /// glucides, les valeurs d'une barre de céréales. `nil` : elles se tiennent, ou la table ne connaît pas cet aliment. On les compare aux
+    /// entrées qui sont le même aliment. Impossibles : leurs calories sortent de la fourchette d'un facteur 1,5 et leurs macros sont à
+    /// 60 g ou plus de la plus proche ; ou d'un facteur 3 et 40 g. Réglé pour ne toucher à aucune valeur juste (346 vérifiées).
+    public func corriger(_ nom: String, _ dites: ValeursIA) -> ReferenceTrouvee? { ecart(nom, dites)?.juste }
+
+    /// Ces valeurs sont-elles celles d'un autre aliment, rangées sous ce nom par erreur ? Impossibles, et d'une autre composition : la part
+    /// des calories qui vient des protéines, des glucides et des lipides. Des pâtes notées sèches ont la leur : elles restent des pâtes.
+    public func dUnAutre(_ nom: String, _ dites: ValeursIA) -> Bool { (ecart(nom, dites)?.composition ?? 0) >= 0.6 }
+
+    private func ecart(_ nom: String, _ v: ValeursIA) -> (juste: ReferenceTrouvee, composition: Double)? {
+        let memes = chercher(nom, nombre: 20).filter(\.meme)
+        guard v.kcal100 > 0, let juste = memes.first else { return nil }
+        var bas = Double.infinity, haut = 0.0, loin = Double.infinity, composition = Double.infinity
+        let parts = Self.parts(v.p100, v.c100, v.f100)
+        for a in memes.map(\.aliment) {
+            bas = min(bas, a.kcal)
+            haut = max(haut, a.kcal)
+            loin = min(loin, abs(v.p100 - a.p) + abs(v.c100 - a.c) + abs(v.f100 - a.f))
+            composition = min(composition, zip(parts, Self.parts(a.p, a.c, a.f)).reduce(0) { $0 + abs($1.0 - $1.1) })
+        }
+        let hors = max(v.kcal100 / max(haut, 5), max(bas, 5) / v.kcal100)
+        return (hors >= 1.5 && loin >= 60) || (hors >= 3 && loin >= 40) ? (juste, composition) : nil
+    }
+
+    /// La part des calories qui vient des protéines, des glucides et des lipides.
+    private static func parts(_ p: Double, _ c: Double, _ f: Double) -> [Double] {
+        let somme = 4 * p + 4 * c + 9 * f
+        return somme > 0 ? [4 * p / somme, 4 * c / somme, 9 * f / somme] : [0, 0, 0]
     }
 
     /// Ce qu'enlève à une entrée proposée un facteur 2 entre ses calories et celles que l'IA a vues.
@@ -202,6 +234,8 @@ enum MotsAliment {
         "riz": "riz blanc", "puree": "pomme de terre puree", "noix": "noix cerneaux seches", "semoule": "semoule ble dur",
         "huile": "huile vegetale", "sucre": "sucre blanc", "chips": "chips pomme de terre", "creme": "creme lait",
         "cafe": "cafe non instantane non sucre pret boire", "the": "the infuse non sucre"].map { (racine($0.key), $0.value) })
+    /// « Poulet rôti » sans plus : le poulet entier, avec sa peau (la table a une entrée par morceau, et aucune ne disait « poulet rôti »).
+    private static let seulsRotis: [String: String] = [racine("poulet"): "poulet viande peau roti cuit four"]
     /// « Crème fraîche », « crème liquide » : la « Crème de lait » de la table, ni un dessert ni une crème de marrons.
     private static let cremes = Set(["fraiche", "liquide", "epaisse", "legere", "entiere", "fleurette"].map(racine))
     /// Trop vague pour être sûr : une sauce va de 38 à 518 kcal, « Sauce (aliment moyen) » n'en dit rien.
@@ -306,11 +340,15 @@ enum MotsAliment {
     private static func elargir(_ ms: [String]) -> [(mot: String, synonyme: Bool, principal: Bool)] {
         let tete = premier(ms)
         let dits = ms.indices.filter { garde(ms[$0]) && !["cuit", "eau"].contains(motCuisson[racine(ms[$0])]) && !facultatifs.contains(ms[$0]) }
+        let nature = dits.filter { motCuisson[racine(ms[$0])] == nil }
+        let roti = nature.count == 1 && cuissons(Set(ms.filter(garde).map(racine))).subtracting(["cuit"]) == ["four"]
         var sortie: [(mot: String, synonyme: Bool, principal: Bool)] = []
         for (i, m) in ms.enumerated() {
             let r = racine(m), suivant = i + 1 < ms.count ? racine(ms[i + 1]) : "", s: String?
             if dits == [i], let seul = seuls[r] {
                 s = seul                                           // seul, ou cuit sans plus (« riz frit » n'est pas du riz blanc)
+            } else if roti, nature == [i], let entier = seulsRotis[r] {
+                s = entier
             } else if r == racine("patate"), suivant == racine("douce") {
                 s = nil                                            // la patate douce n'est pas une pomme de terre
             } else if i == tete, r == racine("creme"), cremes.contains(suivant) {

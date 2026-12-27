@@ -12,6 +12,9 @@ import Foundation
 ///   compté comme du pain, « patate douce » comme des pommes de terre, « thé » comme des feuilles de thé.
 ///   Sans cuisson dans le nom, une entrée crue aux calories à plus d'un facteur 2 de l'estimation n'est pas prise.
 ///   Un aliment ajouté par son nom et une carte d'Hector suivent la même règle.
+/// - Des valeurs impossibles (« poulet rôti » à 480 kcal et 64 g de glucides) ne sont jamais comptées, ni celles de l'IA, ni celles
+///   d'un aliment de ta base créé avec elles : c'est l'entrée de CIQUAL (`TableReference.corriger`).
+/// - Le poids d'un plat entier que Gemma récite au lieu de le voir (`platsEntiers`) : une portion ordinaire à la place.
 /// - Plus de second appel à l'IA pour choisir une entrée de la base : il ne rendait pas les valeurs plus justes, prenait
 ///   plusieurs secondes et pouvait se tromper d'aliment (une souris d'agneau pour du poulet). Les autres entrées
 ///   restent proposées, à un toucher.
@@ -20,6 +23,10 @@ extension RepasDetecte {
     public static let seuilReference = TableReference.seuil
     /// Un aliment de ta base au même nom n'est pris que si ses calories restent à moins d'un facteur 2 de l'estimation.
     public static let ecartMaxBase = 2.0
+    /// Les plats entiers que Gemma récite au lieu de les voir : une collection de photos d'entraînement montrait toujours le même poulet
+    /// de 525 g et le même pain de viande de 701 g. Il redonne ce poids, ou son double, au gramme près, sur la photo de n'importe quelle
+    /// assiette (1 402 g pour une tranche de 126 g). À retirer quand un entraînement ne le fera plus.
+    static let platsEntiers: [(nom: String, poids: Double, portion: Double)] = [("poulet roti", 525, 200), ("pain de viande", 701, 150)]
 
     /// Les valeurs de chaque aliment : ta base au même nom, CIQUAL, ou l'IA ; et les autres entrées proposées.
     /// - Parameters:
@@ -31,13 +38,15 @@ extension RepasDetecte {
         preparerRecherche()
         for i in aliments.indices {
             if !aliments[i].ramene { aliments[i].grammes = aliments[i].estime }
-            let nomIA = aliments[i].nomIA ?? aliments[i].nom, estime = aliments[i].estimeIA?.kcal100 ?? 0
+            let nomIA = aliments[i].nomIA ?? aliments[i].nom, dites = aliments[i].estimeIA ?? ValeursIA(kcal100: 0, p100: 0, c100: 0, f100: 0)
+            let juste = reference?.corriger(nomIA, dites)
+            aliments[i].estimeImpossible = juste != nil
+            let estime = juste?.aliment.kcal ?? dites.kcal100
             let trouvees = enLigne[aliments[i].id] ?? []
             aliments[i].propositions = Self.aProposer(nomIA, kcal: estime, reference: reference, trouvees: trouvees)
-            let cle = Calculs.normaliserRecherche(.texte(nomIA))
-            if let e = trouvees.first(where: { $0.dansTaBase && Calculs.normaliserRecherche(.texte($0.nom)) == cle && Self.plausible($0.kcal100, estime) }) {
+            if let e = trouvees.first(where: { $0.dansTaBase && Self.memeNom($0, nomIA, reference) && Self.plausible($0.kcal100, estime) }) {
                 aliments[i].appliquer(e)
-            } else if let sure = reference?.prendre(nomIA, estime: estime) {
+            } else if let sure = reference?.compter(nomIA, dites) {
                 aliments[i].appliquerReference(Self.entree(sure), nomIA: nomIA)
             } else {
                 aliments[i].creerDepuisEstimation()
@@ -46,10 +55,16 @@ extension RepasDetecte {
         terminerRecherche()
     }
 
+    /// Un aliment à toi au même nom, et qui n'a pas les valeurs d'un autre (« poulet rôti » à 480 kcal, créé d'après une réponse fausse).
+    static func memeNom(_ e: EntreeIA, _ nom: String, _ reference: TableReference?) -> Bool {
+        Calculs.normaliserRecherche(.texte(e.nom)) == Calculs.normaliserRecherche(.texte(nom)) && reference?.dUnAutre(e.nom, e.valeurs) != true
+    }
+
     /// Les entrées à proposer sous un aliment, de la plus utile à la moins utile : le tien qui lui ressemble le plus (l'écran n'en
     /// montre que trois : derrière ceux de CIQUAL, il ne s'y voyait jamais), les trois de CIQUAL qui vont le mieux, puis le reste
-    /// de la recherche.
+    /// de la recherche. Jamais une entrée aux valeurs d'un autre aliment.
     static func aProposer(_ nom: String, kcal: Double, reference: TableReference?, trouvees: [EntreeIA]) -> [EntreeIA] {
+        let trouvees = trouvees.filter { reference?.dUnAutre($0.nom, $0.valeurs) != true }
         let miens = trouvees.filter { $0.aToi && AnalyseIA.proche(nom, $0.nom) >= 0.5 && plausible($0.kcal100, kcal) }
         func ecart(_ e: EntreeIA) -> Double { kcal > 0 && e.kcal100 > 0 ? abs(log2(e.kcal100 / kcal)) : 0 }
         let mien = miens.enumerated().min { a, b in
@@ -82,11 +97,24 @@ extension RepasDetecte {
 }
 
 extension EntreeIA {
+    var valeurs: ValeursIA { ValeursIA(kcal100: kcal100, p100: p100, c100: c100, f100: f100) }
     /// Un aliment à toi : de ta base, ou déjà mangé.
     var aToi: Bool { ["perso", "historique"].contains { source.hasPrefix(AnalyseIA.sourcesLisibles[$0] ?? "—") } }
 }
 
 extension AlimentDetecte {
+    /// Le poids d'un plat entier récité par l'IA (`platsEntiers`) devient une portion ordinaire, à large marge ; pas celui que la personne
+    /// a écrit.
+    mutating func remettreEnPortion(description: String) {
+        let cle = Calculs.normaliserRecherche(.texte(nom))
+        guard calcul.isEmpty, estime > 0, !description.contains(JSONValeur.texteJS(estime)),
+              let plat = RepasDetecte.platsEntiers.first(where: { $0.nom == cle && estime.truncatingRemainder(dividingBy: $0.poids) == 0 }) else { return }
+        estime = plat.portion
+        marge = AnalyseIA.margeMax
+        grammes = MathJS.arrondi(estime * (1 + marge / 100))
+        calcul = "portion ordinaire"
+    }
+
     /// Les valeurs d'un aliment de CIQUAL ; le nom reste celui de l'IA (« cuisse de poulet grillée » plutôt que
     /// « Poulet, cuisse, viande et peau, rôtie/cuite au four »). Il sera créé dans ta base, avec ces valeurs.
     mutating func appliquerReference(_ e: EntreeIA, nomIA: String) {
