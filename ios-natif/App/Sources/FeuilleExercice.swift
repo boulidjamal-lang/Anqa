@@ -95,7 +95,7 @@ struct FeuilleExercice: View {
 
     @ViewBuilder
     private func instructions(_ fiche: Carnet.FicheExercice) -> some View {
-        let encre = GestesEncre.existe(fiche.id)
+        let encre = GestesEncre.existe(fiche.id, nom: fiche.nom)
         if encre {
             // Le bonhomme de l'app fait le geste, sur le fond de l'écran.
             Section {

@@ -295,7 +295,7 @@ private struct PageExercice: View {
             GesteDeLExercice(exerciceId: exercice.exerciceId, nom: exercice.nom, groupe: exercice.groupe, secondaires: scene.secondaires) { video in montrer(.video(video, nom: exercice.nom)) }
                 .id(exercice.id)
                 // Sa hauteur souhaitée est la plus petite : il prend la place qui reste, et la rend au reste de l'écran quand il en manque.
-                .frame(maxWidth: .infinity, minHeight: 130, idealHeight: 130, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, minHeight: 84, idealHeight: 84, maxHeight: .infinity)
                 .offset(x: glisse)
                 .overlay { voisins }
                 .overlay(alignment: .topLeading) { PastilleDuRepos(modele: modele, etat: scene.repos).padding(.leading, 16) }

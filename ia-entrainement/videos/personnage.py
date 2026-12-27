@@ -27,6 +27,10 @@ def corps(q, ech, muscles):
     for d, c, dx, dy in [(plats["cheveux"], CHEVEUX, 0, 0)] + [(plats[m], c, 2.3, 1.9) for m, c in muscles.items() if m in plats]:
         k = masque(d, dx, dy)[..., None]; im = im * (1 - k) + np.array(c) * k
     trait = np.zeros((H, W), np.float32)
+    if "omoplate" in muscles:
+        # De dos, les rotateurs de l'épaule (sous-épineux, petit rond) : le haut du grand aplat du dos, jusqu'au trait d'encre qui les sépare du grand dorsal.
+        X = np.arange(W)[None] / (ech * S) + x; Y = np.arange(H)[:, None] / (ech * S) + y; bx = [952, 961, 975, 993, 1008, 1023, 1036]; by = [398, 403, 410, 414, 411, 400, 396]
+        k = (masque(plats["upper-back"], 2.3, 1.9) * (Y < np.interp(np.minimum(X, 2167 - X), bx, by)))[..., None]; im = im * (1 - k) + np.array(muscles["omoplate"]) * k
     if "triceps-dehors" in muscles:
         # De face, le triceps ne se voit qu'en dedans du bras ; de trois quarts, c'est son bord extérieur. On lui donne la moitié extérieure du bras, un trait entre les deux.
         k = masque(plats["biceps"], 2.3, 1.9); X = np.arange(W)[None]; Y = np.arange(H)[:, None]

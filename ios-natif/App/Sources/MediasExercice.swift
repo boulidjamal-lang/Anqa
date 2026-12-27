@@ -36,18 +36,19 @@ enum GestesEncre {
         return c
     }()
 
-    /// L'exercice tel que son fichier le nomme : le sien, ou celui dans lequel il a été fusionné.
+    /// L'exercice tel que son fichier le nomme : le sien (selon le nom affiché : `GestesDessines`), ou celui dans lequel il a été fusionné.
     private static func fichier(_ exercice: String) -> String? {
         VideosSW.suites(exercice).first { Bundle.main.url(forResource: $0, withExtension: "png", subdirectory: dossier) != nil }
     }
 
-    static func existe(_ exercice: String) -> Bool { fichier(exercice) != nil }
+    static func existe(_ exercice: String, nom: String) -> Bool { fichier(GestesDessines.exercice(exercice, nom: nom)) != nil }
 
-    static func video(_ exercice: String, sombre: Bool) -> URL? {
-        fichier(exercice).flatMap { Bundle.main.url(forResource: $0 + (sombre ? "-sombre" : "-clair"), withExtension: "mp4", subdirectory: dossier) }
+    static func video(_ exercice: String, nom: String, sombre: Bool) -> URL? {
+        fichier(GestesDessines.exercice(exercice, nom: nom)).flatMap { Bundle.main.url(forResource: $0 + (sombre ? "-sombre" : "-clair"), withExtension: "mp4", subdirectory: dossier) }
     }
 
-    static func apercu(_ exercice: String) -> UIImage? {
+    static func apercu(_ id: String, nom: @autoclosure () -> String?) -> UIImage? {
+        let exercice = GestesDessines.exercice(id, nom: nom())
         if let deja = apercus.object(forKey: exercice as NSString) { return deja }
         guard let nom = fichier(exercice), let url = Bundle.main.url(forResource: nom, withExtension: "png", subdirectory: dossier), let image = UIImage(contentsOfFile: url.path) else { return nil }
         apercus.setObject(image, forKey: exercice as NSString)
@@ -71,7 +72,7 @@ struct VignetteExercice: View {
 
     var body: some View {
         Group {
-            if let encre = exerciceId.flatMap(GestesEncre.apercu) {
+            if let encre = exerciceId.flatMap({ id in GestesEncre.apercu(id, nom: application.entrainement?.carnet.trouver(.texte(id))?.nom) }) {
                 Image(uiImage: encre).resizable().scaledToFill().background(Theme.creux)
             } else if let image = apercu {
                 Image(uiImage: image)
@@ -215,7 +216,7 @@ struct GesteEncre: View {
 
     var body: some View {
         Group {
-            if let url = GestesEncre.video(exerciceId, sombre: schema == .dark) {
+            if let url = GestesEncre.video(exerciceId, nom: nom, sombre: schema == .dark) {
                 VideoEnBoucle(url: url, fond: .clear, immobile: sansMouvement).allowsHitTesting(false)
             }
         }
@@ -236,7 +237,7 @@ struct GesteDeLExercice: View {
     @Environment(\.colorScheme) private var schema
 
     var body: some View {
-        if let id = exerciceId, GestesEncre.existe(id) {
+        if let id = exerciceId, GestesEncre.existe(id, nom: nom) {
             GesteEncre(exerciceId: id, nom: nom).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
         } else if let video = exerciceId.flatMap({ VideosSW.video($0) }) {
             Button { ouvrir(video) } label: {
