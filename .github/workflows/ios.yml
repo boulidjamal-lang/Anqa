@@ -309,6 +309,12 @@ jobs:
           # « gestes » : le même projet, avec le test de gestes en plus.
           if ${{ startsWith(inputs.ecrans, 'gestes') || startsWith(inputs.ecrans, 'robot') }}; then xcodegen generate --spec project-gestes.yml; else xcodegen generate; fi
 
+      # En trois essais, pour une panne réseau de quelques secondes ; si tout rate, la compilation dira pourquoi.
+      - name: Bibliothèques Swift
+        continue-on-error: true
+        timeout-minutes: 20
+        run: bash scripts/paquets.sh -derivedDataPath build
+
       # Le modèle des serveurs privés d'Apple (Private Cloud Compute) tel que le SDK le décrit (disponibilité, erreurs, quota).
       - name: Modèle serveur d'Apple dans le SDK (Xcode 27)
         if: ${{ inputs.image == 'xcode-27' }}
@@ -449,6 +455,11 @@ jobs:
         run: |
           command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
           xcodegen generate
+
+      - name: Bibliothèques Swift
+        continue-on-error: true
+        timeout-minutes: 20
+        run: bash scripts/paquets.sh
 
       # Comme pour l'app actuelle : les certificats « Apple Development » créés par les envois précédents, devenus
       # inutiles, comptent dans la limite d'Apple. On révoque ceux-là, et eux seuls.

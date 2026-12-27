@@ -5,6 +5,7 @@ Activite.plist
 Activite.entitlements
 build/
 build.log
+paquets.log
 captures/
 Askesis.entitlements
 # Les copies des vidéos de démonstration : la chaîne de compilation les pose ici (elles restent dans le dépôt mon-coach).
