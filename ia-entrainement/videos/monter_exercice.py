@@ -90,7 +90,7 @@ def monter(nom):
         sortie[theme]=im
     os.makedirs(W+"/prog/fini",exist_ok=True); ident=e["id"]; ordre=[0]*2+list(range(N))+[N-1]*2+list(range(N-2,0,-1))
     for theme,im in sortie.items():
-        f=f"{W}/prog/fini/{ident}-{theme}.mp4"; cmd=[imageio_ffmpeg.get_ffmpeg_exe(),"-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{L}x{H}","-r",str(IPS),"-i","-","-vf","scale=out_color_matrix=bt709:out_range=tv","-c:v","libx264","-preset","slow","-tune","film","-crf","24","-pix_fmt","yuv420p","-color_primaries","bt709","-color_trc","iec61966-2-1","-colorspace","bt709","-movflags","+faststart","-an",f]
+        f=f"{W}/prog/fini/{ident}-{theme}.mp4"; cmd=[imageio_ffmpeg.get_ffmpeg_exe(),"-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{L}x{H}","-r",str(IPS),"-i","-","-vf","scale=out_color_matrix=bt709:out_range=tv,setparams=range=tv:color_primaries=bt709:color_trc=iec61966-2-1:colorspace=bt709","-c:v","libx264","-preset","slow","-tune","film","-crf","24","-pix_fmt","yuv420p","-x264-params","colorprim=bt709:transfer=iec61966-2-1:colormatrix=bt709","-color_primaries","bt709","-color_trc","iec61966-2-1","-colorspace","bt709","-movflags","+faststart","-an",f]
         s=subprocess.Popen(cmd,stdin=subprocess.PIPE); [s.stdin.write(im[i].tobytes()) for i in ordre]; s.stdin.close(); assert s.wait()==0
     # la vignette : la fin du geste, lui et son matériel, sans fond, dans un carré (la tête jusqu'aux hanches, ou tout le corps)
     ys,xs=np.where(lui[tv][1]>.5); x0v,x1v,y0v,y1v=xs.min(),xs.max(),ys.min(),ys.max(); cote=(max(x1v-x0v,min(.96*m,y1v-y0v)) if buste else max(x1v-x0v,y1v-y0v))*1.06; cote=min(cote,H,L)
