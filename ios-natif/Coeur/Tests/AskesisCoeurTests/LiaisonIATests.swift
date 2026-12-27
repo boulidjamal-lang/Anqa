@@ -59,7 +59,11 @@ final class LiaisonIATests: XCTestCase {
         for nom in ["pain de viande", "riz et haricots rouges", "fromage frais", "salade de bœuf aux pommes", "patate douce cuite à l'huile",
                     "pâtes au pesto", "carottes à la coréenne", "cola sans sucre"] { XCTAssertNil(pris(nom), nom) }
         // Ce que l'entrée a de particulier aussi.
-        for nom in ["thé", "café", "omelette", "sorbet cassis", "faisselle", "lentilles", "noix", "coriandre"] { XCTAssertNil(pris(nom), nom) }
+        for nom in ["thé", "café", "omelette", "sorbet cassis", "faisselle", "lentilles", "noix", "coriandre", "bœuf cuit",
+                    "poitrine de porc"] { XCTAssertNil(pris(nom), nom) }
+        XCTAssertEqual(pris("vin blanc"), "Vin blanc (sec)")
+        XCTAssertEqual(pris("vin blanc mousseux"), "Vin blanc mousseux")
+        XCTAssertEqual(pris("boulettes de bœuf"), "Boeuf, boulettes cuites")
         XCTAssertEqual(pris("patate douce"), "Patate douce, crue")
         XCTAssertEqual(pris("patate"), "Pomme de terre, cuite (aliment moyen)")
         XCTAssertEqual(pris("thé vert"), "Thé vert, infusé, non sucré")

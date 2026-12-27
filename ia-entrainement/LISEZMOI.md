@@ -80,7 +80,7 @@ La compression, aussi. Les mesures de Kaggle portent sur Gemma en 16 bits ; l'ap
 | **6 bits** | 1,9 Go | 0,015 | 97 % |
 | 8 bits | 2,4 Go | 0,003 | 99 % |
 
-Passer en 6 bits seulement l'attention, les MLP, la table des mots ou les couches des recettes mixtes ne suffit pas (0,16 à 0,22). La table par couche, elle, ne perd rien en 4 bits (0,002). Le notebook met donc toutes les couches de langue en 6 bits et retire la partie audio, que l'app n'utilise pas (`Gemma4.sanitize` de mlx-swift-lm l'écarte) : 3,51 Go à télécharger au lieu de 3,55, 1 757 tenseurs au lieu de 2 511, environ 0,6 Go de mémoire en plus. `config.json` dit le nombre de bits de chaque partie ; l'app le lit déjà. Reste à mesurer sur le banc et sur un iPhone.
+Passer en 6 bits seulement l'attention, les MLP, la table des mots ou les couches des recettes mixtes ne suffit pas (0,16 à 0,22). La table par couche, elle, ne perd rien en 4 bits (0,002). Le notebook met donc toutes les couches de langue en 6 bits et retire la partie audio, que l'app n'utilise pas (`Gemma4.sanitize` de mlx-swift-lm l'écarte) : 3,51 Go à télécharger au lieu de 3,55, 1 757 tenseurs au lieu de 2 511, environ 0,6 Go de mémoire en plus. `config.json` dit le nombre de bits de chaque partie ; l'app le lit déjà. Mesuré sur le banc (résultats plus bas) ; reste à mesurer la vitesse et la mémoire sur un iPhone.
 
 Le choix des photos (`suisse/`, dossier de travail donné par `SUISSE`) : `index.py` (les étiquettes des quatre fichiers de la copie Hugging Face), `empreintes.py` (une empreinte SigLIP2 par photo, environ 40 minutes sur 4 processeurs), `bruit.py` (les aliments qu'on voit sans étiquette), `choisir.py`, `planche_test.py` (les planches regardées à l'œil), `finir_choix.py` (les rangs collés dans le notebook). Les noms français sont dans `noms_fr.txt`, les familles d'aliments dans `familles.py`.
 
@@ -97,6 +97,17 @@ Résultat (Kaggle, 26 décembre 2026, 9 h 30 ; 13 131 exemples, 1 642 pas), adop
 | Erreur moyenne en grammes | 113 g | 77 g |
 
 Par source (erreur moyenne, puis aliments retrouvés) : JFB 241 → 168 kcal, 25 → 53 % ; Nutrition5k 99 → 67 kcal, 41 → 64 % ; vues de côté 92 → 64 kcal, 40 → 60 % ; NutritionVerse-Real 452 → 230 kcal, 43 → 85 % ; SNAPMe 182 → 173 kcal, 29 → 47 % ; SimpleFood45 31 → 44 kcal (5 photos) ; repas suisses 39 → 79 % des aliments retrouvés.
+
+Compressé comme dans l'app, sur les 295 repas du banc (`liaison/`, 27 décembre 2026) :
+
+| 295 repas aux calories connues | Avant (3e, 4 bits) | Après (4e, 6 bits) |
+|---|---|---|
+| Erreur moyenne | 220 kcal | 136 kcal, écart −85 [−129, −41] |
+| Erreur médiane | 124 kcal | 62 kcal |
+| Erreur moyenne en grammes | 129 g | 84 g |
+| Aliments par repas (3,7 en vrai) | 1,7 | 3,2 |
+
+Par source : Nutrition5k 112 → 72 kcal, vues de côté 96 → 56, JFB 314 → 216, NutritionVerse-Real 597 → 292, SNAPMe 271 → 177, SimpleFood45 31 → 47 (5 photos). Une réponse illisible compte ici pour une erreur entière ; les sept du nouveau Gemma étaient coupées par la limite du banc, et l'app les referme : 128 kcal d'erreur moyenne. La compression coûte donc 10 à 18 kcal, contre 40 pour l'ancienne en 4 bits.
 
 Ne pas apprendre « type : recette » pour tous les repas de plusieurs aliments : dans l'app, ce mot change le bouton en « Créer la recette et l'ajouter ».
 

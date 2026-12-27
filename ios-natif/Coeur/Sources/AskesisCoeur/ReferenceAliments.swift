@@ -168,10 +168,12 @@ enum MotsAliment {
                                                   "cuisse": "cuisse", "pilon": "cuisse", "haut": "cuisse",
                                                   "aile": "aile", "manchon": "aile", "aileron": "aile"]
     static let morceauDe: [String: String] = Dictionary(uniqueKeysWithValues: morceauxBruts.map { (racine($0.key), $0.value) })
-    /// Les formes transformées, à éviter quand le nom ne les demande pas (« Thé, feuille », « Noix, fraîche »).
+    /// Les formes transformées, à éviter quand le nom ne les demande pas (« Thé, feuille », « Noix, fraîche », « Boeuf, boulettes
+    /// cuites », « Vin blanc mousseux », « Poitrine de porc demi-sel »).
     static let transformes: Set<String> = Set(["frais", "fraiche", "feuille", "graine", "germe", "germee", "fume", "fumee", "puree", "fourre",
                                                "fourree", "cone", "moulu", "seche", "seches", "sec", "deshydrate", "poudre", "confit", "appertise", "sirop",
-                                               "lyophilise", "concentre", "instantane", "reconstitue", "deshydratee"].map(racine))
+                                               "lyophilise", "concentre", "instantane", "reconstitue", "deshydratee", "boulettes", "mousseux",
+                                               "sel"].map(racine))
 
     static func racine(_ mot: String) -> String {
         var m = Array(mot.unicodeScalars)

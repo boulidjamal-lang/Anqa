@@ -54,9 +54,10 @@ MORCEAUX = {racine(m): v for m, v in MORCEAUX_BRUTS.items()}
 LIENS = {"a", "au", "aux", "avec", "sauce"}
 # Formes transformées : à éviter quand le nom ne les demande pas (« pomme » n'est pas « pomme sèche »).
 # De même « Thé, feuille » (232 kcal) n'est pas une tasse de thé, ni « Noix, fraîche » (378) des noix (709).
+# Ni « Boeuf, boulettes cuites » du bœuf cuit, « Vin blanc mousseux » du vin blanc, « Poitrine de porc demi-sel » de la poitrine de porc.
 TRANSFORMES_BRUTS = ["frais", "fraiche", "feuille", "graine", "germe", "germee", "fume", "fumee", "puree", "fourre", "fourree",
                      "cone", "moulu", "seche", "seches", "sec", "deshydrate", "poudre", "confit", "appertise", "sirop", "lyophilise", "concentre",
-                     "instantane", "reconstitue", "deshydratee"]
+                     "instantane", "reconstitue", "deshydratee", "boulettes", "mousseux", "sel"]
 TRANSFORMES = {racine(m) for m in TRANSFORMES_BRUTS}
 
 def decouper(t):

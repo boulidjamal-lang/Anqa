@@ -1,10 +1,9 @@
 # Corriger le total annoncé : facteur, facteur + constante (aliments oubliés, gras invisible), facteur selon le nombre
 # d'aliments. Réglages choisis sur 4/5 des repas, mesurés sur le 1/5 restant (5 plis, 20 tirages).
-import random, sys
+import random
 import os
 from statistics import median
 S = os.environ.get("BANC", "travail")  # le dossier de travail : banc/, gemma3e/, essai/run3/ (voir LISEZMOI)
-sys.path.insert(0, f"{S}/banc")
 import evaluer as ev
 repas, _ = ev.charger()
 X = [(ev.total(x, valeurs="melange", tau=0.7, w=0.75), len(x["al"]), x["vrai"]["kcal"], x["source"]) for x in repas]

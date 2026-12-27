@@ -1,9 +1,8 @@
 # Comparer les façons de passer de la réponse de l'IA aux calories comptées, sur des repas aux valeurs connues.
-import json, math, random, re, sys
+import json, math, random
 import os
 from statistics import median
 S = os.environ.get("BANC", "travail")  # le dossier de travail : banc/, gemma3e/, essai/run3/ (voir LISEZMOI)
-sys.path.insert(0, f"{S}/banc")
 import ciqual_lien
 
 def lire_json(texte):

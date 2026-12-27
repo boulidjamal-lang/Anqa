@@ -1,9 +1,8 @@
 # D'où vient l'erreur : poids total, densité (kcal par gramme), aliments ; et ce que la liaison change à la densité.
-import json, sys
+import json
 import os
 from statistics import median
 S = os.environ.get("BANC", "travail")  # le dossier de travail : banc/, gemma3e/, essai/run3/ (voir LISEZMOI)
-sys.path.insert(0, f"{S}/banc")
 import evaluer as ev
 repas, _ = ev.charger()
 test = {e["plat"]: e for e in json.load(open(f"{S}/banc/test.json"))}

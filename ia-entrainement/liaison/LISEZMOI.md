@@ -5,7 +5,7 @@ Comment passer de la réponse de l'IA (Gemma ou Apple Intelligence : une liste d
 ## Données
 
 - **Repas de test** : les 295 assiettes jamais vues du 3e entraînement, mêmes tirages que sur Kaggle (Nutrition5k 120, JFB 60, SNAPMe 40, Nutrition5k de côté 40, NutritionVerse-Real 30, SimpleFood45 5). Les 24 consignes de JFB et SNAPMe qui donnaient une précision en anglais en sont retirées.
-- **Réponses** : celles du Gemma de l'app (révision `0c072b16…`) remis en bfloat16 et lancé sur processeur. Elles retrouvent les erreurs mesurées sur Kaggle (Nutrition5k 105 kcal contre 109, de côté 88 contre 92, SimpleFood45 31 contre 31). 291 réponses sur 295 sont lisibles.
+- **Réponses** : celles du Gemma de l'app (révision `0c072b16…`) remis en bfloat16 et lancé sur processeur. Elles retrouvent les erreurs mesurées sur Kaggle (Nutrition5k 105 kcal contre 109, de côté 88 contre 92, SimpleFood45 31 contre 31). 291 réponses sur 295 sont lisibles. Refait le 27 décembre 2026 avec le Gemma du quatrième entraînement (plus bas).
 - **Table de référence** : CIQUAL 2020 de l'Anses (licence ouverte Etalab, compatible CC BY 4.0 : citer « Anses. 2020. Table de composition nutritionnelle des aliments Ciqual »). On garde 3 170 aliments ; pour 872 d'entre eux, les calories sont recalculées d'après les nutriments (coefficients du règlement UE 1169/2011).
 
 ## Méthode
@@ -14,7 +14,7 @@ Comment passer de la réponse de l'IA (Gemma ou Apple Intelligence : une liste d
 - Les réglages (seuil de confiance, poids du mélange, facteur) sont choisis sur 4/5 des repas et mesurés sur le 1/5 restant (validation croisée en 5 plis).
 - L'écart à « IA brute » est donné avec son intervalle de confiance à 95 % (bootstrap apparié, 4 000 tirages).
 
-## Résultats (calories, 291 repas)
+## Résultats avec le Gemma du troisième entraînement (calories, 291 repas)
 
 | Façon de faire | Erreur moyenne | Médiane | Erreur relative | Biais | Écart à l'IA brute [IC 95 %] |
 |---|---|---|---|---|---|
@@ -39,6 +39,25 @@ D'où la nouvelle liaison : grammes de l'IA (« ± marge » affichée, pas ajout
 
 Non mesurable ici : ta base et la base partagée (données de production), et l'ancien choix par l'IA.
 
+## Avec le nouveau Gemma (quatrième entraînement, 27 décembre 2026)
+
+Mêmes 295 repas, avec la révision `a8b1a513…` telle que l'app la reçoit (6 bits). Sept réponses coupées à la limite du banc (900 jetons) sont refermées comme dans l'app (`JSONCoupe.swift`) : toutes sont lisibles. Moyenne et médiane de l'erreur, puis biais, en kcal :
+
+| Façon de faire | Ancien Gemma (292 repas) | Nouveau Gemma (295 repas) | Écart à l'IA brute, nouveau Gemma [IC 95 %] |
+|---|---|---|---|
+| IA brute | 207, 113, −157 | 128, 58, +24 | — |
+| Grammes + marge, valeurs de l'IA (l'app jusqu'au 19 décembre) | 209, 112, −74 | 245, 125, +207 | +117 [+91, +145] |
+| **App : grammes de l'IA, CIQUAL si c'est le même aliment** | 207, 113, −158 | **129, 64, +21** | +1 [−3, +4] |
+| Facteur seul, ×0,85 (validation croisée) | | 128, 66, −9 | 0 [−6, +6] |
+| Correction affine, 0,85 × total + 25 kcal (validation croisée) | | 126, 60, −11 | −3 [−10, +6] |
+
+1. **Gemma tombe juste en médiane** : poids annoncé 0,99 du vrai (0,66 avant), densité 1,00 (0,94), calories 1,01 (0,61), 3 aliments par repas quand il y en a 3 (1 avant). Il reste l'erreur de chaque repas, dans les deux sens.
+2. **Ajouter la marge aux grammes doublerait presque l'erreur** : elle compensait un Gemma qui voyait trop peu. Ne pas la remettre.
+3. **Rien ne fait mieux que la liaison de l'app** : ni l'IA brute, ni un facteur, ni une correction affine ne s'en écartent significativement. Elle reste donc comme elle est.
+4. Protéines : 10,4 g d'erreur contre 10,1 pour l'IA brute (+0,3 [+0,1, +0,6]), surtout à cause de « bœuf », dont l'entrée la plus proche est « Boeuf, braisé » (32 g pour 100 g, 26 pour Gemma).
+
+Les vraies valeurs du banc viennent surtout de tables américaines, que Gemma a apprises : elles avantagent un peu ses estimations face à CIQUAL.
+
 ## Le même aliment, ou rien (26 décembre 2026)
 
 En relisant ce que la table donnait pour un millier de noms (ceux que Gemma a appris ou écrits, et 330 aliments courants), l'entrée prise d'office n'était pas toujours le bon aliment :
@@ -58,10 +77,12 @@ Les règles ajoutées (`ciqual_lien.py`, et les mêmes dans l'app) :
 
 1. l'entrée a tous les mots du nom (sauf la cuisson, comparée à part) et le nom a la garniture et le pourcentage de l'entrée ; sinon elle est seulement proposée ;
 2. une viande, un poisson, un œuf ou une céréale crus ne sont trouvés que si le nom dit « cru » ;
-3. feuille, graine, purée, fumé, fourré, germé, frais, moulu : comptés comme des formes transformées, à éviter quand le nom ne les demande pas ;
+3. feuille, graine, purée, fumé, fourré, germé, frais, moulu, boulettes, mousseux, demi-sel : comptés comme des formes transformées, à éviter quand le nom ne les demande pas ;
 4. « patate douce », « sans sucre » et « 5 % » se lisent d'un bloc ; « non salé », « rayon frais », « à réchauffer » ne comptent pas.
 
-L'app et le prototype donnent exactement les mêmes entrées et les mêmes scores sur les 1 384 noms de `noms.txt` (`vecteurs_swift.py`).
+Vérifié ensuite sur 20 noms donnés par le nouveau Gemma et jamais relus avant : un seul est pris dans la table (« oignons cuits »), à raison ; les autres gardent l'estimation de l'IA.
+
+L'app et le prototype donnent exactement les mêmes entrées et les mêmes scores sur les 1 409 noms de `noms.txt` (`vecteurs_swift.py`).
 
 ## Liste des aliments habituels dans la consigne
 
@@ -85,7 +106,7 @@ Ils lisent et écrivent dans le dossier donné par la variable `BANC` (par défa
 | `repondre.py` | Les réponses de Gemma, une ligne JSON par repas ; reprend où il en était. `FILS` règle le nombre de fils. |
 | `construire_ciqual.py` | La table CIQUAL en JSON pour le banc et, en 2e argument, pour l'app (fichier identique à celui de l'app). |
 | `ciqual_lien.py` | Le prototype de la recherche dans CIQUAL (mot principal, cuisson, morceau, mots pondérés). |
-| `vecteurs_swift.py` | Les 1 384 noms (`noms.txt`) qui vérifient que `ReferenceAliments.swift` trouve exactement comme le prototype. |
+| `vecteurs_swift.py` | Les 1 409 noms (`noms.txt`) qui vérifient que `ReferenceAliments.swift` trouve exactement comme le prototype. |
 | `evaluer.py` | La comparaison des façons de faire (validation croisée, bootstrap). `REPONSES` choisit le fichier de réponses, donc la version de Gemma. |
 | `strategie_app.py` | La façon de l'app face à l'IA brute, pour une ou plusieurs versions de Gemma : à repasser à chaque nouvel entraînement. |
 | `decomposer.py` | D'où vient l'erreur : poids, densité, nombre d'aliments. |
