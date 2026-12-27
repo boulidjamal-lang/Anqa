@@ -45,7 +45,7 @@ def pose(c, bassin, penche, chevilles, poleg, poignets=None, bras=None, tete=0.)
         co = ep + b * c.bras; po = co + ab * c.avantbras
         a0 = 2 + 3 * i; J[a0:a0 + 3] = ep, co, po
         h0 = 8 + 3 * i; J[h0:h0 + 3] = ha, ge, chevilles[i]
-        n = unit(paume - (paume @ ab) * ab); l = np.cross(ab, n) * (1 if i == G else -1)      # vers le pouce
+        n = unit(paume - (paume @ ab) * ab); l = np.cross(ab, n) * (1 if i == D else -1)      # vers le pouce
         M[i] = poing(po, ab, n, l, c.k)
         J[18 if i == G else 19] = chevilles[i] + unit(AVANT * math.cos(.25) + X * math.sin(.25)) * c.pied - HAUT * (c.cheville * .75)
     # la tête reste droite quand le tronc se penche (le regard devant)

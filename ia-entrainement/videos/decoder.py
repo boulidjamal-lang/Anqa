@@ -17,6 +17,7 @@ for f in sys.argv[3:]:
         v = vae.decode(x.to(torch.bfloat16), return_dict=False)[0].float()
     v = ((v[0].clamp(-1, 1) + 1) * 127.5).round().to(torch.uint8).permute(1, 2, 3, 0).numpy()
     s = f.rsplit(".", 1)[0]
+    if "prog/" in f: np.save(s + "-images.npy", v)      # sans compression, pour le montage avec le matériel
     imageio.mimwrite(s + ".mp4", list(v), fps=ips, codec="libx264", quality=9, macro_block_size=1, pixelformat="yuv420p")
     n = np.linspace(0, len(v) - 1, 8).round().astype(int)
     p = np.concatenate([v[i] for i in n], axis=1)

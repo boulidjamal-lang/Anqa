@@ -1,15 +1,27 @@
-# Vidéos d'exercices faites par une IA, en local (essai du 27 décembre 2026)
+# Vidéos d'exercices faites par une IA, en local
 
-But : remplacer les vidéos SmartWorkout par les nôtres, sans film de personne. Le geste est calculé, l'IA dessine le personnage.
+But : remplacer les vidéos SmartWorkout par les nôtres, sans film de personne. Le geste est calculé, l'IA dessine le personnage, le matériel est dessiné par formule.
 
-1. `personnage.py` : le bonhomme à l'encre de l'app, de face, avec des haltères ou une barre, les muscles qui travaillent en couleur.
-2. `mouvement.py` : le geste. Un squelette en 3D aux proportions du personnage, animé par des angles (curl, squat, soulevé de terre roumain), vu sous l'angle qu'on veut, puis tracé comme Wan l'attend. Ajouter un exercice = écrire sa formule.
-3. `preparer.py`, `animer.py`, `decoder.py` : Wan 2.2 Animate 14B (Alibaba, Apache 2.0) donne le geste au personnage. En 4 étapes avec la LoRA lightx2v (Apache 2.0).
-4. `comparer.py` : retrouve les articulations sur la vidéo obtenue (DWPose, Apache 2.0) et mesure l'écart avec le geste demandé.
-5. `montage.py` : la vidéo en boucle, et le squelette à côté du résultat.
+## Une vidéo pour l'app
+
+1. `exos.py` : le geste. Un squelette en 3D aux proportions du bonhomme, animé par une formule (où sont les mains, les coudes, le buste), et l'angle de vue. Ajouter un exercice = écrire sa formule et sa ligne dans `EXOS` (l'identifiant de l'exercice dans l'app, les muscles en couleur).
+2. `materiel.py` : poulies, bancs, barres, machines, à l'encre, vus par la même caméra ; ce qu'il tient suit ses poings. `SCENES` : le cadrage.
+3. `preparer_exercice.py`, `animer_exercice.py`, `decoder.py` : Wan 2.2 Animate 14B (Alibaba, Apache 2.0) donne le geste au bonhomme, en 4 étapes avec la LoRA lightx2v (Apache 2.0). Les haltères des développés sont dessinés sur l'image de départ : il les garde en main.
+4. `monter_exercice.py` : agrandi quatre fois (realesr-animevideov3, BSD-3), détouré, posé avec son matériel sur le fond exact de l'app, l'aller puis le retour en boucle. Il en sort `<id>-clair.mp4`, `<id>-sombre.mp4` et la vignette `<id>.png`, à mettre dans `ios-natif/App/GestesEncre`.
 
 ```
-./telecharger.sh                                             # une fois : 22 Go de modèles
+./telecharger.sh                                  # une fois : 22 Go de modèles
+python voir_exos.py ; python voir_materiel.py     # les gestes et le matériel en fils de fer, sans attendre
+echo curl-corde >> ~/wan/prog/ordre.txt && ./programme.sh
+```
+
+Environ 25 minutes par vidéo sans carte graphique (processeur Intel avec AMX, 15 Go de mémoire) : les poids sont lus du disque couche par couche (`grand.py`, `q8.c`).
+
+## L'essai du 27 décembre 2026
+
+`personnage.py`, `mouvement.py`, `preparer.py`, `animer.py`, `comparer.py` (retrouve les articulations sur la vidéo avec DWPose, Apache 2.0, et mesure l'écart avec le geste demandé), `montage.py`. Écart moyen, pour un homme de 1,80 m : curl 1,5 cm ; squat 2,1 cm (genou plié à 72° pour 71° demandés) ; soulevé de terre roumain à la barre 3,0 cm. Avec une consigne en texte seulement, le geste est une loterie : squat juste, curl faux.
+
+```
 python personnage.py 480 832 bonhomme.png halteres curl
 python preparer.py curl1 bonhomme.png 384 672 61 curl        # nom, image, largeur, hauteur, images, geste [angle de vue] [zoom] [décalage]
 python animer.py curl1 animate_curl 4 1                      # nom, consigne, étapes, graine
@@ -17,4 +29,4 @@ python decoder.py animate 20 sorties/curl1.latents
 python comparer.py curl1 && python montage.py curl1 curl 20
 ```
 
-`SANS_VISAGE=1` devant `preparer.py` : ne pas imposer de visage. Sans carte graphique, les poids sont lus du disque couche par couche (`grand.py`, `q8.c`) et calculés sur le processeur.
+`SANS_VISAGE=1` devant `preparer.py` : ne pas imposer de visage.

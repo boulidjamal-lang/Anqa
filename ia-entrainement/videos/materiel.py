@@ -1,0 +1,173 @@
+# Le matériel, dessiné par formule dans le style de l'encre : poulies, bancs, barres, machines. Tout est en 3D, dans le repère du geste (exos.py), vu par
+# la même caméra que le bonhomme ; ce qui tient dans ses mains suit ses poings.
+import math, numpy as np, skia
+from exos import HAUT, BAS, AVANT, GA, D, G, V, unit, mel
+ENCRE = (23, 18, 31)
+CLAIR = dict(cadre=(222, 214, 201), cadre2=(196, 186, 171), coussin=(70, 61, 76), poids=(58, 52, 66), acier=(168, 160, 172), corde=(206, 178, 134), cable=ENCRE, reflet=(255, 253, 248))
+SOMBRE = dict(CLAIR, cable=(203, 193, 177))
+def _p(c, a=255): return skia.Color(int(c[0]), int(c[1]), int(c[2]), a)
+
+class Toile:
+    """Un calque transparent où l'on pose des formes en 3D ; `pt` : du monde aux pixels."""
+    def __init__(s, L, H, pt, prof, m, teintes):
+        s.L, s.H, s.pt, s.prof, s.m, s.t = L, H, pt, prof, m, teintes                 # m : pixels par mètre
+        s.s = skia.Surface(L, H); s.c = s.s.getCanvas(); s.c.clear(skia.ColorTRANSPARENT); s.e = max(1.6, m * .0066)
+    def trait(s, ep=1., c=ENCRE): return skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=s.e * ep, Color=_p(c), StrokeJoin=skia.Paint.kRound_Join, StrokeCap=skia.Paint.kRound_Cap)
+    def plein(s, c): return skia.Paint(AntiAlias=True, Style=skia.Paint.kFill_Style, Color=_p(c))
+    def chemin(s, pts, ferme=True):
+        p = skia.Path(); p.moveTo(*pts[0]); [p.lineTo(*q) for q in pts[1:]]
+        if ferme: p.close()
+        return p
+    def forme(s, pts, c, ep=1.):
+        p = s.chemin([tuple(map(float, q)) for q in pts]); s.c.drawPath(p, s.plein(c)); s.c.drawPath(p, s.trait(ep))
+    def tube(s, P, Q, r, c, reflet=True, bouts=True):
+        """Un tube : son rayon en mètres, un reflet le long du haut."""
+        a, b = s.pt(P), s.pt(Q); d = b - a; l = np.linalg.norm(d); w = max(r * s.m, 1.2)
+        if l < 1e-3: return
+        u = d / l; n = np.array([-u[1], u[0]]); n = n if n[1] < 0 or (n[1] == 0 and n[0] < 0) else -n
+        p = skia.Path(); p.moveTo(*a); p.lineTo(*b)
+        cap = skia.Paint.kRound_Cap if bouts else skia.Paint.kButt_Cap
+        t = s.trait(); t.setStrokeWidth(2 * w + 2 * s.e); t.setStrokeCap(cap); s.c.drawPath(p, t)
+        t = s.trait(1, c); t.setStrokeWidth(2 * w); t.setStrokeCap(cap); s.c.drawPath(p, t)
+        if reflet and w > 3.2:
+            q = skia.Path(); q.moveTo(*(a + n * w * .38 + u * w * .3)); q.lineTo(*(b + n * w * .38 - u * w * .3)); t = s.trait(1, tuple(min(255, v + (255 - v) * .62) for v in c)); t.setStrokeWidth(max(w * .34, 1.)); s.c.drawPath(q, t)
+            q = skia.Path(); q.moveTo(*(a - n * w * .62)); q.lineTo(*(b - n * w * .62)); t = s.trait(1, tuple(v * .72 for v in c)); t.setStrokeWidth(max(w * .24, .9)); s.c.drawPath(q, t)
+    def cable(s, pts, r=.0036):
+        a = [s.pt(P) for P in pts]; p = skia.Path(); p.moveTo(*a[0]); [p.lineTo(*q) for q in a[1:]]; t = s.trait(1, s.t["cable"]); t.setStrokeWidth(max(2 * r * s.m, 1.6)); s.c.drawPath(p, t)
+    def boite(s, c, ax, ay, az, dim, col, arrondi=0.):
+        """Un bloc : centre, trois axes, demi-dimensions. Les faces tournées vers l'œil, la plus claire en haut."""
+        ax, ay, az = unit(ax), unit(ay), unit(az); a, b, h = dim; oeil = s.prof
+        faces = []
+        for u, v, w, du, dv, dw in ((ax, ay, az, a, b, h), (ay, az, ax, b, h, a), (az, ax, ay, h, a, b)):
+            for sg in (-1, 1):
+                n = w * sg; m = c + n * dw
+                if oeil(m + n * .01) - oeil(m) <= .0009: continue
+                pts = [s.pt(m + u * du * i + v * dv * j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                lum = 1.0 + .16 * max(n @ HAUT, 0) - .10 * abs(n @ GA); faces.append((oeil(m), pts, tuple(min(255, v * lum) for v in col)))
+        for _, pts, cc in sorted(faces, key=lambda f: f[0]): s.forme(pts, cc)
+    def coussin(s, c, ax, ay, az, dim, col=None):
+        """Un coussin : le même bloc, aux angles arrondis, avec une couture claire."""
+        col = col or s.t["coussin"]; ax, ay, az = unit(ax), unit(ay), unit(az); a, b, h = dim
+        P = [s.pt(c + ax * a * i + ay * b * j + az * h * k) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]
+        import cv2; en = cv2.convexHull(np.array(P, np.float32))[:, 0]; r = min(h, b, a) * s.m * .9
+        p = s.chemin([tuple(map(float, q)) for q in en]); t = s.plein(col); t.setPathEffect(skia.CornerPathEffect.Make(r)); s.c.drawPath(p, t)
+        t = s.trait(1.1); t.setPathEffect(skia.CornerPathEffect.Make(r)); s.c.drawPath(p, t)
+        n = max(((az, 1), (az, -1)), key=lambda f: s.prof(c + f[0] * f[1] * .1)); m = c + n[0] * n[1] * h
+        q = s.chemin([tuple(map(float, s.pt(m + ax * a * i * .82 + ay * b * j * .74))) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); t = s.trait(.62, tuple(min(255, v + 62) for v in col)); t.setPathEffect(skia.CornerPathEffect.Make(r)); s.c.drawPath(q, t)
+    def cercle(s, c, axe, r, n=64):
+        axe = unit(axe); u = unit(np.cross(axe, HAUT if abs(axe @ HAUT) < .9 else GA)); v = np.cross(axe, u)
+        return [s.pt(c + r * (u * math.cos(w) + v * math.sin(w))) for w in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+    def disque(s, c, axe, r, ep, col, trou=True):
+        """Un disque épais (un poids, une poulie)."""
+        axe = unit(axe); axe = axe if s.prof(c + axe * .1) > s.prof(c) else -axe; av, ar = c + axe * ep / 2, c - axe * ep / 2
+        import cv2; en = cv2.convexHull(np.array(s.cercle(av, axe, r) + s.cercle(ar, axe, r), np.float32))[:, 0]
+        s.forme(en, tuple(v * .8 for v in col)); s.forme(s.cercle(av, axe, r), col)
+        p = s.chemin([tuple(map(float, q)) for q in s.cercle(av, axe, r * .74)]); s.c.drawPath(p, s.trait(.6, tuple(min(255, v + 58) for v in col)))
+        if trou: s.forme(s.cercle(av, axe, min(r * .2, .026)), s.t["acier"], .8)
+    def image(s): return np.asarray(s.s.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType, alphaType=None) if False else s.s.toarray(colorType=skia.kRGBA_8888_ColorType))
+
+# ---------------------------------------------------------------- les éléments communs
+def colonne(t, x, z, course=0., avant=1, haut=2.12, l=.21, pile=(.30, 1.12)):
+    """Une colonne à poulie : deux montants, sa pile de poids (les plaques choisies montent avec le câble)."""
+    c, c2 = t.t["cadre"], t.t["cadre2"]; X = GA; zz = V(0, 0, z); o = V(x, 0, z)
+    t.tube(o - X * l + HAUT * .03, o + X * l + HAUT * .03, .028, c2)
+    n = 9; h = (pile[1] - pile[0]) / n
+    for k in range(n):
+        leve = course if k >= n - 4 else 0.; t.boite(o + HAUT * (pile[0] + h * (k + .5) + leve), X, HAUT, AVANT, (l * .62, h * .44, .055), t.t["poids"])
+    t.tube(o + HAUT * (pile[1] + course), o + HAUT * (haut - .03), .009, t.t["acier"], bouts=False)
+    for s in (-1, 1): t.tube(o + X * l * s + HAUT * .0, o + X * l * s + HAUT * haut, .027, c, bouts=False)
+    t.tube(o - X * (l + .02) + HAUT * haut, o + X * (l + .02) + HAUT * haut, .030, c)
+def poulie(t, P, axe=GA, r=.052):
+    t.disque(P, axe, r, .024, t.t["cadre2"]); 
+def corde(t, prises, vers_, sens, longueur=.25):
+    """Une corde à deux brins : du mousqueton aux poings, un nœud au bout. sens : +1 si elle entre du côté du pouce, −1 de l'autre."""
+    g = [p[0] for p in prises]; m = (g[0] + g[1]) / 2; K = m + unit(vers_ - m) * longueur; c = t.t["corde"]
+    for (q, l, a, n) in prises: t.tube(K, q + l * sens * .046, .0105, c, bouts=True); t.tube(q + l * sens * .046, q - l * sens * .062, .0115, c)
+    for (q, l, a, n) in prises: t.boite(q - l * sens * .074, l, np.cross(l, a), a, (.015, .019, .019), t.t["coussin"])
+    t.disque(K, GA, .013, .014, t.t["acier"], trou=False); return K
+def etrier(t, prise, vers_, longueur=.17, l=.056):
+    """Une poignée en étrier : la barre dans le poing, deux sangles jusqu'au câble."""
+    q, p, a, n = prise; K = q + unit(vers_ - q) * longueur
+    for s in (-1, 1): t.tube(q + p * l * s, K, .0065, t.t["coussin"], reflet=False)
+    t.tube(q - p * (l + .004), q + p * (l + .004), .0135, t.t["poids"]); t.disque(K, GA, .012, .012, t.t["acier"], trou=False); return K
+
+# ---------------------------------------------------------------- par exercice : ce qui est derrière lui, ce qui est devant, ce qui est dans ses mains.
+# Chaque fonction reçoit les toiles (derriere, devant, mains) et la pose ; `course` : de combien le câble a tiré depuis le départ (m).
+def _course(P0, K, etat, nom):
+    d = np.linalg.norm(P0 - K); etat.setdefault(nom, d); return max(0., d - etat[nom])
+
+def curl_corde(f, d, m, p, q, E):
+    P0 = V(0, .16, .62); K = corde(m, p.prise, P0, -1); c = _course(P0, K, E, "c"); colonne(f, 0, .90, c); m.cable([K, P0 + V(0, .05, 0)]); poulie(f, P0)
+def pousse_corde(f, d, m, p, q, E):
+    P0 = V(0, 2.03, .50); K = corde(m, p.prise, P0, 1); c = _course(P0, K, E, "c"); colonne(f, 0, .92, c); f.tube(V(0, 2.12, .92), V(0, 2.12, .48), .030, f.t["cadre"]); poulie(f, P0); f.cable([P0, K]); m.cable([K, K + unit(P0 - K) * .1])
+def nuque_corde(f, d, m, p, q, E):
+    P0 = V(0, .42, -.64); K = corde(m, p.prise, P0, 1, .27); c = _course(P0, K, E, "c"); colonne(f, 0, -.88, c); poulie(f, P0); f.cable([K, P0])
+def ecarte_poulie(f, d, m, p, q, E):
+    for i, s in ((D, -1), (G, 1)):
+        P0 = V(s * .84, .52, -.30); K = etrier(m, p.prise[i], P0); c = _course(P0, K, E, i); f.tube(V(s * .88, 0, -.36), V(s * .88, 2.12, -.36), .030, f.t["cadre"], bouts=False); f.tube(V(s * 1.02, 0, -.36), V(s * 1.02, 2.12, -.36), .030, f.t["cadre"], bouts=False); poulie(f, P0, AVANT); m.cable([K, P0])
+def rotation_basse(f, d, m, p, q, E):
+    P0 = V(.64, 1.10, .16); K = etrier(m, p.prise[D], P0); c = _course(P0, K, E, "c"); 
+    for x in (.74, 1.00): f.tube(V(x, 0, .10), V(x, 2.12, .10), .028, f.t["cadre"], bouts=False)
+    f.tube(V(.70, 2.12, .10), V(1.04, 2.12, .10), .030, f.t["cadre"]); 
+    for k in range(9): f.boite(V(.87, .30 + .09 * (k + .5) + (c if k > 4 else 0), .10), GA, HAUT, AVANT, (.085, .040, .06), f.t["poids"])
+    f.tube(V(.87, 1.11 + c, .10), V(.87, 2.08, .10), .009, f.t["acier"], bouts=False); poulie(f, P0, AVANT); m.cable([K, P0])
+def rotation_haute(f, d, m, p, q, E):
+    x = float(p.prise[D][0][0]); P0 = V(x * .9, 1.30, .86); K = etrier(m, p.prise[D], P0); c = _course(P0, K, E, "c"); colonne(f, x * .9, 1.10, c); f.tube(V(x * .9, 1.30, 1.08), P0, .020, f.t["cadre2"]); poulie(f, P0); m.cable([K, P0])
+
+def banc(f, y, z0, z1, l=.135):
+    f.coussin(V(0, y - .035, (z0 + z1) / 2), GA, AVANT, HAUT, (l, abs(z1 - z0) / 2, .035))
+def pieds(f, zs, y, l=.19):
+    for z in zs: f.tube(V(0, y, z), V(0, .05, z), .026, f.t["cadre"]); f.tube(V(-l, .03, z), V(l, .03, z), .026, f.t["cadre"])
+def developpe_couche(f, d, m, p, q, E):
+    y = .555 - .115; f.tube(V(0, .14, .02), V(0, .14, -.62), .024, f.t["cadre2"]); pieds(f, (-.62, .02), y - .06); banc(f, y, .12, -.84)
+def developpe_incline(f, d, m, p, q, E):
+    a = math.radians(38); dos = HAUT * math.sin(a) - AVANT * math.cos(a); dev = HAUT * math.cos(a) + AVANT * math.sin(a); b = V(0, .52, 0)
+    f.tube(V(0, .12, .18), V(0, .12, -.70), .026, f.t["cadre2"]); pieds(f, (.18,), .34); pieds(f, (-.70,), .13); f.tube(V(0, .14, -.62), b + dos * .62 - dev * .19, .024, f.t["cadre"]); f.tube(V(0, .14, -.30), b + dos * .20 - dev * .19, .024, f.t["cadre"])
+    f.coussin(b + dos * .42 - dev * .150, GA, dos, dev, (.135, .44, .035)); f.coussin(V(0, .52 - .150, .10), GA, AVANT, HAUT, (.15, .17, .035))
+def siege(f, y, z=.04, l=.18, prof=.19):
+    f.tube(V(0, y - .06, z), V(0, .06, z - .02), .032, f.t["cadre"]); f.coussin(V(0, y - .035, z), GA, AVANT, HAUT, (l, prof, .038))
+def presse_pecs(f, d, m, p, q, E):
+    b = V(0, .52, 0); colonne(f, .0, -.62, .30 * q, haut=1.62, pile=(.22, .98)); f.tube(V(0, .05, -.60), V(0, .05, .34), .030, f.t["cadre2"]); siege(f, .415); f.tube(V(0, .34, -.20), V(0, 1.12, -.36), .030, f.t["cadre"])
+    dos = unit(V(0, .988, -.156)); dev = unit(V(0, .156, .988)); f.coussin(b + dos * .36 - dev * .150, GA, dos, dev, (.155, .33, .036))
+    for i, s in ((D, -1), (G, 1)):
+        g, l, a, n = p.prise[i]; bas_ = V(s * .43, .24, -.20); t = m if i == E["pres"] else f; coude = V(s * .46, g[1] - .02, g[2] - .16)
+        t.tube(V(s * .06, .24, -.30), bas_, .024, t.t["cadre2"]); t.tube(bas_, coude, .025, t.t["cadre"]); t.tube(coude, V(s * .44, g[1], g[2]), .022, t.t["cadre"]); t.tube(V(s * .44, g[1], g[2]), g - l * .058, .0165, t.t["poids"]); t.tube(g - l * .058, g + l * .060, .0165, t.t["poids"])
+def presse_triceps(f, d, m, p, q, E):
+    f.tube(V(0, .05, -.32), V(0, .05, .92), .032, f.t["cadre2"]); siege(f, .455); f.tube(V(0, .20, -.24), V(0, .86, -.30), .028, f.t["cadre"]); f.coussin(V(0, .80, -.235), GA, HAUT, AVANT, (.14, .17, .034))
+    f.tube(V(-.34, .05, .92), V(.34, .05, .92), .030, f.t["cadre2"])
+    for i, s in ((D, -1), (G, 1)):
+        g, l, a, n = p.prise[i]; t = m if i == E["pres"] else f; piv = V(s * .36, .66, .88); f.tube(V(s * .34, .05, .92), piv, .027, f.t["cadre"]); x = V(s * .37, g[1] + .015, g[2] + .10)
+        t.tube(piv, x, .024, t.t["cadre"]); t.disque(piv + (x - piv) * .34 + V(s * .06, 0, 0), GA, .125, .045, t.t["poids"]); t.tube(x, V(g[0], g[1], g[2] + .07), .020, t.t["cadre"]); t.tube(V(g[0], g[1], g[2] + .07), V(g[0], g[1], g[2] - .065), .0165, t.t["poids"]); t.disque(piv, GA, .036, .05, t.t["acier"], trou=False)
+def curl_pupitre(f, d, m, p, q, E):
+    f.tube(V(0, .05, -.18), V(0, .05, .72), .032, f.t["cadre2"]); siege(f, .395); co = (p.J[3] + p.J[6]) / 2; ep = (p.J[2] + p.J[5]) / 2; u = unit(co - ep); n = unit(np.cross(u, GA)); n = n if n[1] > 0 else -n
+    ce = ep + u * .20 - n * .098; f.tube(V(0, .07, .50), ce - n * .05 + u * .02, .030, f.t["cadre"]); f.coussin(ce, GA, u, n, (.27, .165, .036))
+    piv = co - n * .01; g = [p.prise[i][0] for i in (D, G)]
+    for i, s in ((D, -1), (G, 1)):
+        t = m if i == E["pres"] else f; a = V(s * .315, piv[1], piv[2]); b = V(s * .315, g[i][1], g[i][2]); f.tube(V(s * .20, piv[1] - .05, piv[2] - .02), a, .020, f.t["cadre2"]); t.tube(a, b, .021, t.t["cadre"]); t.disque(a, GA, .038, .045, t.t["acier"], trou=False)
+    gg = (g[0] + g[1]) / 2; m.tube(V(-.32, gg[1], gg[2]), V(.32, gg[1], gg[2]), .0155, m.t["poids"])
+def barre_fixe(f, d, m, p, q, E):
+    y = 2.25; f.tube(V(-.62, y, .0), V(.62, y, .0), .0165, f.t["poids"])
+    for s in (-1, 1): f.tube(V(s * .64, .0, .10), V(s * .64, y + .02, .10), .032, f.t["cadre"], bouts=False); f.tube(V(s * .64, y, .12), V(s * .62, y, -.01), .026, f.t["cadre2"])
+def rowing_t(f, d, m, p, q, E):
+    g = (p.prise[D][0] + p.prise[G][0]) / 2; piv = V(0, .10, -1.30); u = unit(g + V(0, -.055, .0) - piv); bout = piv + u * (np.linalg.norm(g - piv) + .34)
+    f.tube(V(-.30, .02, 0), V(.30, .02, 0), .02, f.t["cadre2"]); f.boite(piv + V(0, -.04, 0), GA, HAUT, AVANT, (.12, .05, .10), f.t["cadre2"]); f.tube(piv, bout, .016, f.t["acier"])
+    for k, r in ((-.07, .17), (-.13, .17), (-.185, .13)): f.disque(bout + u * k, u, r, .036, f.t["poids"])
+    B = piv + u * (np.linalg.norm(g - piv) + .02)
+    for i in (D, G): h, l, a, n = p.prise[i]; f.tube(h + V(0, 0, .05), B + V(0, .01, .03), .0125, f.t["cadre2"]); f.tube(h - V(0, 0, .055), h + V(0, 0, .055), .0145, f.t["poids"])
+def tirage_vertical(f, d, m, p, q, E):
+    g = (p.prise[D][0] + p.prise[G][0]) / 2; P0 = V(0, 2.02, .30); c = _course(P0, g, E, "c"); colonne(f, 0, .80, c, haut=2.13, l=.22); f.tube(V(0, 2.12, .80), V(0, 2.12, .26), .032, f.t["cadre"]); poulie(f, P0); f.cable([P0, g + HAUT * .06]); f.disque(g + HAUT * .05, GA, .015, .014, f.t["acier"], trou=False)
+    f.tube(V(0, .05, .80), V(0, .05, -.10), .030, f.t["cadre2"]); f.tube(V(0, .30, .56), V(0, .72, .56), .026, f.t["cadre"]); f.coussin(V(0, .70, .34), GA, AVANT, HAUT, (.24, .060, .055))
+    for s in (-1, 1): f.tube(g + GA * s * .36, V(s * .54, g[1] - .07, g[2] - .01), .0150, f.t["poids"])
+    f.tube(g - GA * .36, g + GA * .36, .0150, f.t["poids"])
+    d.tube(V(0, .06, .0), V(0, .36, .0), .032, d.t["cadre"]); d.coussin(V(0, .378, .02), GA, AVANT, HAUT, (.18, .19, .038))
+def tirage_une_main(f, d, m, p, q, E):
+    P0 = V(.10, .62, 1.18); K = etrier(m, p.prise[G], P0); c = _course(P0, K, E, "c"); colonne(f, 0, 1.36, c, haut=1.60, pile=(.26, .92)); f.tube(V(.10, .62, 1.34), P0, .020, f.t["cadre2"]); poulie(f, P0); m.cable([K, P0])
+    f.tube(V(0, .07, 1.36), V(0, .07, -.20), .032, f.t["cadre2"]); pieds(f, (-.12,), .34); f.boite(V(0, .39, .93), GA, unit(V(0, .92, .38)), unit(V(0, .38, -.92)), (.27, .17, .012), f.t["cadre"]); f.tube(V(0, .09, .98), V(0, .34, .95), .026, f.t["cadre"]); f.coussin(V(0, .385, .10), GA, AVANT, HAUT, (.155, .34, .038))
+
+MATERIEL = {"curl-corde": curl_corde, "pousse-corde": pousse_corde, "nuque-corde": nuque_corde, "ecarte-poulie": ecarte_poulie, "rotation-basse": rotation_basse, "rotation-haute": rotation_haute,
+            "developpe-couche": developpe_couche, "developpe-incline": developpe_incline, "presse-pecs": presse_pecs, "presse-triceps": presse_triceps, "curl-pupitre": curl_pupitre,
+            "retractions": barre_fixe, "tractions": barre_fixe, "rowing-t": rowing_t, "tirage-vertical": tirage_vertical, "tirage-une-main": tirage_une_main}
+# Ce que la scène montre (mètres, dans la vue : gauche, droite, bas, haut), plus large que l'image du bonhomme pour laisser voir la machine.
+SCENES = {"curl-corde": (-.47, .97, .755, 1.955), "pousse-corde": (-.48, 1.05, .74, 2.20), "nuque-corde": (-.60, .98, .74, 2.28), "ecarte-poulie": (-.98, .98, .70, 2.02), "rotation-basse": (-.66, 1.10, .74, 2.00), "rotation-haute": (-.70, .90, .74, 2.12),
+          "developpe-couche": (-.86, .86, -.07, 1.33), "developpe-incline": (-.80, .92, -.08, 1.56), "presse-pecs": (-.88, .90, -.08, 1.68), "presse-triceps": (-.98, .62, -.08, 1.54), "curl-pupitre": (-.90, .62, -.08, 1.50),
+          "retractions": (-.76, .76, .92, 2.40), "tractions": (-.78, .78, .92, 2.56), "rowing-t": (-.84, 1.14, -.08, 1.54), "tirage-vertical": (-.90, .72, -.06, 2.20), "tirage-une-main": (-1.38, .60, -.06, 1.68)}
