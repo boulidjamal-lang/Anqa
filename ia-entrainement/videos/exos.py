@@ -193,9 +193,9 @@ EXOS = {
     "curl-pupitre":      dict(id="e417", geste=curl_pupitre, vue="face", muscles={"biceps": 1, "forearm": 0}, tour=-74, plongee=4),
     "retractions":       dict(id="sw-retractions-scapulaires-suspendues", geste=retractions, vue="dos", muscles={"upper-back": 1, "trapezius": 1, "forearm": 0}, tour=162, plongee=-3, buste=True),
     "tractions":         dict(id="sw-tractions-prise-large", geste=tractions, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "forearm": 0}, tour=165, plongee=-3, buste=True),
-    "rowing-t":          dict(id="sw-rameur-a-la-barre-en-t-penche", geste=rowing_t, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0, "forearm": 0}, tour=-110, plongee=9),
+    "rowing-t":          dict(id="sw-rameur-a-la-barre-en-t-penche", geste=rowing_t, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0, "forearm": 0}, tour=-110, plongee=9, profil=True),
     "tirage-vertical":   dict(id="sw-tirage-vertical-a-la-poulie", geste=tirage_vertical, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "forearm": 0}, tour=152, plongee=3),
-    "tirage-une-main":   dict(id="sw-rowing-assis-a-un-bras-avec-poulie-basse", geste=tirage_une_main, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0}, tour=-124, plongee=6),
+    "tirage-une-main":   dict(id="sw-rowing-assis-a-un-bras-avec-poulie-basse", geste=tirage_une_main, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0}, tour=-124, plongee=6, profil=True),
 }
 
 class Vue:

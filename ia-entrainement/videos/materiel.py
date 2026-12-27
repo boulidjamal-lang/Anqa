@@ -34,7 +34,7 @@ class Toile:
             q = skia.Path(); q.moveTo(*(a - n * w * .62)); q.lineTo(*(b - n * w * .62)); t = s.trait(1, tuple(v * .72 for v in c)); t.setStrokeWidth(max(w * .24, .9)); s.c.drawPath(q, t)
     def cable(s, pts, r=.0036):
         a = [s.pt(P) for P in pts]; p = skia.Path(); p.moveTo(*a[0]); [p.lineTo(*q) for q in a[1:]]; ep = max(2 * r * s.m, 1.6)
-        if sum(s.t["cable"]) > 300: t = s.trait(); t.setStrokeWidth(ep + 1.5 * s.e); s.c.drawPath(p, t)      # un câble clair garde un bord d'encre : il se voit aussi devant le corps
+        if sum(s.t["cable"]) > 300: t = s.trait(); t.setStrokeWidth(ep + 1.5 * s.e); t.setStrokeCap(skia.Paint.kButt_Cap); s.c.drawPath(p, t)      # un câble clair garde un bord d'encre : il se voit aussi devant le corps
         t = s.trait(1, s.t["cable"]); t.setStrokeWidth(ep); s.c.drawPath(p, t)
     def boite(s, c, ax, ay, az, dim, col, arrondi=0.):
         """Un bloc : centre, trois axes, demi-dimensions. Les faces tournées vers l'œil, la plus claire en haut."""

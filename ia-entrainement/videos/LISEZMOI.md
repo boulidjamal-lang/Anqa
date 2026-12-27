@@ -27,6 +27,7 @@ Le modèle ne reçoit qu'un squelette à plat : il ne sait pas ce qui est devant
 - Une main cachée par le buste se dessine quand même par-dessus : `cache=True` enlève du squelette les points que le corps couvre (rotation externe, de dos).
 - Un bras pointé vers l'œil ne se lit pas : tourner de 40 à 50° (écarté à la poulie).
 - Une pièce qui passe entre le buste et les bras (le pupitre) : de profil, elle se dessine devant le buste, sous les bras.
+- De dos, le dessin ne montre pas la barbe : dès que la tête est de profil, le modèle invente un visage nu. `profil=True` met sur l'image de départ sa tête de profil (`tete-profil.png`), tournée vers la gauche.
 - Le muscle en couleur doit se voir : les rotateurs de l'épaule (`omoplate`) seulement de dos ; de face, le triceps prend le dehors du bras (`triceps-dehors`).
 
 ## L'essai du 27 décembre 2026
