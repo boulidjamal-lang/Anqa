@@ -42,6 +42,8 @@ final class FenetreAjoutTests: XCTestCase {
         XCTAssertEqual(m.dernier?.icone, "🥒")
         XCTAssertEqual(m.dernier?.champ, "200")
         XCTAssertEqual(m.dernier?.meta, "34 kcal · P 2 g · G 6 g · L 1 g")
+        XCTAssertEqual(m.dernier?.court, "34 kcal · P 2 · G 6 · L 1", "sur un petit iPhone")
+        XCTAssertEqual(m.dernier?.kcal, "34 kcal")
         XCTAssertEqual(m.dernier?.choix, [100, 200, 300, 400])
         XCTAssertEqual(m.pied.icones, ["🥒"])
         m.pasDuDernier(1)

@@ -232,8 +232,10 @@ public final class ModeleAjout: Identifiable {
         public let quantite: Double
         /// « g » ou « ml ».
         public let unite: String
-        /// « 34 kcal · P 2 g · G 6 g · L 1 g ».
+        /// « 34 kcal · P 2 g · G 6 g · L 1 g » ; où la place manque, « 34 kcal · P 2 · G 6 · L 1 », sinon « 34 kcal ».
         public let meta: String
+        public let court: String
+        public let kcal: String
         public let choix: [Double]
 
         /// Une quantité, telle qu'on la lit (« 150 g ») ; ce que montre le champ (« 150 »).
@@ -392,10 +394,11 @@ public final class ModeleAjout: Identifiable {
 
     /// `ajoute` : le même, tel qu'il a été ajouté ; les quantités toutes prêtes l'entourent, et ne bougent pas quand on en choisit une.
     nonisolated private static func dernier(_ a: JSONValeur, ajoute: JSONValeur, profil: [String: JSONValeur]) -> Dernier {
-        func arrondi(_ cle: String) -> Double { MathJS.arrondi(MathJS.nombre(a[cle], ou: 0)) }
-        let nom = a["name"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? "Aliment", q = MathJS.nombre(a["grams"], ou: 0)
+        func arrondi(_ cle: String) -> String { ModeleRepas.nombre(MathJS.arrondi(MathJS.nombre(a[cle], ou: 0))) }
+        func detail(_ unite: String) -> String { [("P", "p"), ("G", "c"), ("L", "f")].map { " · \($0.0) \(arrondi($0.1))\(unite)" }.joined() }
+        let nom = a["name"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? "Aliment", q = MathJS.nombre(a["grams"], ou: 0), kcal = arrondi("kcal") + " kcal"
         return Dernier(nom: nom, icone: IconesAliments.de(nom, profil: profil), quantite: q, unite: a["unite"] == .texte("ml") ? "ml" : "g",
-                       meta: "\(ModeleRepas.nombre(arrondi("kcal"))) kcal · P \(ModeleRepas.nombre(arrondi("p"))) g · G \(ModeleRepas.nombre(arrondi("c"))) g · L \(ModeleRepas.nombre(arrondi("f"))) g",
+                       meta: kcal + detail(" g"), court: kcal + detail(""), kcal: kcal,
                        choix: q > 0 ? Habitudes.quantitesAutour(MathJS.nombre(ajoute["grams"], ou: q)) : [])
     }
 

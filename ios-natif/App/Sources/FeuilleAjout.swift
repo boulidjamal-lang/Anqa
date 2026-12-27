@@ -442,6 +442,8 @@ struct FeuilleAjout: View {
                 }
             }
         }
+        // Chaque étage à sa hauteur : sinon ils se partagent celle du bloc, et les textes qui savent rétrécir le font sans raison.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 8)
@@ -593,6 +595,7 @@ struct TuileAliment: View {
                     .font(.system(size: 13.5, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.encre)
                     .lineLimit(2, reservesSpace: true)
+                    .minimumScaleFactor(0.85)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(ligne.meta)
@@ -733,24 +736,30 @@ private struct BandeDernier: View {
 
     var body: some View {
         VStack(spacing: 9) {
-            HStack(spacing: 9) {
+            HStack(spacing: 8) {
                 Text(dernier.icone)
-                    .font(.system(size: 20))
-                    .frame(width: 38, height: 38)
+                    .font(.system(size: 19))
+                    .frame(width: 36, height: 36)
                     .background(Theme.carte, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(dernier.nom)
                         .font(.system(size: 14.5, weight: .heavy, design: .rounded))
                         .foregroundStyle(Theme.encre)
-                        .lineLimit(1)
-                    Text(dernier.meta)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Theme.oliveTexte)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.85)
+                    // Les macros se serrent, puis s'effacent : jamais un texte trop petit pour être lu.
+                    ViewThatFits(in: .horizontal) {
+                        Text(dernier.meta)
+                        Text(dernier.court)
+                        Text(dernier.court).font(.system(size: 10.5))
+                        Text(dernier.kcal)
+                    }
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Theme.oliveTexte)
+                    .monospacedDigit()
+                    .accessibilityLabel(dernier.meta)
                 }
+                .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 quantite
                 if !actif.wrappedValue {
@@ -788,7 +797,8 @@ private struct BandeDernier: View {
                 }
             }
         }
-        .padding(8)
+        .padding([.vertical, .leading], 8)
+        .padding(.trailing, actif.wrappedValue ? 8 : 4)
         .tuilePastel(.olive, rayon: 20)
         .padding(.bottom, 4)
         .onAppear { champ = dernier.champ }
