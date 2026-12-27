@@ -33,11 +33,11 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | **IA en ligne (Gemini) coupée pour l'instant** | `Application.iaEnLigneCoupee` (réglé dans `Demarrage`) : rien ne part au serveur « ia », pas d'accord demandé, pas d'essais ; le texte, les photos et Hector passent par Apple Intelligence ou Gemma ; les programmes par l'IA ne se proposent plus. Pour la rallumer : retirer la ligne de `Demarrage` (le code et ses tests restent) |
 | Un aliment noté à la main, scanné ou repris de la recherche qui rejoint la base des utilisateurs (une fois gardé, jamais un aliment déjà dans la base) ; la photo d'un repas gardée en vignette avec lui (40 au plus, sur l'iPhone) | fait, mêmes demandes que l'appli web (`PartageAjoutTests`) |
 | Envoi sur TestFlight (app « Askesis », com.jambou.askesis) | prêt : Actions → « App iOS » → « natif_app_store » (tests, captures — « ecrans: aucun » pour les sauter —, puis envoi). Décembre 2026 : l'app native a pris l'identifiant de l'app web emballée (version 1.1, au-dessus de sa 1.0.0) ; l'app web emballée est passée sous com.jambou.askesis.natif (« Askēsis web ») |
-| Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours (pavé de saisie, coche, records, repos, RIR, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
+| Séance : la séance du jour, les programmes et leur aperçu, les séances passées et leur détail, la séance en cours, un exercice à la fois (le geste, ses séries, la charge et les répétitions au pouce, « Valider la série » ; puis le repos en grand avec « il t'en restait combien ? » ; toute la séance derrière « 3/5 » ; records, types de série, paliers, tenues chronométrées, charges proposées, notes, exercices ajoutés, remplacés, déplacés), le bilan | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
 | Séance : créer, modifier, dupliquer, supprimer ses programmes ; la bibliothèque (recherche, muscle, matériel, onglets Tous / Pratiqués / Niveau, exercices proches) ; ses propres exercices (nom, muscles, matériel, au temps, photo) | fait, mêmes règles et même ordre que l'appli web ; écrans écrits |
 | Séance : la fiche d'un exercice — photos, muscles, faisceaux, consignes ; chiffres, courbe de progression, records, niveau de force ; toutes les séances où il a été fait | fait, mêmes textes et mêmes chiffres que l'appli web ; écran écrit |
 | Séance : la bibliothèque partagée — exercices renommés, retirés, fusionnés ou restaurés dans Administration, exercices créés par les autres comptes — lue à chaque synchronisation complète, gardée sur l'appareil | fait, mêmes demandes et mêmes règles que l'appli web |
-| Séance › Cardio : les minutes de la semaine face à l'objectif (150 à 300 min, une minute intense compte double), les dernières séances mois par mois, plus longue sortie, meilleure allure, minutes par jour ; la fenêtre « Séance cardio » (activité, durée, distance, intensité, jour, note ; dépense et allure en direct ; modifier, déplacer, supprimer, annuler) | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
+| Séance › Cardio : les minutes de la semaine face à l'objectif (150 à 300 min, une minute intense compte double), les dernières séances mois par mois, plus longue sortie, meilleure allure, minutes par jour ; la fenêtre « Séance cardio » (« Tu as fait quoi ? » : le sport et la dernière fois ; puis « Bien joué ! » : durée, distance, ressenti, jour, note ; dépense et allure en direct ; modifier, déplacer, supprimer, annuler) | fait, mêmes règles et mêmes données que l'appli web ; écrans écrits |
 | Séance : vidéos de démonstration | à faire |
 | Progrès : la période (7 jours … tout, ou une plage choisie), les séries sur 365 jours (l'objectif de chaque jour, calories, macros, eau, pas, pesées, composition, sport), le bilan d'une période ; l'onglet Corps (tendance et rythme du poids, courbe, composition, projection vers le poids visé, mensurations) ; le poids visé et la fenêtre « Mesures » | fait, mêmes chiffres que l'appli web ; écrans écrits |
 | Progrès › Repas : la moyenne par jour face à l'objectif, les journées dans la cible, les protéines par kilo, l'eau, chacun avec son évolution face à la période d'avant ; l'écart du week-end ; les courbes calories, protéines, glucides, lipides et eau face à l'objectif de chaque jour ; la répartition moyenne ; les aliments les plus mangés | fait, mêmes chiffres et mêmes phrases que l'appli web ; écran écrit |
@@ -266,9 +266,13 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   exercices fusionnés de la bibliothèque réécrits dans les données du compte. `VueSeance.swift` — ce que son
   écran montre. `ModeleSeance.swift` — l'onglet Séance sans son dessin. `Reordonnancement.swift` —
   un exercice déplacé au doigt : la place où il tombe, les voisins qui s'écartent, le défilement au bord de l'écran.
+  `SceneSeance.swift` — la séance un exercice à la fois : celui à l'écran et ses voisins, la série à saisir, le repos en grand,
+  toute la séance en une liste. Côté app : `SeanceSerie.swift` (la page d'un exercice), `ReglagesSerie.swift` (charge,
+  répétitions, RIR, paliers), `ReposVues.swift`, `SeanceListe.swift` (toute la séance).
 - `Cardio.swift` — le cardio : les séances hors musculation notées dans les journées (intensité, minutes qui
   comptent, allure dans l'unité de chaque sport, garde-fous), la semaine face à l'objectif, l'écran Séance › Cardio
-  et la fenêtre « Séance cardio » (ouvrir, enregistrer, déplacer d'un jour à l'autre, supprimer, annuler).
+  et la fenêtre « Séance cardio » (ouvrir, enregistrer, déplacer d'un jour à l'autre, supprimer, annuler). `FinCardio.swift` —
+  la dernière sortie sur un sport et ce que la séance apporte (kcal, allure, minutes actives, la semaine) ; `SaisieCardioVues.swift` la dessine.
 - `Progres.swift` — Progrès : les séries des 365 derniers jours (`SeriesProgres`, une valeur par jour), la période
   et ses bornes, le bilan d'une période (moyennes, journées dans la cible, tendance et rythme du poids), l'onglet
   Corps. `ProgresRepas.swift` — l'onglet Repas (chiffres clés et leur évolution, écart du week-end, courbes,
@@ -592,6 +596,9 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   `corps-aplats.json` change. En séance, les noms sont les muscles principaux du programme, et un toucher ouvre la liste de tous ; dans « Ta semaine »
   (`SemaineMuscu.swift`), les plus travaillés ces 7 derniers jours, et un toucher ouvre Progrès. Une seule ligne au-dessus (« 58 séries · 2 séances ») : le reste
   (records, zones, progression) est dans Progrès.
+- **Gestes à l'encre** (`App/GestesEncre`, `GestesDessines.swift`) : nos propres vidéos d'exercices, faites dans `ia-entrainement/videos` (le geste calculé,
+  le personnage par une IA locale, le matériel dessiné). `<id>-clair.mp4`, `<id>-sombre.mp4` et la vignette `<id>.png`, où `<id>` est l'exercice de la
+  bibliothèque (ou `sw-…` pour un exercice de la table des vidéos) : poser les trois fichiers suffit, ils passent avant la vidéo SmartWorkout.
 - **Vidéos SmartWorkout** (bêta, `VideosSW.swift`, `Tests/generer-videos-sw.js`) : la table `VIDEOS_SMARTWORKOUT` de l'appli web (1 057 exercices,
   `VideosSWTests`). Les fichiers (`assets/videos-sw` du dépôt mon-coach, 92 Mo) sont copiés par la chaîne de compilation dans `ios-natif/App/VideosSW`
   (jamais dans ce dépôt) ; sans eux, l'app compile et montre le corps de chaque exercice. `VideosSW.actif = false` avant toute sortie publique.
