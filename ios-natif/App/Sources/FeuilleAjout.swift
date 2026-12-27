@@ -597,7 +597,7 @@ struct TuileAliment: View {
                     .font(.system(size: 13.5, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.encre)
                     .lineLimit(2, reservesSpace: true)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(0.8)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(ligne.meta)
@@ -607,7 +607,7 @@ struct TuileAliment: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
-            .padding(EdgeInsets(top: 8, leading: 12, bottom: 9, trailing: 9))
+            .padding(EdgeInsets(top: 8, leading: 11, bottom: 9, trailing: 7))
         }
         .buttonStyle(AppuiDeTuile(rayon: 20, fini: ligne.ajoute))
         .disabled(gestion)
@@ -827,7 +827,6 @@ private struct BandeDernier: View {
                     .font(.system(size: 17, weight: .black, design: .rounded))
                     .foregroundStyle(Theme.encre)
                     .monospacedDigit()
-                    .fixedSize()
                     .frame(minWidth: 30)
                     .focused(actif)
                     .accessibilityLabel("Quantité")
@@ -837,6 +836,8 @@ private struct BandeDernier: View {
             .onTapGesture { actif.wrappedValue = true }
             pas(1, "plus", "Plus")
         }
+        // Toujours à sa largeur : c'est le texte d'à côté qui se serre (le nombre et son unité se touchaient sur un iPhone moins large).
+        .fixedSize()
         .background(Theme.carte, in: Capsule())
     }
 
