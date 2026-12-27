@@ -144,6 +144,9 @@ struct EcranSeance: View {
             fiche = ExerciceOuvert(id: "e1", onglet: .resume)
         case "consignes":
             fiche = ExerciceOuvert(id: "e1", onglet: .instructions)
+        case "consignes-geste":
+            // Un exercice qui a son geste à l'encre.
+            fiche = ExerciceOuvert(id: "e295", onglet: .instructions)
         case "perso":
             var exemple = ModeleSeance.ExercicePerso()
             exemple.nom = "Tirage maison"
@@ -162,7 +165,7 @@ struct EcranSeance: View {
             ecran.appliquerSuggestion(0)
             for ei in 0...1 { ecran.ajusterRepos(ei, -600) }
             enGrand = true
-        case "encours", "encours-repos", "encours-tout", "encours-duo", "exercices", "bilan", "astuces-encours", "verrou", "notifications-coupees":
+        case "encours", "encours-repos", "encours-tout", "encours-geste", "encours-duo", "exercices", "bilan", "astuces-encours", "verrou", "notifications-coupees":
             ecran.demarrer(programme: "p-haut")
             // Pour les captures : les astuces de la séance en cours, relancées.
             if demonstration == "astuces-encours" { application.relancerAstuces(groupe: "muscu", ouvrir: false) }
@@ -181,6 +184,8 @@ struct EcranSeance: View {
             if demonstration == "verrou" { apercuVerrou = true; return }
             // Le repos qui vient de partir : à part, pour sa propre photo.
             if demonstration != "encours-repos" { ecran.passerRepos() }
+            // Le dernier exercice du programme a son geste à l'encre (l'extension des triceps à la corde).
+            if demonstration == "encours-geste", let dernier = ecran.scene?.segments.last { ecran.allerA(exercice: dernier.id) }
             enGrand = true
         case "astuces-seance":
             application.relancerAstuces(groupe: "muscu", ouvrir: false)

@@ -41,6 +41,8 @@ enum GestesEncre {
         VideosSW.suites(exercice).first { Bundle.main.url(forResource: $0, withExtension: "png", subdirectory: dossier) != nil }
     }
 
+    static func existe(_ exercice: String) -> Bool { fichier(exercice) != nil }
+
     static func video(_ exercice: String, sombre: Bool) -> URL? {
         fichier(exercice).flatMap { Bundle.main.url(forResource: $0 + (sombre ? "-sombre" : "-clair"), withExtension: "mp4", subdirectory: dossier) }
     }
@@ -107,14 +109,16 @@ struct VideoEnBoucle: UIViewRepresentable {
     let url: URL
     /// Ce qui se voit avant la première image, et autour.
     var fond = UIColor(hexa: 0x2B2C30)
+    /// Une seule image, celle du milieu : la fin du geste, quand la vidéo est un aller et retour (mouvements réduits).
+    var immobile = false
 
     func makeUIView(context: Context) -> VueVideo {
         let vue = VueVideo()
-        vue.configurer(url, fond: fond)
+        vue.configurer(url, fond: fond, immobile: immobile)
         return vue
     }
 
-    func updateUIView(_ vue: VueVideo, context: Context) { if vue.url != url { vue.configurer(url, fond: fond) } }
+    func updateUIView(_ vue: VueVideo, context: Context) { if vue.url != url || vue.immobile != immobile { vue.configurer(url, fond: fond, immobile: immobile) } }
 
     static func dismantleUIView(_ vue: VueVideo, coordinator: ()) { vue.arreter() }
 }
@@ -124,21 +128,30 @@ final class VueVideo: UIView {
     private var lecteur: AVQueuePlayer?
     private var boucle: AVPlayerLooper?
     private(set) var url: URL?
+    private(set) var immobile = false
 
-    func configurer(_ url: URL, fond: UIColor) {
+    func configurer(_ url: URL, fond: UIColor, immobile: Bool) {
         arreter()
         self.url = url
+        self.immobile = immobile
         let file = AVQueuePlayer()
         file.isMuted = true
         file.allowsExternalPlayback = false
-        boucle = AVPlayerLooper(player: file, templateItem: AVPlayerItem(url: url))
+        // L'écran s'éteint comme d'habitude : une démonstration n'est pas un film.
+        file.preventsDisplaySleepDuringVideoPlayback = false
+        let film = AVPlayerItem(url: url)
+        if immobile { file.insert(film, after: nil) } else { boucle = AVPlayerLooper(player: file, templateItem: film) }
         if let calque = layer as? AVPlayerLayer {
             calque.player = file
             calque.videoGravity = .resizeAspect
         }
         backgroundColor = fond
         lecteur = file
-        file.play()
+        guard immobile else { return file.play() }
+        Task { [weak file] in
+            guard let duree = try? await film.asset.load(.duration) else { return }
+            _ = await file?.seek(to: CMTime(seconds: duree.seconds / 2, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        }
     }
 
     func arreter() {
@@ -156,7 +169,7 @@ final class VueVideo: UIView {
         if window != nil { NotificationCenter.default.addObserver(self, selector: #selector(reprendre), name: UIApplication.didBecomeActiveNotification, object: nil) }
     }
 
-    @objc private func reprendre() { lecteur?.play() }
+    @objc private func reprendre() { if !immobile { lecteur?.play() } }
 }
 
 /// La démonstration d'un exercice dans sa fiche : sa vidéo en boucle (son aperçu en mouvement réduit), avec la mention de
@@ -193,6 +206,24 @@ private struct LecteurSW: View {
     }
 }
 
+/// Le geste dessiné à l'encre, en boucle sur le fond de l'écran ; une seule image si l'iPhone réduit les mouvements.
+struct GesteEncre: View {
+    let exerciceId: String
+    let nom: String
+    @Environment(\.colorScheme) private var schema
+    @Environment(\.accessibilityReduceMotion) private var sansMouvement
+
+    var body: some View {
+        Group {
+            if let url = GestesEncre.video(exerciceId, sombre: schema == .dark) {
+                VideoEnBoucle(url: url, fond: .clear, immobile: sansMouvement).allowsHitTesting(false)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Le geste : \(nom)")
+    }
+}
+
 /// Le geste de l'exercice, au milieu de la séance : le bonhomme à l'encre qui le fait, posé sur le fond de l'écran ; à défaut sa vidéo
 /// de démonstration, qui s'ouvre en grand ; sinon le corps, ses muscles en couleur.
 struct GesteDeLExercice: View {
@@ -203,21 +234,10 @@ struct GesteDeLExercice: View {
     let ouvrir: (String) -> Void
     @Environment(Application.self) private var application
     @Environment(\.colorScheme) private var schema
-    @Environment(\.accessibilityReduceMotion) private var sansMouvement
 
     var body: some View {
-        if let id = exerciceId, let url = GestesEncre.video(id, sombre: schema == .dark) {
-            Group {
-                if sansMouvement, let image = GestesEncre.apercu(id) {
-                    Image(uiImage: image).resizable().scaledToFit()
-                } else {
-                    VideoEnBoucle(url: url, fond: .clear).allowsHitTesting(false)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Le geste : \(nom)")
+        if let id = exerciceId, GestesEncre.existe(id) {
+            GesteEncre(exerciceId: id, nom: nom).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
         } else if let video = exerciceId.flatMap({ VideosSW.video($0) }) {
             Button { ouvrir(video) } label: {
                 LecteurSW(video: video)

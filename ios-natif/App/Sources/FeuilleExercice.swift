@@ -94,7 +94,17 @@ struct FeuilleExercice: View {
 
     @ViewBuilder
     private func instructions(_ fiche: Carnet.FicheExercice) -> some View {
-        if let video = fiche.video, MediasSW.url(video, "mp4") != nil {
+        let encre = GestesEncre.existe(fiche.id)
+        if encre {
+            // Le bonhomme de l'app fait le geste, sur le fond de l'écran.
+            Section {
+                GesteEncre(exerciceId: fiche.id, nom: fiche.nom)
+                    .frame(height: 300)
+                    .frame(maxWidth: .infinity)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+        } else if let video = fiche.video, MediasSW.url(video, "mp4") != nil {
             // Bêta : la vidéo de démonstration passe d'abord, avec la mention de sa source.
             Section {
                 DemonstrationExercice(video: video, nom: fiche.nom)
@@ -112,7 +122,7 @@ struct FeuilleExercice: View {
                 }
             }
         }
-        if fiche.photos.isEmpty && (fiche.video == nil || MediasSW.url(fiche.video ?? "", "mp4") == nil) {
+        if !encre && fiche.photos.isEmpty && (fiche.video == nil || MediasSW.url(fiche.video ?? "", "mp4") == nil) {
             // Ni vidéo ni photo : le corps de face et de dos, le muscle principal en vif.
             Section {
                 CorpsExercice(groupe: fiche.groupe, secondaires: fiche.groupesSecondaires, femme: application.sexeFeminin)
