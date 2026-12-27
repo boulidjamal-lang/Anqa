@@ -295,7 +295,7 @@ final class SaisiesTests: XCTestCase {
         sport("Rameur").tap()
         attendre(0.5)
         XCTAssertTrue(sport("Rameur").isSelected)
-        XCTAssertTrue(contenant("Première fois").exists, "jamais fait de rameur")
+        XCTAssertTrue(contenant("25 min · 2:30").exists, "la dernière fois au rameur")
         sport("Course").tap()
         attendre(0.5)
         XCTAssertTrue(contenant("La dernière fois").exists)
@@ -309,7 +309,8 @@ final class SaisiesTests: XCTestCase {
         app.buttons["Durée : plus"].tap()
         attendre(0.4)
         XCTAssertGreaterThan(Double((duree.value as? String) ?? "") ?? -1, avant)
-        distance.tap()
+        // Au bout du nombre : la touche d'effacement le vide en entier.
+        distance.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         attendre(0.8)
         distance.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "9,4")
         photo("cardio-3-clavier")
