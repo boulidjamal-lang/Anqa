@@ -14,7 +14,7 @@ les mêmes comptes et le même serveur : ce qu'on note dans l'une se retrouve da
 | Session gardée dans le trousseau de l'iPhone | écrit, à essayer sur un Mac puis sur un iPhone |
 | L'app sans ses écrans (compte, données, envois) et un compte de démonstration | fait |
 | Écrans : connexion, accord à donner, Repas du jour, ajout à la main, profil | écrits, compilés et photographiés sur un Mac de GitHub |
-| Feuille « Ajouter » : habitués du repas, repas à reprendre, « Déjà mangé », portion à régler, favoris | fait, mêmes règles et mêmes données que l'appli web. Disposition : recherche, repas, puis les autres façons d'ajouter en tuiles nommées (Scanner, Photo IA, Recette), repas à reprendre, habitués ; pendant une recherche, les résultats passent devant, puis « Saisir … à la main » au nom tapé. Un code-barres tapé dans la recherche (8, 12, 13 ou 14 chiffres, clé juste) est cherché tout de suite comme au scanner — ta base, les aliments partagés, puis OpenFoodFacts — ; 8 à 14 chiffres sans clé juste : la ligne « Chercher le code-barres … » (`CodeBarre`, `codeBarreComplet` du site, `CodeBarreTests`) |
+| Feuille « Ajouter » : habitués du repas, repas à reprendre, « Déjà mangé », portion à régler, favoris | fait, mêmes règles et mêmes données que l'appli web. Disposition (`FeuilleAjout.swift`, décembre 2026) : en haut, le nom du repas (le toucher en propose un autre) ; au milieu, les repas à reprendre (« Comme hier ») et les habitués en tuiles, qu'un toucher ajoute à la quantité de la dernière fois et qu'un autre retire (appui long : corriger ses valeurs, l'épingler, le retirer de la liste) ; tout le reste en bas, sous le pouce : le dernier ajout et sa quantité (−, +, tapée, ou toute prête), la recherche, Scanner, Photo IA, Recette, où en est le repas, « Terminé ». Pendant une recherche, les résultats prennent la place des tuiles, puis « Saisir … à la main » au nom tapé. Un code-barres tapé dans la recherche (8, 12, 13 ou 14 chiffres, clé juste) est cherché tout de suite comme au scanner — ta base, les aliments partagés, puis OpenFoodFacts — ; 8 à 14 chiffres sans clé juste : la ligne « Chercher le code-barres … » (`CodeBarre`, `codeBarreComplet` du site, `CodeBarreTests`) |
 | Un aliment noté : toucher pour modifier sa quantité ou son unité, glisser pour le dupliquer ou le retirer | fait, mêmes règles que l'appli web (fibres, sel, poids cuit et eau bue suivent) ; en plus, dans l'app : le passer à un autre repas (la fiche, ou l'appui long › « Déplacer vers ») et corriger ses valeurs pour 100 g |
 | Eau bue (besoin du jour, +250 ml, +500 ml, +1 L, autre quantité), pas du jour, pesée du jour | fait, mêmes règles, mêmes garde-fous et mêmes phrases que l'appli web |
 | Profil : objectif (maintien, recomposition, sèche, prise de masse), ajustement d'après la balance, sexe, âge, taille | fait, mêmes règles que l'appli web |
@@ -69,7 +69,7 @@ Avec « ecrans: gestes », elle lance à la place un test de gestes (`App/Gestes
 Rien n'est envoyé nulle part.
 Le même test vérifie les boutons qui ferment une fenêtre pour en ouvrir une autre, et ceux qui doivent garder ce qu'on
 vient de taper (`EnchainementsTests`) ; `SaisiesTests` touche ce qu'on tape et ce qu'on corrige (une feuille gardée, une pesée effacée, un aliment déplacé, une
-séance finie corrigée) et les raccourcis (l'appui long sur le +, l'icône de l'app). « gestes parts:4 » partage tous ces tests entre quatre Mac. « ecrans: robot » touche chaque bouton de chaque écran de démonstration
+séance finie corrigée) et les raccourcis (l'appui long sur le +, l'icône de l'app). `FenetreAjoutTests` touche la fenêtre d'ajout d'un aliment : tuiles, dernier ajout, recherche au-dessus du clavier, repas changé, « Modifier ». « gestes parts:4 » partage tous ces tests entre quatre Mac. « ecrans: robot » touche chaque bouton de chaque écran de démonstration
 (`RobotBoutonsTests`, cinq Mac à la fois ; « robot écran1 écran2 » : seulement ceux-là) et écrit dans `robot.txt` ce que chacun a changé à l'écran, ou rien.
 
 Règles tirées de ces tests, à garder pour tout nouvel écran :
@@ -145,6 +145,9 @@ partout (`.fontDesign(.rounded)` à la racine), et Hector, le coach : un hoplite
 comme l'icône (images `olive-cape`, `-haltere`, `-tete`, chacune en clair et en sombre ; les yeux sont tracés par
 l'app, ils donnent l'humeur ; il cligne des yeux et respire, sauf mouvement réduit). Les dessins viennent de
 `Dessins/olive/` : `node export.js` les refabrique.
+
+L'icône de l'app est le même T, gravé à l'encre sur la couleur de fond de l'app, claire et sombre (iOS teinte la troisième lui-même) :
+`Dessins/icone/`, `node export.js` (`trait` et `lavis` sont deux autres façons de la dessiner).
 
 - `List` et `Form` de l'app sont ceux de SwiftUI posés sur le fond sable : les deux noms sont redéfinis dans
   `Olive.swift` (ils cachent ceux de SwiftUI dans le module), aucun écran n'a à y penser. `Section` aussi : ses titres
@@ -238,7 +241,9 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
 - `Habitudes.swift` — ce qu'on a l'habitude de manger, tiré des repas notés (jamais gardé à part) : « Déjà
   mangé », les habitués de chaque repas, les repas à reprendre, un aliment à une autre quantité.
   `ModeleAjout.swift` — la feuille « Ajouter » : « + » et sa coche, portion réglée, saisie détaillée remplie, repas
-  repris, favoris, et le pied (où en est le repas, ce qu'il reste pour la journée).
+  repris, favoris, et le pied (où en est le repas, ce qu'il reste pour la journée). Le dernier aliment ajouté s'y ajuste
+  (`dernier`, `pasDuDernier`, `reglerDernier`, propres à l'app) : chaque réglage part de l'aliment tel qu'il a été ajouté, dix
+  « + » puis dix « − » le rendent au chiffre près ; une quantité tapée n'est jugée qu'une fois finie (`FenetreAjoutTests`).
 - `RechercheAliments.swift` — les règles de la recherche : reconnaître les colonnes de la base d'aliments à leur
   nom (celles de la table CIQUAL comprises), lire ses lignes, celles des aliments d'utilisateurs et d'USDA, réunir
   le tout sans doublon, renommer dans les repas passés un produit que la base connaît sous un autre nom.

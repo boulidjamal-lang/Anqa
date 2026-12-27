@@ -207,6 +207,8 @@ public final class ModeleAjout: Identifiable {
         public let meta: String
         /// Ajouté à ce repas depuis l'ouverture de la feuille : le « + » est devenu une coche, qui le retire.
         public let ajoute: Bool
+        /// Son dessin sur sa tuile.
+        public var icone = IconesAliments.parDefaut
     }
 
     public struct Reprise: Identifiable, Equatable, Sendable {
@@ -217,6 +219,26 @@ public final class ModeleAjout: Identifiable {
         /// « 3 aliments · 540 kcal ».
         public let meta: String
         public let noms: String
+        /// En petit : « Comme hier », « Comme lundi », « Comme le 5 déc. » ; « 540 kcal », et les dessins de ses aliments (cinq au plus).
+        public var comme = ""
+        public var kcal = ""
+        public var icones: [String] = []
+    }
+
+    /// Le dernier aliment ajouté ici, à ajuster sans quitter la fenêtre : sa quantité, ce qu'il vaut, quelques quantités toutes prêtes.
+    public struct Dernier: Equatable, Sendable {
+        public let nom: String
+        public let icone: String
+        public let quantite: Double
+        /// « g » ou « ml ».
+        public let unite: String
+        /// « 34 kcal · P 2 g · G 6 g · L 1 g ».
+        public let meta: String
+        public let choix: [Double]
+
+        /// Une quantité, telle qu'on la lit (« 150 g ») ; ce que montre le champ (« 150 »).
+        public func libelle(_ q: Double) -> String { ModeleRepas.nombre(q) + (unite == "ml" ? " ml" : " g") }
+        public var champ: String { JSONValeur.chaineJS(MathJS.arrondi(quantite)) }
     }
 
     /// Un aliment trouvé en ligne : le toucher ouvre le réglage de la portion (100 g proposés).
@@ -252,6 +274,10 @@ public final class ModeleAjout: Identifiable {
         public var depasse = false
         /// Quelque chose a été ajouté ici depuis l'ouverture : « Annuler le dernier ».
         public var annulable = false
+        /// En court : « 540 kcal », « il te reste 714 kcal », et les dessins des derniers aliments du repas (trois au plus).
+        public var kcal = ""
+        public var reste = ""
+        public var icones: [String] = []
     }
 
     public let jour: String
@@ -262,6 +288,7 @@ public final class ModeleAjout: Identifiable {
     public private(set) var titre: String?
     public private(set) var lignes: [Ligne] = []
     public private(set) var pied = Pied()
+    public private(set) var dernier: Dernier?
     public private(set) var question: QuestionAliment?
     /// Ce que la recherche en ligne a trouvé de plus que « Déjà mangé », groupé par source.
     public private(set) var groupes: [Groupe] = []
@@ -282,6 +309,10 @@ public final class ModeleAjout: Identifiable {
     @ObservationIgnored private var produits: [String: Produit] = [:]
     @ObservationIgnored private var numero = 0
     @ObservationIgnored private var attente: Task<Void, Never>?
+    /// Le dernier aliment tel qu'il a été ajouté : chaque réglage part de là, les arrondis ne s'accumulent pas.
+    @ObservationIgnored private var modeleDuDernier: JSONValeur?
+    /// Le même, avant qu'on tape sa quantité : on y revient si le nombre tapé est une faute de frappe.
+    @ObservationIgnored private var avantSaisie: JSONValeur?
 
     public init(application: Application, jour: String, repas: String) {
         self.application = application
@@ -304,6 +335,7 @@ public final class ModeleAjout: Identifiable {
     private func redessiner() {
         let coffre = application.depot?.coffre ?? Coffre()
         let habitudes = Habitudes(coffre: coffre, nomsParCode: application.nomsParCode)
+        func icone(_ a: JSONValeur) -> String { IconesAliments.de(a["name"]?.chaineJS ?? "", profil: coffre.profil) }
         if enRecherche {
             listes = habitudes.dejaMange(Repas.rogner(recherche), repas: repas)
             titre = listes.isEmpty ? nil : "Déjà mangé"
@@ -316,7 +348,8 @@ public final class ModeleAjout: Identifiable {
                 let kcal = r.aliments.reduce(0) { $0 + MathJS.nombre($1["kcal"], ou: 0) }
                 return Reprise(id: r.date, titre: r.date == Jours.decaler(jour, -1) ? "Hier" : ModeleAjout.jourCourt(r.date),
                                meta: "\(r.aliments.count) aliment\(r.aliments.count > 1 ? "s" : "") · \(ModeleRepas.nombre(kcal)) kcal",
-                               noms: r.aliments.map { $0["name"]?.chaineJS ?? "" }.joined(separator: ", "))
+                               noms: r.aliments.map { $0["name"]?.chaineJS ?? "" }.joined(separator: ", "),
+                               comme: ModeleAjout.comme(r.date, jour: jour), kcal: ModeleRepas.nombre(kcal) + " kcal", icones: r.aliments.prefix(5).map(icone))
             }
         }
         epingles = Set(listes.map(\.cle).filter(habitudes.estFavori))
@@ -333,8 +366,10 @@ public final class ModeleAjout: Identifiable {
             let portion = Habitudes.portionHabituelle(e, repas: repas)
             return Ligne(id: e.cle, nom: e.nom, favori: epingles.contains(e.cle),
                          meta: ModeleAjout.quantite(portion) + " · " + ModeleRepas.nombre(MathJS.nombre(portion["kcal"], ou: 0)) + " kcal",
-                         ajoute: dernierAjoutIci(e, dans: notes) != nil)
+                         ajoute: dernierAjoutIci(e, dans: notes) != nil, icone: IconesAliments.de(e.nom, profil: coffre.profil))
         }
+        modeleDuDernier = notes.count > depart ? notes.last.map(modele) : nil
+        dernier = modeleDuDernier.flatMap { m in notes.last.map { ModeleAjout.dernier($0, ajoute: m, profil: coffre.profil) } }
         let journee = JSONValeur.objet(Coffre.journeeOuverte(coffre.journees[jour]))
         let kcal = notes.reduce(0) { $0 + MathJS.nombre($1["kcal"], ou: 0) }
         let cibles = Calculs(coffre: coffre, aujourdHui: application.aujourdHui()).cibles(jour: jour), cible = cibles.cible, mange = Calculs.totaux(journee).kcal
@@ -343,7 +378,36 @@ public final class ModeleAjout: Identifiable {
         pied = Pied(titre: (Repas.libelles[repas] ?? repas) + " · " + ModeleRepas.nombre(kcal) + " kcal",
                     detail: "\(notes.count) aliment\(notes.count > 1 ? "s" : "") · "
                         + (reste >= 0 ? "il te reste \(ModeleRepas.nombre(reste)) kcal aujourd’hui" : atteint ? "objectif du jour atteint (+\(ModeleRepas.nombre(-reste)) kcal)" : "objectif du jour dépassé de \(ModeleRepas.nombre(-reste)) kcal"),
-                    part: min(1, max(0, part)), depasse: part > 1 && !atteint, annulable: notes.count > depart)
+                    part: min(1, max(0, part)), depasse: part > 1 && !atteint, annulable: notes.count > depart,
+                    kcal: ModeleRepas.nombre(kcal) + " kcal",
+                    reste: reste >= 0 ? "il te reste \(ModeleRepas.nombre(reste)) kcal" : atteint ? "objectif du jour atteint" : "objectif dépassé de \(ModeleRepas.nombre(-reste)) kcal",
+                    icones: notes.suffix(3).map { IconesAliments.de($0["name"]?.chaineJS ?? "", profil: coffre.profil) })
+    }
+
+    /// Le dernier aliment noté tel qu'il a été ajouté, si `actuel` n'en est qu'une autre quantité ; sinon (un autre aliment, ou le même
+    /// corrigé ailleurs) ce qui est noté.
+    private func modele(_ actuel: JSONValeur) -> JSONValeur {
+        modeleDuDernier.flatMap { Habitudes.aLaQuantite($0, MathJS.nombre(actuel["grams"], ou: 0)) == actuel ? $0 : nil } ?? actuel
+    }
+
+    /// `ajoute` : le même, tel qu'il a été ajouté ; les quantités toutes prêtes l'entourent, et ne bougent pas quand on en choisit une.
+    nonisolated private static func dernier(_ a: JSONValeur, ajoute: JSONValeur, profil: [String: JSONValeur]) -> Dernier {
+        func arrondi(_ cle: String) -> Double { MathJS.arrondi(MathJS.nombre(a[cle], ou: 0)) }
+        let nom = a["name"].flatMap { $0.estVraiJS ? $0.chaineJS : nil } ?? "Aliment", q = MathJS.nombre(a["grams"], ou: 0)
+        return Dernier(nom: nom, icone: IconesAliments.de(nom, profil: profil), quantite: q, unite: a["unite"] == .texte("ml") ? "ml" : "g",
+                       meta: "\(ModeleRepas.nombre(arrondi("kcal"))) kcal · P \(ModeleRepas.nombre(arrondi("p"))) g · G \(ModeleRepas.nombre(arrondi("c"))) g · L \(ModeleRepas.nombre(arrondi("f"))) g",
+                       choix: q > 0 ? Habitudes.quantitesAutour(MathJS.nombre(ajoute["grams"], ou: q)) : [])
+    }
+
+    nonisolated private static let joursLongs = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]
+
+    /// Un repas passé, dit par son jour : « Comme hier », « Comme lundi » dans la semaine, « Comme le 5 déc. » au-delà.
+    nonisolated static func comme(_ date: String, jour: String) -> String {
+        guard let a = Jours.numero(date), let b = Jours.numero(jour), let w = Calculs.jourSemaine(date) else { return "Comme avant" }
+        if b - a == 1 { return "Comme hier" }
+        if (2...6).contains(b - a) { return "Comme " + joursLongs[w] }
+        let (_, m, j) = Jours.civil(a)
+        return "Comme le \(j == 1 ? "1er" : String(j)) \(moisCourts[m - 1])"
     }
 
     /// La quantité d'un aliment noté, arrondie (`quantiteAliment`) : « 150 g », « 250 ml ».
@@ -477,6 +541,33 @@ public final class ModeleAjout: Identifiable {
         }
     }
 
+    /// « − » (−1) ou « + » (+1) sur le dernier aliment ajouté ici.
+    public func pasDuDernier(_ sens: Int) {
+        guard let d = dernier else { return }
+        reglerDernier(Habitudes.suivante(d.quantite, sens: sens, unite: d.unite))
+    }
+
+    /// Change la quantité du dernier aliment ajouté ici : ses valeurs, ses détails, l'eau d'une boisson, les ingrédients d'une recette
+    /// suivent. Une quantité hors de l'ordinaire pose la question ; pas pendant la frappe (`termine` : non), où « 2 000 » passe par 2 et 20.
+    /// Le champ laissé vide (zéro) rend la quantité d'avant la frappe.
+    public func reglerDernier(_ q: Double, termine: Bool = true) {
+        let notes = aliments, rang = notes.count - 1
+        guard notes.count > depart, let actuel = notes.last, let depot = application.depot, q > 0 || termine else { return }
+        let avant = avantSaisie ?? actuel, nouveau = q > 0 ? Habitudes.aLaQuantite(modele(actuel), MathJS.min(q, 5000)) : avant
+        avantSaisie = termine ? nil : avant
+        if nouveau != actuel { depot.retablirAliment(nouveau, jour: jour, repas: repas, rang: rang) }
+        if termine, Repas.inhabituel(avant) == nil, let valeur = Repas.inhabituel(nouveau) {
+            question = QuestionAliment(texte: Repas.question(nouveau, valeur), jour: jour, repas: repas, aliment: nouveau, avant: avant)
+        }
+        rafraichir()
+    }
+
+    /// Fini de taper la quantité du dernier aliment : elle est jugée. Rien n'a été tapé (le champ seulement touché) : rien ne change, même
+    /// les décimales que le champ n'affiche pas.
+    public func finirLaSaisie(_ texte: String) {
+        if avantSaisie != nil { reglerDernier(Repas.nombreSaisi(texte)) }
+    }
+
     /// La portion d'un aliment, prête à être réglée : celle de la dernière fois à ce repas ; pour un aliment trouvé
     /// en ligne, 100 g.
     public func portion(_ cle: String) -> Portion? {
@@ -603,7 +694,12 @@ public final class ModeleAjout: Identifiable {
         }
         guard let depot = application.depot else { return }
         if let rang = (depot.coffre.journees[q.jour]?["meals"]?[q.repas]?.liste ?? []).lastIndex(of: q.aliment) {
-            depot.retirerAliment(jour: q.jour, repas: q.repas, rang: rang)
+            // Une quantité changée redevient celle d'avant ; un aliment tout juste noté s'en va.
+            if let avant = q.avant {
+                depot.retablirAliment(avant, jour: q.jour, repas: q.repas, rang: rang)
+            } else {
+                depot.retirerAliment(jour: q.jour, repas: q.repas, rang: rang)
+            }
         }
         rafraichir()
     }
