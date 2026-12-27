@@ -67,8 +67,15 @@ public final class ModeleSeance {
     public var bilan: Entrainement.Bilan?
     /// Ce qu'il faut dire après un geste refusé (tempo ou plage illisible).
     public var message: String?
-    /// L'exercice à amener à l'écran (celui qui vient de s'ouvrir).
-    public private(set) var aMontrer: Int?
+    /// L'écran de la séance, un exercice à la fois ; comme `ecran`, il ne change que si la séance change.
+    public private(set) var scene: Entrainement.Scene?
+    /// Le repos qui avance, chaque seconde.
+    public private(set) var compteRepos: Entrainement.CompteRepos?
+    /// Tous les exercices de la séance, en une liste.
+    public private(set) var lignesDeSeance: [Entrainement.LigneDeSeance] = []
+    /// L'exercice ou la série qu'on est allé voir de soi-même ; le repos en petit pendant ce temps.
+    @ObservationIgnored private var choix: Entrainement.Choix?
+    @ObservationIgnored private var reposReduit = false
     /// Un repos vient de finir : monte d'un cran à chaque fois (l'écran vibre).
     public private(set) var sonneries = 0
     /// Le programme en cours de création ou de modification, tel que son éditeur l'affiche ; `nil` hors de l'éditeur.
@@ -144,6 +151,11 @@ public final class ModeleSeance {
 
     private func montrer(_ nouvelle: Entrainement.Vue?) {
         vue = nouvelle
+        let e = nouvelle == nil ? nil : moteur, nouvelleScene = e?.scene(choix, reposReduit: reposReduit)?.figee, lignes = e?.lignesDeSeance() ?? []
+        if nouvelleScene != scene { scene = nouvelleScene }
+        if lignes != lignesDeSeance { lignesDeSeance = lignes }
+        let compte = e?.compteRepos()
+        if compte != compteRepos { compteRepos = compte }
         let figee = nouvelle?.fige
         if figee != ecran { ecran = figee }
         if enSeance != (nouvelle != nil) { enSeance = nouvelle != nil }
@@ -163,7 +175,6 @@ public final class ModeleSeance {
 
     public func oublierAnnulation() { annulation = nil }
     public func oublierFete() { fete = nil }
-    public func oublierAMontrer() { aMontrer = nil }
 
     // MARK: Démarrer, finir
 
@@ -192,6 +203,8 @@ public final class ModeleSeance {
     private func lancer(_ id: String?) {
         guard let e = moteur else { return }
         if let id { e.demarrer(programme: id) } else { e.demarrerLibre() }
+        choix = nil
+        reposReduit = false
         annulation = nil
         fete = nil
         rafraichir()
@@ -261,15 +274,39 @@ public final class ModeleSeance {
         case .rien: break
         case .question(let t, let exercice):
             question = Question(texte: t, ok: "Valider la série", refus: "Corriger", danger: false, suite: .inhabituel(ei: ei, si: si, exercice: exercice))
-        case .faite(let record, let suivant):
+        case .faite(let record, _):
             if let record { fete = record }
-            if let suivant { aMontrer = suivant }
+            // La séance reprend son cours : le repos en grand, puis la série suivante.
+            choix = nil
+            reposReduit = false
         }
         rafraichir()
     }
 
     public func valider(_ ei: Int, _ si: Int) { if let e = moteur { noter(e.valider(ei, si), ei, si) } }
     public func basculer(_ ei: Int, _ si: Int) { if let e = moteur { noter(e.basculer(ei, si), ei, si) } }
+
+    // MARK: Se promener dans la séance
+
+    /// Va voir un exercice (par son repère) : le repos continue en petit.
+    public func allerA(exercice id: Int) {
+        choix = Entrainement.Choix(exercice: id)
+        reposReduit = true
+        montrer(moteur?.vue())
+    }
+    /// Une série de l'exercice à l'écran dans le pavé : pour la corriger, la décocher, ou la faire avant une autre.
+    public func choisir(serie si: Int) {
+        guard let id = scene?.exercice?.id else { return }
+        choix = Entrainement.Choix(exercice: id, serie: si)
+        reposReduit = true
+        montrer(moteur?.vue())
+    }
+    /// Revient à ce que la séance attend : le repos en grand s'il tourne encore, sinon la série à faire.
+    public func reprendreLeFil() {
+        choix = nil
+        reposReduit = false
+        montrer(moteur?.vue())
+    }
 
     private func geste(_ faire: (Entrainement) -> Void) {
         guard let e = moteur else { return }
@@ -285,6 +322,8 @@ public final class ModeleSeance {
     public func annuler() {
         guard let a = annulation else { return }
         annulation = nil
+        // Ce qui revient se voit : l'exercice remis est celui qu'on retrouve à l'écran.
+        if case .exercice(let exo, _, _, _) = a.quoi { choix = Entrainement.Choix(exercice: exo.id) }
         geste { $0.annuler(a, recaler: true) }
     }
     public func reprendrePrecedente(_ ei: Int, _ si: Int) { geste { $0.reprendrePrecedente(ei, si) } }
@@ -302,6 +341,15 @@ public final class ModeleSeance {
     }
     public func retirerPalier(_ ei: Int, _ si: Int, _ pi: Int) { geste { $0.retirerPalier(ei, si, pi) } }
     public func basculerChrono(_ ei: Int, _ si: Int) { geste { $0.basculerChrono(ei, si) } }
+    /// Le chronomètre d'une tenue, qui avance chaque seconde (avec `vue`).
+    public func chronoDeTenue(_ ei: Int, _ si: Int) -> (texte: String, enMarche: Bool)? {
+        _ = vue
+        return moteur?.chronoDeTenue(ei, si)
+    }
+    public func paliers(_ ei: Int, _ si: Int) -> [[String]] {
+        _ = vue
+        return moteur?.paliers(ei, si) ?? []
+    }
     public func ajouterLest(_ ei: Int) { geste { $0.ajouterLest(ei) } }
     /// Le poids de la barre de cet exercice (10, 15 ou 20 kg), retenu pour les prochaines fois.
     public func choisirBarre(_ ei: Int, _ kg: Double) { geste { $0.choisirBarre(ei, kg) } }
@@ -320,7 +368,14 @@ public final class ModeleSeance {
     public func appliquerSuggestion(_ ei: Int) { geste { $0.appliquerSuggestion(ei) } }
     public func ignorerSuggestion(_ ei: Int) { geste { $0.ignorerSuggestion(ei) } }
     public func ajouterExercice(_ id: String) { geste { $0.ajouterExercice(id) } }
-    public func remplacerExercice(_ ei: Int, par id: String) { geste { $0.remplacerExercice(ei, par: id) } }
+    public func remplacerExercice(_ ei: Int, par id: String) {
+        // Le remplaçant a un repère neuf : on reste sur lui.
+        let aLEcran = scene?.exercice?.rang == ei
+        geste {
+            $0.remplacerExercice(ei, par: id)
+            if aLEcran, let exos = $0.seance?.exercices, exos.indices.contains(ei) { self.choix = Entrainement.Choix(exercice: exos[ei].id) }
+        }
+    }
     public func deplacerExercice(_ ei: Int, _ delta: Int) { geste { $0.deplacerExercice(ei, delta) } }
 
     // Retirer, déplacer : l'exercice est désigné par son repère, pas par sa position. Un bloc encore à l'écran pendant que

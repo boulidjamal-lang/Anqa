@@ -298,9 +298,6 @@ struct ZoneDuo: View {
             Button("Quitter", role: .destructive) { application.quitterDuo() }
             Button("Annuler", role: .cancel) {}
         } message: { Text("Tu continues ta séance seul.") }
-        .onAppear { if duo != nil { application.directRapide = true } }
-        .onChange(of: application.duoEnCours?.id) { _, id in application.directRapide = id != nil }
-        .onDisappear { application.directRapide = false }
     }
 
     @ViewBuilder

@@ -41,23 +41,21 @@ enum FeuilleDeSeance: Identifiable {
     case video(String, nom: String)
     case aideTempo(String)
     case inviter
+    /// Les paliers d'une série dégressive : l'exercice, la série.
+    case paliers(Int, Int)
 
     var id: String {
         switch self {
         case .video(let video, _): return "video-" + video
         case .aideTempo: return "tempo"
         case .inviter: return "inviter"
+        case .paliers(let ei, let si): return "paliers-\(ei)-\(si)"
         }
     }
 }
 
-/// Des exercices à faire à la suite : un seul, ou plusieurs liés en superset.
-struct GroupeDExercices: Identifiable {
-    let exercices: [Entrainement.VueExercice]
-    var id: Int { exercices.first?.id ?? -1 }
-}
-
-/// La séance en train de se faire, en plein écran : les exercices, la série à faire en grand, le repos, puis le bilan.
+/// La séance en train de se faire, en plein écran : un exercice à la fois et le repos (`PageDeLaSerie`), toute la séance derrière
+/// « 3/5 » (`PageDeToutLaSeance`), puis le bilan.
 struct EcranSeanceEnCours: View {
     let modele: ModeleSeance
     let fermer: () -> Void
@@ -68,7 +66,8 @@ struct EcranSeanceEnCours: View {
     @State private var fiche: ExerciceOuvert?
     @State private var feuille: FeuilleDeSeance?
     @State private var touches = 0
-    @State private var reordre = Reordre()
+    /// Toute la séance à l'écran, au lieu d'un seul exercice.
+    @State private var tout = false
     /// Le dernier battement du chrono (dans un objet : le changer ne redessine pas la séance chaque seconde).
     private final class Battement {
         var dernier = Date.distantPast
@@ -89,8 +88,8 @@ struct EcranSeanceEnCours: View {
                         modele.fermerBilan()
                         fermer()
                     }
-                } else if let vue = modele.ecran {
-                    seance(vue)
+                } else if let scene = modele.scene {
+                    seance(scene)
                 } else {
                     Color.clear.onAppear(perform: fermer)
                 }
@@ -98,9 +97,15 @@ struct EcranSeanceEnCours: View {
         }
         .onReceive(horloge) { _ in battre() }
         // La séance à l'écran sonne elle-même à la fin d'un repos ; ailleurs, c'est la notification.
-        .onAppear { CentreNotifications.partage.seanceALEcran = true }
+        .onAppear {
+            CentreNotifications.partage.seanceALEcran = true
+            application.directRapide = application.duoEnCours != nil
+        }
+        // À deux, les séries du partenaire arrivent plus vite tant que la séance est à l'écran.
+        .onChange(of: application.duoEnCours?.id) { _, id in application.directRapide = id != nil }
         .onDisappear {
             CentreNotifications.partage.seanceALEcran = false
+            application.directRapide = false
             EcranAllume.garder(false)
         }
         // Une série cochée, une charge changée, le retour dans l'app : l'écran repart pour quelques minutes.
@@ -128,11 +133,14 @@ struct EcranSeanceEnCours: View {
             case .video(let video, let nom): VideoZoom(video: video, nom: nom)
             case .aideTempo(let tempo): FeuilleAideTempo(tempo: tempo).presentationDetents([.medium, .large])
             case .inviter: FeuilleInviterDuo()
+            case .paliers(let ei, let si): FeuillePaliers(modele: modele, ei: ei, si: si)
             }
         }
         .task {
             // Pour les captures : la bibliothèque ouverte.
             if demonstration == "exercices" { choix = ChoixDExercice(remplace: nil) }
+            // Et toute la séance.
+            if demonstration == "encours-tout" { tout = true }
         }
     }
 
@@ -159,121 +167,16 @@ struct EcranSeanceEnCours: View {
         return modele.prendreMessage()
     }
 
-    private func groupes(_ vue: Entrainement.Vue) -> [GroupeDExercices] {
-        var sortie: [GroupeDExercices] = []
-        var i = 0
-        for taille in vue.blocs {
-            let fin = min(i + taille, vue.exercices.count)
-            if i < fin { sortie.append(GroupeDExercices(exercices: Array(vue.exercices[i..<fin]))) }
-            i = fin
-        }
-        return sortie
-    }
-
-    @ViewBuilder
-    private func seance(_ vue: Entrainement.Vue) -> some View {
-        // L'astuce de la séance en cours : le volume de la semaine, les séries, retirer ou remplacer, terminer.
-        let astuce = application.astuce(ecran: "seance", partie: "session", presentes: Set(
-            (modele.corpsEnCours != nil ? ["session-volume"] : []) + (vue.exercices.isEmpty ? [] : ["session-series", "session-glisser"]) + ["session-terminer"]))
-        ScrollViewReader { defilement in
-            let defiler = { defilement.montrerAstuce() }
-            ScrollView {
-                VStack(spacing: 14) {
-                    EnTeteSeance(vue: vue)
-                    BandeauNotifications()
-                    ZoneDuo { feuille = .inviter }
-                    if let corps = modele.corpsEnCours {
-                        EmplacementAstuce(affichee: astuce, id: "session-volume", defiler: defiler)
-                        CorpsDeLaSeance(corps: corps, femme: modele.femme)
-                    }
-                    if vue.exercices.isEmpty {
-                        Text("Ajoute un premier exercice pour commencer.")
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.gris)
-                            .padding(.vertical, 24)
-                    }
-                    EmplacementAstuce(affichee: astuce, id: "session-series", defiler: defiler)
-                    EmplacementAstuce(affichee: astuce, id: "session-glisser", defiler: defiler)
-                    ForEach(groupes(vue)) { groupe in
-                        if groupe.exercices.count > 1 {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Label("Superset — enchaîne les exercices sans repos entre eux", systemImage: "link")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(Theme.gris)
-                                ForEach(groupe.exercices) { exercice in
-                                    bloc(exercice, vue, defilement)
-                                }
-                            }
-                            .padding(10)
-                            .background(Theme.brun.opacity(0.16), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        } else {
-                            ForEach(groupe.exercices) { exercice in
-                                bloc(exercice, vue, defilement)
-                            }
-                        }
-                    }
-                    Button {
-                        choix = ChoixDExercice(remplace: nil)
-                    } label: {
-                        Label("Ajouter un exercice", systemImage: "plus")
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    .buttonStyle(.bordered)
-                    Button {
-                        valeur = ValeurASaisir(titre: "Note de séance", depart: vue.notes, aide: "Sensations, forme du jour…", clavier: .default, longue: true, cible: .notesSeance)
-                    } label: {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "note.text")
-                            Text(vue.notes.isEmpty ? "Note de séance" : vue.notes)
-                                .multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(vue.notes.isEmpty ? Theme.gris : Theme.encre)
-                        .padding(14)
-                        .carteOlive(16)
-                    }
-                    .buttonStyle(.plain)
-                    EmplacementAstuce(affichee: astuce, id: "session-terminer", defiler: defiler)
-                    Button {
-                        modele.terminer()
-                    } label: {
-                        Label("Terminer la séance", systemImage: "flag.checkered")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                    }
-                    .buttonStyle(BoutonOlive())
-                    .padding(.top, 6)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 28)
-            }
-            .scrollDisabled(reordre.actif)
-            .onChange(of: modele.aMontrer) { _, rang in
-                guard let rang else { return }
-                if let exercice = modele.vue?.exercices.first(where: { $0.rang == rang }) {
-                    withAnimation { defilement.scrollTo("exercice-\(exercice.id)", anchor: .top) }
-                }
-                modele.oublierAMontrer()
-            }
-            .animation(.snappy, value: astuce?.astuce.id)
-        }
-        .overlay { VoileDeplacement(reordre: reordre) }
-        .background(Theme.fond.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(action: fermer) {
-                    Image(systemName: "chevron.down")
-                }
-                .accessibilityLabel("Réduire la séance")
-            }
-            ToolbarItem(placement: .principal) {
-                TitreDeSeance(modele: modele)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                OptionsDeSeance(modele: modele, plusieurs: vue.exercices.count > 1)
+    private func seance(_ scene: Entrainement.Scene) -> some View {
+        ZStack {
+            if tout {
+                PageDeToutLaSeance(modele: modele, retour: { withAnimation(.snappy(duration: 0.3)) { tout = false } }, montrer: { feuille = $0 }, fiche: { fiche = ExerciceOuvert(id: $0) },
+                                   saisir: { valeur = $0 }, choisir: { choix = $0 })
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            } else {
+                PageDeLaSerie(modele: modele, scene: scene, fermer: fermer, toutVoir: { withAnimation(.snappy(duration: 0.3)) { tout = true } }, montrer: { feuille = $0 },
+                              fiche: { fiche = ExerciceOuvert(id: $0) }, saisir: { valeur = $0 }, choisir: { choix = $0 }, touche: { touches += 1 })
+                    .transition(.opacity)
             }
         }
         .overlay(alignment: .top) {
@@ -287,122 +190,8 @@ struct EcranSeanceEnCours: View {
         }
         // Un encouragement, le partenaire qui arrive, son record : ils se lisent sans quitter la séance.
         .annoncesDesGymbros()
-        .safeAreaInset(edge: .bottom) {
-            if let annulation = modele.annulation {
-                HStack(spacing: 12) {
-                    Text(annulation.message).font(.subheadline).lineLimit(2)
-                    Spacer()
-                    Button("Annuler") {
-                        withAnimation { modele.annuler() }
-                    }
-                    .fontWeight(.semibold)
-                }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 14)
-                .background(.regularMaterial, in: Capsule())
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .task(id: annulation) {
-                    try? await Task.sleep(for: .seconds(6))
-                    if !Task.isCancelled { withAnimation { modele.oublierAnnulation() } }
-                }
-            }
-        }
         .animation(.default, value: modele.annulation)
         .animation(.default, value: modele.fete)
-    }
-
-    /// Les exercices de la séance, réduits à leur nom : ce qui s'affiche pendant qu'on en déplace un.
-    private func lignesADeplacer() -> [LigneADeplacer] {
-        guard let vue = modele.vue else { return [] }
-        return groupes(vue).flatMap { groupe in
-            groupe.exercices.map { x in
-                LigneADeplacer(id: x.id, exerciceId: x.exerciceId, groupe: x.groupe, nom: x.nom, detail: (groupe.exercices.count > 1 ? "Superset · " : "") + x.progression)
-            }
-        }
-    }
-
-    /// Pose un exercice à sa nouvelle place et l'amène à l'écran.
-    private func poser(_ id: Int, _ delta: Int, _ defilement: ScrollViewProxy) {
-        withAnimation { modele.deplacer(exercice: id, de: delta) }
-        let deplie = modele.vue?.exercices.first { $0.id == id }?.replie == false
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(80))
-            withAnimation { defilement.scrollTo("exercice-\(id)", anchor: deplie ? .top : .center) }
-        }
-    }
-
-    private func bloc(_ exercice: Entrainement.VueExercice, _ vue: Entrainement.Vue, _ defilement: ScrollViewProxy) -> some View {
-        BlocExercice(modele: modele, exercice: exercice, dernier: exercice.rang == vue.exercices.count - 1,
-                     reordre: reordre, lignes: lignesADeplacer, poser: { id, delta in poser(id, delta, defilement) }, montrer: { feuille = $0 }, fiche: {
-            if let id = exercice.exerciceId { fiche = ExerciceOuvert(id: id) }
-        }) { saisie in
-            valeur = saisie
-        } remplacer: {
-            choix = ChoixDExercice(remplace: exercice.rang, ancien: exercice.exerciceId)
-        } touche: {
-            touches += 1
-        }
-        .equatable()
-        // Le repère de l'exercice, jamais son rang : quand un exercice part, le suivant prend son rang, et l'écran gardait
-        // alors le bloc parti en effaçant celui d'après.
-        .id("exercice-\(exercice.id)")
-        .transition(Effacement())
-    }
-}
-
-/// Le nom de la séance et son chrono, dans la barre : à part, pour que la barre ne se refasse pas chaque seconde.
-private struct TitreDeSeance: View {
-    let modele: ModeleSeance
-
-    var body: some View {
-        VStack(spacing: 1) {
-            Text(modele.vue?.titre ?? "").font(.headline).lineLimit(1)
-            Text(modele.vue?.chrono ?? "").font(.caption).foregroundStyle(Theme.gris).monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Le « … » de la séance : tout replier, tout déplier, abandonner.
-private struct OptionsDeSeance: View {
-    let modele: ModeleSeance
-    let plusieurs: Bool
-
-    var body: some View {
-        MenuFixe(cle: ["\(plusieurs)"]) {
-            if plusieurs {
-                Button { modele.replierTous(true) } label: { Label("Tout replier", systemImage: "rectangle.compress.vertical") }
-                Button { modele.replierTous(false) } label: { Label("Tout déplier", systemImage: "rectangle.expand.vertical") }
-            }
-            Button(role: .destructive) { modele.demanderAbandon() } label: { Label("Abandonner la séance", systemImage: "trash") }
-        } bouton: {
-            Image(systemName: "ellipsis.circle")
-        }
-        .accessibilityLabel("Options de la séance")
-    }
-}
-
-/// Le haut de l'écran : où en est la séance.
-struct EnTeteSeance: View {
-    let vue: Entrainement.Vue
-
-    var body: some View {
-        if !vue.progression.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(vue.progression).font(.subheadline.weight(.semibold)).monospacedDigit()
-                GeometryReader { geometrie in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Theme.ombreCarte)
-                        Capsule().fill(Theme.olive).frame(width: max(8, geometrie.size.width * vue.avancement))
-                    }
-                }
-                .frame(height: 10)
-                .animation(.easeOut(duration: 0.3), value: vue.avancement)
-            }
-            .accessibilityElement(children: .combine)
-        }
     }
 }
 

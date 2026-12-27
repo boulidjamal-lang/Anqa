@@ -318,3 +318,41 @@ struct ExerciceDeProgramme: View {
         }
     }
 }
+
+/// Un réglage d'un exercice, en pastille : la plage visée, le tempo.
+struct Pastille: View {
+    let icone: String
+    let texte: String
+    let vide: Bool
+
+    var body: some View {
+        // Pas un `Label` : dans une liste, il range son symbole dans une colonne et l'écarte du mot.
+        HStack(spacing: 6) {
+            Image(systemName: icone).accessibilityHidden(true)
+            Text(texte)
+        }
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(vide ? Theme.gris : Theme.encre)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Theme.creux, in: Capsule())
+        .toucherLarge(8, cotes: 3)
+    }
+}
+
+/// La case d'une charge ou d'un nombre de répétitions.
+struct Case: View {
+    let texte: String
+    let vide: Bool
+
+    var body: some View {
+        Text(texte)
+            .font(.subheadline.weight(.semibold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(vide ? Theme.gris : Theme.encre)
+            .frame(width: 64, height: 36)
+            .background(Theme.fond, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}

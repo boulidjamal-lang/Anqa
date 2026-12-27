@@ -142,13 +142,3 @@ private struct LigneCompacte: View {
         .shadow(color: Color.black.opacity(tenue ? 0.25 : 0), radius: 12, y: 6)
     }
 }
-
-/// Un bloc qui s'en va (ou arrive) s'efface sur place, et ne prend plus les touchers pendant qu'il s'efface.
-struct Effacement: Transition {
-    func body(content: Content, phase: TransitionPhase) -> some View {
-        content
-            .opacity(phase.isIdentity ? 1 : 0)
-            .scaleEffect(phase.isIdentity ? 1 : 0.96)
-            .allowsHitTesting(phase.isIdentity)
-    }
-}

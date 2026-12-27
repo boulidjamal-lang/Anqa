@@ -230,10 +230,12 @@ final class EnchainementsTests: XCTestCase {
 
     /// En séance, les muscles du programme ont leur nom autour du corps, chacun de son côté ; un nom touché ouvre la liste de tous.
     func testLesMusclesDeLaSeanceAutourDuCorps() {
-        ouvrir("encours", "Développé couché avec barre")
+        ouvrir("encours-tout", "Développé couché avec barre")
         let corps = contenant("Corps vu de")
         XCTAssertTrue(corps.waitForExistence(timeout: 5))
-        attendre(3)
+        // Sous la liste des exercices ; au milieu, loin du bouton « Terminer ».
+        centrer(corps)
+        attendre(2)
         photo("planche")
         for nom in ["Épaules", "Pectoraux", "Biceps"] { XCTAssertLessThan(muscle(nom).frame.maxX, corps.frame.minX, "\(nom) à gauche") }
         for nom in ["Triceps", "Dos"] { XCTAssertGreaterThan(muscle(nom).frame.minX, corps.frame.maxX, "\(nom) à droite") }
@@ -579,9 +581,10 @@ final class EnchainementsTests: XCTestCase {
     func testUnMenuOuvertNeBougePas() {
         var bougent: [String] = []
         for (ecran, repere, menu, ligne) in [
-            ("encours", "Développé couché avec barre", "Options de la séance", "Tout replier"),
+            ("encours-tout", "Développé couché avec barre", "Options de la séance", "Abandonner la séance"),
+            ("encours-tout", "Développé couché avec barre", "Options de l'exercice", "Remplacer"),
             ("encours", "Développé couché avec barre", "Options de l'exercice", "Remplacer"),
-            ("encours", "Développé couché avec barre", "Série 2 : changer le type", "Normale"),
+            ("encours", "Développé couché avec barre", "Série 3 : changer le type", "Normale"),
             ("exercices", "Filtrer par matériel", "Filtrer par matériel", "Créer un exercice personnalisé"),
         ] {
             ouvrir(ecran, repere)
@@ -607,27 +610,29 @@ final class EnchainementsTests: XCTestCase {
         XCTAssertTrue(bouton("Fusionner vers un autre exercice").waitForExistence(timeout: 5))
     }
 
-    /// En séance, chaque fenêtre s'ouvre : la vidéo de l'exercice, l'aide du tempo, l'invitation d'un gymbro.
+    /// En séance, chaque fenêtre s'ouvre : l'invitation d'un gymbro (dans la liste), l'aide du tempo, la vidéo de l'exercice.
     func testLesFenetresDeLaSeance() {
-        ouvrir("encours", "Développé couché avec barre")
+        ouvrir("encours-tout", "Développé couché avec barre")
         // Le bandeau du record passe par-dessus le haut de la page pendant quelques secondes.
         attendre(4)
-        bouton("S'entraîner avec un gymbro").tap()
+        let inviter = app.buttons["Avec un gymbro"].firstMatch
+        amener(inviter)
+        inviter.tap()
         XCTAssertTrue(contenant("Inviter un gymbro").waitForExistence(timeout: 6), "l'invitation")
         photo("fenetre-gymbro")
         app.buttons["Fermer"].firstMatch.tap()
         attendre(1.5)
-        let aide = app.buttons["Tempo : comment ça marche ?"].firstMatch
-        amener(aide)
-        aide.tap()
+        app.buttons["Revenir à l'exercice"].tap()
+        attendre(1.5)
+        bouton("Options de l'exercice").tap()
+        attendre(1)
+        photo("menu-exercice")
+        app.buttons["Tempo : comment ça marche ?"].firstMatch.tap()
         XCTAssertTrue(contenant("Freinage de la charge").waitForExistence(timeout: 6), "l'aide du tempo")
         photo("fenetre-tempo")
         app.buttons["Fermer"].firstMatch.tap()
         attendre(1.5)
-        let vignette = bouton("Voir la démonstration de Développé couché")
-        // L'aide du tempo a pu la laisser sous la barre du haut : le doigt y toucherait la barre.
-        centrer(vignette)
-        vignette.tap()
+        bouton("Voir la démonstration de Développé couché").tap()
         XCTAssertTrue(contenant("Vidéo : SmartWorkout").waitForExistence(timeout: 6), "la vidéo")
         photo("fenetre-video")
     }
@@ -686,7 +691,7 @@ final class EnchainementsTests: XCTestCase {
     /// Une petite croix répond même quand le doigt tombe à côté du dessin.
     func testUnePetiteCroixSeToucheSansViser() {
         ouvrir("encours", "Développé couché avec barre")
-        let croix = app.buttons["Ne pas noter le RIR"]
+        let croix = app.buttons["Ne pas répondre"]
         for _ in 0..<4 where !croix.exists || croix.frame.maxY > app.frame.height - 120 { app.swipeUp(velocity: .slow) }
         // Quatorze points à côté du centre de la croix, qui en fait treize de large.
         croix.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -12, dy: 7)).tap()

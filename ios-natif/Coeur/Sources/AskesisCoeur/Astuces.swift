@@ -53,12 +53,12 @@ public enum Astuces {
             a("seance-ia", "seance", groupe: "muscu", ia: true, "Programme par l'IA",
               "Ton objectif, tes jours et ton matériel : l'IA te propose un programme complet, à modifier ensuite."),
             // La séance en cours
+            a("session-series", "seance", partie: "session", groupe: "muscu", "Un exercice à la fois",
+              "Règle la charge et les répétitions, puis valide : le repos démarre. Touche « Série 1 » pour la marquer (échauffement, dégressif…), et une série déjà faite pour la corriger. Glisse de côté pour changer d'exercice."),
+            a("session-glisser", "seance", partie: "session", groupe: "muscu", "Toute ta séance",
+              "Touche un exercice pour y aller, garde le doigt dessus pour le déplacer. Son « … » le retire ou le remplace. Ton programme, lui, ne change pas."),
             a("session-volume", "seance", partie: "session", groupe: "muscu", "Le volume de ta semaine",
               "Les muscles de ta séance autour du corps : leurs séries sur 7 jours, et combien il en faut pour la zone idéale. La coche : tu y es. Touche un muscle pour le détail."),
-            a("session-series", "seance", partie: "session", groupe: "muscu", "Tes séries",
-              "« Préc. » reprend ta dernière fois. Touche le numéro d'une série pour la marquer (échauffement, dégressif…) ; coche-la quand elle est faite : le repos démarre."),
-            a("session-glisser", "seance", partie: "session", groupe: "muscu", "Déplacer, retirer, remplacer",
-              "Appuie longuement sur un exercice puis glisse-le pour changer l'ordre. Son « … » le retire ou le remplace. Ton programme, lui, ne change pas."),
             a("session-terminer", "seance", partie: "session", groupe: "muscu", "Terminer la séance",
               "Ta séance rejoint ton historique, avec tes records : 1RM, charge, volume."),
             // Progrès

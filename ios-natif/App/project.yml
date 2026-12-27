@@ -27,6 +27,10 @@ targets:
       - path: VideosSW
         type: folder
         optional: true
+      # Les gestes dessinés à l'encre (le bonhomme de l'app, animé par `ia-entrainement/videos`), dans leur dossier.
+      - path: GestesEncre
+        type: folder
+        optional: true
       # Ce que l'app partage avec l'extension de l'activité en direct (l'état, les boutons, la vue).
       - Activite/Partage
     dependencies:

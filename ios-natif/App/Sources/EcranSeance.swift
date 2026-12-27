@@ -167,7 +167,7 @@ struct EcranSeance: View {
             ecran.appliquerSuggestion(0)
             for ei in 0...1 { ecran.ajusterRepos(ei, -600) }
             enGrand = true
-        case "encours", "encours-duo", "exercices", "bilan", "astuces-encours", "verrou", "notifications-coupees":
+        case "encours", "encours-repos", "encours-tout", "encours-duo", "exercices", "bilan", "astuces-encours", "verrou", "notifications-coupees":
             ecran.demarrer(programme: "p-haut")
             // Pour les captures : les astuces de la séance en cours, relancées.
             if demonstration == "astuces-encours" { application.relancerAstuces(groupe: "muscu", ouvrir: false) }
@@ -184,6 +184,8 @@ struct EcranSeance: View {
                 ecran.terminer()
             }
             if demonstration == "verrou" { apercuVerrou = true; return }
+            // Le repos qui vient de partir : à part, pour sa propre photo.
+            if demonstration != "encours-repos" { ecran.passerRepos() }
             enGrand = true
         case "astuces-seance":
             application.relancerAstuces(groupe: "muscu", ouvrir: false)

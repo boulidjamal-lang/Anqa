@@ -31,6 +31,13 @@ public enum VideosSW {
         return table[cible]
     }
 
+    /// L'exercice, puis ceux dans lesquels il a été fusionné, l'un après l'autre : le premier qui a une image est le bon.
+    public static func suites(_ id: String, redirections: [String: String] = Bibliotheque.fusions) -> [String] {
+        var liste = [id]
+        while let suite = redirections[liste[liste.count - 1]], liste.count < 11, !liste.contains(suite) { liste.append(suite) }
+        return liste
+    }
+
     /// Tous les identifiants de vidéo connus (les fichiers que l'app doit porter).
     public static var identifiants: Set<String> { Set(table.values) }
 }

@@ -25,6 +25,34 @@ enum MediasSW {
     }
 }
 
+/// Les gestes dessinés à l'encre (le bonhomme de l'app, animé) : le dossier `GestesEncre`, avec pour chaque exercice une vidéo par fond
+/// (`<identifiant>-clair.mp4`, `-sombre.mp4` : la couleur exacte de l'écran, sans tuile autour) et sa vignette détourée. Ils passent
+/// devant les vidéos de démonstration ; les autres exercices les gardent.
+enum GestesEncre {
+    private static let dossier = "GestesEncre"
+    private static let apercus: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.countLimit = 120
+        return c
+    }()
+
+    /// L'exercice tel que son fichier le nomme : le sien, ou celui dans lequel il a été fusionné.
+    private static func fichier(_ exercice: String) -> String? {
+        VideosSW.suites(exercice).first { Bundle.main.url(forResource: $0, withExtension: "png", subdirectory: dossier) != nil }
+    }
+
+    static func video(_ exercice: String, sombre: Bool) -> URL? {
+        fichier(exercice).flatMap { Bundle.main.url(forResource: $0 + (sombre ? "-sombre" : "-clair"), withExtension: "mp4", subdirectory: dossier) }
+    }
+
+    static func apercu(_ exercice: String) -> UIImage? {
+        if let deja = apercus.object(forKey: exercice as NSString) { return deja }
+        guard let nom = fichier(exercice), let url = Bundle.main.url(forResource: nom, withExtension: "png", subdirectory: dossier), let image = UIImage(contentsOfFile: url.path) else { return nil }
+        apercus.setObject(image, forKey: exercice as NSString)
+        return image
+    }
+}
+
 /// La vignette d'un exercice (listes, séance, programmes) : l'aperçu de sa vidéo de démonstration, sinon le corps cadré sur
 /// le muscle visé (`medaillonExercice`).
 struct VignetteExercice: View {
@@ -41,7 +69,9 @@ struct VignetteExercice: View {
 
     var body: some View {
         Group {
-            if let image = apercu {
+            if let encre = exerciceId.flatMap(GestesEncre.apercu) {
+                Image(uiImage: encre).resizable().scaledToFill().background(Theme.creux)
+            } else if let image = apercu {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
@@ -75,14 +105,16 @@ struct PictoGroupe: View {
 /// Une vidéo en boucle, sans son et sans commandes (la démonstration d'un exercice).
 struct VideoEnBoucle: UIViewRepresentable {
     let url: URL
+    /// Ce qui se voit avant la première image, et autour.
+    var fond = UIColor(hexa: 0x2B2C30)
 
     func makeUIView(context: Context) -> VueVideo {
         let vue = VueVideo()
-        vue.configurer(url)
+        vue.configurer(url, fond: fond)
         return vue
     }
 
-    func updateUIView(_ vue: VueVideo, context: Context) {}
+    func updateUIView(_ vue: VueVideo, context: Context) { if vue.url != url { vue.configurer(url, fond: fond) } }
 
     static func dismantleUIView(_ vue: VueVideo, coordinator: ()) { vue.arreter() }
 }
@@ -91,8 +123,11 @@ final class VueVideo: UIView {
     override class var layerClass: AnyClass { AVPlayerLayer.self }
     private var lecteur: AVQueuePlayer?
     private var boucle: AVPlayerLooper?
+    private(set) var url: URL?
 
-    func configurer(_ url: URL) {
+    func configurer(_ url: URL, fond: UIColor) {
+        arreter()
+        self.url = url
         let file = AVQueuePlayer()
         file.isMuted = true
         file.allowsExternalPlayback = false
@@ -101,7 +136,7 @@ final class VueVideo: UIView {
             calque.player = file
             calque.videoGravity = .resizeAspect
         }
-        backgroundColor = UIColor(hexa: 0x2B2C30)
+        backgroundColor = fond
         lecteur = file
         file.play()
     }
@@ -111,7 +146,17 @@ final class VueVideo: UIView {
         boucle?.disableLooping()
         lecteur = nil
         boucle = nil
+        url = nil
     }
+
+    // iOS arrête les vidéos quand l'app part en arrière-plan : elle repart au retour.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        NotificationCenter.default.removeObserver(self, name: UIApplication.didBecomeActiveNotification, object: nil)
+        if window != nil { NotificationCenter.default.addObserver(self, selector: #selector(reprendre), name: UIApplication.didBecomeActiveNotification, object: nil) }
+    }
+
+    @objc private func reprendre() { lecteur?.play() }
 }
 
 /// La démonstration d'un exercice dans sa fiche : sa vidéo en boucle (son aperçu en mouvement réduit), avec la mention de
@@ -119,6 +164,18 @@ final class VueVideo: UIView {
 struct DemonstrationExercice: View {
     let video: String
     let nom: String
+
+    var body: some View {
+        LecteurSW(video: video)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Démonstration : \(nom)")
+    }
+}
+
+/// La vidéo elle-même, à ses proportions.
+private struct LecteurSW: View {
+    let video: String
     @Environment(\.accessibilityReduceMotion) private var sansMouvement
 
     var body: some View {
@@ -133,9 +190,54 @@ struct DemonstrationExercice: View {
             }
         }
         .aspectRatio(4 / 3, contentMode: .fit)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Démonstration : \(nom)")
+    }
+}
+
+/// Le geste de l'exercice, au milieu de la séance : le bonhomme à l'encre qui le fait, posé sur le fond de l'écran ; à défaut sa vidéo
+/// de démonstration, qui s'ouvre en grand ; sinon le corps, ses muscles en couleur.
+struct GesteDeLExercice: View {
+    let exerciceId: String?
+    let nom: String
+    let groupe: String
+    let secondaires: [String]
+    let ouvrir: (String) -> Void
+    @Environment(Application.self) private var application
+    @Environment(\.colorScheme) private var schema
+    @Environment(\.accessibilityReduceMotion) private var sansMouvement
+
+    var body: some View {
+        if let id = exerciceId, let url = GestesEncre.video(id, sombre: schema == .dark) {
+            Group {
+                if sansMouvement, let image = GestesEncre.apercu(id) {
+                    Image(uiImage: image).resizable().scaledToFit()
+                } else {
+                    VideoEnBoucle(url: url, fond: .clear).allowsHitTesting(false)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Le geste : \(nom)")
+        } else if let video = exerciceId.flatMap({ VideosSW.video($0) }) {
+            Button { ouvrir(video) } label: {
+                LecteurSW(video: video)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .padding(.horizontal, 34)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.pose)
+            .accessibilityLabel("Voir la démonstration de \(nom)")
+        } else {
+            let couleurs = CouleursCorps.exercice(groupe, secondaires: secondaires, sombre: schema == .dark)
+            HStack(spacing: 14) {
+                FigureMannequin(femme: application.sexeFeminin, vue: .face, couleurs: couleurs)
+                FigureMannequin(femme: application.sexeFeminin, vue: .dos, couleurs: couleurs)
+            }
+            .aspectRatio(0.98, contentMode: .fit)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
     }
 }
 

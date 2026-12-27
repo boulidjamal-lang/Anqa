@@ -167,7 +167,10 @@ extension Entrainement {
                    exercices: s.exercices.indices.map { vueExercice($0, carnet: carnet, courants: courants, maintenant: t) })
     }
 
-    private func vueExercice(_ ei: Int, carnet: Carnet, courants: [JSONValeur], maintenant t: Double) -> VueExercice {
+    /// - Parameters:
+    ///   - deplier: ses séries même s'il est replié (l'écran qui montre un exercice à la fois).
+    ///   - choisie: la série dans le pavé, si ce n'est pas la première à faire.
+    func vueExercice(_ ei: Int, carnet: Carnet, courants: [JSONValeur], maintenant t: Double, deplier: Bool = false, choisie: Int? = nil) -> VueExercice {
         let exo = seance!.exercices[ei]
         let complet = carnet.trouver(exo.exerciceId), mesure = Mesure(complet)
         let nom = complet?.nom ?? Entrainement.champ(exo.champs["nom"])
@@ -178,14 +181,14 @@ extension Entrainement {
         let avecCharge = !mesure.sansCharge || (mesure.lest && (MathJS.vrai(exo.champs["lest"]) || exo.series.contains { MathJS.nombre($0["poids"]) > 0 }))
         let plage = exo.champs["plage"]
         let objectif = (Series.normaliserPlage(plage) ?? "", mesure.temps ? "30-60" : "8-12")
-        guard !exo.replie else {
+        guard !exo.replie || deplier else {
             return VueExercice(id: exo.id, rang: ei, exerciceId: exo.exerciceId?.texte, nom: nom, groupe: complet?.groupe ?? "", replie: true, progression: progression, fini: fini, bandeau: nil, colonnes: [], tempo: nil,
                                objectif: objectif, note: nil, avecCharge: avecCharge, auTemps: mesure.temps, series: [])
         }
         let precedente = carnet.dernierePerf(exo.exerciceId)
         // Le repère des séries de travail (meilleure série des 8 dernières semaines, séance comprise).
         let repere = complet != nil ? carnet.reference1RM(exo.exerciceId, jour: depot.aujourdHui(), courants: courants) : 0
-        let courante = exo.courante
+        let courante = choisie ?? exo.courante
         let pas = Bibliotheque.increment(complet?.materiel ?? "autre", profil: carnet.profil)
         let cibleReps: (JSONValeur?) -> String = { technique in technique != .texte("echauffement") && MathJS.vrai(plage) ? Series.textePlage(plage) : "" }
 
@@ -222,14 +225,7 @@ extension Entrainement {
                 let poids = depart(ei, si, .poids), reps = depart(ei, si, .reps)
                 let cible = cibleReps(set["technique"])
                 let unite: String = mesure.temps ? (cible.isEmpty ? "s" : cible + " s") + (reps >= 60 ? " · " + Series.texteDuree(reps) : "") : (cible.isEmpty ? "reps" : cible)
-                let enMarche = MathJS.vrai(set["chrono"])
-                var chrono: String?
-                if mesure.temps {
-                    if enMarche {
-                        let sec = Int(MathJS.max(0, ((t - MathJS.nombre(set["chrono"])) / 1000).rounded(.down)))
-                        chrono = "\(sec / 60):" + (sec % 60 < 10 ? "0" : "") + "\(sec % 60) · Arrêter"
-                    } else { chrono = "Chronomètre" }
-                }
+                let tenue = chronoDeTenue(ei, si), enMarche = tenue?.enMarche ?? false, chrono = tenue?.texte
                 let estBarre = complet?.materiel == "barre", barre: Double? = Regles.natives && estBarre ? complet.map(carnet.barre) : nil
                 let disques: Series.Barre? = !estBarre ? nil : barre.map { Series.barre(poids, barre: $0) } ?? Series.barre(poids)
                 pave = Pave(titre: "Série \(si + 1)" + (Series.nomTechnique(technique).map { " · " + $0 } ?? ""), prec: aPrec ? "Préc. " + precTexte : nil,

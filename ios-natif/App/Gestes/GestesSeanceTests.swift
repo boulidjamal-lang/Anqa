@@ -1,7 +1,8 @@
 import XCTest
 
-/// La séance en cours et l'éditeur de programme, touchés par un doigt simulé, sur le compte de démonstration : retirer un
-/// exercice retire bien celui-là, « Annuler » le remet à sa place, un appui long le déplace.
+/// La séance en cours et l'éditeur de programme, touchés par un doigt simulé, sur le compte de démonstration : un exercice à la fois,
+/// le repos à la place, se promener et revenir ; dans la liste, retirer un exercice retire bien celui-là, « Annuler » le remet à sa
+/// place, un appui long le déplace.
 final class GestesSeanceTests: XCTestCase {
     private let couche = "Développé couché avec barre", tirage = "Tirage vertical à la poulie", militaire = "Développé militaire"
     private let curl = "Curl biceps à la barre EZ", corde = "Extension des triceps à la corde"
@@ -32,30 +33,22 @@ final class GestesSeanceTests: XCTestCase {
         add(piece)
     }
 
-    /// Le bloc d'un exercice, tel qu'il est écrit à l'écran (pas le message « … retiré de la séance »).
+    /// Un exercice, tel qu'il est écrit à l'écran (pas le message « … retiré de la séance »).
     private func bloc(_ nom: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (label CONTAINS 'retiré')", nom)).firstMatch
     }
 
-    /// Les exercices présents, de haut en bas.
+    private func contenant(_ texte: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", texte)).firstMatch }
+
+    /// Le gros bouton de la série : « Valider la série 3 ».
+    private var valider: XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Valider la série'")).firstMatch }
+
+    /// Une série de l'exercice, par son numéro.
+    private func serie(_ n: Int) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Série \(n), ")).firstMatch }
+
+    /// Les exercices présents dans la liste, de haut en bas.
     private func ordre() -> [String] {
         tous.filter { bloc($0).exists }.sorted { bloc($0).frame.minY < bloc($1).frame.minY }
-    }
-
-    private func toutReplier() {
-        app.buttons["Options de la séance"].tap()
-        // Le menu s'ouvre en grandissant : ses lignes ne se touchent qu'une fois en place.
-        let ligne = app.buttons["Tout replier"]
-        XCTAssertTrue(ligne.waitForExistence(timeout: 5))
-        attendre(1)
-        ligne.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap()
-        attendre(1.2)
-    }
-
-    /// Amène un exercice au milieu de l'écran.
-    private func amener(_ nom: String) {
-        for _ in 0..<6 where !bloc(nom).exists || bloc(nom).frame.minY > app.frame.height * 0.62 { app.swipeUp(velocity: .slow) }
-        attendre(0.5)
     }
 
     /// Le « … » de l'exercice : celui qui est à sa hauteur.
@@ -73,12 +66,117 @@ final class GestesSeanceTests: XCTestCase {
         attendre(1.5)
     }
 
-    func testRetirerUnExerciceDeplie() {
+    // MARK: Un exercice à la fois
+
+    /// Valider, se reposer, passer : le gros bouton ne bouge pas ; la série cochée est verte, la suivante est là.
+    func testValiderPuisPasserLeRepos() {
         ouvrir("encours")
-        toutReplier()
-        amener(militaire)
-        bloc(militaire).tap()
+        XCTAssertEqual(valider.label, "Valider la série 3")
+        let place = valider.frame
+        photo("serie-1")
+        valider.tap()
+        let passer = app.buttons["Passer le repos"]
+        XCTAssertTrue(passer.waitForExistence(timeout: 5), "le repos prend la place")
         attendre(1)
+        photo("serie-2-repos")
+        XCTAssertEqual(passer.frame.midY, place.midY, accuracy: 2, "« Passer le repos » est là où était « Valider »")
+        XCTAssertTrue(contenant("Ensuite : " + tirage).exists, "la dernière série du premier exercice : le deuxième s'annonce")
+        app.buttons["2 en réserve"].tap()
+        attendre(0.5)
+        XCTAssertTrue(app.buttons["2 en réserve"].isSelected)
+        app.buttons["Repos 15 secondes de plus"].tap()
+        passer.tap()
+        attendre(1)
+        photo("serie-3-suite")
+        XCTAssertTrue(bloc(tirage).exists)
+        XCTAssertEqual(valider.label, "Valider la série 1")
+        XCTAssertEqual(valider.frame.midY, place.midY, accuracy: 2)
+    }
+
+    /// Deux appuis de suite sur « Valider » : une seule série, et le repos n'est pas sauté.
+    func testDeuxAppuisNeSautentPasLeRepos() {
+        ouvrir("encours")
+        valider.doubleTap()
+        attendre(1.5)
+        photo("double-appui")
+        XCTAssertTrue(app.buttons["Passer le repos"].exists, "le repos est toujours là")
+        app.buttons["Toute la séance"].tap()
+        attendre(1)
+        XCTAssertTrue(contenant("3/15 séries").exists, "une seule série de plus")
+    }
+
+    /// La charge et les répétitions se règlent au pouce ; une série déjà faite se corrige, se décoche, et on revient.
+    func testReglerEtCorriger() {
+        ouvrir("encours")
+        let avant = serie(3).label
+        app.buttons["Charge : plus"].tap()
+        app.buttons["Répétitions : moins"].tap()
+        attendre(0.7)
+        XCTAssertNotEqual(serie(3).label, avant, "la pastille suit le pavé")
+        serie(1).tap()
+        XCTAssertTrue(app.buttons["Décocher la série"].waitForExistence(timeout: 4), "la série faite s'ouvre")
+        photo("corriger")
+        attendre(0.8)
+        app.buttons["OK"].firstMatch.tap()
+        attendre(0.8)
+        XCTAssertEqual(valider.label, "Valider la série 3")
+        serie(2).tap()
+        attendre(1)
+        app.buttons["Décocher la série"].tap()
+        attendre(1)
+        XCTAssertEqual(valider.label, "Valider la série 2", "décochée, elle est à refaire")
+        XCTAssertFalse(serie(2).label.contains("faite"))
+    }
+
+    /// Glisser de côté passe à l'exercice suivant ; pendant un repos, il continue en petit, et le toucher y ramène.
+    func testAllerVoirAilleursPendantLeRepos() {
+        ouvrir("encours-repos")
+        XCTAssertTrue(app.buttons["Passer le repos"].waitForExistence(timeout: 5))
+        app.buttons["Toute la séance"].tap()
+        attendre(1)
+        photo("toute-la-seance")
+        bloc(curl).tap()
+        attendre(1)
+        XCTAssertTrue(app.staticTexts[curl].exists, "toucher un exercice y va")
+        let petit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Repos '")).firstMatch
+        XCTAssertTrue(petit.exists, "le repos continue en petit")
+        photo("repos-en-petit")
+        let depart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.42))
+        depart.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.42)))
+        attendre(1)
+        XCTAssertTrue(app.staticTexts[corde].exists, "glisser de côté : le suivant")
+        petit.tap()
+        attendre(1)
+        XCTAssertTrue(app.buttons["Passer le repos"].exists, "le repos revient en grand")
+    }
+
+    /// Une série de plus, un autre type de série, et leurs effets sur la rangée.
+    func testAjouterEtMarquerUneSerie() {
+        ouvrir("encours")
+        app.buttons["Ajouter une série"].tap()
+        attendre(0.8)
+        XCTAssertTrue(serie(4).exists)
+        app.buttons["Série 3 : changer le type"].tap()
+        attendre(1)
+        app.buttons["Dégressif"].tap()
+        attendre(1)
+        photo("degressif")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Dégressif, '")).firstMatch.exists)
+        app.buttons["Ajouter les paliers"].tap()
+        XCTAssertTrue(app.navigationBars["Paliers — série 3"].waitForExistence(timeout: 5))
+        app.buttons["Ajouter un palier"].tap()
+        attendre(0.8)
+        photo("paliers")
+        XCTAssertTrue(app.textFields["Palier 1, charge"].exists)
+        app.buttons["OK"].firstMatch.tap()
+        attendre(1)
+        XCTAssertTrue(contenant("1 palier").exists)
+    }
+
+    // MARK: Toute la séance
+
+    func testRetirerPuisAnnuler() {
+        ouvrir("encours-tout")
         photo("retirer-1-avant")
         menu(militaire)
         app.buttons["Retirer de la séance"].tap()
@@ -91,24 +189,16 @@ final class GestesSeanceTests: XCTestCase {
     }
 
     func testRetirerDeuxExercicesDeSuite() {
-        ouvrir("encours")
-        toutReplier()
-        amener(tirage)
-        bloc(tirage).tap()
-        attendre(1)
+        ouvrir("encours-tout")
         retirer(tirage)
         XCTAssertEqual(ordre(), [couche, militaire, curl, corde])
-        bloc(militaire).tap()
-        attendre(1)
         retirer(militaire)
         photo("retirer-deux")
         XCTAssertEqual(ordre(), [couche, curl, corde])
     }
 
     func testDeplacerParAppuiLong() {
-        ouvrir("encours")
-        toutReplier()
-        amener(corde)
+        ouvrir("encours-tout")
         photo("deplacer-1-avant")
         let depart = bloc(corde).coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
         depart.press(forDuration: 0.9, thenDragTo: depart.withOffset(CGVector(dx: 0, dy: -3 * pas)), withVelocity: .slow, thenHoldForDuration: 0.6)
@@ -119,9 +209,7 @@ final class GestesSeanceTests: XCTestCase {
 
     /// Au bord de l'écran, la liste défile toute seule : le premier va jusqu'au bout sans lâcher.
     func testDeplacerJusquEnBas() {
-        ouvrir("encours")
-        toutReplier()
-        amener(couche)
+        ouvrir("encours-tout")
         let depart = bloc(couche).coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
         let bas = app.frame.height - 60 - bloc(couche).frame.midY
         depart.press(forDuration: 0.9, thenDragTo: depart.withOffset(CGVector(dx: 0, dy: bas)), withVelocity: .slow, thenHoldForDuration: 2)
@@ -130,23 +218,22 @@ final class GestesSeanceTests: XCTestCase {
         XCTAssertEqual(ordre(), [tirage, militaire, curl, corde, couche])
     }
 
-    /// Un toucher déplie, un défilement parti d'un exercice défile, un appui long lâché sur place ne change rien.
+    /// Un défilement parti d'un exercice défile, un appui long lâché sur place ne change rien, un toucher y va.
     func testToucherEtDefilerMarchentToujours() {
-        ouvrir("encours")
-        toutReplier()
-        let avant = bloc(tirage).frame.minY
-        bloc(tirage).coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.2)))
+        ouvrir("encours-tout")
+        let avant = bloc(militaire).frame.minY
+        bloc(militaire).coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.12)))
         attendre(1)
-        XCTAssertLessThan(bloc(tirage).frame.minY, avant - 60, "la liste défile sous le doigt")
+        XCTAssertLessThan(bloc(militaire).frame.minY, avant - 40, "la liste défile sous le doigt")
         XCTAssertEqual(ordre(), tous)
-        XCTAssertFalse(app.buttons["Replier cet exercice"].exists)
         bloc(militaire).press(forDuration: 1)
         attendre(1)
         XCTAssertEqual(ordre(), tous)
-        XCTAssertFalse(app.buttons["Replier cet exercice"].exists, "lâché sur place, il reste replié")
+        XCTAssertTrue(app.buttons["Revenir à l'exercice"].exists, "lâché sur place, on reste dans la liste")
         bloc(militaire).tap()
         attendre(1)
-        XCTAssertTrue(app.buttons["Replier cet exercice"].exists, "un toucher le déplie")
+        XCTAssertTrue(app.buttons["Réduire la séance"].exists, "un toucher va à l'exercice")
+        XCTAssertTrue(app.staticTexts[militaire].exists)
     }
 
     func testDeplacerDansUnProgramme() {

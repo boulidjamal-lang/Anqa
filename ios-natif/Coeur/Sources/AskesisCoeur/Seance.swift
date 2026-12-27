@@ -571,9 +571,15 @@ public final class Entrainement {
         seance!.exercices[ei].series[si] = set
         if fait {
             reposSignales.remove(clef)
-            repos[clef] = maintenant
-            // Cocher une série vaut « je commence cette série » : le repos qui la précédait est fini.
-            repos["\(ei)_\(si - 1)"] = nil
+            if Regles.natives {
+                // On ne se repose que d'une série à la fois, la dernière ; et rien entre deux exercices d'un superset.
+                reposSignales = []
+                repos = enchaineSansRepos(ei, si) ? [:] : [clef: maintenant]
+            } else {
+                repos[clef] = maintenant
+                // Cocher une série vaut « je commence cette série » : le repos qui la précédait est fini.
+                repos["\(ei)_\(si - 1)"] = nil
+            }
         } else {
             repos[clef] = nil
         }
@@ -775,7 +781,7 @@ public final class Entrainement {
         if MathJS.vrai(set["chrono"]) { arreterChrono(ei, si) } else {
             for x in seance!.exercices.indices { for z in seance!.exercices[x].series.indices { seance!.exercices[x].series[z]["chrono"] = nil } }
             seance!.exercices[ei].series[si]["chrono"] = .nombre(maintenant)
-            repos["\(ei)_\(si - 1)"] = nil
+            if Regles.natives { repos = [:] } else { repos["\(ei)_\(si - 1)"] = nil }
         }
         garder()
     }
@@ -860,9 +866,9 @@ public final class Entrainement {
     }
 
     /// Où en est le repos qui suit une série : les secondes écoulées, la cible, et s'il est fini. Seulement entre une
-    /// série et la suivante (rien après la dernière de l'exercice).
+    /// série et la suivante (rien après la dernière de l'exercice) ; dans l'app, aussi avant l'exercice suivant.
     public func reposEnCours(_ ei: Int, _ si: Int) -> (sec: Double, cible: Double, fini: Bool)? {
-        guard let exo = exercice(ei), si < exo.series.count - 1, let debut = repos["\(ei)_\(si)"] else { return nil }
+        guard let exo = exercice(ei), si < exo.series.count - 1 || (Regles.natives && serieAFaire() != nil), let debut = repos["\(ei)_\(si)"] else { return nil }
         let sec = MathJS.max(0, ((maintenant - debut) / 1000).rounded(.down)), cible = reposCible(ei)
         return (sec, cible, sec >= cible)
     }
