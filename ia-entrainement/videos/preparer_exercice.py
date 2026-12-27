@@ -32,4 +32,5 @@ else: z=coder(torch.zeros(1,3,F,H,L)); save_file({"z":z.contiguous()},vide)
 T,h,l=p.shape[2:]
 ref20=torch.cat([torch.cat([torch.ones(1,4,1,h,l),r],1),torch.cat([torch.zeros(1,4,T,h,l),z],1)],2)
 save_file({"ref":ref20.contiguous(),"pose":p.contiguous(),"image":image.contiguous(),"visage":torch.full((1,3,1,512,512),-1.).contiguous(),"n":torch.tensor([F])},f"{W}/prog/{nom}.cond")
+import shutil; shutil.copy(exos.__file__,f"{W}/prog/{nom}-exos.py")      # le geste tel qu'il a été demandé : le montage le reprend, même si la formule change ensuite
 print("prêt",nom,L,"x",H,"x",F,tuple(ref20.shape),round(time.time()-t0),"s")

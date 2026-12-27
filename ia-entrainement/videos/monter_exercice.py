@@ -57,8 +57,13 @@ def decalages(petites, voulus, c, e, v, poses):
             y=np.interp(np.arange(len(y)),np.where(ok)[0],y[ok]); y=np.array([np.median(y[max(0,t-3):t+4]) for t in range(len(y))]); g=np.exp(-.5*(np.arange(-6,7)/2.4)**2); R[:,i,j]=np.convolve(np.pad(y,6,mode="edge"),g/g.sum(),"valid")
     return R
 
+def geste_demande(nom):
+    """La formule du geste telle qu'elle était au moment du calcul (preparer) : la vidéo et le matériel vont ensemble."""
+    f=f"{W}/prog/{nom}-exos.py"
+    if not os.path.exists(f): return exos
+    import importlib.util; m=importlib.util.spec_from_file_location("exos_"+nom.replace("-","_"),f); x=importlib.util.module_from_spec(m); m.loader.exec_module(x); return x
 def monter(nom):
-    t0=time.time(); e=exos.EXOS[nom]; c=corps_mesure(); v=exos.Vue(e,c); petites=np.load(f"{W}/prog/{nom}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; poses=[e["geste"](c,x) for x in q]
+    t0=time.time(); ex=geste_demande(nom); e=ex.EXOS[nom]; c=corps_mesure(); v=ex.Vue(e,c); petites=np.load(f"{W}/prog/{nom}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; poses=[e["geste"](c,x) for x in q]
     x0,x1,y0,y1=mt.SCENES[nom]; buste=e.get("buste")
     if buste: y0=v.cadre[2]+.006
     m=LARGE/(x1-x0); L=LARGE; H=round((y1-y0)*m/2)*2; k=m/v.e
@@ -77,7 +82,7 @@ def monter(nom):
     for theme,(coul,teintes) in FONDS.items():
         E=dict(E0); im=[]
         for t in range(N):
-            p=poses[t]; p2=exos.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); T=[mt.Toile(L,H,pt,prof,m,teintes) for _ in range(3)]; mt.MATERIEL[nom](*T,p2,q[t],E)
+            p=poses[t]; p2=ex.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); T=[mt.Toile(L,H,pt,prof,m,teintes) for _ in range(3)]; mt.MATERIEL[nom](*T,p2,q[t],E)
             K=[x.image().astype(np.float32) for x in T]; rgb,al=lui[t]; poings=np.zeros((H,L),np.float32)
             for i in (0,1): z=pt(p2.prise[i][0]); poings=np.maximum(poings,np.clip((e.get("poing",.056)*m-np.hypot(xx-z[0],yy-z[1]))/1.5+.5,0,1))
             calques=[(droit(K[0]),K[0][...,3]/255,True),(rgb,al,False),(droit(K[2]),K[2][...,3]/255,True),(rgb,al*poings,False),(droit(K[1]),K[1][...,3]/255,True)]

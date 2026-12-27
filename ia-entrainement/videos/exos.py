@@ -105,7 +105,7 @@ def _developpe(c, q, incl, bassin, chev):
     a = rad(incl); dos, dev = HAUT * math.sin(a) - AVANT * math.cos(a), HAUT * math.cos(a) + AVANT * math.sin(a); nuque = bassin + dos * c.tronc; po, co, pa = [], [], []
     for i in (D, G):
         X = COTE[i]; ep = nuque + X * c.epaule; e0 = ep + unit(X * .80 - dev * .34 - dos * .36) * c.bras; w0 = e0 + unit(HAUT - X * .06) * c.avantbras
-        w1 = ep + HAUT * (c.bras + c.avantbras) * .975 - X * .045 - dos * .02; w = mel(w0, w1, q) + X * .035 * math.sin(math.pi * q)
+        w1 = ep + HAUT * (c.bras + c.avantbras) * .992 - X * .045; w = mel(w0, w1, q) + X * .035 * math.sin(math.pi * q)
         po.append(w); co.append(X * .80 - dev * .34 - dos * .36); pa.append(AVANT)
     return figure(c, bassin, dos, dev, chev, [unit(HAUT + AVANT * .6 + X * .25) for X in COTE], po, co, pa, tete=rad(4), cou=.08 if incl < 10 else .15)
 def developpe_couche(c, q): return _developpe(c, q, 0, V(0, .555, 0), [V(-.25, c.cheville, .40), V(.25, c.cheville, .40)])
@@ -119,7 +119,7 @@ def presse_pecs(c, q):
     """Presse à pectoraux, assis : le dos plaqué, les poignées partent de la poitrine et avancent à l'horizontale."""
     b = assis(c, -9); po, co, pa = [], [], []
     for i in (D, G):
-        X = COTE[i]; ep = bras_de(c, b, i, (0, .015 * q)); w0 = ep + V(X[0] * .125, -.115, .065); w1 = ep + V(X[0] * .035, -.085, (c.bras + c.avantbras) * .965)
+        X = COTE[i]; ep = bras_de(c, b, i, (0, .015 * q)); w0 = ep + V(X[0] * .125, -.115, .065); w1 = ep + V(X[0] * .035, -.075, (c.bras + c.avantbras) * .982)
         po.append(mel(w0, w1, q) + X * .02 * math.sin(math.pi * q)); co.append(X * .85 + BAS * .45 - AVANT * .35); pa.append(BAS * .8 + AVANT * .55)
     return figure(c, poignets=po, coudes=co, paumes=pa, epaules=((0, .015 * q), (0, .015 * q)), cou=.6, **b)
 
@@ -151,21 +151,21 @@ def retractions(c, q):
     return _suspendu(c, ep, mel(.075, -.030, q), m, y, mel(0, -9, q), 0, [X * .7 - AVANT * .3 for X in COTE])
 def tractions(c, q):
     """Tractions prise large : de bras tendus jusqu'au menton au-dessus de la barre, coudes vers le bas."""
-    y = 2.25; m = .42; ep0 = y - .076 - math.sqrt(((c.bras + c.avantbras) * .985) ** 2 - (m - c.epaule) ** 2)
+    y = 2.25; m = .42; ep0 = y - .076 - math.sqrt(((c.bras + c.avantbras) * .996) ** 2 - (m - c.epaule) ** 2)
     return _suspendu(c, mel(ep0, y - .165, q), mel(.055, -.015, q), m, y, mel(0, -10, q), q, [X * .9 + BAS * .8 - AVANT * .25 for X in COTE])
 
 def rowing_t(c, q):
     """Rowing à la barre en T : buste penché et immobile, la poignée monte des tibias au nombril, les coudes passent derrière le dos."""
     p = rad(50 - 4 * q); dos, dev = HAUT * math.cos(p) + AVANT * math.sin(p), AVANT * math.cos(p) - HAUT * math.sin(p); b = V(0, .80, -.31); po, co, pa = [], [], []
     for i in (D, G):
-        X = COTE[i]; ep = b + dos * c.tronc + X * c.epaule + dev * mel(.045, -.02, q); w0 = V(X[0] * .075, ep[1] - (c.bras + c.avantbras) * .955, ep[2] + .055); w1 = b + dos * .20 + dev * .175 + X * .075
+        X = COTE[i]; ep = b + dos * c.tronc + X * c.epaule + dev * mel(.045, -.02, q); w0 = V(X[0] * .075, ep[1] - (c.bras + c.avantbras) * .978, ep[2] + .045); w1 = b + dos * .20 + dev * .175 + X * .075
         po.append(mel(w0, w1, q)); co.append(-AVANT * .6 + HAUT * .8 + X * .35); pa.append(-X)
     return figure(c, b, dos, dev, [V(-.20, c.cheville, 0), V(.20, c.cheville, 0)], [unit(AVANT + X * .2) for X in COTE], po, co, pa, epaules=((0, mel(.045, -.02, q)),) * 2, tete=rad(-6), cou=.35)
 
 def tirage_vertical(c, q):
     """Tirage vertical, assis : la barre descend devant le visage jusqu'en haut de la poitrine, le buste s'incline un peu, coudes vers le bas."""
     b = assis(c, mel(-2, -14, q), .52); po, co, pa = [], [], []; m = .41; h = mel(.045, -.02, q); nuque = b["bassin"] + unit(b["dos"]) * c.tronc
-    y0 = (b["bassin"] + (HAUT * math.cos(rad(2)) - AVANT * math.sin(rad(2))) * c.tronc)[1] + .045 + math.sqrt(((c.bras + c.avantbras) * .975) ** 2 - (m - c.epaule) ** 2 - .16 ** 2)
+    y0 = (b["bassin"] + (HAUT * math.cos(rad(2)) - AVANT * math.sin(rad(2))) * c.tronc)[1] + .045 + math.sqrt(((c.bras + c.avantbras) * .994) ** 2 - (m - c.epaule) ** 2 - .16 ** 2)
     for i in (D, G):
         X = COTE[i]; po.append(V(X[0] * m, mel(y0, 1.005, q), mel(.14, .075, q))); co.append(X * .75 + BAS * .85 - AVANT * mel(.1, .4, q)); pa.append(AVANT)
     return figure(c, poignets=po, coudes=co, paumes=pa, doigts=(HAUT, HAUT), epaules=((h, 0), (h, 0)), cou=.6, tete=rad(-3), **b)
@@ -173,7 +173,7 @@ def tirage_vertical(c, q):
 def tirage_une_main(c, q):
     """Tirage horizontal à une main, assis, jambes devant : la main gauche vient aux côtes, le coude rase le corps et passe derrière le dos."""
     b = assis(c, mel(9, -3, q), .53, [V(-.15, .40, .76), V(.15, .40, .76)], [unit(HAUT + AVANT * .1 + X * .25) for X in COTE]); X = GA; av = mel(.05, -.03, q); ep = bras_de(c, b, G, (0, av))
-    w0 = V(.10, ep[1] - .17, ep[2] + math.sqrt(((c.bras + c.avantbras) * .985) ** 2 - .17 ** 2 - .1 ** 2)); w1 = V(.205, .795, .115); ge = V(-c.hanche - .05, .665, .33)
+    w0 = V(.10, ep[1] - .17, ep[2] + math.sqrt(((c.bras + c.avantbras) * .994) ** 2 - .17 ** 2 - .1 ** 2)); w1 = V(.205, .795, .115); ge = V(-c.hanche - .05, .665, .33)
     return figure(c, poignets=[ge, mel(w0, w1, q)], coudes=[-GA * .8 - AVANT * .3 + HAUT * .2, -AVANT * .8 + X * .22 + BAS * .5], paumes=[BAS, -X], doigts=(unit(AVANT + BAS * .35), None), epaules=((0, 0), (0, av)), pointes=[unit(HAUT * .93 + AVANT * .25 + X_ * .12) * c.pied for X_ in COTE], cou=.7, **b)
 
 F, H, DO, DOU = 1, 1, 1, 0      # (repères de lecture)
