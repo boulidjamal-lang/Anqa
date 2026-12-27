@@ -29,6 +29,17 @@ final class BoissonsTests: XCTestCase {
         }
     }
 
+    /// « Pesé cuit ? » n'est proposé que pour ce qui se cuit.
+    func testLAidePeseCuit() {
+        for nom in ["Riz basmati, cru", "Riz complet", "Pâtes complètes", "Lentilles vertes", "Pois chiches", "Blanc de poulet", "Poulet, filet, sans peau, cru", "Steak haché 5 %", "Filet de saumon", "Pavé de cabillaud", "Crevettes"] {
+            XCTAssertNotNil(Repas.aideCruCuit(nom), nom)
+        }
+        for nom in ["Riz au lait", "Semoule au lait", "Galette de riz", "Pâte à tartiner", "Saumon fumé", "Sandwich poulet crudités", "Salade de pâtes", "Riz basmati cuit", "Poulet rôti", "Nuggets de poulet", "Farine de pois chiches",
+                    "Poisson pané", "Yaourt", ""] {
+            XCTAssertNil(Repas.aideCruCuit(nom), nom)
+        }
+    }
+
     /// Les 3 166 aliments de la table : plus aucun légume cuit à l'eau, fromage ou dessert parmi les boissons.
     func testLaTableEntiere() async throws {
         let noms = try XCTUnwrap(TableReference.ciqual).entrees.map(\.aliment.nom)
@@ -73,6 +84,7 @@ final class BoissonsTests: XCTestCase {
         XCTAssertEqual(riz.unite, "g")
         XCTAssertEqual(riz.choix, [50, 100, 150, 200])
         XCTAssertEqual(riz.kcal, "118")
+        XCTAssertNil(riz.noteCuit?.texte)
         m.ajouter(riz)
         XCTAssertEqual(eau(), depart)
         let skyr = ProduitScanne(nom: "Skyr", code: "3033490004743", marque: "", kcal100: 57, p100: 10, c100: 4, f100: 0, unite: "g", sansDonnees: false, source: "OpenFoodFacts", dansNotreBase: false)

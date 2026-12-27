@@ -79,7 +79,7 @@ public enum Repas {
     /// l'aliment cru, alors qu'on pèse l'assiette cuite. Rien pour un aliment dit déjà cuit. L'aide ne convertit
     /// jamais toute seule : elle propose, la personne choisit.
     public static func aideCruCuit(_ nom: String) -> AideCuit? {
-        if nom.isEmpty { return nil }
+        if nom.isEmpty || (Regles.natives && !seCuit(nom)) { return nil }
         let tout = NSRange(nom.startIndex..., in: nom)
         func porte(_ motif: NSRegularExpression) -> Bool { motif.firstMatch(in: nom, options: [], range: tout) != nil }
         if porte(dejaCuit) && !porte(ditCru) { return nil }

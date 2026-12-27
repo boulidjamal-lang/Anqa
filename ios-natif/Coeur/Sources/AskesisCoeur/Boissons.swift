@@ -25,6 +25,22 @@ extension Repas {
     /// Devant une boisson, ils en font un ingrédient, un parfum ou une cuisson : « au lait », « à l'eau », « de cidre ».
     private static let liens: Set<String> = ["a", "au", "aux", "la", "l", "le", "de", "d", "du", "des", "avec", "sans", "et", "ou", "type", "parfum", "gout", "saveur", "pour", "en"]
 
+    /// Ce qui s'achète cru et se pèse souvent cuit.
+    private static let crus: Set<String> = ["riz", "basmati", "pates", "spaghetti", "spaghettis", "penne", "macaroni", "macaronis", "tagliatelle", "tagliatelles", "fusilli", "fusillis", "coquillette", "coquillettes",
+                                            "nouille", "nouilles", "lasagne", "lasagnes", "vermicelle", "vermicelles", "farfalle", "farfalles", "quinoa", "boulgour", "boulghour", "semoule", "couscous", "lentille",
+                                            "lentilles", "pois", "haricot", "haricots", "flageolet", "flageolets", "feve", "feves", "poulet", "dinde", "boeuf", "veau", "porc", "agneau", "steak", "steaks", "escalope",
+                                            "escalopes", "cuisse", "cuisses", "viande", "blanc", "blancs", "filet", "filets", "pave", "paves", "haut", "aiguillettes", "emince", "saumon", "cabillaud", "colin", "lieu",
+                                            "thon", "truite", "dorade", "merlu", "poisson", "crevette", "crevettes"]
+    private static let prepares: Set<String> = ["lait", "fume", "fumee", "fumes", "fumees", "conserve", "appertise", "appertisee", "boite", "pane", "panee", "panes", "panees", "nugget", "nuggets", "galette", "galettes",
+                                                "farine", "poudre", "souffle", "soufflee", "chips", "cuisine", "cuisinee", "cuisines", "cuisinees", "salade", "soupe", "sauce", "marine", "marinee", "pret", "prete"]
+
+    /// L'aide « pesé cuit ? » a un sens : l'aliment est lui-même un féculent, une viande ou un poisson à cuire. Un riz au lait, un saumon fumé,
+    /// une pâte à tartiner ou un sandwich au poulet se mangent tels quels.
+    static func seCuit(_ nom: String) -> Bool {
+        guard let premier = mots(nom).drop(while: articles.contains).first else { return false }
+        return crus.contains(premier) && prepares.isDisjoint(with: mots(nom))
+    }
+
     private static func mots(_ texte: some StringProtocol) -> [String] { Calculs.normaliserRecherche(.texte(String(texte))).split(separator: " ").map(String.init) }
 
     /// Cet aliment se boit. Il est dit avant la première virgule ou parenthèse ; la suite le précise (« Moules marinières (vin blanc) »).
