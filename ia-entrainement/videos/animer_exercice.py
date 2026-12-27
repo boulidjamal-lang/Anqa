@@ -6,6 +6,7 @@ from safetensors.torch import load_file, save_file
 import grand
 torch.set_num_threads(4)
 nom, cons, N, G = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+if os.path.exists(f"{W}/prog/{nom}.graine"): G = int(open(f"{W}/prog/{nom}.graine").read())      # un autre tirage pour celui-ci
 force = float(sys.argv[5]) if len(sys.argv) > 5 else 1.; dec = float(sys.argv[6]) if len(sys.argv) > 6 else 5.
 m = grand.charger(f"{W}/animate/Wan2.2-Animate-14B-Q8_0.gguf", f"{W}/animate/transformer/config.json",
                   f"{W}/animate/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors" if force else None, force)

@@ -12,9 +12,14 @@ def corps_mesure():
     L,H=768,1344; a=np.asarray(personnage.dessiner(L,H,"rien","squat",K=2)); ref=pose.corps20(pose.points(a))
     sol=(ref[10][1]+ref[13][1])/2; ech=(sol-ref[0][1])/(1.80*.93-.085); s=sol+c.cheville*ech
     mv.ajuster(c,mv.Camera(ech,(ref[8][0]+ref[11][0])/2,s),ref); json.dump({k:float(v) for k,v in vars(c).items()},open(f,"w")); print({k:round(float(v),3) for k,v in vars(c).items()}); return c
+def couleurs(vue,muscles):
+    """Les muscles en couleur ; de face, le triceps prend aussi le dehors du bras (si le biceps ne travaille pas)."""
+    c={m:(FORT if f else DOUX) for m,f in muscles.items()}
+    if vue=="face" and "triceps" in c and "biceps" not in c: c["triceps-dehors"]=c["triceps"]
+    return c
 def reference(L,H,vue,muscles,fond,part):
     """part : jusqu'où le corps se voit (1 : en entier, .62 : jusqu'à mi-cuisse)."""
     import personnage
-    im=personnage.corps("homme-"+vue,3.2,{m:(FORT if f else DOUX) for m,f in muscles.items()}); im=im.crop((0,0,im.width,round(im.height*part)))
+    im=personnage.corps("homme-"+vue,3.2,couleurs(vue,muscles)); im=im.crop((0,0,im.width,round(im.height*part)))
     e=min(H*(.90 if part==1 else .955)/im.height,L*.96/im.width); im=im.resize((round(im.width*e),round(im.height*e)),Image.LANCZOS)
     g=Image.new("RGB",(L,H),fond); g.paste(im,((L-im.width)//2,H-im.height if part<1 else round(H*.955)-im.height),im); return g

@@ -26,7 +26,16 @@ def corps(q, ech, muscles):
     papier = masque(plats["papier"]); im = np.zeros((H, W, 3), np.float32); im[:] = PAPIER
     for d, c, dx, dy in [(plats["cheveux"], CHEVEUX, 0, 0)] + [(plats[m], c, 2.3, 1.9) for m, c in muscles.items() if m in plats]:
         k = masque(d, dx, dy)[..., None]; im = im * (1 - k) + np.array(c) * k
-    e = np.asarray(Image.open(f"{A}/Assets.xcassets/corps-encre-{q}.imageset/corps-encre-{q}.png").getchannel("A").resize((W, H), Image.LANCZOS), np.float32) / 255
+    trait = np.zeros((H, W), np.float32)
+    if "triceps-dehors" in muscles:
+        # De face, le triceps ne se voit qu'en dedans du bras ; de trois quarts, c'est son bord extérieur. On lui donne la moitié extérieure du bras, un trait entre les deux.
+        k = masque(plats["biceps"], 2.3, 1.9); X = np.arange(W)[None]; Y = np.arange(H)[:, None]
+        for gauche in (True, False):
+            m = k * ((X < W / 2) if gauche else (X >= W / 2)); plein = m > .5; r = np.where(plein.any(1))[0]; a, b = plein.argmax(1)[:, None], (W - 1 - plein[:, ::-1].argmax(1))[:, None]
+            t = np.clip((X - a) / np.maximum(b - a, 1), 0, 1); t = t if gauche else 1 - t; u = np.clip((Y - r[0]) / (r[-1] - r[0]), 0, 1); part = .40 + .20 * np.sin(np.pi * u)
+            z = (m * (t < part))[..., None]; im = im * (1 - z) + np.array(muscles["triceps-dehors"]) * z
+            ep = 1.15 * ech * S * np.sin(np.pi * np.clip(u, .04, .96)) ** .6; trait = np.maximum(trait, m * np.clip(ep - np.abs(t - part) * (b - a), 0, 1) * ((u > .06) & (u < .93)))
+    e = np.asarray(Image.open(f"{A}/Assets.xcassets/corps-encre-{q}.imageset/corps-encre-{q}.png").getchannel("A").resize((W, H), Image.LANCZOS), np.float32) / 255; e = np.maximum(e, trait)
     im = im * (1 - e[..., None]) + np.array(ENCRE) * e[..., None]
     return Image.fromarray(np.dstack([im, np.maximum(papier, e) * 255]).clip(0, 255).astype(np.uint8), "RGBA").resize((round(l * ech), round(h * ech)), Image.BOX)
 

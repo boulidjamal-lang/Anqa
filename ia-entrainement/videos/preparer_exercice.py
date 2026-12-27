@@ -9,8 +9,8 @@ from corps_encre import corps_mesure, reference
 nom=sys.argv[1]; F=int(sys.argv[2]) if len(sys.argv)>2 else 29; e=exos.EXOS[nom]; c=corps_mesure(); v=exos.Vue(e,c); L,H=v.L,v.H
 torch.set_num_threads(4); BF=torch.bfloat16; t0=time.time(); FOND=(242,234,219)
 if e.get("materiel"):      # le matériel tenu en main est dessiné sur l'image de départ : le modèle le garde dans les mains (essai du soulevé de terre)
-    import personnage; from corps_encre import FORT, DOUX
-    personnage.MUSCLES[nom]={m:(FORT if f else DOUX) for m,f in e["muscles"].items()}; personnage.FOND=FOND; a=np.asarray(personnage.dessiner(L,H,e["materiel"],nom))
+    import personnage; from corps_encre import couleurs
+    personnage.MUSCLES[nom]=couleurs(e["vue"],e["muscles"]); personnage.FOND=FOND; a=np.asarray(personnage.dessiner(L,H,e["materiel"],nom))
 else: a=np.asarray(reference(L,H,e["vue"],e["muscles"],FOND,.60 if e.get("buste") else 1))
 poses=[e["geste"](c,mv.doux(i/(F-1))) for i in range(F)]; images=[mv.dessiner(L,H,v.corps(p),v.mains(p)) for p in poses]
 np.save(f"{W}/prog/{nom}-voulu.npy",np.stack([v.corps(p) for p in poses]))

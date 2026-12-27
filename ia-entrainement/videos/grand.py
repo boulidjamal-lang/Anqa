@@ -178,6 +178,7 @@ def debruiter(passe, forme, ref, etapes, decalage, graine, suivi=None, garde=Non
     for i in range(debut, etapes):
         v = passe(torch.cat([x, ref], 1), float(s[i]) * 1000, suivi)
         assert torch.isfinite(v).all(), f"étape {i + 1}"
+        if garde: save_file({"x": (x - s[i] * v)[:, :, 1:].contiguous()}, garde.rsplit(".", 1)[0] + ".apercu")      # l'image finale, telle qu'on la devine déjà
         x = x + (s[i + 1] - s[i]) * v
         if garde: save_file({"x": x.contiguous(), "fait": torch.tensor([i + 1])}, garde)
         print(f"étape {i + 1}/{etapes} (sigma {float(s[i]):.2f} -> {float(s[i + 1]):.2f})", round(time.time() - t0), "s", flush=True)
