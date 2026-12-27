@@ -12,6 +12,7 @@ prendre $B animate transformer/config.json vae/config.json vae/diffusion_pytorch
 prendre QuantStack/Wan2.2-Animate-14B-GGUF animate Wan2.2-Animate-14B-Q8_0.gguf
 prendre Mitroshenkov87/meais-mirror-realesr-animevideov3 agrandir realesr-animevideov3.pth       # l'agrandisseur (BSD-3), copie vérifiée
 echo "b8a8376811077954d82ca3fcf476f1ac3da3e8a68a4f4d71363008000a18b75d  $WAN/agrandir/realesr-animevideov3.pth" | sha256sum -c -
+prendre lightx2v/Autoencoders tae lighttaew2_1.safetensors       # le décodeur des aperçus (Apache 2.0)
 curl -sS -L --fail --retry 5 -C - -o "$WAN/animate/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors" https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/Lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors
 if [ ! -f "$WAN/consignes.safetensors" ]; then       # l'encodeur de texte (11 Go) ne sert qu'une fois
   prendre $B t5 text_encoder/config.json text_encoder/model.safetensors.index.json text_encoder/model-0000{1,2,3}-of-00003.safetensors tokenizer/special_tokens_map.json tokenizer/spiece.model tokenizer/tokenizer.json tokenizer/tokenizer_config.json

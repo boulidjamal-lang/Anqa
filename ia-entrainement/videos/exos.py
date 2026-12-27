@@ -156,9 +156,9 @@ def tractions(c, q):
 
 def rowing_t(c, q):
     """Rowing à la barre en T : buste penché et immobile, la poignée monte des tibias au nombril, les coudes passent derrière le dos."""
-    p = rad(50 - 4 * q); dos, dev = HAUT * math.cos(p) + AVANT * math.sin(p), AVANT * math.cos(p) - HAUT * math.sin(p); b = V(0, .80, -.31); po, co, pa = [], [], []
+    p = rad(51 - 4 * q); dos, dev = HAUT * math.cos(p) + AVANT * math.sin(p), AVANT * math.cos(p) - HAUT * math.sin(p); b = V(0, .855, -.30); po, co, pa = [], [], []
     for i in (D, G):
-        X = COTE[i]; ep = b + dos * c.tronc + X * c.epaule + dev * mel(.045, -.02, q); w0 = V(X[0] * .075, ep[1] - (c.bras + c.avantbras) * .978, ep[2] + .045); w1 = b + dos * .20 + dev * .175 + X * .075
+        X = COTE[i]; ep = b + dos * c.tronc + X * c.epaule + dev * mel(.045, -.02, q); w0 = V(X[0] * .075, ep[1] - (c.bras + c.avantbras) * .955, ep[2] + .14); w1 = b + dos * .20 + dev * .175 + X * .075
         po.append(mel(w0, w1, q)); co.append(-AVANT * .6 + HAUT * .8 + X * .35); pa.append(-X)
     return figure(c, b, dos, dev, [V(-.20, c.cheville, 0), V(.20, c.cheville, 0)], [unit(AVANT + X * .2) for X in COTE], po, co, pa, epaules=((0, mel(.045, -.02, q)),) * 2, tete=rad(-6), cou=.35)
 
@@ -182,9 +182,9 @@ F, H, DO, DOU = 1, 1, 1, 0      # (repères de lecture)
 EXOS = {
     "curl-corde":        dict(id="e295", geste=curl_corde, vue="face", muscles={"biceps": 1, "forearm": 0}, tour=48, plongee=3, buste=True),
     "pousse-corde":      dict(id="e69", geste=pousse_corde, vue="face", muscles={"triceps": 1, "forearm": 0}, tour=56, plongee=3, buste=True),
-    "nuque-corde":       dict(id="e306", geste=nuque_corde, vue="face", muscles={"triceps": 1}, tour=-36, plongee=2, buste=True),
-    "ecarte-poulie":     dict(id="sw-ecarte-couche-a-la-poulie-basse-haute", geste=ecarte_bas, vue="face", muscles={"chest": 1, "deltoids": 0}, tour=-20, plongee=3, buste=True),
-    "rotation-basse":    dict(id="sw-rotation-externe-de-l-epaule-a-la-poulie", geste=rotation_basse, vue="dos", muscles={"omoplate": 1, "deltoids": 0}, tour=148, plongee=4, buste=True),
+    "nuque-corde":       dict(id="e306", geste=nuque_corde, vue="dos", muscles={"triceps": 1}, tour=-130, plongee=4, buste=True),
+    "ecarte-poulie":     dict(id="sw-ecarte-couche-a-la-poulie-basse-haute", geste=ecarte_bas, vue="face", muscles={"chest": 1, "deltoids": 0}, tour=-42, plongee=4, buste=True),
+    "rotation-basse":    dict(id="sw-rotation-externe-de-l-epaule-a-la-poulie", geste=rotation_basse, vue="dos", muscles={"omoplate": 1, "deltoids": 0}, tour=148, plongee=4, buste=True, cache=True),
     "rotation-haute":    dict(id="e1268", geste=rotation_haute, vue="face", muscles={"deltoids": 1, "forearm": 0}, tour=48, plongee=4, buste=True),
     "developpe-couche":  dict(id="e4", geste=developpe_couche, vue="face", materiel="halteres", muscles={"chest": 1, "deltoids": 0, "triceps": 0}, tour=-62, plongee=16),
     "developpe-incline": dict(id="e5", geste=developpe_incline, vue="face", materiel="halteres", muscles={"chest": 1, "deltoids": 0, "triceps": 0}, tour=-52, plongee=8),
@@ -193,7 +193,7 @@ EXOS = {
     "curl-pupitre":      dict(id="e417", geste=curl_pupitre, vue="face", muscles={"biceps": 1, "forearm": 0}, tour=-74, plongee=4),
     "retractions":       dict(id="sw-retractions-scapulaires-suspendues", geste=retractions, vue="dos", muscles={"upper-back": 1, "trapezius": 1, "forearm": 0}, tour=162, plongee=-3, buste=True),
     "tractions":         dict(id="sw-tractions-prise-large", geste=tractions, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "forearm": 0}, tour=165, plongee=-3, buste=True),
-    "rowing-t":          dict(id="sw-rameur-a-la-barre-en-t-penche", geste=rowing_t, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0, "forearm": 0}, tour=-122, plongee=6),
+    "rowing-t":          dict(id="sw-rameur-a-la-barre-en-t-penche", geste=rowing_t, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0, "forearm": 0}, tour=-110, plongee=9),
     "tirage-vertical":   dict(id="sw-tirage-vertical-a-la-poulie", geste=tirage_vertical, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "forearm": 0}, tour=152, plongee=3),
     "tirage-une-main":   dict(id="sw-rowing-assis-a-un-bras-avec-poulie-basse", geste=tirage_une_main, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0}, tour=-124, plongee=6),
 }
@@ -209,7 +209,7 @@ class Vue:
             for m in p.M: a = s.camera(m); g = s.d / (s.d - a[:, 2]); X += list(a[:, 0] * g); Y += list(s.cy + a[:, 1] * g + .04); bas.append(min(s.cy + a[:, 1] * g) + .02)
         return min(X) - .12, max(X) + .12, (min(bas) - .11 if e.get("buste") else min(Y) - .10), max(Y) + .02
     def __init__(s, e, c, px=236000):
-        s.t, s.p, s.d, s.cy = rad(e["tour"]), rad(e["plongee"]), 4.6, 1.
+        s.t, s.p, s.d, s.cy = rad(e["tour"]), rad(e["plongee"]), 4.6, 1.; s.cache, s.c = e.get("cache"), c
         for _ in range(3): x0, x1, y0, y1 = s.cadrer(e, c); s.cy = (y0 + y1) / 2
         s.cadre = (x0, x1, y0, y1); l, h = x1 - x0, y1 - y0; k = math.sqrt(px / (l * h)); s.L, s.H = max(16, round(l * k / 16) * 16), max(16, round(h * k / 16) * 16)
         s.e = min(s.L / l, s.H / h); s.ox = s.L / 2 - s.e * (x0 + x1) / 2; s.oy = s.H / 2 + s.e * (y0 + y1) / 2; s.cy = (y0 + y1) / 2
@@ -229,5 +229,16 @@ class Vue:
             u = s.camera(np.stack([p.tete, p.J[oe]])); v = s.camera(np.stack([p.tete, p.J[oo]]))
             if face < .02 or u[1, 2] - u[0, 2] < -.012: q[oe, 2] = 0
             if v[1, 2] - v[0, 2] < -.048 * abs(face) ** .5 and face > .1: q[oo, 2] = 0
+        if s.cache: q[[3, 4, 6, 7], 2] *= ~s.caches(p, p.J[[3, 4, 6, 7]])
         return q
-    def mains(s, p): return [s.voir(m) for m in p.M]
+    def mains(s, p):
+        M = [s.voir(m) for m in p.M]
+        if s.cache:
+            for m, P in zip(M, p.M): m[:, 2] *= ~s.caches(p, P)
+        return M
+    def caches(s, p, P):
+        """Les points que son buste ou sa tête cachent à la caméra : sans eux le modèle comprend que la main est de l'autre côté (« cache » dans EXOS)."""
+        ct, st, cp, sp = math.cos(s.t), math.sin(s.t), math.cos(s.p), math.sin(s.p); oeil = V(-st * cp, sp, ct * cp); nuque = p.J[1]; bas = (p.J[8] + p.J[11]) / 2; l = np.linalg.norm(nuque - bas)
+        X = np.asarray(P)[:, None] + oeil * np.linspace(.02, .9, 60)[None, :, None]; r = X - bas; h = r @ p.dos / l
+        buste = ((r @ p.lat) / (.135 + .035 * np.clip(h, 0, 1))) ** 2 + ((r @ p.dev - .01) / .105) ** 2 < 1; tete = np.linalg.norm(X - (p.tete + HAUT * .10), axis=2) < .095
+        return ((buste & (h > -.12) & (h < 1.02)) | tete).any(1)

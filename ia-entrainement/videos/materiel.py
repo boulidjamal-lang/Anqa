@@ -101,7 +101,7 @@ def curl_corde(f, d, m, p, q, E):
 def pousse_corde(f, d, m, p, q, E):
     P0 = V(0, 2.03, .50); K = corde(m, p.prise, P0, 1); c = _course(P0, K, E, "c"); colonne(f, 0, .92, c); f.tube(V(0, 2.12, .92), V(0, 2.12, .48), .030, f.t["cadre"]); poulie(f, P0); f.cable([P0, K]); m.cable([K, K + unit(P0 - K) * .1])
 def nuque_corde(f, d, m, p, q, E):
-    P0 = V(0, .42, -.64); K = corde(m, p.prise, P0, 1, .27); c = _course(P0, K, E, "c"); colonne(f, 0, -.88, c); poulie(f, P0); f.cable([K, P0])
+    P0 = V(0, .42, -.64); K = corde(m, p.prise, P0, 1, .27); c = _course(P0, K, E, "c"); colonne(f, 0, -.88, c); poulie(f, P0); m.cable([K, P0])
 def ecarte_poulie(f, d, m, p, q, E):
     for i, s in ((D, -1), (G, 1)):
         P0 = V(s * .84, .52, -.30); K = etrier(m, p.prise[i], P0); c = _course(P0, K, E, i); f.tube(V(s * .88, 0, -.36), V(s * .88, 2.12, -.36), .030, f.t["cadre"], bouts=False); f.tube(V(s * 1.02, 0, -.36), V(s * 1.02, 2.12, -.36), .030, f.t["cadre"], bouts=False); poulie(f, P0, AVANT); m.cable([K, P0])
@@ -167,6 +167,6 @@ MATERIEL = {"curl-corde": curl_corde, "pousse-corde": pousse_corde, "nuque-corde
             "developpe-couche": developpe_couche, "developpe-incline": developpe_incline, "presse-pecs": presse_pecs, "presse-triceps": presse_triceps, "curl-pupitre": curl_pupitre,
             "retractions": barre_fixe, "tractions": barre_fixe, "rowing-t": rowing_t, "tirage-vertical": tirage_vertical, "tirage-une-main": tirage_une_main}
 # Ce que la scène montre (mètres, dans la vue : gauche, droite, bas, haut), plus large que l'image du bonhomme pour laisser voir la machine.
-SCENES = {"curl-corde": (-.47, .97, .755, 1.955), "pousse-corde": (-.48, 1.05, .74, 2.20), "nuque-corde": (-.66, .92, .74, 2.28), "ecarte-poulie": (-.98, .98, .70, 2.02), "rotation-basse": (-.98, .66, .74, 2.00), "rotation-haute": (-.62, .86, .74, 2.12),
+SCENES = {"curl-corde": (-.47, .97, .755, 1.955), "pousse-corde": (-.48, 1.05, .74, 2.20), "nuque-corde": (-.62, 1.00, .74, 2.28), "ecarte-poulie": (-.86, 1.08, .70, 2.02), "rotation-basse": (-.98, .66, .74, 2.00), "rotation-haute": (-.62, .86, .74, 2.12),
           "developpe-couche": (-.86, .86, -.225, 1.33), "developpe-incline": (-.80, .92, -.215, 1.56), "presse-pecs": (-.88, .90, -.185, 1.68), "presse-triceps": (-.98, .62, -.155, 1.54), "curl-pupitre": (-1.02, .50, -.155, 1.50),
           "retractions": (-.80, .84, .92, 2.40), "tractions": (-.80, .84, .92, 2.56), "rowing-t": (-.84, 1.14, -.08, 1.54), "tirage-vertical": (-.90, .72, -.06, 2.20), "tirage-une-main": (-1.38, .60, -.06, 1.68)}

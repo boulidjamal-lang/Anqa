@@ -15,7 +15,19 @@ python voir_exos.py ; python voir_materiel.py     # les gestes et le matériel e
 echo curl-corde >> ~/wan/prog/ordre.txt && ./programme.sh
 ```
 
+L'aperçu : `python apercu.py ~/wan/prog/<nom>.apercu` dès la première étape sur quatre (4 minutes). Si le bras passe du mauvais côté, arrêter là et changer l'angle.
+
 Environ 25 minutes par vidéo sans carte graphique (processeur Intel avec AMX, 15 Go de mémoire) : les poids sont lus du disque couche par couche (`grand.py`, `q8.c`).
+
+## Choisir l'angle de vue (`tour`, `plongee` dans `EXOS`)
+
+Le modèle ne reçoit qu'un squelette à plat : il ne sait pas ce qui est devant ou derrière.
+
+- Des mains derrière la tête, vues de face, sont dessinées devant le visage : prendre le personnage de dos (extension des triceps derrière la nuque).
+- Une main cachée par le buste se dessine quand même par-dessus : `cache=True` enlève du squelette les points que le corps couvre (rotation externe, de dos).
+- Un bras pointé vers l'œil ne se lit pas : tourner de 40 à 50° (écarté à la poulie).
+- Une pièce qui passe entre le buste et les bras (le pupitre) : de profil, elle se dessine devant le buste, sous les bras.
+- Le muscle en couleur doit se voir : les rotateurs de l'épaule (`omoplate`) seulement de dos ; de face, le triceps prend le dehors du bras (`triceps-dehors`).
 
 ## L'essai du 27 décembre 2026
 
