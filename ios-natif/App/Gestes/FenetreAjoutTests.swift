@@ -2,7 +2,7 @@ import XCTest
 
 /// La fenêtre d'ajout d'un aliment, touchée par un doigt simulé : les tuiles, le dernier ajout qu'on ajuste, la recherche au-dessus du
 /// clavier, le repas qu'on change, « Modifier », et les écrans qu'elle ouvre.
-final class FenetreAjoutTests: XCTestCase {
+final class FenetreAjoutTests: TestAvecLApp {
     private var app: XCUIApplication!
 
     override func setUp() {
@@ -13,7 +13,7 @@ final class FenetreAjoutTests: XCTestCase {
     private func ouvrir(_ ecran: String = "ajout", _ repere: String = "Souvent au dîner") {
         app = XCUIApplication()
         app.launchArguments = ["-demo", ecran]
-        app.launch()
+        lancer(app)
         XCTAssertTrue(contenant(repere).waitForExistence(timeout: 90), "la fenêtre ne s'ouvre pas")
         attendre(2)
     }

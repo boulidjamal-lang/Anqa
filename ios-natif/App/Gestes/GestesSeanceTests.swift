@@ -3,7 +3,7 @@ import XCTest
 /// La séance en cours et l'éditeur de programme, touchés par un doigt simulé, sur le compte de démonstration : un exercice à la fois,
 /// le repos à la place, se promener et revenir ; dans la liste, retirer un exercice retire bien celui-là, « Annuler » le remet à sa
 /// place, un appui long le déplace.
-final class GestesSeanceTests: XCTestCase {
+final class GestesSeanceTests: TestAvecLApp {
     private let couche = "Développé couché avec barre", tirage = "Tirage vertical à la poulie", militaire = "Développé militaire"
     private let curl = "Curl biceps à la barre EZ", corde = "Extension des triceps à la corde"
     private var tous: [String] { [couche, tirage, militaire, curl, corde] }
@@ -19,7 +19,7 @@ final class GestesSeanceTests: XCTestCase {
     private func ouvrir(_ ecran: String) {
         app = XCUIApplication()
         app.launchArguments = ["-demo", ecran]
-        app.launch()
+        lancer(app)
         XCTAssertTrue(bloc(couche).waitForExistence(timeout: 90), "la séance ne s'ouvre pas")
         attendre(2)
     }

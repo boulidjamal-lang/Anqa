@@ -2,7 +2,7 @@ import XCTest
 
 /// Les boutons qui ferment une fenêtre et en ouvrent une autre, et ceux qui gardent ce qu'on vient de taper, touchés par un
 /// doigt simulé sur le compte de démonstration : chacun a déjà été fautif.
-final class EnchainementsTests: XCTestCase {
+final class EnchainementsTests: TestAvecLApp {
     private var app: XCUIApplication!
 
     override func setUp() {
@@ -13,7 +13,7 @@ final class EnchainementsTests: XCTestCase {
     private func ouvrir(_ ecran: String, _ repere: String) {
         app = XCUIApplication()
         app.launchArguments = ["-demo", ecran]
-        app.launch()
+        lancer(app)
         // Musculation ou Cardio : le choix est gardé d'une ouverture à l'autre, et un test d'avant a pu finir sur Cardio.
         if ecran == "seance" {
             let muscu = app.buttons["Musculation"].firstMatch
@@ -399,7 +399,7 @@ final class EnchainementsTests: XCTestCase {
     func testLesDefisRentrentAuLancement() {
         app = XCUIApplication()
         app.launchArguments = ["-demo", "lancement"]
-        app.launch()
+        lancer(app)
         let defis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Défi de la semaine'"))
         let accueil = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Bonjour' OR label BEGINSWITH 'Bonsoir'")).firstMatch
         XCTAssertTrue(defis.firstMatch.waitForExistence(timeout: 90), "les défis se montrent au lancement")
@@ -831,7 +831,7 @@ final class EnchainementsTests: XCTestCase {
             guard (self.testRun?.totalFailureCount ?? 0) > 0 else { return }
             self.app.terminate()
             self.app.launchArguments = ["-demo", "seance"]
-            self.app.launch()
+            self.lancer(self.app)
             let muscu = self.app.buttons["Musculation"].firstMatch
             if muscu.waitForExistence(timeout: 60) { muscu.tap() }
         }

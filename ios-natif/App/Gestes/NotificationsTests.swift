@@ -2,7 +2,7 @@ import XCTest
 
 /// Les notifications touchées pour de vrai : celles de l'iPhone du simulateur, programmées par l'app (« -demo notification » :
 /// les repos y durent quinze secondes). Sur l'écran d'accueil, sur l'écran verrouillé, puis l'app ouverte sur un autre onglet.
-final class NotificationsTests: XCTestCase {
+final class NotificationsTests: TestAvecLApp {
     private var app: XCUIApplication!
     private let accueil = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
@@ -34,7 +34,7 @@ final class NotificationsTests: XCTestCase {
     private func ouvrir() {
         app = XCUIApplication()
         app.launchArguments = ["-demo", "notification"]
-        app.launch()
+        lancer(app)
         XCTAssertTrue(contenant("Développé couché avec barre", dans: app).waitForExistence(timeout: 90), "la séance ne s'ouvre pas")
         attendre(2)
         valider()
@@ -242,7 +242,7 @@ final class NotificationsTests: XCTestCase {
     func testCeQuiEstCoupeSeDit() {
         app = XCUIApplication()
         app.launchArguments = ["-demo", "notifications-coupees"]
-        app.launch()
+        lancer(app)
         let alerte = contenant("rien ne s'affichera sur l'écran verrouillé", dans: app)
         XCTAssertTrue(alerte.waitForExistence(timeout: 90), "l'avertissement manque")
         attendre(1)

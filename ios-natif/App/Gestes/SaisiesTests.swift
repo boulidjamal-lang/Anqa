@@ -2,7 +2,7 @@ import XCTest
 
 /// Ce qu'on tape, ce qu'on corrige et ce qu'on atteint d'un geste, touchés par un doigt simulé sur le compte de démonstration : une
 /// saisie ne se perd pas, une pesée s'efface, un aliment change de repas, une séance finie se corrige, l'appui long ouvre ses raccourcis.
-final class SaisiesTests: XCTestCase {
+final class SaisiesTests: TestAvecLApp {
     private var app: XCUIApplication!
 
     override func setUp() {
@@ -13,7 +13,7 @@ final class SaisiesTests: XCTestCase {
     private func ouvrir(_ ecran: String, _ repere: String, avec reglages: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = ["-demo", ecran] + reglages
-        app.launch()
+        lancer(app)
         // Musculation ou Cardio : le choix est gardé d'une ouverture à l'autre, et un test d'avant a pu finir sur Cardio.
         if ecran == "seance" {
             let muscu = app.buttons["Musculation"].firstMatch

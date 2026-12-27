@@ -4,7 +4,7 @@ import XCTest
 /// s'ouvre, chacun de ses choix — et écrit ce que l'écran a gagné et perdu. Il ne juge pas les effets (« EFFET », « AUCUN
 /// EFFET », à relire), signale les boutons trop petits pour le doigt (« PETIT ») ; il n'échoue que si l'app se ferme toute seule.
 /// Les écrans : la variable ECRANS, noms séparés par des espaces.
-final class RobotBoutonsTests: XCTestCase {
+final class RobotBoutonsTests: TestAvecLApp {
     private var app = XCUIApplication()
     private let debut = Date()
     /// Au-delà, le robot s'arrête et dit ce qui reste.
@@ -59,7 +59,7 @@ final class RobotBoutonsTests: XCTestCase {
         app.terminate()
         app = XCUIApplication()
         app.launchArguments = ["-demo", nom]
-        app.launch()
+        lancer(app)
         attendre(2.6)
         for _ in 0..<pages { descendre() }
         return lire()
