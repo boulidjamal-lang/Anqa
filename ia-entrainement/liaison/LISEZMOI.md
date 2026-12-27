@@ -130,6 +130,20 @@ L'écart (−13 [−43, +16]) tient à neuf repas : six bien plus justes (3 682 
 
 Les vérités du banc ont été corrigées pour ces deux aliments (`VERITES` dans `evaluer.py`) : les tableaux plus haut, faits avant, comptaient le poulet à 480 kcal comme juste. Le notebook lit maintenant les bonnes valeurs et laisse de côté les 32 assiettes qui montrent un de ces deux plats entiers.
 
+## Deux questions par photo (27 décembre 2026)
+
+La même photo donnée deux fois à Gemma, droite puis en miroir, et la moyenne des deux totaux (294 repas lisibles des deux côtés, comptés comme
+dans l'app) :
+
+| | Erreur moyenne | Erreur médiane | Repas à 20 % près |
+|---|---|---|---|
+| Une question (l'app) | 124 kcal | 64 kcal | 38 % |
+| Une question, en miroir | 120 kcal | 65 kcal | 36 % |
+| Moyenne des deux | 117 kcal (−7 [−13, −1]) | 64 kcal | 38 % |
+
+**Pas retenu** : l'analyse durerait deux fois plus longtemps pour 7 kcal de moins par repas, et le repas ordinaire n'y gagne rien. Les deux
+réponses se trompent ensemble (erreurs corrélées à 0,90) : ce que Gemma voit mal, il le voit mal aussi dans un miroir.
+
 ## Liste des aliments habituels dans la consigne
 
 L'app ajoutait à la consigne les aliments que tu manges souvent, avec « quand c'est le même aliment, reprends exactement son nom ». Même Gemma, mêmes 40 repas (10 par source), avec et sans une liste de 20 aliments courants (`habitudes.py`, `habitudes_analyse.py`), 37 réponses lisibles des deux côtés :
