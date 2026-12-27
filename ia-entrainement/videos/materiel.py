@@ -112,7 +112,7 @@ def rotation_basse(f, d, m, p, q, E):
     for x in (.74, 1.00): f.tube(V(x, 0, .10), V(x, 2.12, .10), .028, f.t["cadre"], bouts=False)
     f.tube(V(.70, 2.12, .10), V(1.04, 2.12, .10), .030, f.t["cadre"]); 
     for k in range(9): f.boite(V(.87, .30 + .09 * (k + .5) + (c if k > 4 else 0), .10), GA, HAUT, AVANT, (.085, .040, .06), f.t["poids"])
-    f.tube(V(.87, 1.11 + c, .10), V(.87, 2.08, .10), .009, f.t["acier"], bouts=False); poulie(f, P0, AVANT); f.cable([K, P0])
+    f.tube(V(.87, 1.11 + c, .10), V(.87, 2.08, .10), .009, f.t["acier"], bouts=False); f.tube(V(.76, 1.10, .13), P0, .019, f.t["cadre2"]); poulie(f, P0, AVANT); f.cable([K, P0])
 def rotation_haute(f, d, m, p, q, E):
     x = float(p.prise[D][0][0]); P0 = V(x * .9, 1.12, .84); K = etrier(m, p.prise[D], P0); c = _course(P0, K, E, "c"); colonne(f, x * .9, 1.06, c); f.tube(V(x * .9, 1.12, 1.04), P0, .020, f.t["cadre2"]); poulie(f, P0); m.cable([K, P0])
 
@@ -173,6 +173,6 @@ SCENES = {"curl-corde": (-.47, .97, .755, 1.955), "pousse-corde": (-.48, 1.05, .
           "developpe-couche": (-.86, .86, -.225, 1.33), "developpe-incline": (-.88, .92, -.215, 1.64), "presse-pecs": (-.88, .90, -.185, 1.68), "presse-triceps": (-.98, .62, -.155, 1.54), "curl-pupitre": (-1.02, .50, -.155, 1.50),
           "retractions": (-.80, .84, .92, 2.40), "tractions": (-.80, .84, .92, 2.56), "rowing-t": (-.84, 1.14, -.08, 1.54), "tirage-vertical": (-.90, .72, -.06, 2.20), "tirage-une-main": (-1.38, .60, -.06, 1.68)}
 # Le bas d'une image coupée aux hanches se fond dans la couleur de l'écran, sur cette hauteur (mètres) ; moins quand une main descend jusque-là.
-FONDU = {"ecarte-poulie": .07}
+FONDU = {"ecarte-poulie": .07, "rotation-basse": .10}
 # Couper la scène plus haut que l'image du bonhomme : à la taille quand tout se passe au-dessus de la tête (mètres).
-BAS_SCENE = {"nuque-corde": 1.0}
+BAS_SCENE = {"nuque-corde": 1.0, "rotation-basse": .92}
