@@ -632,27 +632,27 @@ final class EnchainementsTests: XCTestCase {
         photo("fenetre-video")
     }
 
-    /// La portion d'un aliment du bas de la liste s'ouvre là où on la voit, et se règle.
+    /// La portion du dernier aliment trouvé par la recherche s'ouvre là où on la voit, et se règle.
     func testLaPortionSOuvreALaVue() {
-        ouvrir("ajout", "Pâtes complètes cuites")
-        let ligne = bouton("Pâtes complètes cuites, 220 g")
-        // Sur un iPhone moins haut, la ligne est encore sous le pied de la feuille : le pouce la monte juste au-dessus.
-        let pied = contenant("il te reste").frame.minY - 35, cachee = ligne.frame.maxY - pied
+        ouvrir("recherche", "Riz au lait")
+        let ligne = bouton("Riz au lait")
+        // Sur un iPhone moins haut, la ligne est encore sous le bas de la feuille : le pouce la monte juste au-dessus.
+        let pied = app.textFields["Chercher un aliment"].firstMatch.frame.minY - 35, cachee = ligne.frame.maxY - pied
         if cachee > 0 {
-            let depart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.68))
+            let depart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.6))
             depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: 0, dy: -cachee - 20)), withVelocity: .slow, thenHoldForDuration: 0.3)
             attendre(0.5)
         }
-        XCTAssertTrue(ligne.isHittable && ligne.frame.maxY <= pied, "la ligne est au-dessus du pied")
+        XCTAssertTrue(ligne.isHittable && ligne.frame.maxY <= pied, "la ligne est au-dessus du bas de la feuille")
         photo("portion-avant")
         ligne.tap()
         attendre(1.5)
         photo("portion-ouverte")
         let ajouter = app.buttons.matching(NSPredicate(format: "label == 'Ajouter'")).firstMatch
-        XCTAssertTrue(ajouter.exists && ajouter.isHittable, "le réglage est entièrement visible")
-        app.buttons["440 g"].firstMatch.tap()
+        XCTAssertTrue(ajouter.exists && ajouter.isHittable && ajouter.frame.maxY <= pied + 20, "le réglage est entièrement visible")
+        app.buttons["200 g"].firstMatch.tap()
         attendre(1)
-        XCTAssertTrue(contenant("546 kcal").exists || contenant("545 kcal").exists || contenant("547 kcal").exists, "la quantité suit")
+        XCTAssertTrue(contenant("236 kcal").exists, "la quantité suit")
         photo("portion-reglee")
     }
 
