@@ -121,6 +121,29 @@ final class OliveAgentTests: XCTestCase {
         XCTAssertTrue(OliveAgent.instructions(contexte()).contains("appelle l'outil proposerAjout"))
     }
 
+    func testLaCartePrendLesValeursDeLaTable() async throws {
+        // Une estimation fantaisiste de l'IA pour un aliment jamais mangé : la table CIQUAL, si c'est sûrement le même.
+        func carte(_ nom: String, _ kcal: Double) throws -> PropositionAjout {
+            let d = DemandeAjout(nom: nom, grammes: 200, repas: "déjeuner", kcal100: kcal, proteines100: 1, glucides100: 1, lipides100: 1)
+            return try XCTUnwrap(OliveAgent.proposition(d, habitudes: Habitudes(coffre: coffre(), nomsParCode: []), reference: TableReference.ciqual, heure: 13, id: 1))
+        }
+        let banane = try carte("Banane", 160)
+        XCTAssertEqual(banane.nom, "Banane")
+        XCTAssertEqual(banane.kcal, 181)
+        XCTAssertTrue(banane.depuisReference)
+        XCTAssertEqual(banane.origine, "CIQUAL (Anses)")
+        XCTAssertTrue(banane.avec(grammes: 100).depuisReference)
+        // Un plat que la table n'a pas : l'estimation reste. Un aliment déjà mangé garde ses valeurs.
+        let plat = try carte("Curry de pois chiches", 130)
+        XCTAssertEqual(plat.kcal, 260)
+        XCTAssertEqual(plat.origine, "estimé par Hector")
+        let poulet = try carte("poulet", 999)
+        XCTAssertEqual(poulet.kcal, 320)
+        XCTAssertEqual(poulet.origine, "comme d'habitude")
+        // Crue sans que le nom le dise, et loin de l'estimation : des carottes à 100 kcal sont glacées.
+        XCTAssertEqual(try carte("carottes", 100).kcal, 200)
+    }
+
     func testLaCarteDAjoutSeConfirmeOuSAnnule() async {
         var proposer: (@MainActor (PropositionAjout) -> Void)?
         var notes: [PropositionAjout] = []

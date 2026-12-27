@@ -244,7 +244,8 @@ extension Application {
                 await MainActor.run {
                     suivant += 1
                     let habitudes = app.depot.map { Habitudes(coffre: $0.coffre, nomsParCode: app.nomsParCode) }
-                    let p = OliveAgent.proposition(demande, habitudes: habitudes, heure: Calendar.current.component(.hour, from: app.maintenant), id: suivant)
+                    let p = OliveAgent.proposition(demande, habitudes: habitudes, reference: TableReference.ciqual,
+                                                   heure: Calendar.current.component(.hour, from: app.maintenant), id: suivant)
                     if let p { proposer(p) }
                     return OliveAgent.reponseProposition(p)
                 }
@@ -266,8 +267,10 @@ public struct PropositionAjout: Equatable, Sendable, Identifiable {
     public let proteines: Double
     public let glucides: Double
     public let lipides: Double
-    /// Les valeurs viennent de ce que la personne a déjà mangé (sinon : l'estimation de l'IA).
+    /// Les valeurs viennent de ce que la personne a déjà mangé.
     public let depuisHistorique: Bool
+    /// Les valeurs viennent de la table CIQUAL (ni l'un ni l'autre : l'estimation de l'IA).
+    public var depuisReference = false
     /// Le jour où le noter : 0 aujourd'hui, 1 hier…
     public var ilYa = 0
 
@@ -291,8 +294,11 @@ public struct PropositionAjout: Equatable, Sendable, Identifiable {
         let g = Swift.min(2000, Swift.max(1, MathJS.arrondi(g))), k = grammes > 0 ? g / grammes : 0
         func r(_ x: Double) -> Double { MathJS.arrondi(x * k * 10) / 10 }
         return PropositionAjout(id: id, nom: nom, grammes: g, repas: repas, kcal: MathJS.arrondi(kcal * k), proteines: r(proteines), glucides: r(glucides), lipides: r(lipides),
-                                depuisHistorique: depuisHistorique, ilYa: ilYa)
+                                depuisHistorique: depuisHistorique, depuisReference: depuisReference, ilYa: ilYa)
     }
+
+    /// D'où viennent les valeurs, en clair.
+    public var origine: String { depuisHistorique ? "comme d'habitude" : depuisReference ? RepasDetecte.sourceReference : "estimé par Hector" }
 
     /// L'aliment tel qu'il est noté dans le repas.
     public var aliment: JSONValeur {
@@ -350,9 +356,10 @@ extension OliveAgent {
         return Calculs.repasDuMoment(heure: heure)
     }
 
-    /// La proposition : avec les valeurs de ce que la personne a déjà mangé sous ce nom quand il y en a, sinon avec
-    /// l'estimation de l'IA (bornée : une quantité de 1 g à 2 kg, des valeurs pour 100 g plausibles).
-    public static func proposition(_ d: DemandeAjout, habitudes: Habitudes?, heure: Int, id: Int) -> PropositionAjout? {
+    /// La proposition : avec les valeurs de ce que la personne a déjà mangé sous ce nom quand il y en a, sinon celles de la table
+    /// CIQUAL si c'est sûrement le même aliment (la règle de l'analyse d'un repas), sinon avec l'estimation de l'IA (bornée : une
+    /// quantité de 1 g à 2 kg, des valeurs pour 100 g plausibles).
+    public static func proposition(_ d: DemandeAjout, habitudes: Habitudes?, reference: TableReference? = nil, heure: Int, id: Int) -> PropositionAjout? {
         let nom = Repas.rogner(d.nom)
         guard !nom.isEmpty else { return nil }
         let g = min(2000, max(1, d.grammes.isFinite ? d.grammes : 100))
@@ -361,14 +368,15 @@ extension OliveAgent {
         }
         let k = g / 100
         func borne(_ x: Double, _ haut: Double) -> Double { x.isFinite ? min(haut, max(0, x)) : 0 }
-        let kcal100 = connu?.kcal100 ?? borne(d.kcal100, 900)
-        let p100 = connu?.p100 ?? borne(d.proteines100, 100)
-        let c100 = connu?.c100 ?? borne(d.glucides100, 100)
-        let f100 = connu?.f100 ?? borne(d.lipides100, 100)
+        let sure = connu == nil ? reference?.prendre(nom, estime: borne(d.kcal100, 900))?.aliment : nil
+        let kcal100 = connu?.kcal100 ?? sure?.kcal ?? borne(d.kcal100, 900)
+        let p100 = connu?.p100 ?? sure?.p ?? borne(d.proteines100, 100)
+        let c100 = connu?.c100 ?? sure?.c ?? borne(d.glucides100, 100)
+        let f100 = connu?.f100 ?? sure?.f ?? borne(d.lipides100, 100)
         return PropositionAjout(id: id, nom: connu?.nom ?? nom, grammes: MathJS.arrondi(g), repas: cleRepas(d.repas, heure: heure),
                                 kcal: MathJS.arrondi(kcal100 * k), proteines: MathJS.arrondi(p100 * k * 10) / 10,
                                 glucides: MathJS.arrondi(c100 * k * 10) / 10, lipides: MathJS.arrondi(f100 * k * 10) / 10,
-                                depuisHistorique: connu != nil, ilYa: min(7, max(0, d.ilYa)))
+                                depuisHistorique: connu != nil, depuisReference: sure != nil, ilYa: min(7, max(0, d.ilYa)))
     }
 
     /// Ce que l'outil répond à l'IA, une fois la proposition affichée.

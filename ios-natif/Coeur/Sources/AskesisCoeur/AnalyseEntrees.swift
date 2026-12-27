@@ -302,16 +302,26 @@ extension RepasDetecte {
 
     /// Les entrées trouvées pour l'aliment ajouté : la première (ou celle au même nom dans ta base) lui donne ses valeurs ;
     /// aucune, et il est retiré. Rend le message à montrer quand rien n'a été trouvé.
-    public mutating func finirAjout(_ id: Int, propositions: [EntreeIA]) -> String {
+    /// - Parameter reference: la table CIQUAL (l'app native) : sans aliment de ta base au même nom, l'entrée qui est sûrement cet aliment
+    ///   lui donne ses valeurs, avant une entrée seulement proche (« fromage » n'est pas ton « fromage blanc 0 % »), et même sans
+    ///   réseau. `nil` : les règles de l'appli web.
+    public mutating func finirAjout(_ id: Int, propositions trouvees: [EntreeIA], reference: TableReference? = nil) -> String {
         guard let i = aliments.firstIndex(where: { $0.id == id }) else { return "" }
+        let nom = aliments[i].nom, cle = Calculs.normaliserRecherche(.texte(nom))
+        let propositions = reference == nil ? trouvees : Self.aProposer(nom, kcal: 0, reference: reference, trouvees: trouvees)
         if propositions.isEmpty {
-            let nom = aliments[i].nom
             aliments.remove(at: i)
             return "Rien trouvé pour « \(nom) ». Essaie un autre nom."
         }
         aliments[i].propositions = propositions
-        let cle = Calculs.normaliserRecherche(.texte(aliments[i].nom))
-        aliments[i].appliquer(propositions.first { $0.dansTaBase && Calculs.normaliserRecherche(.texte($0.nom)) == cle } ?? propositions[0])
+        if let e = trouvees.first(where: { $0.dansTaBase && Calculs.normaliserRecherche(.texte($0.nom)) == cle }) {
+            aliments[i].appliquer(e)
+        } else if let sure = reference?.prendre(nom) {
+            aliments[i].appliquerReference(Self.entree(sure), nomIA: nom)
+            aliments[i].nouveau = false                             // il est dans la table : rien à créer dans ta base
+        } else {
+            aliments[i].appliquer(trouvees.first ?? propositions[0])
+        }
         aliments[i].cherche = true
         return ""
     }

@@ -254,7 +254,7 @@ private struct CarteAjoutOlive: View {
                 Button("OK") { if let g = Double(texte.replacingOccurrences(of: ",", with: ".")) { taper(g) } }
                 Button("Annuler", role: .cancel) {}
             }
-            Text(proposition.macros + (proposition.depuisHistorique ? " · comme d'habitude" : " · estimé par Hector"))
+            Text("\(proposition.macros) · \(proposition.origine)")
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.gris)
             HStack(spacing: 10) {

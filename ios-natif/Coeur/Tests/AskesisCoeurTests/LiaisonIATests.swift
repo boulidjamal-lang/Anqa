@@ -4,8 +4,9 @@ import XCTest
 /// La liaison entre la réponse de l'IA et les valeurs comptées (`LiaisonIA.swift`) et la table CIQUAL
 /// (`ReferenceAliments.swift`), mises au point sur les réponses de Gemma à 295 repas aux valeurs connues.
 final class LiaisonIATests: XCTestCase {
-    /// `top` : les trois entrées les plus proches (code, score, même aliment ou non) ; `pris` : celle qui est prise d'office.
-    struct Vecteur: Decodable { let nom: String; let top: [[Double]]; let pris: Int? }
+    /// `top` : les trois entrées les plus proches (code, score, même aliment ou non) ; `pris` : celle qui est prise d'office ;
+    /// `propose` : les trois proposées, avec les calories que Gemma a données pour ce nom (0 : aucune).
+    struct Vecteur: Decodable { let nom: String; let top: [[Double]]; let pris: Int?; let kcal: Double; let propose: [Int] }
 
     /// Le moteur Swift trouve exactement les mêmes aliments, avec les mêmes scores, que le prototype du banc d'essai,
     /// sur plus de mille noms (ceux que Gemma a appris ou donnés, et des aliments courants).
@@ -19,7 +20,8 @@ final class LiaisonIATests: XCTestCase {
             XCTAssertEqual(r.map(\.aliment.code), v.top.map { Int($0[0]) }, v.nom)
             XCTAssertEqual(r.map(\.meme), v.top.map { $0[2] == 1 }, v.nom)
             for (a, b) in zip(r.map(\.score), v.top.map { $0[1] }) { XCTAssertEqual(a, b, accuracy: 1e-5, v.nom) }
-            XCTAssertEqual(cinq.first { $0.score >= RepasDetecte.seuilReference && $0.meme }?.aliment.code, v.pris, v.nom)
+            XCTAssertEqual(table.prendre(v.nom)?.aliment.code, v.pris, v.nom)
+            XCTAssertEqual(table.proposer(v.nom, kcal: v.kcal).map(\.aliment.code), v.propose, v.nom)
         }
     }
 
@@ -27,7 +29,14 @@ final class LiaisonIATests: XCTestCase {
 
     func testLaTableEstLue() throws {
         let table = try XCTUnwrap(TableReference.ciqual)
-        XCTAssertEqual(table.entrees.count, 3170)
+        XCTAssertEqual(table.entrees.count, 3166)
+        // Une macro que la table ne donne pas est déduite, pas comptée à zéro : le melon n'est pas à 5 kcal, le pecorino a des protéines.
+        let melon = try XCTUnwrap(table.entrees.first { $0.aliment.nom == "Melon, pulpe, cru, prélevé à la Martinique" }?.aliment)
+        XCTAssertEqual(melon.kcal, 49.2, accuracy: 0.2)
+        XCTAssertEqual(melon.c, 11.1, accuracy: 0.05)
+        let pecorino = try XCTUnwrap(table.entrees.first { $0.aliment.nom == "Pecorino" }?.aliment)
+        XCTAssertEqual(pecorino.p, 32.3, accuracy: 0.05)
+        XCTAssertEqual(pecorino.kcal, 388.4, accuracy: 0.5)
     }
 
     func testCuissonEtMorceau() {
@@ -50,17 +59,14 @@ final class LiaisonIATests: XCTestCase {
     }
 
     /// Ce que l'app compte d'office pour un nom : l'entrée de CIQUAL, ou rien (l'estimation de l'IA).
-    private func pris(_ nom: String) -> String? {
-        TableReference.ciqual?.chercher(nom, nombre: 5).first { $0.score >= RepasDetecte.seuilReference && $0.meme }?.aliment.nom
-    }
+    private func pris(_ nom: String) -> String? { TableReference.ciqual?.prendre(nom)?.aliment.nom }
 
     func testSeulLeMemeAlimentEstPris() {
         // Le mot qui manque à l'entrée change l'aliment : elle est seulement proposée.
         for nom in ["pain de viande", "riz et haricots rouges", "fromage frais", "salade de bœuf aux pommes", "patate douce cuite à l'huile",
                     "pâtes au pesto", "carottes à la coréenne", "cola sans sucre"] { XCTAssertNil(pris(nom), nom) }
         // Ce que l'entrée a de particulier aussi.
-        for nom in ["thé", "café", "omelette", "sorbet cassis", "faisselle", "lentilles", "noix", "coriandre", "bœuf cuit",
-                    "poitrine de porc"] { XCTAssertNil(pris(nom), nom) }
+        for nom in ["omelette", "sorbet cassis", "faisselle", "lentilles", "coriandre", "bœuf cuit", "poitrine de porc"] { XCTAssertNil(pris(nom), nom) }
         XCTAssertEqual(pris("vin blanc"), "Vin blanc (sec)")
         XCTAssertEqual(pris("vin blanc mousseux"), "Vin blanc mousseux")
         XCTAssertEqual(pris("boulettes de bœuf"), "Boeuf, boulettes cuites")
@@ -73,6 +79,54 @@ final class LiaisonIATests: XCTestCase {
         XCTAssertEqual(pris("steak haché 5\u{202F}%"), "Boeuf, steak haché 5% MG, cuit")
         XCTAssertEqual(pris("fromage blanc 0 %"), "Fromage blanc nature, 0% MG")
         XCTAssertEqual(pris("soupe de tomates"), "Soupe à la tomate, préemballée à réchauffer")
+    }
+
+    func testLesNomsDeTousLesJours() {
+        // La table les range sous un autre mot, ou au singulier.
+        for (nom, entree) in ["baguette": "Pain, baguette, courante", "blettes": "Bette ou blette, crue", "mandarine": "Clémentine ou Mandarine, pulpe, crue",
+                              "spaghettis": "Pâtes sèches standard, cuites, non salées", "tagliatelles": "Pâtes sèches standard, cuites, non salées",
+                              "steaks hachés": "Boeuf, steak haché, cuit (aliment moyen)", "coca": "Cola, sucré", "coca zéro": "Cola, non sucré, avec édulcorants",
+                              "bavette": "Boeuf, bavette d'aloyau, grillée/poêlée", "gambas grillées": "Crevette, cuite",
+                              "pâte à tartiner": "Pâte à tartiner chocolat et noisette", "nutella": "Pâte à tartiner chocolat et noisette"] {
+            XCTAssertEqual(pris(nom), entree, nom)
+        }
+        // Dit seul, l'ordinaire ; avec un mot de plus, non.
+        XCTAssertEqual(pris("riz"), "Riz blanc, cuit, non salé")
+        XCTAssertNil(pris("riz frit"))
+        XCTAssertEqual(pris("purée maison"), "Pomme de terre, purée (aliment moyen)")
+        XCTAssertNotEqual(pris("purée de carottes"), "Pomme de terre, purée (aliment moyen)")
+        XCTAssertEqual(pris("noix"), "Noix, séchée, cerneaux")
+        XCTAssertNotEqual(pris("noix de coco"), "Noix, séchée, cerneaux")
+        XCTAssertEqual(pris("thé"), "Thé infusé, non sucré")
+        XCTAssertNil(pris("thé à la menthe"))
+        XCTAssertEqual(pris("patates douces"), "Patate douce, crue")
+        XCTAssertNotEqual(pris("crème de marrons"), "Châtaigne ou Marron, appertisé")
+    }
+
+    func testLesSauces() {
+        // Un produit, toujours le même : la table. Une recette, ou « sauce » sans plus : l'IA, qui la voit.
+        XCTAssertEqual(pris("sauce soja"), "Sauce soja, préemballée")
+        XCTAssertEqual(pris("sauce tartare"), "Sauce tartare, préemballée")
+        XCTAssertEqual(pris("pesto"), "Sauce pesto, préemballée")
+        for nom in ["sauce", "sauce maison", "sauce à la crème", "sauce curry", "sauce au yaourt", "sauce tomate", "sauce bolognaise"] {
+            XCTAssertNil(pris(nom), nom)
+            XCTAssertTrue(TableReference.ciqual?.proposer(nom).first?.aliment.nom.hasPrefix("Sauce") ?? false, nom)
+        }
+        // Plus loin dans le nom, une garniture.
+        XCTAssertEqual(premier("poulet sauce curry")?.hasPrefix("Poulet"), true)
+    }
+
+    func testLesPropositionsSuiventLesCaloriesVues() throws {
+        let table = try XCTUnwrap(TableReference.ciqual)
+        func premiere(_ nom: String, _ kcal: Double = 0) -> String? { table.proposer(nom, kcal: kcal).first?.aliment.nom }
+        // « Poulet » à 165 kcal n'est pas une escalope panée (339) ; à 330, si.
+        XCTAssertEqual(premiere("poulet", 165), "Poulet, cuisse, viande, rôti/cuit au four")
+        XCTAssertEqual(premiere("poulet", 330), "Poulet, escalope panée")
+        XCTAssertEqual(premiere("crème fraîche", 300), "Crème de lait, 30% MG, épaisse, rayon frais")
+        // Sans estimation : l'entrée prise d'office d'abord, et ce qui lui ressemble.
+        XCTAssertEqual(table.proposer("thé").map(\.aliment.kcal).max() ?? 99, 5, accuracy: 5)
+        XCTAssertEqual(premiere("coca zéro"), "Cola, non sucré, avec édulcorants")
+        XCTAssertEqual(table.proposer("Zzzxqw").count, 0)
     }
 
     func testVuDansUneAssietteCestCuit() {
@@ -193,11 +247,54 @@ final class LiaisonIATests: XCTestCase {
     }
 
     func testUneEntreeProcheEstProposeePasPrise() {
-        var r = repas([aliment("pain de viande", kcal: 233), aliment("thé", kcal: 1)])
+        var r = repas([aliment("pain de viande", kcal: 233), aliment("sauce à la crème", kcal: 150)])
         r.lier(reference: TableReference.ciqual, enLigne: [:])
-        XCTAssertEqual(r.aliments.map(\.kcal100), [233, 1])
+        XCTAssertEqual(r.aliments.map(\.kcal100), [233, 150])
         XCTAssertEqual(r.aliments.map(\.source), [nil, nil])
         XCTAssertEqual(r.aliments[0].propositions.first?.nom, "Pain (aliment moyen)")
+    }
+
+    func testTonAlimentAuNomProcheEstProposeEnPremier() {
+        let miens = [entree("Blanc de poulet", 121, source: "Déjà mangé"), entree("Poulet rôti", 215), entree("Nuggets de poulet", 260)]
+        var r = repas([aliment("Poulet", kcal: 165)])
+        r.lier(reference: TableReference.ciqual, enLigne: [0: miens + [entree("Poulet fumé", 160, source: "Aliments partagés")]])
+        // Rien au même nom : l'IA compte, et l'écran (trois propositions au plus) montre d'abord le tien, au plus près de ses calories.
+        XCTAssertEqual(r.aliments[0].kcal100, 165)
+        XCTAssertEqual(r.lignes[0].autres.map(\.nom), ["Poulet rôti", "Poulet, cuisse, viande, rôti/cuit au four", "Poulet, cuisse, viande, bouilli/cuit à l'eau"])
+        // Touché, il donne ses valeurs.
+        r.proposer(0, r.lignes[0].autres[0].rang)
+        XCTAssertEqual(r.aliments[0].kcal100, 215)
+        XCTAssertEqual(r.aliments[0].source, "Ta base")
+        // Un aliment à toi qui n'a qu'un mot sur trois en commun, ou aux calories invraisemblables, reste derrière.
+        var loin = repas([aliment("Poulet", kcal: 165)])
+        loin.lier(reference: TableReference.ciqual, enLigne: [0: [entree("Sandwich poulet crudités", 230), entree("Bouillon de poulet", 5)]])
+        XCTAssertTrue(loin.lignes[0].autres.allSatisfy { $0.nom.hasPrefix("Poulet, ") })
+        XCTAssertTrue(loin.aliments[0].propositions.contains { $0.nom == "Sandwich poulet crudités" })
+    }
+
+    func testUnOubliAjouteParSonNomSuitLaMemeRegle() {
+        func ajoute(_ nom: String, _ trouvees: [EntreeIA], reference: TableReference? = .ciqual) -> (AlimentDetecte?, String) {
+            var r = repas([])
+            let id = r.ajouterAttente(nom: nom)!
+            let message = r.finirAjout(id, propositions: trouvees, reference: reference)
+            return (r.aliments.first, message)
+        }
+        let blanc = entree("Fromage blanc 0 %", 47)
+        // Ton aliment au même nom d'abord ; sinon la table si c'est le même, avant un des tiens seulement proche.
+        XCTAssertEqual(ajoute("Fromage", [blanc, entree("fromage", 360)]).0?.kcal100, 360)
+        let fromage = ajoute("Fromage", [blanc]).0
+        XCTAssertEqual(fromage?.nom, "Fromage")
+        XCTAssertEqual(fromage?.kcal100, 338)
+        XCTAssertEqual(fromage?.source, "CIQUAL (Anses)")
+        XCTAssertEqual(fromage?.nouveau, false)
+        XCTAssertEqual(fromage?.cherche, true)
+        // Sans réseau, la table répond : l'aliment lui-même, ou le plus proche (son nom se voit).
+        XCTAssertEqual(ajoute("huile d'olive", []).0?.kcal100, 900)
+        XCTAssertEqual(ajoute("crème fraîche", []).0?.nom.hasPrefix("Crème de lait"), true)
+        XCTAssertEqual(ajoute("Zzzxqw", []).1, "Rien trouvé pour « Zzzxqw ». Essaie un autre nom.")
+        // Les règles de l'appli web, sans la table : la première trouvée.
+        XCTAssertEqual(ajoute("Fromage", [blanc], reference: nil).0?.nom, "Fromage blanc 0 %")
+        XCTAssertEqual(ajoute("Fromage", [], reference: nil).1, "Rien trouvé pour « Fromage ». Essaie un autre nom.")
     }
 
     func testUnPlatMaisonPrendLaMoyenneCIQUAL() {

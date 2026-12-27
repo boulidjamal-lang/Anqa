@@ -343,12 +343,12 @@ public final class ModeleAnalyseIA {
         oublis = detecte.oublis
     }
 
-    /// Un oubli s'ajoute par son nom, cherché d'abord dans ta base (`ajouterAlimentIA`).
+    /// Un oubli s'ajoute par son nom, cherché d'abord dans ta base, puis dans la table CIQUAL (`ajouterAlimentIA`).
     public func ajouterParNom(_ saisi: String) async {
         guard let id = detecte.ajouterAttente(nom: saisi) else { return }
         messageAjout = ""
         let propositions = await application.recherche?.candidats(Repas.rogner(saisi)) ?? []
-        messageAjout = detecte.finirAjout(id, propositions: propositions)
+        messageAjout = detecte.finirAjout(id, propositions: propositions, reference: TableReference.ciqual)
         oublis = detecte.oublis
     }
 

@@ -11,12 +11,13 @@ import Foundation
 ///   n'a pas appris les valeurs (Apple Intelligence). Une entrée seulement proche faisait l'inverse : « pain de viande »
 ///   compté comme du pain, « patate douce » comme des pommes de terre, « thé » comme des feuilles de thé.
 ///   Sans cuisson dans le nom, une entrée crue aux calories à plus d'un facteur 2 de l'estimation n'est pas prise.
+///   Un aliment ajouté par son nom et une carte d'Hector suivent la même règle.
 /// - Plus de second appel à l'IA pour choisir une entrée de la base : il ne rendait pas les valeurs plus justes, prenait
 ///   plusieurs secondes et pouvait se tromper d'aliment (une souris d'agneau pour du poulet). Les autres entrées
 ///   restent proposées, à un toucher.
 extension RepasDetecte {
     /// Le score à partir duquel un aliment de CIQUAL est pris pour l'aliment reconnu (réglé sur le banc d'essai).
-    public static let seuilReference = 0.7
+    public static let seuilReference = TableReference.seuil
     /// Un aliment de ta base au même nom n'est pris que si ses calories restent à moins d'un facteur 2 de l'estimation.
     public static let ecartMaxBase = 2.0
 
@@ -30,21 +31,13 @@ extension RepasDetecte {
         preparerRecherche()
         for i in aliments.indices {
             if !aliments[i].ramene { aliments[i].grammes = aliments[i].estime }
-            let nomIA = aliments[i].nomIA ?? aliments[i].nom
-            // Les trois entrées les plus proches sont proposées ; seule celle qui est sûrement le même aliment est prise d'office.
-            let proches = reference?.chercher(nomIA, nombre: 5) ?? []
-            let sure = proches.first { $0.score >= Self.seuilReference && $0.meme }
-            var entreesRef = proches.prefix(3).map(Self.entree)
-            if let sure, !proches.prefix(3).contains(sure) { entreesRef.append(Self.entree(sure)) }
+            let nomIA = aliments[i].nomIA ?? aliments[i].nom, estime = aliments[i].estimeIA?.kcal100 ?? 0
             let trouvees = enLigne[aliments[i].id] ?? []
-            aliments[i].propositions = Array((entreesRef + trouvees).prefix(8))
+            aliments[i].propositions = Self.aProposer(nomIA, kcal: estime, reference: reference, trouvees: trouvees)
             let cle = Calculs.normaliserRecherche(.texte(nomIA))
-            let estime = aliments[i].estimeIA?.kcal100 ?? 0
             if let e = trouvees.first(where: { $0.dansTaBase && Calculs.normaliserRecherche(.texte($0.nom)) == cle && Self.plausible($0.kcal100, estime) }) {
                 aliments[i].appliquer(e)
-            } else if let sure, !(sure.cru && !TableReference.cuissonPrecisee(nomIA) && !Self.plausible(sure.aliment.kcal, estime)) {
-                // Sans cuisson dans le nom, une entrée crue aux calories trop loin de l'estimation n'est pas prise :
-                // des carottes à 100 kcal sont glacées, pas crues (40).
+            } else if let sure = reference?.prendre(nomIA, estime: estime) {
                 aliments[i].appliquerReference(Self.entree(sure), nomIA: nomIA)
             } else {
                 aliments[i].creerDepuisEstimation()
@@ -53,8 +46,26 @@ extension RepasDetecte {
         terminerRecherche()
     }
 
+    /// Les entrées à proposer sous un aliment, de la plus utile à la moins utile : le tien qui lui ressemble le plus (l'écran n'en
+    /// montre que trois : derrière ceux de CIQUAL, il ne s'y voyait jamais), les trois de CIQUAL qui vont le mieux, puis le reste
+    /// de la recherche.
+    static func aProposer(_ nom: String, kcal: Double, reference: TableReference?, trouvees: [EntreeIA]) -> [EntreeIA] {
+        let miens = trouvees.filter { $0.aToi && AnalyseIA.proche(nom, $0.nom) >= 0.5 && plausible($0.kcal100, kcal) }
+        func ecart(_ e: EntreeIA) -> Double { kcal > 0 && e.kcal100 > 0 ? abs(log2(e.kcal100 / kcal)) : 0 }
+        let mien = miens.enumerated().min { a, b in
+            let pa = AnalyseIA.proche(nom, a.element.nom), pb = AnalyseIA.proche(nom, b.element.nom)
+            if pa != pb { return pa > pb }
+            return ecart(a.element) != ecart(b.element) ? ecart(a.element) < ecart(b.element) : a.offset < b.offset
+        }?.element
+        var table = reference?.proposer(nom, kcal: kcal) ?? []
+        if let sure = reference?.prendre(nom), !table.contains(sure) { table.append(sure) }
+        var vus: Set<String> = []
+        return Array(((mien.map { [$0] } ?? []) + table.map(entree) + trouvees)
+            .filter { vus.insert("\(Calculs.normaliserRecherche(.texte($0.nom))) \($0.kcal100)").inserted }.prefix(8))
+    }
+
     /// Un aliment de CIQUAL parmi les entrées proposées.
-    private static func entree(_ r: ReferenceTrouvee) -> EntreeIA {
+    static func entree(_ r: ReferenceTrouvee) -> EntreeIA {
         EntreeIA(nom: r.aliment.nom, kcal100: MathJS.arrondi(r.aliment.kcal), p100: AnalyseIA.arrondi1(r.aliment.p),
                  c100: AnalyseIA.arrondi1(r.aliment.c), f100: AnalyseIA.arrondi1(r.aliment.f),
                  source: sourceReference, enLigne: false, dansTaBase: false)
@@ -68,6 +79,11 @@ extension RepasDetecte {
         guard estime > 0, kcal > 0 else { return true }
         return kcal / estime <= ecartMaxBase && estime / kcal <= ecartMaxBase
     }
+}
+
+extension EntreeIA {
+    /// Un aliment à toi : de ta base, ou déjà mangé.
+    var aToi: Bool { ["perso", "historique"].contains { source.hasPrefix(AnalyseIA.sourcesLisibles[$0] ?? "—") } }
 }
 
 extension AlimentDetecte {

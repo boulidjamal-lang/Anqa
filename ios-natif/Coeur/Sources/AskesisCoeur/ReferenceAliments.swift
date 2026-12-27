@@ -1,8 +1,9 @@
 import Foundation
 
-/// Un aliment de la table de référence : la table CIQUAL de l'Anses (2020, licence ouverte Etalab), 3 170 aliments
+/// Un aliment de la table de référence : la table CIQUAL de l'Anses (2020, licence ouverte Etalab), 3 166 aliments
 /// génériques nommés en français, avec leurs calories et macros pour 100 g. Quand la table ne donne pas les calories,
-/// elles sont recalculées d'après les nutriments (4 / 4 / 9 kcal par gramme, fibres et alcool compris).
+/// elles sont recalculées d'après les nutriments (4 / 4 / 9 kcal par gramme, fibres et alcool compris) ; une macro inconnue
+/// se déduit de l'eau et du reste (comptée à zéro, elle donnait un melon à 5 kcal).
 public struct AlimentReference: Equatable, Sendable, Decodable {
     public let code: Int
     public let nom: String
@@ -33,7 +34,8 @@ public struct ReferenceTrouvee: Equatable, Sendable {
 /// - le score : les mots en commun, pondérés par leur rareté dans la table, plus 0,3 si le mot principal est le même des
 ///   deux côtés, moins 0,25 si le deuxième mot de l'entrée manque (« pomme » n'est pas « pomme de terre ») et moins 0,3
 ///   par forme transformée non demandée (« pomme » n'est pas « pomme sèche », ni « thé » des feuilles de thé à 232 kcal) ;
-/// - `meme` : seule une entrée qui a tous les mots du nom est prise d'office ; les autres sont seulement proposées.
+/// - `meme` : seule une entrée qui a tous les mots du nom est prise d'office ; les autres sont seulement proposées. Jamais pour un
+///   nom trop vague (« sauce »), ni pour une sauce qui se fait de mille façons (« Sauce à la crème »).
 public final class TableReference: @unchecked Sendable {
     /// La table CIQUAL, lue une fois.
     public static let ciqual: TableReference? = {
@@ -52,6 +54,8 @@ public final class TableReference: @unchecked Sendable {
         let teteMots: Set<String>
         /// Ce qu'elle a de particulier et que le nom doit dire.
         let garniture: Set<String>
+        /// Une sauce qui se fait de mille façons (« Sauce au curry »), à la différence d'un produit (« Sauce soja »).
+        let recette: Bool
         let longueur: Int
         /// Un aliment qui ne se mange guère cru (viande, poisson, œuf, céréale, légume sec).
         var aCuire: Bool { aliment.p >= 10 || aliment.kcal >= 250 }
@@ -70,7 +74,7 @@ public final class TableReference: @unchecked Sendable {
             let ensemble = Set(ms)
             entrees.append(Entree(aliment: a, mots: ensemble, tete: tete.first, cuissons: MotsAliment.cuissons(ensemble),
                                   morceaux: MotsAliment.morceaux(ensemble), teteMots: Set(tete.prefix(2)),
-                                  garniture: MotsAliment.garniture(a.nom), longueur: a.nom.unicodeScalars.count))
+                                  garniture: MotsAliment.garniture(a.nom), recette: MotsAliment.recette(a.nom), longueur: a.nom.unicodeScalars.count))
             for m in ensemble { documents[m, default: 0] += 1 }
         }
         let n = Double(aliments.count)
@@ -88,10 +92,10 @@ public final class TableReference: @unchecked Sendable {
 
     /// Les entrées les plus proches d'un nom, de la plus proche à la plus lointaine.
     public func chercher(_ nom: String, nombre: Int = 5) -> [ReferenceTrouvee] {
-        let (principaux, secondaires, dus) = MotsAliment.motsRequete(nom)
+        let (principaux, secondaires, dus, tetes) = MotsAliment.motsRequete(nom)
         guard let principal = principaux.first else { return [] }
         let ensemblePrincipaux = Set(principaux)
-        let ms = ensemblePrincipaux.union(secondaires)
+        let ms = ensemblePrincipaux.union(secondaires), vague = ms.isSubset(of: MotsAliment.vagues)
         let cuissonNom = MotsAliment.cuissons(ms), morceauNom = MotsAliment.morceaux(ms)
         var vus: Set<Int> = []
         for m in ms { for i in index[m] ?? [] { vus.insert(i) } }
@@ -99,7 +103,7 @@ public final class TableReference: @unchecked Sendable {
         var trouves: [(score: Double, i: Int)] = []
         for i in vus {
             let e = entrees[i]
-            guard let tete = e.tete, ensemblePrincipaux.contains(tete) else { continue }
+            guard let tete = e.tete, tetes.contains(tete) else { continue }
             guard MotsAliment.cuissonsCompatibles(cuissonNom, e.cuissons) else { continue }
             if !morceauNom.isEmpty && !e.morceaux.isEmpty && morceauNom.isDisjoint(with: e.morceaux) { continue }
             if e.cuissons.contains("cru") && !cuissonNom.contains("cru") && e.aCuire { continue }
@@ -119,13 +123,47 @@ public final class TableReference: @unchecked Sendable {
         return trouves.prefix(nombre).map { t in
             let e = entrees[t.i]
             return ReferenceTrouvee(aliment: e.aliment, score: t.score, cru: e.cuissons.contains("cru"),
-                                    meme: dus.isSubset(of: e.mots) && e.garniture.isSubset(of: ms))
+                                    meme: !vague && !e.recette && dus.isSubset(of: e.mots) && e.garniture.isSubset(of: ms))
         }
+    }
+
+    /// Le score à partir duquel une entrée est prise pour l'aliment nommé (réglé sur le banc d'essai).
+    public static let seuil = 0.7
+
+    /// L'entrée qui est sûrement cet aliment : la plus proche au score suffisant et qui soit le même ; sinon rien.
+    public func prendre(_ nom: String) -> ReferenceTrouvee? { chercher(nom).first { $0.score >= Self.seuil && $0.meme } }
+
+    /// Celle dont on compte les valeurs pour un aliment nommé par l'IA, qui l'estime à `estime` kcal pour 100 g (0 : pas d'estimation).
+    /// Sans cuisson dans le nom, une entrée crue aux calories à plus d'un facteur 2 de l'estimation n'est pas prise : des carottes
+    /// à 100 kcal sont glacées, pas crues (40).
+    public func prendre(_ nom: String, estime: Double) -> ReferenceTrouvee? {
+        guard let r = prendre(nom) else { return nil }
+        return r.cru && !Self.cuissonPrecisee(nom) && !RepasDetecte.plausible(r.aliment.kcal, estime) ? nil : r
+    }
+
+    /// Ce qu'enlève à une entrée proposée un facteur 2 entre ses calories et celles que l'IA a vues.
+    static let poidsCalories = 0.3
+
+    /// Les entrées à proposer sous un aliment, de la plus utile à la moins utile : le nom, et les calories que l'IA a vues (« poulet »
+    /// à 165 kcal : une cuisse rôtie, pas une escalope panée à 339). Sans estimation : celles de l'entrée prise d'office, sinon la
+    /// médiane des entrées proches. Ne change rien à ce qui est pris d'office.
+    public func proposer(_ nom: String, kcal: Double = 0, nombre: Int = 3) -> [ReferenceTrouvee] {
+        let proches = chercher(nom, nombre: 20)
+        guard !proches.isEmpty else { return [] }
+        let valeurs = proches.map(\.aliment.kcal).sorted(), milieu = valeurs.count / 2
+        let mediane = valeurs.count % 2 == 1 ? valeurs[milieu] : (valeurs[milieu - 1] + valeurs[milieu]) / 2
+        let vu = kcal > 0 ? kcal : prendre(nom)?.aliment.kcal ?? mediane
+        // Sous 5 kcal, les calories se valent (un café à 1 ou à 4). À égalité, l'ordre de `chercher`.
+        let notees = proches.enumerated().map { k, r -> (note: Double, rang: Int, r: ReferenceTrouvee) in
+            let note = r.score - Self.poidsCalories * abs(log2(max(r.aliment.kcal, 5) / max(vu, 5)))
+            return ((note * 1e9).rounded() / 1e9, k, r)
+        }
+        return notees.sorted { $0.note != $1.note ? $0.note > $1.note : $0.rang < $1.rang }.prefix(nombre).map(\.r)
     }
 
     /// Le nom dit-il comment l'aliment est préparé (cru, cuit, frit, grillé…) ?
     public static func cuissonPrecisee(_ nom: String) -> Bool {
-        let (principaux, secondaires, _) = MotsAliment.motsRequete(nom)
+        let (principaux, secondaires, _, _) = MotsAliment.motsRequete(nom)
         return !MotsAliment.cuissons(Set(principaux).union(secondaires)).isEmpty
     }
 }
@@ -135,11 +173,39 @@ public final class TableReference: @unchecked Sendable {
 enum MotsAliment {
     static let vides: Set<String> = Set(("de du des la le les l d au aux a en et ou avec un une pour sur type aliment moyen nd ns sauf "
         + "preemballe preemballee maison fait facon style a base partie").split(separator: " ").map(String.init))
-    static let synonymes: [String: String] = [
-        "steak": "boeuf steak", "bifteck": "boeuf steak", "entrecote": "boeuf entrecote", "hamburger": "hamburger",
-        "pates": "pates seches standard", "spaghetti": "pates seches standard", "tagliatelle": "pates seches standard",
-        "penne": "pates seches standard", "coquillettes": "pates seches standard", "macaroni": "pates seches standard",
-        "frites": "frites pomme de terre", "patate": "pomme de terre", "ketchup": "ketchup", "nuggets": "poulet nuggets"]
+    /// Noms courants que la table range sous un autre mot principal, au pluriel aussi (« spaghettis »).
+    static let synonymes: [String: String] = {
+        var d = ["steak": "boeuf steak", "bifteck": "boeuf steak", "entrecote": "boeuf entrecote", "hamburger": "hamburger",
+                 "pates": "pates seches standard", "frites": "frites pomme de terre", "patate": "pomme de terre", "ketchup": "ketchup",
+                 "nuggets": "poulet nuggets", "zero": "non sucre edulcorants", "light": "non sucre edulcorants"]
+        for p in ["spaghetti", "tagliatelle", "penne", "coquillette", "macaroni", "farfalle", "fusilli", "fettuccine", "linguine",
+                  "rigatoni", "conchiglie"] { d[p] = "pates seches standard" }
+        return d
+    }()
+    /// Les mêmes par racine, sauf « pates » (« pâte » n'est pas « pâtes ») et « frites ».
+    private static let parRacine = Dictionary(uniqueKeysWithValues: synonymes.filter { $0.key != "pates" && $0.key != "frites" }.map { (racine($0.key), $0.value) })
+    /// De même, mais seulement au début du nom (« crème de marrons » n'est pas « châtaigne ») : la table écrit « Bette ou blette »,
+    /// « Boeuf, bavette », « Pain, baguette ».
+    private static let enTete: [String: String] = Dictionary(uniqueKeysWithValues: [
+        "baguette": "pain baguette", "pita": "pain pita", "blette": "bette blette", "clementine": "clementine mandarine",
+        "mandarine": "clementine mandarine", "marron": "chataigne marron", "colin": "lieu colin",
+        "calamar": "calmar calamar encornet", "calmar": "calmar calamar encornet", "encornet": "calmar calamar encornet",
+        "gambas": "crevette", "maki": "sushi maki", "sushi": "sushi maki", "kebab": "sandwich grec kebab", "pak": "chou chinois pak",
+        "coleslaw": "salade chou coleslaw", "cappuccino": "cafe cappuccino", "infusion": "tisane", "coca": "cola",
+        "soda": "boisson gazeuse sucre", "bleuet": "myrtille", "boulgour": "boulgour ble", "bulgur": "boulgour ble", "chevre": "fromage chevre",
+        "bavette": "boeuf bavette", "onglet": "boeuf onglet", "rumsteck": "boeuf rumsteck", "rumsteak": "boeuf rumsteck",
+        "faux": "boeuf faux", "rosbif": "boeuf rosbif", "vinaigrette": "sauce vinaigrette", "pesto": "sauce pesto",
+        "bechamel": "sauce bechamel", "aioli": "sauce aioli", "margarine": "matiere grasse vegetale margarine",
+        "nutella": "pate tartiner chocolat noisette"].map { (racine($0.key), $0.value) })
+    /// Et quand le nom ne dit rien de plus que « cuit » : l'ordinaire (« riz » est du riz blanc, « purée » de la purée de pommes de terre).
+    private static let seuls: [String: String] = Dictionary(uniqueKeysWithValues: [
+        "riz": "riz blanc", "puree": "pomme de terre puree", "noix": "noix cerneaux seches", "semoule": "semoule ble dur",
+        "huile": "huile vegetale", "sucre": "sucre blanc", "chips": "chips pomme de terre", "creme": "creme lait",
+        "cafe": "cafe non instantane non sucre pret boire", "the": "the infuse non sucre"].map { (racine($0.key), $0.value) })
+    /// « Crème fraîche », « crème liquide » : la « Crème de lait » de la table, ni un dessert ni une crème de marrons.
+    private static let cremes = Set(["fraiche", "liquide", "epaisse", "legere", "entiere", "fleurette"].map(racine))
+    /// Trop vague pour être sûr : une sauce va de 38 à 518 kcal, « Sauce (aliment moyen) » n'en dit rien.
+    static let vagues = Set(["sauce"].map(racine))
     /// Ce que ces synonymes ajoutent d'office n'a pas à être dit par le nom (« spaghetti » : des pâtes sèches ordinaires).
     static let dOffice: Set<String> = ["seches", "standard"]
     /// « pâtes nature » : l'entrée n'a pas à le dire.
@@ -169,11 +235,11 @@ enum MotsAliment {
                                                   "aile": "aile", "manchon": "aile", "aileron": "aile"]
     static let morceauDe: [String: String] = Dictionary(uniqueKeysWithValues: morceauxBruts.map { (racine($0.key), $0.value) })
     /// Les formes transformées, à éviter quand le nom ne les demande pas (« Thé, feuille », « Noix, fraîche », « Boeuf, boulettes
-    /// cuites », « Vin blanc mousseux », « Poitrine de porc demi-sel »).
+    /// cuites », « Vin blanc mousseux », « Poitrine de porc demi-sel », « Sauce végétale type bolognaise »).
     static let transformes: Set<String> = Set(["frais", "fraiche", "feuille", "graine", "germe", "germee", "fume", "fumee", "puree", "fourre",
                                                "fourree", "cone", "moulu", "seche", "seches", "sec", "deshydrate", "poudre", "confit", "appertise", "sirop",
                                                "lyophilise", "concentre", "instantane", "reconstitue", "deshydratee", "boulettes", "mousseux",
-                                               "sel"].map(racine))
+                                               "sel", "vegetal", "vegetale"].map(racine))
 
     static func racine(_ mot: String) -> String {
         var m = Array(mot.unicodeScalars)
@@ -206,7 +272,8 @@ enum MotsAliment {
     }
 
     /// Les mots d'un nom, sans les mentions. « sans sucre » n'en fait qu'un (« cola sans sucre » n'est pas « Cola, sucré,
-    /// sans caféine »), « 5 % » aussi (« steak haché 5 % » : 155 kcal, 231 pour le steak haché moyen).
+    /// sans caféine »), « 5 % » aussi (« steak haché 5 % » : 155 kcal, 231 pour le steak haché moyen). « Pâte à tartiner » : ce
+    /// qu'elle est, pas une garniture.
     static func elements(_ texte: String) -> [String] {
         let b = bruts(texte)
         var ms: [String] = [], i = 0
@@ -217,6 +284,7 @@ enum MotsAliment {
             } else if b[i] == "sans" {
                 if i + 1 < b.count, ["la", "le", "les", "l"].contains(b[i + 1]) { i += 1 }
                 if i + 1 < b.count, b[i + 1] != "%" { ms.append("sans_" + racine(b[i + 1])); i += 1 }
+            } else if b[i] == "a", i + 1 < b.count, b[i + 1] == "tartiner" {
             } else {
                 ms.append(b[i])
             }
@@ -230,31 +298,59 @@ enum MotsAliment {
     /// Les mots d'un nom de la table.
     static func mots(_ texte: String) -> [String] { elements(texte).filter(garde).map(racine) }
 
-    /// Les mots d'un nom donné par l'IA (synonymes compris) : les principaux, dans l'ordre ; les secondaires (après « à »,
-    /// « au », « avec », « sauce ») ; et ceux que l'entrée doit avoir pour être le même aliment (tous, sauf la cuisson,
-    /// comparée à part).
-    static func motsRequete(_ texte: String) -> (principaux: [String], secondaires: Set<String>, dus: Set<String>) {
-        let ms = elements(texte)
-        var principaux: [String] = [], secondaires: Set<String> = [], dus: Set<String> = [], apres = false
-        for (i, mot) in ms.enumerated() {
-            // « patate » est la pomme de terre, sauf dans « patate douce ».
-            let douce = mot == "patate" && i + 1 < ms.count && (ms[i + 1] == "douce" || ms[i + 1] == "douces")
-            let synonyme = synonymes[mot]
-            for m in (douce ? mot : synonyme ?? mot).split(separator: " ").map(String.init) {
-                if liens.contains(m) { apres = true }
-                guard garde(m) else { continue }
-                let r = racine(m)
-                if apres { secondaires.insert(r) } else { principaux.append(r) }
-                if motCuisson[r] == nil, !(synonyme != nil && dOffice.contains(m)), !facultatifs.contains(m) { dus.insert(r) }
+    /// La place du premier mot qui compte.
+    private static func premier(_ ms: [String]) -> Int { ms.firstIndex(where: garde) ?? ms.count }
+
+    /// Les mots d'un nom et leurs synonymes. Dans un synonyme, seuls son premier mot et celui du nom peuvent être le mot principal
+    /// d'une entrée : « thé », lu « thé infusé non sucré », n'est pas « Sucre blanc ».
+    private static func elargir(_ ms: [String]) -> [(mot: String, synonyme: Bool, principal: Bool)] {
+        let tete = premier(ms)
+        let dits = ms.indices.filter { garde(ms[$0]) && !["cuit", "eau"].contains(motCuisson[racine(ms[$0])]) && !facultatifs.contains(ms[$0]) }
+        var sortie: [(mot: String, synonyme: Bool, principal: Bool)] = []
+        for (i, m) in ms.enumerated() {
+            let r = racine(m), suivant = i + 1 < ms.count ? racine(ms[i + 1]) : "", s: String?
+            if dits == [i], let seul = seuls[r] {
+                s = seul                                           // seul, ou cuit sans plus (« riz frit » n'est pas du riz blanc)
+            } else if r == racine("patate"), suivant == racine("douce") {
+                s = nil                                            // la patate douce n'est pas une pomme de terre
+            } else if i == tete, r == racine("creme"), cremes.contains(suivant) {
+                s = seuls[r]
+            } else {
+                s = (i == tete ? enTete[r] : nil) ?? synonymes[m] ?? parRacine[r]
             }
+            guard let s else { sortie.append((m, false, true)); continue }
+            for (k, x) in s.split(separator: " ").map(String.init).enumerated() { sortie.append((x, true, k == 0 || racine(x) == r)) }
         }
-        return (principaux, secondaires, dus)
+        return sortie
+    }
+
+    /// Les mots d'un nom donné par l'IA (synonymes compris) : les principaux, dans l'ordre ; les secondaires (après « à »,
+    /// « au », « avec », « sauce ») ; ceux que l'entrée doit avoir pour être le même aliment (tous, sauf la cuisson, comparée à
+    /// part) ; et ceux qui peuvent en être le mot principal. « Sauce » en tête est l'aliment (« sauce tomate ») ; plus loin, une
+    /// garniture (« poulet sauce curry »).
+    static func motsRequete(_ texte: String) -> (principaux: [String], secondaires: Set<String>, dus: Set<String>, tetes: Set<String>) {
+        let ms = elargir(elements(texte)), tete = premier(ms.map(\.mot))
+        var principaux: [String] = [], secondaires: Set<String> = [], dus: Set<String> = [], tetes: Set<String> = [], apres = false
+        for (i, (m, synonyme, principal)) in ms.enumerated() {
+            if liens.contains(m), !(m == "sauce" && i == tete) { apres = true }
+            guard garde(m) else { continue }
+            let r = racine(m)
+            if apres {
+                secondaires.insert(r)
+            } else {
+                principaux.append(r)
+                if principal { tetes.insert(r) }
+            }
+            if motCuisson[r] == nil, !(synonyme && dOffice.contains(m)), !facultatifs.contains(m) { dus.insert(r) }
+        }
+        return (principaux, secondaires, dus, tetes)
     }
 
     /// Ce qu'une entrée a de particulier et que le nom doit dire : ses mots après « au », « avec »… (sauf la cuisson) et son
     /// pourcentage. « Omelette au fromage » n'est pas « omelette », ni « Faisselle, 0 % MG » « faisselle ».
     static func garniture(_ texte: String) -> Set<String> {
-        let ms = elements(texte), lien = ms.firstIndex(where: liens.contains) ?? ms.count
+        let ms = elements(texte), tete = premier(ms)
+        let lien = ms.indices.first { liens.contains(ms[$0]) && !(ms[$0] == "sauce" && $0 == tete) } ?? ms.count
         var sortie: Set<String> = []
         for (i, m) in ms.enumerated() where garde(m) {
             let pourcentage = m.count > 2 && m.hasSuffix("pc") && m.dropLast(2).allSatisfy(\.isASCIIDigit)
@@ -262,6 +358,13 @@ enum MotsAliment {
             if (i >= lien || pourcentage) && motCuisson[r] == nil { sortie.insert(r) }
         }
         return sortie
+    }
+
+    /// « Sauce à la crème », « Sauce au curry » : de mille façons, donc seulement proposées. « Sauce soja » ou « Sauce tartare » sont des
+    /// produits, toujours les mêmes.
+    static func recette(_ texte: String) -> Bool {
+        let ms = elements(texte), i = premier(ms)
+        return i < ms.count && ms[i] == "sauce" && ms[(i + 1)...].contains(where: liens.contains)
     }
 
     static func cuissons(_ ms: Set<String>) -> Set<String> { Set(ms.compactMap { motCuisson[$0] }) }

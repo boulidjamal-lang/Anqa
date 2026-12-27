@@ -10,7 +10,7 @@ entete = feuille.row_values(0)
 col = lambda debut: next(i for i, x in enumerate(entete) if x.startswith(debut))
 ik, ij = col("Energie, Règlement UE N° 1169/2011 (kcal"), col("Energie, N x facteur Jones, avec fibres  (kcal")
 ip, ic, il = col("Protéines, N x facteur de Jones"), col("Glucides (g"), col("Lipides (g")
-ifib, ialc = col("Fibres alimentaires"), col("Alcool")
+ifib, ialc, ieau, icen = col("Fibres alimentaires"), col("Alcool"), col("Eau (g"), col("Cendres")
 
 
 def nombre(v):
@@ -31,13 +31,23 @@ def nombre(v):
         return None
 
 
-table, recalculees = [], 0
+table, recalculees, deduites = [], 0, 0
 for r in range(1, feuille.nrows):
     v = feuille.row_values(r)
-    p, c, f = nombre(v[ip]), nombre(v[ic]), nombre(v[il])
-    if sum(x is not None for x in (p, c, f)) < 2:  # au moins deux des trois macros connues
+    macros = [nombre(v[i]) for i in (ip, ic, il)]
+    if macros.count(None) > 1:
         continue
-    p, c, f = [x or 0.0 for x in (p, c, f)]
+    if None in macros:
+        # Une macro inconnue se déduit par différence : 100 g moins l'eau, les deux autres, les fibres, l'alcool et les cendres. Comptée
+        # à 0, elle donnait un melon à 5 kcal et un pecorino sans protéines. Sur les 2 702 aliments dont on connaît tout, cette
+        # différence retrouve les glucides à 0,2 g près en médiane, et à moins de 4,5 g pour 99 % d'entre eux.
+        eau = nombre(v[ieau])
+        if eau is None:
+            continue
+        reste = 100 - eau - sum(x for x in macros if x is not None) - sum(nombre(v[i]) or 0 for i in (ifib, ialc, icen))
+        macros[macros.index(None)] = round(max(reste, 0), 1)
+        deduites += 1
+    p, c, f = macros
     k = nombre(v[ik])
     k = k if k is not None else nombre(v[ij])
     if k is None:  # calories absentes : coefficients du règlement UE 1169/2011
@@ -50,4 +60,4 @@ json.dump(table, open(f"{S}/banc/ciqual/ciqual.json", "w"), ensure_ascii=False)
 if len(sys.argv) > 2:  # l'app n'a besoin que du code, du nom et des valeurs pour 100 g
     compacte = [{k: e[k] for k in ("code", "nom", "kcal", "p", "c", "f")} for e in table]
     json.dump(compacte, open(sys.argv[2], "w"), ensure_ascii=False, separators=(",", ":"))
-print(len(table), "aliments dont", recalculees, "aux calories recalculées d'après les nutriments")
+print(len(table), "aliments dont", recalculees, "aux calories recalculées d'après les nutriments et", deduites, "à la macro inconnue déduite")

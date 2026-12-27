@@ -9,52 +9,52 @@ Crème brûlée
 EXCLURE
 M&M's
 Pâté de campagne
-abats et viande
+abats et viande	195
 abricot
 abricots
 abricots secs
 agneau
-agneau rôti
-ail
+agneau rôti	243
+ail	149
 aile de poulet frite
-ailes de poulet
+ailes de poulet	310
 alfredo sauce
 algues
 almond butter
 almond milk
 almond milk, unsweetened
-amandes
-ananas
+amandes	578
+ananas	50
 ananas et courgette
 ananas et orange
 anchois
 andouillette
 artichaut
 asparagus
-asperges
+asperges	20
 asperges blanches
-asperges cuites fraîches à l'huile
+asperges cuites fraîches à l'huile	43.4
 asperges vertes
 aubergine
 aubergines rôties
 avocado, raw
-avocat
-avocat cru
-avocat sur pain grillé
+avocat	160
+avocat cru	160
+avocat sur pain grillé	223
 babeurre
-bacon
+bacon	541
 bacon de dinde
-bacon grillé
-bagel
+bacon grillé	541
+bagel	264
 bagel with cream cheese
 baguette
 baked beans
 baking powder
 banana, raw
-banane
+banane	89
 banane avec la peau
-banane crue
-barre de céréales
+banane crue	89
+barre de céréales	480
 barre de céréales au chocolat
 barre protéinée
 basilic
@@ -69,13 +69,13 @@ bell peppers
 betterave
 betterave cuite
 betteraves
-beurre
+beurre	717
 beurre aux herbes
 beurre d'amande
-beurre de cacahuète
+beurre de cacahuète	598
 beurre demi-sel
 beurre doux
-beurre salé en bâtonnets
+beurre salé en bâtonnets	717
 bibimbap
 bircher muesli
 biscotte
@@ -89,20 +89,20 @@ blackberries
 blackberries, raw
 blanc de poulet
 blanc de poulet cuit
-blancs d'ananas
-blancs d'épiot crues
-blancs d'œufs
-blancs d'œufs aux champignons
+blancs d'ananas	43
+blancs d'épiot crues	134
+blancs d'œufs	52
+blancs d'œufs aux champignons	131
 blanquette de veau
-blettes
-bleuets
-bleuets surgelés sans sucre
-blinis
-blinis à la crème aigre
+blettes	19
+bleuets	57
+bleuets surgelés sans sucre	51
+blinis	270
+blinis à la crème aigre	201
 blueberries
 blueberries, raw
 blé
-blé cuit
+blé cuit	91
 bo bun
 boiled egg
 bonbons
@@ -111,12 +111,12 @@ bouchées de poulet
 boudin noir
 bouillon
 bouillon de légumes
-bouillon de poulet ou d'oie
+bouillon de poulet ou d'oie	54
 boulettes de poisson
 boulettes de soja à la sauce tomate
-boulettes de viande
+boulettes de viande	160
 boulettes de viande en sauce
-boulgour
+boulgour	342
 bread, French or Vienna
 bread, sour dough, toasted
 breakfast sausage
@@ -125,11 +125,11 @@ brie
 brioche
 brioche tressée
 broccoli
-brochette de poulet
-brochette de veau
-brocoli
+brochette de poulet	232
+brochette de veau	231
+brocoli	35
 brocoli cuit
-brocoli cuit surgelé
+brocoli cuit surgelé	15
 brocoli et chou-fleur
 brocoli et haricots verts
 brocoli et tomates
@@ -137,19 +137,19 @@ brown bread
 brown rice
 brownie
 bulgur
-burger
+burger	344
 burger aux pois chiches
 burger végétarien
 burrito
 butter, stick, salted
 butter, stick, unsalted
-bâtonnets de fromage panés
+bâtonnets de fromage panés	397
 bâtonnets de légumes panés
 bâtonnets de poisson pané
-bœuf
+bœuf	250
 bœuf bourguignon
 bœuf cuit
-bœuf haché
+bœuf haché	250
 cabbage
 cabillaud
 cabillaud et pommes de terre
@@ -158,13 +158,13 @@ cacahuètes
 cacao
 cacao en poudre
 caesar dressing
-café
+café	1
 café au lait
 café décaféiné
-café expresso
-café expresso avec lait et eau
+café expresso	9
+café expresso avec lait et eau	35
 café glacé
-café infusé
+café infusé	1
 café noir
 café sans sucre
 caille
@@ -177,12 +177,12 @@ canard
 candy, NFS
 canneberges
 cappuccino
-carotte
-carotte crue
-carotte cuite fraîche
-carotte cuite fraîche sans matière grasse
+carotte	41
+carotte crue	38
+carotte cuite fraîche	35
+carotte cuite fraîche sans matière grasse	50
 carottes
-carottes crues
+carottes crues	41
 carottes cuites
 carottes et chou râpés
 carottes et petits pois
@@ -193,7 +193,7 @@ carottes râpées
 carottes râpées et chou kale
 carottes râpées et salade verte
 carottes râpées et tomates
-carottes à la coréenne
+carottes à la coréenne	262
 carpaccio de bœuf
 carrots
 carrots, raw
@@ -205,7 +205,7 @@ cereal (General Mills Cheerios Honey Nut)
 cerises
 cervelas
 champagne
-champignons
+champignons	22
 champignons cuits
 chapelure
 charcuterie
@@ -229,7 +229,7 @@ chicken breast
 chicken broth
 chicken or turkey broth
 chicken patty
-chickpea
+chickpea	147
 chickpeas
 chickpeas, dry, cooked, made with oil
 chilaquiles
@@ -240,10 +240,10 @@ chili végétarien
 chipolata
 chips
 chips au paprika
-chips de maïs
-chips de maïs nature
+chips de maïs	472
+chips de maïs nature	472
 chocolat
-chocolat au lait
+chocolat au lait	480
 chocolat au lait aux noisettes
 chocolat blanc
 chocolat chaud
@@ -256,22 +256,22 @@ chou
 chou blanc
 chou blanc râpé
 chou chinois
-chou cuit sans matière grasse
-chou cuit à l'huile
-chou farci
-chou farci à la viande
-chou kale
+chou cuit sans matière grasse	24
+chou cuit à l'huile	48
+chou farci	67
+chou farci à la viande	120
+chou kale	49
 chou mariné
 chou romanesco
-chou rouge
+chou rouge	30
 chou rouge et carottes râpés
 chou rouge râpé
 chou râpé
 chou vert cuit
-chou-fleur
+chou-fleur	25
 chou-rave
 choucroute
-choux de Bruxelles
+choux de Bruxelles	43
 choux de Bruxelles et poivron
 châtaignes
 chèvre
@@ -296,19 +296,19 @@ compote de fruits
 compote de pommes
 comté
 conchiglie
-concombre
-concombre cru
+concombre	10
+concombre cru	12
 concombre et mandarine
 concombre et melon
 concombre et pastèque
 concombre et poivron
 concombre à la coréenne
-concombre à la crème
+concombre à la crème	250
 confit de canard
-confiture
-confiture aux saveurs
+confiture	212
+confiture aux saveurs	212
 confiture d'airelles
-cookie
+cookie	465
 cookie, NFS
 cookie, peanut butter
 cookies
@@ -316,7 +316,7 @@ cookies au chocolat
 coquillettes
 cordon bleu
 coriandre
-corn
+corn	81
 corn flakes
 cornbread
 cornet de glace
@@ -325,8 +325,8 @@ cornstarch
 cottage cheese
 cottage cheese aux herbes
 coulis de fruits
-courge
-courge aux saveurs
+courge	20
+courge aux saveurs	20
 courge écrasée aux saveurs
 courgette
 courgette et orange
@@ -338,53 +338,53 @@ crackers
 cream
 cream cheese
 cream, heavy
-crevette
-crevette aux saveurs
+crevette	220
+crevette aux saveurs	117
 crevettes
 crevettes cuites
-crevettes hachées
-crevettes panées à la farine
+crevettes hachées	242
+crevettes panées à la farine	212
 crispy noodles
-croissant
+croissant	406
 croissant au jambon
 croissant complet
 croque-monsieur
 croquettes de légumes
 croutons
-croûtons
+croûtons	407
 crumble aux pommes
-crème
-crème aigre
+crème	300
+crème aigre	198
 crème dessert
 crème dessert à la vanille
 crème fraîche
-crème liquide
-crème épaisse
+crème liquide	200
+crème épaisse	194
 crêpe
 crêpe nature
 crêpes
 crêpes aux épinards
 cucumber
 cucumber, raw
-cuisse de poulet
-cuisse de poulet grillée
+cuisse de poulet	177
+cuisse de poulet grillée	110
 cuisse de poulet grillée sans peau
-cuisse de poulet sans peau
+cuisse de poulet sans peau	151
 curry de lentilles
-curry de légumes
+curry de légumes	65
 curry de pois chiches et de légumes
 curry de poisson
 curry de poulet
 curry paste
-curry poulet
+curry poulet	53
 câpres
 céleri
 céleri branche
 céleri-rave
-céréales
-céréales au lait
-céréales instantanées
-céréales originales
+céréales	380
+céréales au lait	51
+céréales instantanées	374
+céréales originales	402
 côte de porc
 côtelette d'agneau
 dahl de lentilles
@@ -393,7 +393,7 @@ dattes
 de la
 dinde
 dinde au citron
-dinde aux pommes de terre
+dinde aux pommes de terre	110
 dinde hachée
 dinde sauce aux champignons
 dinde sauce barbecue
@@ -404,7 +404,7 @@ dressing
 eau
 eau gazeuse
 eau minérale
-egg omelet or scrambled
+egg omelet or scrambled	139
 egg omelet or scrambled egg
 egg, whole, fried with oil
 egg, whole, fried without fat
@@ -434,13 +434,13 @@ fenouil
 feta
 feta cheese
 fettuccine
-feuilles de moutarde
+feuilles de moutarde	29
 feuilles de moutarde aux saveurs
 feuilleté salé
 figue
-figues
+figues	275
 figues sèches
-filet de bœuf
+filet de bœuf	264
 filet de poulet
 filet mignon
 filets de perche
@@ -457,44 +457,44 @@ foie de veau
 foie gras
 fondue au fromage
 forêt-noire
-fraises
-framboises
+fraises	33
+framboises	53
 french fries
 fried egg
-frites
-fromage
+frites	312
+fromage	380
 fromage blanc
 fromage blanc 0 %
 fromage blanc 0%
 fromage bleu
-fromage cheddar
-fromage crème de cacahuètes
-fromage de chèvre
-fromage dur
-fromage feta
+fromage cheddar	403
+fromage crème de cacahuètes	355
+fromage de chèvre	360
+fromage dur	39.5
+fromage feta	264
 fromage fondu
-fromage frais
+fromage frais	275.5
 fromage râpé
-fromage sec
-fromage sec lait écrémé
+fromage sec	360
+fromage sec lait écrémé	360
 fromage végétal
 fromage à pâte dure
 fromage à pâte molle
 fromage à pâte pressée
-fromage à raclette
+fromage à raclette	369
 fromage à tartiner
 fruit juice
-fruits rouges
-fruits rouges crus
-fruits rouges et bleuets
-fruits secs
+fruits rouges	57
+fruits rouges crus	57
+fruits rouges et bleuets	57
+fruits secs	690
 fusilli
 galette de lentilles
 galette de légumes secs
 galette de pois chiches et de pommes de terre
 galette de riz
-galette de riz nature
-galette de sarrasin
+galette de riz nature	43
+galette de sarrasin	350
 galette végétarienne
 galettes de betterave
 galettes de carottes
@@ -507,7 +507,7 @@ galettes de riz soufflé
 gambas
 garlic, cooked
 gaufre
-gaufre nature
+gaufre nature	360
 gigot d'agneau
 glace
 glace à la vanille
@@ -517,13 +517,13 @@ gnocchis
 graham cracker crust
 graines
 graines de chia
-graines de courge
+graines de courge	446
 graines de lin
-graines de sésame
-graines de tournesol
-graines de tournesol nature salées
+graines de sésame	573
+graines de tournesol	582
+graines de tournesol nature salées	575
 graines germées
-granola
+granola	469
 grapefruit juice
 gratin dauphinois
 gratin de chou au soja
@@ -548,54 +548,54 @@ grilled chicken breast
 grilled fish
 ground beef
 gruyère
-guacamole
-guacamole avocat salsa
+guacamole	155
+guacamole avocat salsa	155
 gâteau
-gâteau au chocolat
+gâteau au chocolat	385
 gâteau aux carottes
 gâteau marbré
 gâteau à la banane
 hachis parmentier
 halloumi
 ham
-hamburger
+hamburger	340
 hamburger patty
 hard boiled egg
 harengs au four
 haricots
 haricots blancs
 haricots en sauce au chèvre
-haricots noirs
+haricots noirs	132
 haricots rouges
 haricots rouges en sauce
 haricots rouges en sauce et tzatziki
-haricots verts
-haricots verts cuits à l'huile
+haricots verts	31.5
+haricots verts cuits à l'huile	55.5
 haricots verts et carottes
 hash browns
 heavy cream
 hemp seeds
 herbes aromatiques
 herbs
-homard
-homard frit à l'huile
+homard	89
+homard frit à l'huile	197
 horchata beverage, made with milk
 houmous
-houmous à l'huile
+houmous à l'huile	260
 huile
-huile d'olive
+huile d'olive	884
 huile de coco
 huile de tournesol
-huile végétale
+huile végétale	886
 hummus, plain
 ice cream
 iced Coffee, brewed
 iced tea
-igname
-igname crue
-igname cuite sans matière grasse
-igname et patate douce
-igname sauce curry
+igname	100
+igname crue	77
+igname cuite sans matière grasse	80
+igname et patate douce	86
+igname sauce curry	50
 infusion
 infusion au gingembre
 infusion aux fruits
@@ -604,7 +604,7 @@ infusion à la verveine
 italian dressing
 italian sausage
 jam, preserve, all flavors
-jambon
+jambon	145
 jambon blanc
 jambon cru
 jambon de Bayonne
@@ -615,12 +615,12 @@ jeunes pousses
 jicama
 juice
 jus d'orange
-jus de citron
-jus de fruit
-jus de fruits
+jus de citron	17
+jus de fruit	278
+jus de fruits	53
 jus de pamplemousse
 jus de pomme
-jus de viande
+jus de viande	64
 jus multifruit
 kaki
 kale
@@ -630,25 +630,25 @@ kimchi
 kiwi
 kéfir
 lait
-lait d'amande
-lait d'amande nature
+lait d'amande	35
+lait d'amande nature	39.5
 lait d'amande sans sucre
 lait d'avoine
-lait de coco
+lait de coco	39
 lait de soja
 lait demi-écrémé
-lait entier
+lait entier	61
 lait sans lactose
-lait écrémé
-lait écrémé entier
-laitue
-laitue romaine
-lamelles de bœuf
-lamelles de poulet
+lait écrémé	40
+lait écrémé entier	50
+laitue	15
+laitue romaine	17
+lamelles de bœuf	172
+lamelles de poulet	151
 lapin
 lard
 lardons
-lasagnes
+lasagnes	130
 lasagnes au poulet
 lasagnes aux légumes
 lasagnes à la bolognaise
@@ -660,23 +660,23 @@ lentilles vertes
 lentils
 lettuce
 limonade
-limonade fraîche
+limonade fraîche	162
 légumes
 légumes au soja
 légumes au tofu
 légumes grillés
-légumes mélangés
+légumes mélangés	65
 légumes rôtis
 légumes à la sauce tomate
 macadamia nuts
-macaroni
+macaroni	133
 macarons
 madeleine
 magret de canard
-maki aux légumes
-maki aux saveurs
-maki concombre
-maki crevette
+maki aux légumes	117
+maki aux saveurs	117
+maki concombre	117
+maki crevette	160
 makis
 mandarine
 mangue
@@ -684,27 +684,27 @@ mangue séchée
 maple syrup
 maquereau
 margarine
-mayonnaise
+mayonnaise	680
 mayonnaise au raifort
 mayonnaise à la tomate
-maïs
+maïs	106
 maïs et choux de Bruxelles
 maïs et pastèque
 maïs et radis
 maïs hominy
 maïs, haricots et chou-fleur
-melon
-melon miel
+melon	34
+melon miel	36
 merguez
 merguez grillée
 meringue
-mesclun
-mesclun à la crème
-miel
+mesclun	28
+mesclun à la crème	25
+miel	304
 milk
 milk chocolate candy, plain
 milk, whole
-millet
+millet	119
 mini-carottes
 mixed greens
 mixed vegetables
@@ -714,87 +714,87 @@ moussaka aux légumes
 mousse
 mousse au chocolat
 moutarde
-mozzarella
+mozzarella	300
 mozzarella cheese
-mozzarella fraîche
+mozzarella fraîche	282
 muesli
-muffin
+muffin	298.5
 muffin aux myrtilles
 mushrooms
 mustard
-myrtilles
+myrtilles	57
 mâche
 mélange de fruits secs
 mélange de graines
 mélange de noix
-mûres
+mûres	43
 naan
 naan, Indian flatbread
-navet
+navet	26
 nectarine
 nems
 nigiri crevette
 nigiri saumon
 nigiri thon
 noisettes
-noix
-noix de Grenoble
+noix	653
+noix de Grenoble	654
 noix de cajou
 noix de coco
-noix de macadamia
+noix de macadamia	670
 noix de pécan
 noix du Brésil
 nopal
 nouilles
 nouilles de riz
-nouilles de riz sautées à l'huile
+nouilles de riz sautées à l'huile	114
 nouilles sautées au poulet
 nuggets de poulet
 nutella
 oatmeal
 oie
-oignon
-oignon cru
-oignon crus
-oignons crus
-oignons cuits à l'huile
-oignons cuits à l'huile fraîche
-oignons verts
+oignon	40
+oignon cru	20
+oignon crus	20
+oignons crus	30
+oignons cuits à l'huile	44
+oignons cuits à l'huile fraîche	62
+oignons verts	32
 oil
 olive oil
-olives
-olives noires
+olives	115
+olives noires	105
 olives vertes
 omelette
 omelette aux courgettes
-omelette aux légumes
-omelette aux pommes de terre
+omelette aux légumes	137
+omelette aux pommes de terre	155
 omelette aux épinards
 omelette nature
-onigiri au thon
+onigiri au thon	160
 onions
-orange
+orange	47
 orange avec la peau
-orange fraîche
+orange fraîche	47
 orge
 paella
 paella au poulet et au chorizo
 paella au tofu
 paella aux fruits de mer
-pain
-pain au chocolat
+pain	261
+pain au chocolat	481
 pain au lait
-pain au levain
+pain au levain	272
 pain aux céréales
 pain aux fruits secs
 pain aux noix
 pain aux olives
 pain bis
-pain blanc
-pain brioché
+pain blanc	266
+pain brioché	307
 pain burger
-pain complet
-pain complet grillé
+pain complet	250
+pain complet grillé	277
 pain croustillant
 pain d'épeautre
 pain d'épice
@@ -802,31 +802,31 @@ pain d'épices
 pain de campagne
 pain de mie
 pain de seigle
-pain de viande
-pain grillé
+pain de viande	233
+pain grillé	288
 pain noir
 pain pita
 pain sans gluten
-pain à hamburger
-pak-choï
+pain à hamburger	270
+pak-choï	13
 pak-choï cuit à l'huile
 pamplemousse
 panais
 pancake
-pancakes
-pancakes nature
+pancakes	278
+pancakes nature	278
 pancakes, plain
 panini
 panna cotta
 papaya
-parmesan
+parmesan	431
 parmesan cheese
 pasta
-pastèque
+pastèque	30
 patate
-patate douce
+patate douce	76
 patate douce au chou kale et aux cacahuètes
-patate douce cuite à l'huile
+patate douce cuite à l'huile	127
 patate douce rôtie
 patates
 patates douces
@@ -835,12 +835,12 @@ peach
 peas
 penne
 pepperoni
-persil
+persil	37
 pesto
 petit pain
 petit pain au chocolat
 petit pain brioché
-petit pain roulé au miel
+petit pain roulé au miel	290
 petit suisse
 petit-beurre
 petits oignons
@@ -855,98 +855,98 @@ pickle
 pickles
 pieds de porc
 pignons de pin
-piment
+piment	40
 piment jalapeño
 pintade
 pinto beans
 pistaches
 pita aux falafels
-pizza
-pizza au fromage
-pizza au jambon
-pizza au pepperoni
+pizza	266
+pizza au fromage	265
+pizza au jambon	282
+pizza au pepperoni	282
 pizza aux légumes
 pizza crust
 pizza jambon champignons
-pizza margherita
+pizza margherita	266
 plum, raw
 poached egg
-poire
-poire crue
+poire	57
+poire crue	42.5
 poire nashi
 poireau
 poireaux
-pois chiches
+pois chiches	164
 pois gourmands
-poisson
+poisson	105
 poisson au citron
-poisson cuit à l'huile
-poisson frit à la farine
-poisson fumé à la corvina
-poisson fumé à la tomate
-poisson grillé à la tomate et aux légumes
-poisson pané
+poisson cuit à l'huile	180
+poisson frit à la farine	225
+poisson fumé à la corvina	166
+poisson fumé à la tomate	110
+poisson grillé à la tomate et aux légumes	134
+poisson pané	230
 poisson pané aux amandes
 poisson pané aux crevettes
 poitrine de porc
 poivre
-poivron
+poivron	40
 poivron farci à la feta
-poivron rouge
+poivron rouge	31.5
 poivron rouge cuit
-poivron vert
-poivron vert cru
-poivrons
+poivron vert	20
+poivron vert cru	22
+poivrons	30
 poivrons et champignons rôtis
 poke bowl
 polenta
 pomegranate, raw
-pomme
-pomme crue
+pomme	53
+pomme crue	52
 pomme de terre au four
-pommes de terre
+pommes de terre	130
 pommes de terre rissolées
-pommes de terre rôties
+pommes de terre rôties	141
 pommes de terre sautées
-pommes de terre vapeur
+pommes de terre vapeur	87
 pommes de terre à l'aneth
 pommes de terre à l'eau
 pop-corn
 pop-corn salé
-porc
+porc	185.5
 porc sauce barbecue
-porc sauté aux légumes
+porc sauté aux légumes	145
 pork bacon, smoked or cured, cooked
 pork, ground or patty, cooked
-porridge
-porridge aux légumes et viande
-porridge aux saveurs
+porridge	68
+porridge aux légumes et viande	131
+porridge aux saveurs	161
 potato
 potato chips, other flavored
 potatoes
-poulet
+poulet	165
 poulet aigre-doux
 poulet au beurre et au curry
 poulet au citron
 poulet au curry rouge
 poulet au pesto
-poulet aux champignons
-poulet aux légumes
-poulet aux légumes et haricots
-poulet aux pommes de terre
-poulet aux pruneaux
-poulet aux saveurs
+poulet aux champignons	191
+poulet aux légumes	145
+poulet aux légumes et haricots	134
+poulet aux pommes de terre	179
+poulet aux pruneaux	158
+poulet aux saveurs	151
 poulet basquaise
 poulet cuit
-poulet cuit sans peau
+poulet cuit sans peau	166
 poulet en sauce au fromage
 poulet frit
-poulet grillé
-poulet grillé sans peau
+poulet grillé	170
+poulet grillé sans peau	231
 poulet pané
-poulet rôti
+poulet rôti	480
 poulet rôti sans la peau
-poulet rôti sans peau
+poulet rôti sans peau	145.5
 poulet sans la peau
 poulet sauce aux champignons
 poulet tikka masala
@@ -964,15 +964,15 @@ purée
 purée d'amandes
 purée de légumes
 purée de patate douce
-purée de pommes de terre
-purée de pommes de terre maison
-purée de pommes de terre à l'huile
+purée de pommes de terre	130
+purée de pommes de terre maison	130
+purée de pommes de terre à l'huile	155
 pâte d'amande
 pâte feuilletée
 pâte à tartiner
 pâte à tartiner au chocolat
 pâte à tartiner à la levure
-pâtes
+pâtes	132
 pâtes au parmesan
 pâtes au pesto
 pâtes aux aubergines et à la tomate
@@ -986,7 +986,7 @@ pâtes cuites
 pâtes de lentilles
 pâtes fraîches
 pâtes nature
-pâtes sauce bolognaise
+pâtes sauce bolognaise	151
 pâtes à la bolognaise
 pâtes à la sauce tomate
 pâtes à la tomate et au thon
@@ -1001,20 +1001,20 @@ quiche au fromage
 quiche aux épinards
 quiche aux épinards et à la feta
 quiche lorraine
-quinoa
+quinoa	120
 quinoa cru
 raclette
 radicchio
 radis
 radis blanc
-radis crus
+radis crus	15
 radish
 ragoût de bœuf
 ragoût de légumes au soja
 ragoût de pois chiches et de légumes
 ragoût de poulet aux légumes
-raisin
-raisin vert
+raisin	69
+raisin vert	69
 raisins secs
 ramen
 ranch dressing
@@ -1023,10 +1023,10 @@ ratatouille
 ratatouille au soja
 ratatouille au tofu
 raviolis
-raviolis en bouillon
-raviolis poulet ou dinde
+raviolis en bouillon	48
+raviolis poulet ou dinde	199
 raviolis vapeur
-raviolis viande cuite à la vapeur
+raviolis viande cuite à la vapeur	148
 reblochon
 red cabbage
 red onion
@@ -1038,20 +1038,20 @@ rillettes
 risotto
 risotto aux champignons
 ristretto
-riz
+riz	130
 riz assaisonné
 riz au lait
 riz au parmesan
-riz au poulet
-riz aux légumes
+riz au poulet	112
+riz aux légumes	100
 riz aux épinards
 riz basmati
-riz blanc
-riz blanc poulet haricots verts
-riz blanc sauce soja
-riz blanc sauce tomate oignons
+riz blanc	130
+riz blanc poulet haricots verts	129
+riz blanc sauce soja	34
+riz blanc sauce tomate oignons	161
 riz cantonais
-riz complet
+riz complet	111
 riz cuit
 riz et haricots rouges
 riz frit
@@ -1064,64 +1064,64 @@ roasted potatoes
 romaine lettuce
 rooibos
 roquefort
-roquette
+roquette	25
 rosbif
-rouleau de printemps aux crevettes
+rouleau de printemps aux crevettes	45
 rouleaux de printemps
 rutabaga râpé
 rutabaga râpé à l'orange
 rôti de bœuf
 rôti de porc
-rösti
+rösti	226.5
 safflower oil
-salade
-salade César
-salade Olivier
-salade composée
+salade	25
+salade César	44
+salade Olivier	224
+salade composée	65
 salade césar
 salade de blé
 salade de blé aux tomates
-salade de bœuf
-salade de bœuf aux légumes
-salade de bœuf aux pommes
-salade de bœuf aux saveurs
-salade de chou fermenté
-salade de chou kale
-salade de fruits
-salade de fruits et légumes
+salade de bœuf	170
+salade de bœuf aux légumes	110
+salade de bœuf aux pommes	110
+salade de bœuf aux saveurs	110
+salade de chou fermenté	156
+salade de chou kale	49
+salade de fruits	59
+salade de fruits et légumes	25
 salade de haricots
-salade de lentilles
-salade de pommes de terre
-salade de poulet
+salade de lentilles	144
+salade de pommes de terre	125
+salade de poulet	227
 salade de pâtes
 salade de pâtes aux tomates et à la mozzarella
-salade de thon
-salade de thon à la mayonnaise
-salade de thon à la tomate et aux oignons
-salade de tomates
+salade de thon	195
+salade de thon à la mayonnaise	113
+salade de thon à la tomate et aux oignons	110
+salade de tomates	18
 salade de vermicelles aux saveurs
 salade grecque
 salade niçoise
 salade tomate mozzarella
-salade verte
-salade verte crue
+salade verte	17
+salade verte crue	20
 salade verte et carottes râpées
 salade verte et tomates
 salami
 salmon, baked or broiled, made with oil
-salsa
-salsa rouge préparée
+salsa	29
+salsa rouge préparée	29
 salsa, red, commercially-prepared
 salt and pepper
-sandwich
-sandwich au poulet
+sandwich	276
+sandwich au poulet	276
 sandwich jambon fromage
 sanglier
 sans
 sans la peau
 sardines à l'huile
 sarrasin
-sauce
+sauce	100
 sauce César
 sauce aigre-douce
 sauce apéritif
@@ -1136,41 +1136,41 @@ sauce au wasabi
 sauce au yaourt
 sauce aux champignons
 sauce blanche
-sauce bolognaise
+sauce bolognaise	100
 sauce bolognaise à la feta
 sauce carbonara
 sauce cocktail
 sauce curry
-sauce piquante
-sauce salade crémeuse
-sauce soja
+sauce piquante	100
+sauce salade crémeuse	430
+sauce soja	53
 sauce tartare
-sauce tomate
+sauce tomate	40
 sauce tomate aux lentilles
 sauce à l'aneth
 sauce à l'avocat
 sauce à l'oignon
-sauce à la crème
+sauce à la crème	150
 sauce à la crème et à l'oignon
-saucisse
+saucisse	309
 saucisse au four
 saucisse cuite
-saucisse de poulet aux pommes
+saucisse de poulet aux pommes	325
 saucisse de veau
 saucisse et lentilles
-saucisse et légumes cuits à l'huile
+saucisse et légumes cuits à l'huile	104
 saucisse fumée
 saucisse grillée
 saucisse knack
-saucisse poulet ou dinde
+saucisse poulet ou dinde	204
 saucisses de Francfort
 saucisson
 saucisson sec
-saumon
-saumon aux pommes de terre
+saumon	178
+saumon aux pommes de terre	164
 saumon cru
 saumon cuit à l'huile
-saumon fumé
+saumon fumé	140
 sausage patty
 scrambled eggs
 seaweed soup
@@ -1182,7 +1182,7 @@ semoule de couscous
 sesame seeds
 side salad
 sirop
-sirop d'érable
+sirop d'érable	260
 sirop à l'eau
 skyr
 slider bun
@@ -1192,22 +1192,22 @@ snow peas
 soda
 sorbet
 soupe
-soupe aux boulettes de viande
-soupe aux haricots et viande
-soupe aux haricots rouges
-soupe aux légumes
-soupe de lentilles
-soupe de légumes
-soupe de nouilles (noodl soup)
-soupe de poisson et légumes
+soupe aux boulettes de viande	58
+soupe aux haricots et viande	34
+soupe aux haricots rouges	35
+soupe aux légumes	35
+soupe de lentilles	88
+soupe de légumes	24
+soupe de nouilles (noodl soup)	67
+soupe de poisson et légumes	38
 soupe de pommes de terre
 soupe de potiron
-soupe de poulet et légumes
+soupe de poulet et légumes	38
 soupe de tomates
 soupe maison
 soupe miso
-souris d'agneau
-souris d'agneau rôti
+souris d'agneau	192
+souris d'agneau rôti	195
 soy sauce
 spaghetti
 spaghettis
@@ -1215,9 +1215,9 @@ spinach
 spinach, raw
 spritz
 spätzle
-steak
+steak	245
 steak de porc sauce au poivre
-steak haché
+steak haché	270
 steak haché 15%
 steak haché 5 %
 steak haché 5%
@@ -1225,8 +1225,8 @@ steak tartare
 steaks hachés
 strawberries
 strawberries, raw
-sucre
-sucre blanc granulé
+sucre	388
+sucre blanc granulé	387
 sucre glace
 sucre roux
 sugar
@@ -1254,39 +1254,39 @@ tarte aux prunes
 tarte flambée
 tarte à la rhubarbe
 tartiflette
-tartine de confiture de fraise
+tartine de confiture de fraise	188
 tartine gratinée à la viande et aux champignons
 tatsoï
 tempeh
 terrine de viande
-thon
+thon	130
 thon au naturel
 thon en boîte
 thon à l'huile
-thé
+thé	1
 thé aux épices
 thé glacé
 thé noir
-thé noir infusé
+thé noir infusé	1
 thé sans sucre
 thé vert
-thé vert infusé
+thé vert infusé	1
 tiramisu
 tisane
 toast with cream cheese
-tofu
-tofu frit
-tomate
+tofu	73
+tofu frit	270
+tomate	18
 tomates
-tomates cerises
-tomates crues
+tomates cerises	18
+tomates crues	18
 tomates cuites
-tomates cuites fraîches
+tomates cuites fraîches	99
 tomates et carottes râpées
 tomates et haricots
 tomates et haricots verts
 tomates et oignons
-tomates séchées
+tomates séchées	259
 tomatillo
 tomato
 tomato catsup
@@ -1295,12 +1295,12 @@ tomatoes
 tomme
 tortellini ricotta et épinards
 tortellinis
-tortilla
+tortilla	218
 tortilla chips
 tortilla chips, plain
 tortilla de blé
 tourte aux blettes et aux épinards
-travers de porc
+travers de porc	222
 travers de porc croustillants
 travers de porc et viande rouge
 tripes
@@ -1316,7 +1316,7 @@ vegetable oil, NFS
 velouté de légumes
 vermicelles
 vermicelles de riz
-viande
+viande	250
 viande hachée
 viande séchée
 vin
@@ -1326,7 +1326,7 @@ vin rosé
 vin rouge
 vinaigre
 vinaigre balsamique
-vinaigrette
+vinaigrette	408
 vinaigrette balsamique
 vinaigrette à l'italienne
 vinegar
@@ -1347,63 +1347,142 @@ yaourt 0% sans sucre
 yaourt au soja
 yaourt aux fruits
 yaourt glacé
-yaourt grec
-yaourt lait écrémé nature
+yaourt grec	80
+yaourt lait écrémé nature	53
 yaourt nature
 yogurt
 yogurt, Greek, nonfat milk, plain
 yogurt, Greek, whole milk, plain
-échalote
+échalote	20
 échine de porc
 émincé de bœuf
 émincé de poulet
-épi de maïs
+épi de maïs	106
 épi de maïs cuit surgelé
-épinards
+épinards	23
 épinards au tofu
-épinards crus
+épinards crus	23
 épinards crus à l'huile
-épinards cuits
+épinards cuits	23
 épinards à la crème
 Œuf À LA COQUE
-œuf
+œuf	150
 œuf au plat
 œuf cru
 œuf dur
 œuf en chocolat
-œuf entier bouilli ou poché
-œuf entier frit à l'huile
+œuf entier bouilli ou poché	142
+œuf entier frit à l'huile	170
 œuf entier frit à la graisse
 œuf frit
-œuf frit à la farine
-œuf omelette
+œuf frit à la farine	225
+œuf omelette	137
 œuf à la coque
 œufs
-œufs brouillés
-œufs brouillés à l'huile
-œufs brouillés à la viande et fromage
-œufs brouillés ou omelette aux légumes
-bleuets crus
-fraises fraîches
-crème liquide aromatisée au café
-prune fraîche
-pâte de sésame
-sandwich poulet
-oignons cuits
-salade de vermicelles (funchosa)
-pâtes à la crème
-pain au miel
-salade de pommes de terre (chayote)
-salade de fraise
-soupe de nouilles sautées
-aubergine aux pommes
-fruits
-purée de sarrasin
-salade de vermicelles aux légumes
-porc aux pruneaux
-salade de langue
+œufs brouillés	148
+œufs brouillés à l'huile	172.5
+œufs brouillés à la viande et fromage	175
+œufs brouillés ou omelette aux légumes	155
+bleuets crus	57
+fraises fraîches	32
+crème liquide aromatisée au café	251
+prune fraîche	46
+pâte de sésame	645
+sandwich poulet	276
+oignons cuits	44
+salade de vermicelles (funchosa)	107
+pâtes à la crème	168
+pain au miel	290
+salade de pommes de terre (chayote)	44
+salade de fraise	22
+soupe de nouilles sautées	67
+aubergine aux pommes	57
+fruits	59
+purée de sarrasin	160
+salade de vermicelles aux légumes	65
+porc aux pruneaux	155
+salade de langue	109
 poitrine de porc demi-sel
 vin blanc mousseux
 boulettes de bœuf
 steak de bœuf
 entrecôte grillée
+crème fraîche épaisse
+thé à la menthe
+coca light
+soda zéro
+bière blonde
+riz vapeur
+spaghettis bolognaise
+tagliatelles au saumon
+penne au pesto
+pesto rosso
+purée maison
+purée de carottes
+purée de pois cassés
+semoule au lait
+boulgour cuit
+lentilles corail
+sauce maison
+sauce soja sucrée
+sauce au curry
+sauce béchamel
+béchamel
+sauce barbecue
+sauce burger
+sauce césar
+sauce samouraï
+sauce algérienne
+sauce crème champignons
+sauce au poivre
+sauce teriyaki
+sauce nems
+vinaigrette allégée
+aïoli
+poulet sauce curry
+boulettes sauce tomate
+pâtes sauce tomate
+steak sauce au poivre
+noix de saint-jacques
+assiette kebab
+pita
+wrap au poulet
+sushi saumon
+maki saumon
+sashimi
+rouleau de printemps
+samoussa
+chips de légumes
+biscuit
+crêpe au sucre
+glace vanille
+baguette tradition
+baguette complète
+sandwich baguette
+côtes de blettes
+marrons
+crème de marrons
+filet de colin
+lieu
+calamars
+calamars frits
+encornets
+gambas grillées
+chèvre frais
+salade de chèvre chaud
+chèvre chaud
+bavette à l'échalote
+onglet
+rumsteck
+faux-filet
+faux-filet grillé
+saucisse végétale
+steak végétal
+galette végétale
+côte de bœuf
+courge butternut
+potimarron
+patates douces rôties
+pommes sautées
+pommes noisettes
+œufs durs

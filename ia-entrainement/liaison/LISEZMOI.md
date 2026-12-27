@@ -6,7 +6,7 @@ Comment passer de la réponse de l'IA (Gemma ou Apple Intelligence : une liste d
 
 - **Repas de test** : les 295 assiettes jamais vues du 3e entraînement, mêmes tirages que sur Kaggle (Nutrition5k 120, JFB 60, SNAPMe 40, Nutrition5k de côté 40, NutritionVerse-Real 30, SimpleFood45 5). Les 24 consignes de JFB et SNAPMe qui donnaient une précision en anglais en sont retirées.
 - **Réponses** : celles du Gemma de l'app (révision `0c072b16…`) remis en bfloat16 et lancé sur processeur. Elles retrouvent les erreurs mesurées sur Kaggle (Nutrition5k 105 kcal contre 109, de côté 88 contre 92, SimpleFood45 31 contre 31). 291 réponses sur 295 sont lisibles. Refait le 27 décembre 2026 avec le Gemma du quatrième entraînement (plus bas).
-- **Table de référence** : CIQUAL 2020 de l'Anses (licence ouverte Etalab, compatible CC BY 4.0 : citer « Anses. 2020. Table de composition nutritionnelle des aliments Ciqual »). On garde 3 170 aliments ; pour 872 d'entre eux, les calories sont recalculées d'après les nutriments (coefficients du règlement UE 1169/2011).
+- **Table de référence** : CIQUAL 2020 de l'Anses (licence ouverte Etalab, compatible CC BY 4.0 : citer « Anses. 2020. Table de composition nutritionnelle des aliments Ciqual »). On garde 3 166 aliments ; pour 868 d'entre eux, les calories sont recalculées d'après les nutriments (coefficients du règlement UE 1169/2011). Une macro que la table ne donne pas est déduite (voir « Les calories fausses de la table »).
 
 ## Méthode
 
@@ -73,7 +73,7 @@ En relisant ce que la table donnait pour un millier de noms (ceux que Gemma a ap
 | jambon | Jambon cru | l'estimation de l'IA |
 | steak haché 5 % | Steak haché, cuit (aliment moyen), 231 kcal | Steak haché 5 % MG, cuit, 155 kcal |
 
-Les règles ajoutées (`ciqual_lien.py`, et les mêmes dans l'app) :
+Les règles ajoutées (`ciqual_lien.py`, et les mêmes dans l'app ; « riz », « thé », « café » et « noix », dits seuls, sont reconnus depuis le 27 décembre, voir plus bas) :
 
 1. l'entrée a tous les mots du nom (sauf la cuisson, comparée à part) et le nom a la garniture et le pourcentage de l'entrée ; sinon elle est seulement proposée ;
 2. une viande, un poisson, un œuf ou une céréale crus ne sont trouvés que si le nom dit « cru » ;
@@ -82,7 +82,30 @@ Les règles ajoutées (`ciqual_lien.py`, et les mêmes dans l'app) :
 
 Vérifié ensuite sur 20 noms donnés par le nouveau Gemma et jamais relus avant : un seul est pris dans la table (« oignons cuits »), à raison ; les autres gardent l'estimation de l'IA.
 
-L'app et le prototype donnent exactement les mêmes entrées et les mêmes scores sur les 1 409 noms de `noms.txt` (`vecteurs_swift.py`).
+L'app et le prototype donnent exactement les mêmes entrées, les mêmes scores et les mêmes propositions sur les 1 488 noms de `noms.txt` (`vecteurs_swift.py`).
+
+## Les propositions, les noms courants et les calories de la table (27 décembre 2026)
+
+Sous chaque aliment, l'écran propose jusqu'à trois autres entrées, à prendre d'un toucher. Mesuré sur les 1 026 aliments que le nouveau Gemma nomme sur le banc :
+
+| À l'écran | Avant | Maintenant |
+|---|---|---|
+| La première proposition est à plus de ×1,5 des calories vues par l'IA | 42 % | 14 % |
+| Aucune des trois n'est à moins de ×1,5 | 15 % | 6 % |
+| Aliments sans aucune proposition | 14 % | 9 % |
+| Aliments reconnus dans CIQUAL | 593 | 646 |
+
+L'erreur sur les repas ne bouge pas (129 kcal ; écart à l'IA brute +1 [−3, +4]). Ce qui a changé :
+
+1. **L'ordre des propositions** (`Table.proposer`) : le score du nom, moins 0,3 par facteur 2 entre les calories de l'entrée et celles de l'IA. « Poulet » à 165 kcal propose une cuisse rôtie (171), plus une escalope panée (339).
+2. **Ton aliment en premier** : l'écran n'en montre que trois, et les trois premières venaient toujours de CIQUAL. Celui de ta base, ou déjà mangé, qui a au moins la moitié de ses mots en commun et des calories plausibles passe devant.
+3. **Les noms de tous les jours** : la table les range sous un autre mot (« Pain, baguette », « Bette ou blette », « Boeuf, bavette »), au singulier (« spaghettis »), ou commence par « Sauce », que la recherche prenait pour une garniture (55 entrées introuvables). Dit seul, un nom prend l'ordinaire : « riz » est du riz blanc, « purée » de la purée de pommes de terre.
+4. **Les sauces** : un produit, toujours le même, est pris (soja, tartare, barbecue, pesto) ; une recette (« à la crème », « au curry ») et « sauce » sans plus sont seulement proposées. CIQUAL donne 78 kcal à la sauce à la crème, Gemma en voit 150.
+5. **Partout la même règle** : un aliment ajouté par son nom et une carte d'Hector prennent aussi l'entrée CIQUAL qui est sûrement cet aliment.
+
+### Les calories fausses de la table
+
+Pour 78 aliments, l'Anses ne donne pas une des trois macros, presque toujours les glucides (surtout les fruits et légumes de Martinique). Elle était comptée à zéro : melon à 5 kcal, galette de maïs à 44, sauce soja sucrée à 14, pecorino sans protéines. `construire_ciqual.py` la déduit maintenant : 100 g moins l'eau, les deux autres macros, les fibres, l'alcool et les cendres. Sur les 2 702 aliments dont on connaît tout, cette différence retrouve les glucides à 0,2 g près en médiane, à moins de 2,1 g pour 90 % et de 4,5 g pour 99 %. Quatre aliments dont l'eau est inconnue sont retirés.
 
 ## Liste des aliments habituels dans la consigne
 
@@ -105,8 +128,8 @@ Ils lisent et écrivent dans le dossier donné par la variable `BANC` (par défa
 | `vers_hf.py` | Le Gemma de l'app (MLX, 4 ou 6 bits) en bfloat16 au format Hugging Face, par morceaux (mémoire bornée). |
 | `repondre.py` | Les réponses de Gemma, une ligne JSON par repas ; reprend où il en était. `FILS` règle le nombre de fils. |
 | `construire_ciqual.py` | La table CIQUAL en JSON pour le banc et, en 2e argument, pour l'app (fichier identique à celui de l'app). |
-| `ciqual_lien.py` | Le prototype de la recherche dans CIQUAL (mot principal, cuisson, morceau, mots pondérés). |
-| `vecteurs_swift.py` | Les 1 409 noms (`noms.txt`) qui vérifient que `ReferenceAliments.swift` trouve exactement comme le prototype. |
+| `ciqual_lien.py` | Le prototype de la recherche dans CIQUAL (mot principal, cuisson, morceau, mots pondérés) et de l'ordre des propositions. |
+| `vecteurs_swift.py` | Les 1 488 noms (`noms.txt`, avec les calories que Gemma leur donne) qui vérifient que `ReferenceAliments.swift` trouve et propose exactement comme le prototype. |
 | `evaluer.py` | La comparaison des façons de faire (validation croisée, bootstrap). `REPONSES` choisit le fichier de réponses, donc la version de Gemma. |
 | `strategie_app.py` | La façon de l'app face à l'IA brute, pour une ou plusieurs versions de Gemma : à repasser à chaque nouvel entraînement. |
 | `decomposer.py` | D'où vient l'erreur : poids, densité, nombre d'aliments. |
