@@ -487,9 +487,8 @@ private struct RangeeDeSeries: View {
             .contentShape(forme)
         }
         .buttonStyle(.pose)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(p.titre == "Échauf." ? "Échauffement" : p.titre), \(p.valeur)\(p.faite ? ", faite" : "")\(p.record ? ", record" : "")")
-        .accessibilityAddTraits(choisie ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(choisie ? .isSelected : [])
     }
 
     private var plus: some View {

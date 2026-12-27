@@ -294,7 +294,7 @@ final class SaisiesTests: XCTestCase {
         func sport(_ nom: String) -> XCUIElement { app.buttons.matching(identifier: nom).allElementsBoundByIndex.last { $0.isHittable } ?? app.buttons[nom].firstMatch }
         sport("Rameur").tap()
         attendre(0.5)
-        XCTAssertTrue(sport("Rameur").isSelected)
+        XCTAssertTrue(sport("Rameur").isSelected, "le sport choisi s'annonce")
         XCTAssertTrue(contenant("25 min · 2:30").exists, "la dernière fois au rameur")
         sport("Course").tap()
         attendre(0.5)
@@ -316,8 +316,10 @@ final class SaisiesTests: XCTestCase {
         photo("cardio-3-clavier")
         app.buttons["OK"].firstMatch.tap()
         attendre(0.8)
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Intense'")).firstMatch.tap()
+        let intense = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Intense'")).firstMatch
+        intense.tap()
         attendre(0.4)
+        XCTAssertTrue(intense.isSelected, "le ressenti choisi s'annonce")
         photo("cardio-4-pret")
         app.buttons["Enregistrer"].tap()
         attendre(2)

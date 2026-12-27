@@ -122,9 +122,8 @@ struct FeuilleCardio: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Cardio.noms[type] ?? type)
-                .accessibilityAddTraits(choisi ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAddTraits(choisi ? .isSelected : [])
             }
         }
         .frame(maxWidth: .infinity)
@@ -250,7 +249,6 @@ struct FeuilleCardio: View {
             .contentShape(forme)
         }
         .buttonStyle(.pose)
-        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(choisie ? .isSelected : [])
     }
 
