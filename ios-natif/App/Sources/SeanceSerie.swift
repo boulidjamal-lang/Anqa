@@ -27,6 +27,8 @@ struct PageDeLaSerie: View {
         GeometryReader { g in
             ScrollView {
                 VStack(spacing: 10) {
+                    // Les notifications coupées : la fin du repos ne sonnerait pas une fois l'écran éteint.
+                    BandeauNotifications().padding(.horizontal, 16)
                     if let r = repos {
                         ReposEnGrand(modele: modele, repos: r)
                     } else if let exercice = scene.exercice {

@@ -290,11 +290,13 @@ final class SaisiesTests: XCTestCase {
     func testNoterDuCardio() {
         ouvrir("saisiecardio", "Tu as fait quoi")
         photo("cardio-1-sport")
-        app.buttons["Rameur"].tap()
+        // Les mêmes noms sont dans la page, sous la feuille : le sien est celui qui se touche.
+        func sport(_ nom: String) -> XCUIElement { app.buttons.matching(identifier: nom).allElementsBoundByIndex.last { $0.isHittable } ?? app.buttons[nom].firstMatch }
+        sport("Rameur").tap()
         attendre(0.5)
-        XCTAssertTrue(app.buttons["Rameur"].isSelected)
+        XCTAssertTrue(sport("Rameur").isSelected)
         XCTAssertTrue(contenant("Première fois").exists, "jamais fait de rameur")
-        app.buttons["Course"].tap()
+        sport("Course").tap()
         attendre(0.5)
         XCTAssertTrue(contenant("La dernière fois").exists)
         app.buttons["Continuer"].tap()

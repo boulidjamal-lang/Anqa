@@ -222,10 +222,13 @@ final class GestesSeanceTests: XCTestCase {
     func testToucherEtDefilerMarchentToujours() {
         ouvrir("encours-tout")
         let avant = bloc(militaire).frame.minY
+        // Sur un grand iPhone tout tient à l'écran : rien à faire défiler, et le glissement n'ouvre pas l'exercice.
+        let deborde = !app.buttons["Note"].isHittable
         bloc(militaire).coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.12)))
         attendre(1)
-        XCTAssertLessThan(bloc(militaire).frame.minY, avant - 40, "la liste défile sous le doigt")
+        if deborde { XCTAssertLessThan(bloc(militaire).frame.minY, avant - 40, "la liste défile sous le doigt") }
         XCTAssertEqual(ordre(), tous)
+        XCTAssertTrue(app.buttons["Revenir à l'exercice"].exists, "glisser n'ouvre pas l'exercice")
         bloc(militaire).press(forDuration: 1)
         attendre(1)
         XCTAssertEqual(ordre(), tous)

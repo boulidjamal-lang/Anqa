@@ -183,7 +183,10 @@ struct EcranSeance: View {
             }
             if demonstration == "verrou" { apercuVerrou = true; return }
             // Le repos qui vient de partir : à part, pour sa propre photo.
-            if demonstration != "encours-repos" { ecran.passerRepos() }
+            if demonstration != "encours-repos" {
+                ecran.passerRepos()
+                ecran.oublierFete()
+            }
             // Le dernier exercice du programme a son geste à l'encre (l'extension des triceps à la corde).
             if demonstration == "encours-geste", let dernier = ecran.scene?.segments.last { ecran.allerA(exercice: dernier.id) }
             enGrand = true
