@@ -546,7 +546,8 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   (`noteDeficit`), et le coach ne félicite plus ces personnes de maigrir (`perteDeconseillee`). Les pas habituels ne comptent aujourd'hui que chez qui ne note pas ses pas : sinon l'objectif tombait à la première synchro du matin.
 - **Mesures** (`Depot.alerte(_: SaisieMesures…)`) : une valeur impossible est refusée (« 185 » pour 18,5 % donnait un métabolisme négatif), une pesée ou une
   masse grasse loin de la dernière demande confirmation ; déjà notée, elle ne compte pas dans les calculs (`Regles.poidsPossible`, `grassePossible`).
-- **Conseil des repas** : ce qui reste aujourd'hui, partagé entre les repas encore vides.
+- **Conseil des repas** : ce qui reste aujourd'hui, partagé entre les repas encore vides. Un repas n'est tenu pour sauté que si son heure est
+  passée et qu'un repas d'après est noté ; sinon il garde sa part : à 13 h, rien de noté, le déjeuner ne prend pas celle du petit-déjeuner.
 - **Pesées** (`Pesees.swift`, `PeseesVues.swift`) : la première du matin (dès 4 h) ; à plus de 3 kg de l'habitude, une question ; une pesée effacée n'est
   jamais reprise de la balance ni de Santé (`profil.peseesRetirees`). La courbe : `Tendance.swift`, relue dans les deux sens, sans le retard d'une moyenne.
 - **Séances** (`ReglesMuscu.swift`, `EditionSeance.swift`) : seules les séries cochées comptent ; les 7 derniers jours au lieu de la semaine du lundi, pour

@@ -501,14 +501,20 @@ final class ReglesMoyennesTests: XCTestCase {
         XCTAssertEqual(f(1941, 1068, ["dinner"], 19), ["dinner": 870])
         XCTAssertEqual(f(1941, 1741, ["dinner"], 19), ["dinner": 200])
         XCTAssertEqual(f(1941, 2100, ["dinner"], 19), ["dinner": 0])
-        // Le matin : les parts ordinaires.
-        XCTAssertEqual(f(2000, 0, ["breakfast", "lunch", "snack", "dinner"], 8), ["breakfast": 500, "lunch": 700, "snack": 200, "dinner": 600])
-        // Le petit-déjeuner sauté : à 14 h, ce qui reste va au déjeuner, à la collation et au dîner.
-        let midi = f(2000, 0, ["breakfast", "lunch", "snack", "dinner"], 14)
-        XCTAssertNil(midi["breakfast"])
-        XCTAssertEqual(midi.values.reduce(0, +), 2000, accuracy: 15)
-        // Rien de noté à 20 h : pas de dîner de 2 000 kcal.
-        XCTAssertEqual(f(2000, 0, ["breakfast", "lunch", "snack", "dinner"], 20), ["dinner": 1050])
+        // Rien de noté : les parts ordinaires, quelle que soit l'heure (signalé le 27 décembre : 760 à midi au lieu de 570, à 13 h).
+        for heure in [8.0, 13, 16, 20, 23.5] {
+            XCTAssertEqual(f(2000, 0, ["breakfast", "lunch", "snack", "dinner"], heure), ["breakfast": 500, "lunch": 700, "snack": 200, "dinner": 600], "\(heure) h")
+        }
+        XCTAssertEqual(f(1631, 0, ["breakfast", "lunch", "snack", "dinner"], 13.07), ["breakfast": 410, "lunch": 570, "snack": 160, "dinner": 490])
+        // Le petit-déjeuner noté, pas encore le déjeuner à 16 h : les parts de ce qui reste, sans gonfler le dîner.
+        XCTAssertEqual(f(2000, 500, ["lunch", "snack", "dinner"], 16), ["lunch": 700, "snack": 200, "dinner": 600])
+        // Le déjeuner noté, le petit-déjeuner toujours vide : il a été sauté, ce qui reste va à la collation et au dîner.
+        XCTAssertEqual(f(1631, 600, ["breakfast", "snack", "dinner"], 14), ["snack": 260, "dinner": 770])
+        // Un déjeuner noté d'avance, à 8 h : le petit-déjeuner est encore à venir.
+        XCTAssertEqual(f(2000, 700, ["breakfast", "snack", "dinner"], 8), ["breakfast": 500, "snack": 200, "dinner": 600])
+        XCTAssertEqual(f(2000, 700, ["breakfast", "snack", "dinner"], nil), ["breakfast": 500, "snack": 200, "dinner": 600], "un autre jour")
+        // Deux repas sautés : pas de dîner de 1 900 kcal.
+        XCTAssertEqual(f(2000, 100, ["breakfast", "lunch", "dinner"], 19), ["dinner": 1050])
     }
 }
 

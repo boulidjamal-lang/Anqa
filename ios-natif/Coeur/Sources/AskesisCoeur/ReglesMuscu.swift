@@ -164,14 +164,19 @@ extension Calculs {
 }
 
 extension ModeleRepas {
-    /// L'heure à partir de laquelle un repas encore vide n'est plus attendu : ce qui reste va aux suivants.
+    /// L'heure à partir de laquelle un repas encore vide a pu être sauté.
     nonisolated static let finDuRepas: [String: Double] = ["breakfast": 11, "lunch": 15.5, "snack": 18.5, "dinner": 28]
 
-    /// Ce que chaque repas encore vide peut recevoir (règles de l'app) : ce qui reste à manger, partagé entre ceux qui sont
-    /// encore à venir, chacun selon son poids dans la journée. Jamais plus de 1,75 fois sa part ordinaire (des repas oubliés ne
-    /// font pas un dîner de 1 900 kcal). `heure` : `nil` pour un autre jour qu'aujourd'hui.
+    /// Ce que chaque repas encore vide peut recevoir (règles de l'app) : ce qui reste à manger, partagé entre eux, chacun selon son
+    /// poids dans la journée. Un repas est sauté quand son heure est passée et qu'un repas d'après est noté : sa part va alors aux
+    /// autres. L'heure seule n'en dit rien : à 13 h, un petit-déjeuner vide est peut-être seulement à noter, et le déjeuner passait de
+    /// 570 à 760 kcal sans que personne n'ait rien fait. Jamais plus de 1,75 fois sa part ordinaire (des repas oubliés ne font pas un
+    /// dîner de 1 900 kcal). `heure` : `nil` pour un autre jour qu'aujourd'hui.
     nonisolated static func conseils(cible: Double, mange: Double, vides: [String], heure: Double?) -> [String: Double] {
-        let aVenir = vides.filter { heure == nil || heure! < (finDuRepas[$0] ?? 28) }
+        let aVenir = vides.filter { m in
+            guard let heure, heure >= (finDuRepas[m] ?? 28), let rang = Repas.ordre.firstIndex(of: m) else { return true }
+            return Repas.ordre[(rang + 1)...].allSatisfy(vides.contains)
+        }
         let total = aVenir.reduce(0.0) { $0 + (partsRepas[$1] ?? 0) }, reste = Swift.max(0, cible - mange)
         guard cible > 0, total > 0 else { return [:] }
         return aVenir.reduce(into: [:]) { r, m in

@@ -83,8 +83,7 @@ public final class ModeleRepas {
     /// Ce que chaque repas encore vide peut recevoir (`ModeleRepas.conseils`), relu à chaque changement de la journée.
     public private(set) var conseilsDuJour: [String: Double] = [:]
 
-    /// Sous le rond d'un repas vide : « ≈ 870 » ; « léger » quand il ne reste presque rien ; rien pour un repas dont l'heure est
-    /// passée, ou un jour passé.
+    /// Sous le rond d'un repas vide : « ≈ 870 » ; « léger » quand il ne reste presque rien ; rien pour un repas sauté, ou un jour passé.
     public func conseilCourt(_ repas: String) -> String {
         guard Regles.natives else { return cibles.cible > 0 ? "≈\u{a0}" + ModeleRepas.conseil(cible: cibles.cible, repas: repas) : "" }
         guard let kcal = conseilsDuJour[repas] else { return "" }
