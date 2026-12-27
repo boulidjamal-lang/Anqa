@@ -18,6 +18,7 @@ t = time.time(); etat = {"n": 0}
 def suivi(i):
     etat["n"] += 1
     if etat["n"] in (1, 5, 20, 40): print("  bloc", etat["n"], round(time.time() - t), "s", flush=True)
-x = grand.debruiter(p, (1, 16) + tuple(c["ref"].shape[2:]), c["ref"], N, dec, G, suivi)
+garde = f"{W}/sorties/{nom}.reprise"
+x = grand.debruiter(p, (1, 16) + tuple(c["ref"].shape[2:]), c["ref"], N, dec, G, suivi, garde)
 save_file({"x": x[:, :, 1:].contiguous()}, f"{W}/sorties/{nom}.latents")
-print("fini", round(time.time() - t), "s")
+os.remove(garde); print("fini", round(time.time() - t), "s")

@@ -6,6 +6,7 @@ W = os.environ.get("WAN", os.path.expanduser("~/wan"))      # les modèles (tele
 import ctypes, json, os, time, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 from concurrent.futures import ThreadPoolExecutor
 from safetensors import safe_open
+from safetensors.torch import load_file, save_file
 from gguf import GGUFReader, GGMLQuantizationType as T, quants
 from accelerate import init_empty_weights
 BF = torch.bfloat16
@@ -167,14 +168,17 @@ class Animer:
             y = y.reshape(B, nt, ph, pl, 1, 2, 2, -1).permute(0, 7, 1, 4, 2, 5, 3, 6)
             return y.flatten(6, 7).flatten(4, 5).flatten(2, 3).float()
 
-def debruiter(passe, forme, ref, etapes, decalage, graine, suivi=None):
-    """Euler sur le flot : du bruit (sigma 1) à l'image (sigma 0)."""
+def debruiter(passe, forme, ref, etapes, decalage, graine, suivi=None, garde=None):
+    """Euler sur le flot : du bruit (sigma 1) à l'image (sigma 0). `garde` : un fichier écrit à chaque étape, d'où l'on repart si le calcul est coupé."""
     s = torch.linspace(1, 0, etapes + 1); s = decalage * s / (1 + (decalage - 1) * s)
     x = torch.randn(forme, generator=torch.Generator().manual_seed(graine))
-    t0 = time.time()
-    for i in range(etapes):
+    t0 = time.time(); debut = 0
+    if garde and os.path.exists(garde):
+        g = load_file(garde); debut, x = int(g["fait"][0]), g["x"]; print("repris après l'étape", debut, flush=True)
+    for i in range(debut, etapes):
         v = passe(torch.cat([x, ref], 1), float(s[i]) * 1000, suivi)
         assert torch.isfinite(v).all(), f"étape {i + 1}"
         x = x + (s[i + 1] - s[i]) * v
+        if garde: save_file({"x": x.contiguous(), "fait": torch.tensor([i + 1])}, garde)
         print(f"étape {i + 1}/{etapes} (sigma {float(s[i]):.2f} -> {float(s[i + 1]):.2f})", round(time.time() - t0), "s", flush=True)
     return x
