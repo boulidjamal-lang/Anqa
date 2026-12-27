@@ -111,7 +111,7 @@ Par source : Nutrition5k 112 → 72 kcal, vues de côté 96 → 56, JFB 314 → 
 
 Ne pas apprendre « type : recette » pour tous les repas de plusieurs aliments : dans l'app, ce mot change le bouton en « Créer la recette et l'ajouter ».
 
-## Cinquième entraînement (préparé le 26 décembre 2026)
+## Cinquième entraînement (27 décembre 2026, pas adopté)
 
 Le but : que Gemma pèse mieux les repas de plusieurs aliments. Il y manquait des assiettes dont chaque aliment est pesé.
 
@@ -135,6 +135,28 @@ Environ 10 600 exemples, dont un sur dix d'un seul aliment : 5 à 6 h d'entraîn
 - Un gros téléchargement coupé reprend où il en était. Flavoria n'est lu que par morceaux (1,4 Go sur 2,6). Si Zenodo ou Google Drive ne répondent pas, l'entraînement continue sans ces photos et le dit.
 
 Le choix des photos (`cantines/`, dossier de travail donné par `CANTINES`) : `flavoria_index.py` et `flavoria_lire.py` (les photos de l'archive, les pesées de chaque plateau), `flavoria_choisir.py` (les associer, écarter les pesées invraisemblables), `flavoria_bras.py` (la photo la plus dégagée de chaque repas), `flavoria_finir.py` (assiettes cachées écartées, sauces ajoutées, corrections), `flic_choisir.py` (menu de chaque jour vérifié à l'œil), `suisse_2.py` (les photos suisses restantes, tri un peu moins sévère), `ecrire_choix.py` (les listes collées dans le notebook). Les noms français de Flavoria sont dans `flavoria_noms_fr.txt` ; `sortes.txt` donne à chaque plat des valeurs courantes pour 100 g, que Gemma lit sans les apprendre.
+
+Résultat (Kaggle, 27 décembre 2026, un peu moins de 9 h dont 386 minutes d'entraînement, allé au bout) : **pas mieux, rien n'est publié**. L'app garde le Gemma du quatrième entraînement.
+
+| Repas jamais vus | Avant (4e entraînement) | Après |
+|---|---|---|
+| Erreur moyenne sur les calories (295 repas) | 118 kcal | 121 kcal |
+| Erreur moyenne en grammes (407 repas) | 88 g | 81 g |
+| Aliments retrouvés (467 repas) | 64 % | 67 % |
+
+| Source | Calories | Grammes | Aliments retrouvés |
+|---|---|---|---|
+| FLIC (50) | — | 101 → 69 | 54 → 78 % |
+| Flavoria (62) | — | 145 → 118 | 72 → 77 % |
+| JFB (60) | 168 → 181 | 117 → 128 | 53 → 55 % |
+| MyFoodRepo (60) | — | — | 76 → 72 % |
+| Nutrition5k (120) | 66 → 82 | 50 → 51 | 64 → 63 % |
+| Nutrition5k de côté (40) | 64 → 57 | 47 → 47 | 60 → 63 % |
+| NutritionVerse-Real (30) | 230 → 199 | 100 → 103 | 85 → 84 % |
+| SNAPMe (40) | 173 → 163 | 118 → 106 | 49 → 55 % |
+| SimpleFood45 (5) | 44 → 58 | 8 → 19 | 100 → 100 % |
+
+Tout le gain vient des deux cantines qu'il venait d'apprendre (grammes 125 → 96, aliments retrouvés 64 → 77 %). Sur les 355 autres repas, rien ne change : 118 → 121 kcal, 77 → 78 g, 64 → 65 % d'aliments retrouvés. Il a manqué l'envoi de peu (120 kcal auraient suffi, grâce aux noms), mais il n'aurait rien apporté aux repas de tous les jours, pour 3,5 Go à retélécharger. Encore plus de photos publiques n'améliorent donc plus ce modèle : un sixième entraînement du même genre n'est pas utile.
 
 ## Écarté
 
