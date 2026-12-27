@@ -313,8 +313,10 @@ public final class ModeleAjout: Identifiable {
     @ObservationIgnored private var attente: Task<Void, Never>?
     /// Le dernier aliment tel qu'il a été ajouté : chaque réglage part de là, les arrondis ne s'accumulent pas.
     @ObservationIgnored private var modeleDuDernier: JSONValeur?
-    /// Le même, avant qu'on tape sa quantité : on y revient si le nombre tapé est une faute de frappe.
+    /// Le même, avant qu'on tape sa quantité : on y revient si le nombre tapé est une faute de frappe. `nil` : on ne tape pas.
     @ObservationIgnored private var avantSaisie: JSONValeur?
+    /// Ce que dit le champ pendant qu'on tape (zéro : vidé).
+    @ObservationIgnored private var tape = 0.0
 
     public init(application: Application, jour: String, repas: String) {
         self.application = application
@@ -445,6 +447,7 @@ public final class ModeleAjout: Identifiable {
 
     public func choisirRepas(_ nouveau: String) {
         guard Repas.ordre.contains(nouveau), nouveau != repas else { return }
+        finirLaSaisie()
         repas = nouveau
         depart = aliments.count
         redessiner()
@@ -520,6 +523,7 @@ public final class ModeleAjout: Identifiable {
 
     private func noter(_ aliment: JSONValeur, partage: PartageAjout) {
         guard let depot = application.depot else { return }
+        finirLaSaisie()
         depot.ajouterAliment(aliment, jour: jour, repas: repas)
         if let valeur = Repas.inhabituel(aliment) {
             // Noté tout de suite ; la base n'apprend rien tant qu'on ne l'a pas gardé.
@@ -534,7 +538,10 @@ public final class ModeleAjout: Identifiable {
     /// nom actuel. La coche : retire celui qu'on vient d'ajouter.
     public func basculer(_ cle: String) {
         guard let e = connus[cle], let depot = application.depot else { return }
-        if let rang = dernierAjoutIci(e, dans: aliments) {
+        let notes = aliments
+        if let rang = dernierAjoutIci(e, dans: notes) {
+            // Celui dont on tapait la quantité s'en va : rien à juger. Un autre : ce qui est tapé d'abord.
+            if rang == notes.count - 1 { avantSaisie = nil } else { finirLaSaisie() }
             depot.retirerAliment(jour: jour, repas: repas, rang: rang)
             rafraichir()
         } else {
@@ -554,6 +561,7 @@ public final class ModeleAjout: Identifiable {
     /// suivent. Une quantité hors de l'ordinaire pose la question ; pas pendant la frappe (`termine` : non), où « 2 000 » passe par 2 et 20.
     /// Le champ laissé vide (zéro) rend la quantité d'avant la frappe.
     public func reglerDernier(_ q: Double, termine: Bool = true) {
+        if !termine { tape = q }
         let notes = aliments, rang = notes.count - 1
         guard notes.count > depart, let actuel = notes.last, let depot = application.depot, q > 0 || termine else { return }
         let avant = avantSaisie ?? actuel, nouveau = q > 0 ? Habitudes.aLaQuantite(modele(actuel), MathJS.min(q, 5000)) : avant
@@ -565,10 +573,10 @@ public final class ModeleAjout: Identifiable {
         rafraichir()
     }
 
-    /// Fini de taper la quantité du dernier aliment : elle est jugée. Rien n'a été tapé (le champ seulement touché) : rien ne change, même
-    /// les décimales que le champ n'affiche pas.
-    public func finirLaSaisie(_ texte: String) {
-        if avantSaisie != nil { reglerDernier(Repas.nombreSaisi(texte)) }
+    /// Fini de taper la quantité du dernier aliment (le champ quitté, ou autre chose fait sans le quitter) : elle est jugée. Rien n'a été
+    /// tapé (le champ seulement touché) : rien ne change, même les décimales que le champ n'affiche pas.
+    public func finirLaSaisie() {
+        if avantSaisie != nil { reglerDernier(tape) }
     }
 
     /// La portion d'un aliment, prête à être réglée : celle de la dernière fois à ce repas ; pour un aliment trouvé
@@ -647,6 +655,7 @@ public final class ModeleAjout: Identifiable {
     public func annulerDernier() {
         let notes = aliments
         guard notes.count > depart, let depot = application.depot else { return }
+        avantSaisie = nil
         depot.retirerAliment(jour: jour, repas: repas, rang: notes.count - 1)
         redessiner()
         lancerEnLigne()
@@ -656,6 +665,7 @@ public final class ModeleAjout: Identifiable {
     /// ferme, l'écran Repas propose l'annulation quelques secondes).
     public func reprendre(_ date: String) -> Annulation? {
         guard let depot = application.depot else { return nil }
+        finirLaSaisie()
         let source = depot.coffre.journees[date]?["meals"]?[repas]?.liste ?? []
         if source.isEmpty { return nil }
         let eau = depot.reprendreRepas(source, jour: jour, repas: repas)

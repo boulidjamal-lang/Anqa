@@ -67,7 +67,9 @@ struct FeuilleAjout: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            // Une pile, pas un `Group` : il poserait le bloc du bas sur chacune des deux pages, et le champ de recherche, refait en passant de
+            // l'une à l'autre, perdait son clavier à la deuxième lettre.
+            ZStack {
                 if modele.enRecherche {
                     // Le réglage d'une portion, ouvert en bas de l'écran, remonte à la vue : sinon le toucher semble sans effet.
                     ScrollViewReader { defilement in
@@ -91,12 +93,9 @@ struct FeuilleAjout: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .toolbar {
                     ToolbarItemGroup(placement: .keyboard) {
-                        if quantiteActive || dernierActif {
+                        if quantiteActive {
                             Spacer()
-                            Button("OK") {
-                                quantiteActive = false
-                                dernierActif = false
-                            }
+                            Button("OK") { quantiteActive = false }
                         }
                     }
                 }
@@ -134,6 +133,7 @@ struct FeuilleAjout: View {
         .presentationDragIndicator(.visible)
         .accessibilityAction(.escape) { fermer() }
         .onChange(of: application.version) { _, _ in modele.rafraichir() }
+        .onDisappear { modele.finirLaSaisie() }
         // « Scanner un produit » (appui long sur le +, icône de l'app) : le lecteur s'ouvre avec la feuille.
         .onAppear {
             guard ActionsRapides.partage.scanner else { return }
@@ -268,6 +268,7 @@ struct FeuilleAjout: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 9)], spacing: 11) {
                         ForEach(modele.lignes) { ligne in
                             TuileAliment(ligne: ligne, gestion: modele.gestion) {
+                                rangerLeClavier()
                                 withAnimation(.snappy(duration: 0.25)) { modele.basculer(ligne.id) }
                                 touches += 1
                             } favori: {
@@ -396,6 +397,7 @@ struct FeuilleAjout: View {
     private func rangerLeClavier() {
         rechercheActive = false
         quantiteActive = false
+        dernierActif = false
     }
 
     /// Un code-barres de la recherche : l'écran du code-barres le cherche tout de suite, sans caméra.
@@ -762,7 +764,10 @@ private struct BandeDernier: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 quantite
-                if !actif.wrappedValue {
+                if actif.wrappedValue {
+                    // Son « OK » à elle : celui du clavier flotte au-dessus de lui, et cachait la dernière des quantités toutes prêtes.
+                    Button("OK") { actif.wrappedValue = false }.buttonStyle(.petit)
+                } else {
                     Button {
                         withAnimation(.snappy(duration: 0.25)) { modele.annulerDernier() }
                         change()
@@ -806,7 +811,7 @@ private struct BandeDernier: View {
         .onChange(of: actif.wrappedValue) { _, tape in
             guard !tape else { return }
             // Fini de taper : la quantité est jugée, le champ montre celle qui est notée.
-            modele.finirLaSaisie(champ)
+            modele.finirLaSaisie()
             champ = modele.dernier?.champ ?? ""
             change()
         }

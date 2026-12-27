@@ -107,13 +107,48 @@ final class FenetreAjoutTests: XCTestCase {
         XCTAssertNil(m.noter(s))
         XCTAssertEqual(m.dernier?.champ, "30")                                     // le champ arrondit
         let avant = diner(a)
-        m.finirLaSaisie("30")
+        m.finirLaSaisie()
         XCTAssertEqual(diner(a), avant)                                            // les 30,4 g restent
         m.reglerDernier(40, termine: false)
-        m.finirLaSaisie("40")
+        m.finirLaSaisie()
         XCTAssertEqual(m.dernier?.champ, "40")
-        m.finirLaSaisie("")                                                        // une frappe déjà finie ne se rejoue pas
+        m.finirLaSaisie()                                                          // une frappe déjà finie ne se rejoue pas
         XCTAssertEqual(m.dernier?.champ, "40")
+    }
+
+    /// Une tuile touchée, un autre repas choisi, sans quitter le champ : ce qui est tapé reste à l'aliment qu'on réglait, et est jugé.
+    func testFaireAutreChosePendantLaFrappe() async throws {
+        let (a, m) = try await feuille()
+        func cle(_ nom: String) throws -> String { try XCTUnwrap(m.lignes.first { $0.nom == nom }?.id) }
+        m.basculer(try cle("Saumon"))
+        for q in [1.0, 10, 100] { m.reglerDernier(q, termine: false) }
+        m.basculer(try cle("Courgettes"))
+        m.finirLaSaisie()                                                          // le champ quitté juste après
+        XCTAssertEqual(diner(a).map { $0["grams"] }, [100, 200])
+        XCTAssertEqual(m.dernier?.champ, "200")
+        // Le champ vidé, puis une tuile touchée : la quantité d'avant.
+        m.reglerDernier(2, termine: false)
+        m.reglerDernier(0, termine: false)
+        m.basculer(try cle("Pâtes complètes cuites"))
+        XCTAssertEqual(diner(a).map { $0["grams"] }, [100, 200, 220])
+        // L'aliment qu'on tapait retiré : rien à juger. Un autre retiré : la faute de frappe est vue.
+        m.reglerDernier(2500, termine: false)
+        m.basculer(try cle("Pâtes complètes cuites"))
+        XCTAssertNil(m.question)
+        m.basculer(try cle("Pâtes complètes cuites"))
+        XCTAssertEqual(m.dernier?.champ, "220")
+        m.reglerDernier(2500, termine: false)
+        m.basculer(try cle("Saumon"))
+        XCTAssertNotNil(m.question)
+        m.repondre(garder: false)
+        XCTAssertEqual(diner(a).map { $0["grams"] }, [200, 220])
+        // Un autre repas choisi pendant la frappe.
+        m.reglerDernier(3000, termine: false)
+        m.choisirRepas("lunch")
+        XCTAssertEqual(m.question?.refus, "Annuler")
+        m.repondre(garder: false)
+        XCTAssertEqual(diner(a).map { $0["grams"] }, [200, 220])
+        XCTAssertNil(m.dernier)
     }
 
     func testLesQuantitesToutesPretesNeBougentPas() async throws {

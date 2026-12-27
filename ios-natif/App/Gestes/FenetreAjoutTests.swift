@@ -91,6 +91,24 @@ final class FenetreAjoutTests: XCTestCase {
         XCTAssertNotEqual(quantite.value as? String, "100")
     }
 
+    /// Une tuile touchée pendant qu'on tape une quantité : ce qui est tapé reste à son aliment, le clavier s'en va.
+    func testAjouterPendantLaFrappe() {
+        ouvrir()
+        bouton("Ajouter : Saumon").tap()
+        XCTAssertTrue(quantite.waitForExistence(timeout: 5))
+        attendre(0.6)
+        quantite.tap()
+        attendre(1.2)
+        quantite.typeText("100")
+        attendre(0.5)
+        bouton("Ajouter : Courgettes").tap()
+        XCTAssertTrue(contenant("Dîner · 242 kcal").waitForExistence(timeout: 5), "le saumon garde ses 100 g, les courgettes leurs 200 g")
+        attendre(0.8)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "le clavier se range")
+        XCTAssertEqual(quantite.value as? String, "200", "la quantité est celle du nouveau dernier")
+        photo("ajout-pendant-la-frappe")
+    }
+
     /// La recherche est en bas : elle reste au-dessus du clavier, ses résultats prennent la place des tuiles, et l'on revient aux tuiles.
     func testChercherEnBas() {
         ouvrir()
