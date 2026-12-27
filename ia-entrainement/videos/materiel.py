@@ -169,5 +169,5 @@ MATERIEL = {"curl-corde": curl_corde, "pousse-corde": pousse_corde, "nuque-corde
             "retractions": barre_fixe, "tractions": barre_fixe, "rowing-t": rowing_t, "tirage-vertical": tirage_vertical, "tirage-une-main": tirage_une_main}
 # Ce que la scène montre (mètres, dans la vue : gauche, droite, bas, haut), plus large que l'image du bonhomme pour laisser voir la machine.
 SCENES = {"curl-corde": (-.47, .97, .755, 1.955), "pousse-corde": (-.48, 1.05, .74, 2.20), "nuque-corde": (-.60, .98, .74, 2.28), "ecarte-poulie": (-.98, .98, .70, 2.02), "rotation-basse": (-.66, 1.10, .74, 2.00), "rotation-haute": (-.70, .90, .74, 2.12),
-          "developpe-couche": (-.86, .86, -.07, 1.33), "developpe-incline": (-.80, .92, -.08, 1.56), "presse-pecs": (-.88, .90, -.08, 1.68), "presse-triceps": (-.98, .62, -.08, 1.54), "curl-pupitre": (-.90, .62, -.08, 1.50),
+          "developpe-couche": (-.86, .86, -.225, 1.33), "developpe-incline": (-.80, .92, -.215, 1.56), "presse-pecs": (-.88, .90, -.185, 1.68), "presse-triceps": (-.98, .62, -.155, 1.54), "curl-pupitre": (-.90, .62, -.155, 1.50),
           "retractions": (-.80, .84, .92, 2.40), "tractions": (-.80, .84, .92, 2.56), "rowing-t": (-.84, 1.14, -.08, 1.54), "tirage-vertical": (-.90, .72, -.06, 2.20), "tirage-une-main": (-1.38, .60, -.06, 1.68)}
