@@ -147,8 +147,10 @@ def curl_pupitre(f, d, m, p, q, E):
     f.tube(V(0, .05, -.18), V(0, .05, .72), .032, f.t["cadre2"]); siege(f, .395); co = (p.J[3] + p.J[6]) / 2; ep = (p.J[2] + p.J[5]) / 2; u = unit(co - ep); n = unit(np.cross(u, GA)); n = n if n[1] > 0 else -n
     ce = ep + u * .245 - n * .098; pied = ce - n * .05 + u * .02; f.tube(V(0, .07, .56), pied, .030, f.t["cadre"]); m.tube(V(0, .52, .56 + (pied[2] - .56) * (.52 - .07) / (pied[1] - .07)), pied, .030, m.t["cadre"], bouts=False); m.coussin(ce, GA, u, n, (.25, .135, .036))
     piv = co - n * .01; g = [p.prise[i][0] for i in (D, G)]; loin = 1 - E["pres"]; s = -1 if loin == D else 1
-    a = V(s * .30, piv[1], piv[2]); b = V(s * .30, g[loin][1], g[loin][2]); f.tube(V(s * .16, piv[1] - .05, piv[2] - .02), a, .020, f.t["cadre2"]); f.tube(a, b, .021, f.t["cadre"]); f.disque(a, GA, .038, .045, f.t["acier"], trou=False)
-    gg = (g[0] + g[1]) / 2; m.tube(V(s * .31, gg[1], gg[2]), V(-s * .27, gg[1], gg[2]), .0155, m.t["poids"])
+    a = V(s * .44, piv[1], piv[2]); gg = (g[0] + g[1]) / 2; b = V(s * .44, gg[1], gg[2]); f.tube(V(s * .16, piv[1] - .05, piv[2] - .02), a, .020, f.t["cadre2"])
+    f.disque(a + (b - a) * .60 + V(s * .05, 0, 0), GA, .150, .05, f.t["poids"]); f.tube(a, b, .021, f.t["cadre"]); f.disque(a, GA, .038, .045, f.t["acier"], trou=False)      # le levier et son disque montent avec les avant-bras
+    f.tube(V(s * .45, gg[1], gg[2]), V(-s * .24, gg[1], gg[2]), .0165, f.t["poids"]); m.tube(V(s * .28, gg[1], gg[2]), V(-s * .24, gg[1], gg[2]), .0165, m.t["poids"])
+    h = p.prise[E["pres"]][0]; d.tube(V(-s * .262, h[1], h[2]), V(-s * .345, h[1], h[2]), .021, d.t["poids"]); d.disque(V(-s * .345, h[1], h[2]), GA, .021, .012, d.t["acier"], trou=False)
 def barre_fixe(f, d, m, p, q, E):
     y = 2.25; f.tube(V(-.62, y, .0), V(.62, y, .0), .0165, f.t["poids"])
     for s in (-1, 1): f.tube(V(s * .64, .0, .10), V(s * .64, y + .02, .10), .032, f.t["cadre"], bouts=False); f.tube(V(s * .64, y, .12), V(s * .62, y, -.01), .026, f.t["cadre2"])
