@@ -41,6 +41,7 @@ public enum Repas {
 
     /// Un aliment de la base n'a pas d'unité : son nom est le seul indice qu'il se boit (`uniteProbableParNom`).
     public static func uniteProbable(_ nom: String) -> String {
+        if Regles.natives { return seBoit(nom) ? "ml" : "g" }
         let mots = Calculs.normaliserRecherche(.texte(nom)).split(separator: " ").map(String.init)
         if mots.contains(where: boissons.contains) { return "ml" }
         // « red bull », en deux mots.

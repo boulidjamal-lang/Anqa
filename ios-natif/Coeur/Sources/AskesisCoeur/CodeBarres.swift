@@ -115,6 +115,7 @@ extension RechercheAliments {
     /// « cl » ou « l » dans la portion ou la quantité.
     static func uniteOFF(_ produit: JSONValeur?) -> String {
         guard let p = produit, p.estVraiJS else { return "g" }
+        if Regles.natives { return uniteEtiquette(p) }
         if p["product_quantity_unit"] == .texte("ml") { return "ml" }
         let categories = (p["categories_tags"].flatMap { $0.estVraiJS ? $0.liste : nil } ?? []).map(\.chaineJS).joined(separator: " ").lowercased()
         for mot in ["beverage", "drink", "water", "juice", "soda", "milk", "beer", "wine", "smoothie", "nectar", "eau", "boisson"] where categories.contains(mot) { return "ml" }

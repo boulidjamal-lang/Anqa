@@ -548,6 +548,9 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   masse grasse loin de la dernière demande confirmation ; déjà notée, elle ne compte pas dans les calculs (`Regles.poidsPossible`, `grassePossible`).
 - **Conseil des repas** : ce qui reste aujourd'hui, partagé entre les repas encore vides. Un repas n'est tenu pour sauté que si son heure est
   passée et qu'un repas d'après est noté ; sinon il garde sa part : à 13 h, rien de noté, le déjeuner ne prend pas celle du petit-déjeuner.
+- **Boissons** (`Boissons.swift`, `BoissonsTests`) : ce qui se note en ml et compte dans l'eau bue. Par le nom, seulement si l'aliment lui-même se
+  boit (« Riz au lait », « Brocoli, cuit à l'eau » ou « Camembert au lait cru » se pèsent : 209 des 3 166 aliments de CIQUAL passaient pour des
+  boissons) ; au scanner, l'unité de l'étiquette d'abord (« milk » est dans les catégories d'un skyr et d'un beurre).
 - **Pesées** (`Pesees.swift`, `PeseesVues.swift`) : la première du matin (dès 4 h) ; à plus de 3 kg de l'habitude, une question ; une pesée effacée n'est
   jamais reprise de la balance ni de Santé (`profil.peseesRetirees`). La courbe : `Tendance.swift`, relue dans les deux sens, sans le retard d'une moyenne.
 - **Séances** (`ReglesMuscu.swift`, `EditionSeance.swift`) : seules les séries cochées comptent ; les 7 derniers jours au lieu de la semaine du lundi, pour
