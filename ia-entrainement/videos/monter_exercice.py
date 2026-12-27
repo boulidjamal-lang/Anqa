@@ -32,8 +32,14 @@ def detourer(im, fond):
         x,y,l,h,s=st[k]; bord=x<=1 or y<=1 or x+l>=L-1 or y+h>=H-1
         # un trou au milieu du bonhomme : du fond si sa couleur est bien celle du fond, pas celle du papier
         if s>mini and (bord or np.abs(np.median(a[et==k],0)-fond).max()<8): sur[k]=True
-    fondsur=sur[et]; dist=cv2.distanceTransform((~fondsur).astype(np.uint8),cv2.DIST_L2,3); bande=(dist>0)&(dist<6)
-    sombre=np.clip((fond.mean()-lum)/(fond.mean()-ENCRE.mean()-14),0,1); clair=np.clip((d-9)/16,0,1); al=np.where(fondsur,0,1).astype(np.float32); al=np.where(bande,np.maximum(sombre,np.where(lum>fond.mean()+4,clair,0)),al)
+    fondsur=sur[et]
+    # une ombre que le modèle a posée par terre : un gris à peine plus foncé que le fond, d'un seul tenant avec lui, loin de l'encre
+    encre=cv2.dilate((lum<130).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)))>0; gris=(d<70)&(lum<fond.mean()+5)&(np.abs(a-lum[...,None]-(fond-fond.mean())).max(2)<16)&~encre
+    n,et=cv2.connectedComponents((fondsur|gris).astype(np.uint8),connectivity=4); touche=np.zeros(n,bool); touche[np.unique(et[fondsur])]=True; touche[0]=False; fondsur=touche[et]
+    dist=cv2.distanceTransform((~fondsur).astype(np.uint8),cv2.DIST_L2,3); bande=(dist>0)&(dist<6)
+    sombre=np.clip((fond.mean()-lum)/(fond.mean()-ENCRE.mean()-14),0,1); clair=np.clip((d-9)/16,0,1)
+    # le papier va jusqu'au bord ; le liseré blanc que l'agrandissement laisse le long de l'encre, non (un ou deux pixels d'épaisseur)
+    k5=np.ones((5,5),np.uint8); papier=cv2.dilate(cv2.morphologyEx(((lum>fond.mean()+4)&~fondsur).astype(np.uint8),cv2.MORPH_OPEN,k5),k5)>0; clair=np.where(papier,clair,0); al=np.where(fondsur,0,1).astype(np.float32); al=np.where(bande,np.maximum(sombre,np.where(lum>fond.mean()+4,clair,0)),al)
     # l'intérieur du trait est plein ; dehors, ce qui reste du mélange
     dedans=cv2.dilate(((al>.92)&~fondsur).astype(np.uint8),np.ones((3,3),np.uint8)); al=np.where((dist>=3)&(dedans>0),1,al); al=cv2.GaussianBlur(al,(0,0),.55)*(~fondsur|(cv2.dilate((al>.2).astype(np.uint8),np.ones((3,3),np.uint8))>0))
     c=np.where((al>.03)[...,None],(a-(1-al[...,None])*fond)/np.maximum(al[...,None],.03),a); return np.clip(c,0,255), al

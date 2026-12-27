@@ -17,9 +17,37 @@ def couleurs(vue,muscles):
     c={m:(FORT if f else DOUX) for m,f in muscles.items()}
     if vue=="face" and "triceps" in c and "biceps" not in c: c["triceps-dehors"]=c["triceps"]
     return c
+def bras(vue):
+    """Où sont ses coudes et ses poignets sur le dessin (parts de la largeur et de la hauteur), et combien de largeurs fait un mètre. Mesuré une fois."""
+    f=f"{W}/prog/bras-{vue}.json"
+    if os.path.exists(f): return json.load(open(f))
+    import personnage; im=personnage.corps("homme-"+vue,1.2,{}); H=1200; l=round(im.width*H/im.height); g=Image.new("RGB",(l+200,H+120),(242,234,219)); im=im.resize((l,H),Image.LANCZOS); g.paste(im,(100,60),im)
+    c=pose.corps20(pose.points(np.asarray(g))); r=lambda q: [(float(q[0])-100)/l,(float(q[1])-60)/H]
+    d=dict(m=float(np.linalg.norm(c[2][:2]-c[5][:2]))/.372/l,bras=[[r(c[k]),r(c[k+1])] for k in (3,6)]); json.dump(d,open(f,"w")); return d
+def poings(im,vue):
+    """Les mains ouvertes du dessin deviennent des poings fermés : le modèle les garde fermés autour des barres et des poignées."""
+    import math; from PIL import ImageDraw; from personnage import ENCRE, PAPIER
+    d=bras(vue); L,H=im.size; m=d["m"]*L; im=im.copy(); al=im.getchannel("A"); da=ImageDraw.Draw(al); t=max(round(m*.0085),2); P=[]
+    for co,po in d["bras"]:
+        co,po=np.array(co)*(L,H),np.array(po)*(L,H); a=(po-co)/np.linalg.norm(po-co); b=np.array([-a[1],a[0]]); b=b*np.sign(b[0])*np.sign(po[0]-L/2); P.append((a,b,po))      # b : vers le pouce, au dehors
+        da.polygon([tuple(q) for q in (po-b*m*.13+a*m*.004,po+b*m*.17+a*m*.004,po+b*m*.17+a*m*.28,po-b*m*.13+a*m*.28)],fill=0)
+    im.putalpha(al); dr=ImageDraw.Draw(im)
+    def forme(pts): pts=[tuple(q) for q in pts]; dr.polygon(pts,fill=PAPIER+(255,)); dr.line(pts+pts[:2],fill=ENCRE+(255,),width=t,joint="curve")
+    def rond(cx,a,b,ra,rb,r,n=10): return [cx+a*(sx*(ra-r)+r*math.cos(w))+b*(sy*(rb-r)+r*math.sin(w)) for sx,sy,deb in ((1,1,0),(-1,1,90),(-1,-1,180),(1,-1,270)) for w in (math.radians(deb+90*k/n) for k in range(n+1))]
+    for a,b,po in P:
+        if vue=="face":      # la paume vers nous : les quatre doigts repliés, le pouce par-dessus
+            ce=po+a*m*.068; forme([po-b*m*.030,po+b*m*.030,po+a*m*.040+b*m*.043,po+a*m*.040-b*m*.040])
+            for i,q in enumerate((-.031,-.010,.011,.031)): forme(rond(ce+b*m*q+a*m*.004,a,b,m*(.036 if i in (1,2) else .032),m*.0112,m*.011))
+            forme(rond(ce+b*m*.014-a*m*.034,b+a*.25,a,m*.032,m*.0115,m*.011))
+        else:                # le dos de la main : les jointures au bout
+            forme(rond(po+a*m*.052+b*m*.047,a-b*.12,b,m*.030,m*.0115,m*.011))
+            for i,q in enumerate((-.031,-.010,.011,.031)): forme(rond(po+a*m*(.084 if i in (1,2) else .080)+b*m*q,a,b,m*.018,m*.0118,m*.011))
+            forme([po-b*m*.030,po+b*m*.030,po+a*m*.050+b*m*.044,po+a*m*.082+b*m*.041,po+a*m*.082-b*m*.041,po+a*m*.050-b*m*.043])
+            for q in (-.021,0,.021): dr.line([tuple(po+a*m*.086+b*m*q),tuple(po+a*m*.058+b*m*q*.9)],fill=ENCRE+(255,),width=max(round(t*.8),1))
+    return im
 def reference(L,H,vue,muscles,fond,part):
     """part : jusqu'où le corps se voit (1 : en entier, .62 : jusqu'à mi-cuisse)."""
     import personnage
-    im=personnage.corps("homme-"+vue,3.2,couleurs(vue,muscles)); im=im.crop((0,0,im.width,round(im.height*part)))
+    im=personnage.corps("homme-"+vue,3.2,couleurs(vue,muscles)); im=poings(im,vue); im=im.crop((0,0,im.width,round(im.height*part)))
     e=min(H*(.90 if part==1 else .955)/im.height,L*.96/im.width); im=im.resize((round(im.width*e),round(im.height*e)),Image.LANCZOS)
     g=Image.new("RGB",(L,H),fond); g.paste(im,((L-im.width)//2,H-im.height if part<1 else round(H*.955)-im.height),im); return g

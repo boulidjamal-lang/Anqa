@@ -155,7 +155,7 @@ def rowing_t(f, d, m, p, q, E):
     B = piv + u * (np.linalg.norm(g - piv) + .02)
     for i in (D, G): h, l, a, n = p.prise[i]; f.tube(h + V(0, 0, .05), B + V(0, .01, .03), .0125, f.t["cadre2"]); f.tube(h - V(0, 0, .055), h + V(0, 0, .055), .0145, f.t["poids"])
 def tirage_vertical(f, d, m, p, q, E):
-    g = (p.prise[D][0] + p.prise[G][0]) / 2; P0 = V(0, 2.02, .30); c = _course(P0, g, E, "c"); colonne(f, 0, .80, c, haut=2.13, l=.22); f.tube(V(0, 2.12, .80), V(0, 2.12, .26), .032, f.t["cadre"]); poulie(f, P0); f.cable([P0, g + HAUT * .06]); f.disque(g + HAUT * .05, GA, .015, .014, f.t["acier"], trou=False)
+    g = (p.prise[D][0] + p.prise[G][0]) / 2; P0 = V(0, 2.02, .30); c = _course(P0, g, E, "c"); colonne(f, 0, .80, c, haut=2.13, l=.22); f.tube(V(0, 2.12, .80), V(0, 2.12, .26), .032, f.t["cadre"]); poulie(f, P0); f.cable([P0, g + HAUT * .07]); f.tube(g + HAUT * .07, g + HAUT * .012, .010, f.t["acier"]); f.disque(g + HAUT * .075, GA, .015, .014, f.t["acier"], trou=False)
     f.tube(V(0, .05, .80), V(0, .05, -.10), .030, f.t["cadre2"]); f.tube(V(0, .30, .56), V(0, .72, .56), .026, f.t["cadre"]); f.coussin(V(0, .70, .34), GA, AVANT, HAUT, (.24, .060, .055))
     for s in (-1, 1): f.tube(g + GA * s * .36, V(s * .54, g[1] - .07, g[2] - .01), .0150, f.t["poids"])
     f.tube(g - GA * .36, g + GA * .36, .0150, f.t["poids"])
