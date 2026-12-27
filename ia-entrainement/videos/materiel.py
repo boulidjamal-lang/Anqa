@@ -138,7 +138,7 @@ def presse_pecs(f, d, m, p, q, E):
         g, l, a, n = p.prise[i]; bas_ = V(s * .43, .24, -.20); t = m if i == E["pres"] else f; coude = V(s * .46, g[1] - .02, g[2] - .16)
         t.tube(V(s * .06, .24, -.30), bas_, .024, t.t["cadre2"]); t.tube(bas_, coude, .025, t.t["cadre"]); t.tube(coude, V(s * .44, g[1], g[2]), .022, t.t["cadre"]); t.tube(V(s * .44, g[1], g[2]), g - l * .058, .0165, t.t["poids"]); t.tube(g - l * .058, g + l * .060, .0165, t.t["poids"])
 def presse_triceps(f, d, m, p, q, E):
-    f.tube(V(0, .05, -.32), V(0, .05, .92), .032, f.t["cadre2"]); siege(f, .455); f.tube(V(0, .20, -.24), V(0, .86, -.30), .028, f.t["cadre"]); f.coussin(V(0, .80, -.235), GA, HAUT, AVANT, (.14, .17, .034))
+    f.tube(V(0, .05, -.32), V(0, .05, .92), .032, f.t["cadre2"]); siege(f, .455); f.tube(V(0, .05, -.30), V(0, .86, -.30), .028, f.t["cadre"]); f.coussin(V(0, .80, -.235), GA, HAUT, AVANT, (.14, .17, .034))
     f.tube(V(-.34, .05, .92), V(.34, .05, .92), .030, f.t["cadre2"])
     for i, s in ((D, -1), (G, 1)):
         g, l, a, n = p.prise[i]; t = m if i == E["pres"] else f; piv = V(s * .36, .66, .88); f.tube(V(s * .34, .05, .92), piv, .027, f.t["cadre"]); x = V(s * .37, g[1] + .015, g[2] + .10)
@@ -176,9 +176,11 @@ MATERIEL = {"curl-corde": curl_corde, "pousse-corde": pousse_corde, "nuque-corde
             "retractions": barre_fixe, "tractions": barre_fixe, "rowing-t": rowing_t, "tirage-vertical": tirage_vertical, "tirage-une-main": tirage_une_main}
 # Ce que la scène montre (mètres, dans la vue : gauche, droite, bas, haut), plus large que l'image du bonhomme pour laisser voir la machine.
 SCENES = {"curl-corde": (-.47, .97, .755, 1.955), "pousse-corde": (-.48, 1.05, .74, 2.20), "nuque-corde": (-.62, 1.00, .74, 2.28), "ecarte-poulie": (-.82, 1.08, .70, 2.02), "rotation-basse": (-.98, .66, .74, 2.00), "rotation-haute": (-.66, .98, .74, 2.12),
-          "developpe-couche": (-.86, .86, -.225, 1.33), "developpe-incline": (-.88, .92, -.215, 1.64), "presse-pecs": (-.88, .90, -.185, 1.68), "presse-triceps": (-.98, .62, -.155, 1.54), "curl-pupitre": (-1.02, .50, -.155, 1.50),
+          "developpe-couche": (-.86, .86, -.225, 1.33), "developpe-incline": (-.88, .92, -.215, 1.64), "presse-pecs": (-.88, .90, -.185, 1.68), "presse-triceps": (-1.14, .60, -.175, 1.54), "curl-pupitre": (-1.02, .50, -.155, 1.50),
           "retractions": (-.80, .84, .92, 2.40), "tractions": (-.80, .84, .92, 2.56), "rowing-t": (-.84, 1.14, -.08, 1.54), "tirage-vertical": (-.90, .72, -.06, 2.20), "tirage-une-main": (-1.38, .60, -.06, 1.68)}
 # Le bas d'une image coupée aux hanches se fond dans la couleur de l'écran, sur cette hauteur (mètres) ; moins quand une main descend jusque-là.
 FONDU = {"ecarte-poulie": .07, "rotation-basse": .10}
 # Couper la scène plus haut que l'image du bonhomme : à la taille quand tout se passe au-dessus de la tête (mètres).
 BAS_SCENE = {"nuque-corde": 1.0, "rotation-basse": .92}
+# Les machines à deux leviers : le poing proche se referme sur le sien, l'autre est derrière.
+POING_PROCHE = {"presse-triceps"}

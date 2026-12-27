@@ -90,7 +90,7 @@ def monter(nom):
         for t in range(N):
             p=poses[t]; p2=ex.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); T=[mt.Toile(L,H,pt,prof,m,teintes) for _ in range(3)]; mt.MATERIEL[nom](*T,p2,q[t],E)
             K=[x.image().astype(np.float32) for x in T]; rgb,al=lui[t]; poings=np.zeros((H,L),np.float32)
-            for i in (0,1): z=pt(p2.prise[i][0]); poings=np.maximum(poings,np.clip((e.get("poing",.056)*m-np.hypot(xx-z[0],yy-z[1]))/1.5+.5,0,1))
+            for i in ((E0["pres"],) if nom in mt.POING_PROCHE else (0,1)): z=pt(p2.prise[i][0]); poings=np.maximum(poings,np.clip((e.get("poing",.056)*m-np.hypot(xx-z[0],yy-z[1]))/1.5+.5,0,1))
             calques=[(droit(K[0]),K[0][...,3]/255,True),(rgb,al,False),(droit(K[2]),K[2][...,3]/255,True),(rgb,al*poings,False),(droit(K[1]),K[1][...,3]/255,True)]
             o=np.empty((H,L,3),np.float32); o[:]=coul
             for c_,a_,mat in calques: a_=(a_*bord if mat else a_)[...,None]; o=o*(1-a_)+c_*a_
