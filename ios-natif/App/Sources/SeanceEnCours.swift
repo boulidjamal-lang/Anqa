@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import UIKit
 import AskesisCoeur
 
@@ -167,6 +168,12 @@ struct EcranSeanceEnCours: View {
         return modele.prendreMessage()
     }
 
+    /// Le repos en grand est à l'écran, avec le record de la série.
+    private func recordEcrit(_ scene: Entrainement.Scene) -> Bool {
+        if !tout, case .enGrand(let r) = scene.repos { return r.record != nil }
+        return false
+    }
+
     private func seance(_ scene: Entrainement.Scene) -> some View {
         ZStack {
             if tout {
@@ -180,7 +187,10 @@ struct EcranSeanceEnCours: View {
             }
         }
         .overlay(alignment: .top) {
-            if let fete = modele.fete {
+            if let fete = modele.fete, recordEcrit(scene) {
+                // Le repos en grand l'écrit déjà, sous la série qui vient d'être faite.
+                Color.clear.frame(width: 0, height: 0).task(id: fete) { modele.oublierFete() }
+            } else if let fete = modele.fete {
                 BandeauDuHaut(symbole: "trophy.fill", titre: fete.titre, detail: fete.detail)
                     .task(id: fete) {
                         try? await Task.sleep(for: .seconds(4))

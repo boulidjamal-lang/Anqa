@@ -12,7 +12,7 @@ struct ReposEnGrand: View {
                 Text("Repos").font(.system(size: 28, weight: .black, design: .rounded)).foregroundStyle(Theme.encre).accessibilityAddTraits(.isHeader)
                 Text(repos.faite).font(.subheadline).foregroundStyle(Theme.gris).monospacedDigit()
                 if let record = repos.record {
-                    Label(record, systemImage: "trophy.fill").font(.footnote.weight(.semibold)).foregroundStyle(Theme.oliveTexte)
+                    PastilleDuRecord(texte: record).padding(.top, 5)
                 } else if repos.legere {
                     Text("Trop légère pour compter par muscle.").font(.footnote).foregroundStyle(Theme.gris)
                 }
@@ -54,6 +54,27 @@ struct ReposEnGrand: View {
         .buttonStyle(.plain)
         .buttonRepeatBehavior(.enabled)
         .accessibilityLabel(lu)
+    }
+}
+
+/// « Nouveau record · 112 kg estimés sur 1 répétition » : le trophée sautille une fois.
+private struct PastilleDuRecord: View {
+    let texte: String
+    @State private var apparue = false
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "trophy.fill").symbolEffect(.bounce, value: apparue)
+            Text(texte).monospacedDigit().lineLimit(2).fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.system(size: 14, weight: .heavy, design: .rounded))
+        .foregroundStyle(Theme.oliveTexte)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(Pastel.olive.fond, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .sensoryFeedback(.success, trigger: apparue)
+        .onAppear { apparue = true }
+        .accessibilityElement(children: .combine)
     }
 }
 

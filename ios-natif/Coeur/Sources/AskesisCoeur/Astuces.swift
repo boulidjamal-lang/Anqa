@@ -54,7 +54,7 @@ public enum Astuces {
               "Ton objectif, tes jours et ton matériel : l'IA te propose un programme complet, à modifier ensuite."),
             // La séance en cours
             a("session-series", "seance", partie: "session", groupe: "muscu", "Un exercice à la fois",
-              "Règle la charge et les répétitions, puis valide : le repos démarre. Touche « Série 1 » pour la marquer (échauffement, dégressif…), et une série déjà faite pour la corriger. Glisse de côté pour changer d'exercice."),
+              "Règle la charge et les répétitions, puis valide : le repos démarre. Touche le nom de la série pour la marquer (échauffement, dégressif…), et une série déjà faite pour la corriger. Glisse de côté pour changer d'exercice."),
             a("session-glisser", "seance", partie: "session", groupe: "muscu", "Toute ta séance",
               "Touche un exercice pour y aller, garde le doigt dessus pour le déplacer. Son « … » le retire ou le remplace. Ton programme, lui, ne change pas."),
             a("session-volume", "seance", partie: "session", groupe: "muscu", "Le volume de ta semaine",
