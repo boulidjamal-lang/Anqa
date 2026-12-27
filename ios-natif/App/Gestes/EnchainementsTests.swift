@@ -637,10 +637,11 @@ final class EnchainementsTests: XCTestCase {
         ouvrir("recherche", "Riz au lait")
         let ligne = bouton("Riz au lait")
         // Sur un iPhone moins haut, la ligne est encore sous le bas de la feuille : le pouce la monte juste au-dessus.
-        let pied = app.textFields["Chercher un aliment"].firstMatch.frame.minY - 35, cachee = ligne.frame.maxY - pied
+        let pied = app.textFields["Chercher un aliment"].firstMatch.frame.minY - 25, cachee = ligne.frame.maxY - pied
         if cachee > 0 {
+            // Un vrai geste : iOS ne fait pas défiler pour quelques points.
             let depart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.6))
-            depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: 0, dy: -cachee - 20)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            depart.press(forDuration: 0.05, thenDragTo: depart.withOffset(CGVector(dx: 0, dy: -max(60, cachee + 20))), withVelocity: .slow, thenHoldForDuration: 0.3)
             attendre(0.5)
         }
         XCTAssertTrue(ligne.isHittable && ligne.frame.maxY <= pied, "la ligne est au-dessus du bas de la feuille")
@@ -649,7 +650,7 @@ final class EnchainementsTests: XCTestCase {
         attendre(1.5)
         photo("portion-ouverte")
         let ajouter = app.buttons.matching(NSPredicate(format: "label == 'Ajouter'")).firstMatch
-        XCTAssertTrue(ajouter.exists && ajouter.isHittable && ajouter.frame.maxY <= pied + 20, "le réglage est entièrement visible")
+        XCTAssertTrue(ajouter.exists && ajouter.isHittable && ajouter.frame.maxY <= pied, "le réglage est entièrement visible")
         app.buttons["200 g"].firstMatch.tap()
         attendre(1)
         XCTAssertTrue(contenant("236 kcal").exists, "la quantité suit")
