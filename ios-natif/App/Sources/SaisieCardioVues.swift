@@ -39,12 +39,6 @@ struct FeuilleCardio: View {
             Group { if neuve && !regle { choix } else { seance } }
                 .background(Theme.fond.ignoresSafeArea())
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItemGroup(placement: .keyboard) {
-                        Spacer()
-                        Button("OK") { champ = nil }.fontWeight(.semibold)
-                    }
-                }
                 // La journée de la séance s'ouvre quand son jour change, comme dans l'appli web.
                 .onChange(of: saisie.jour) { _, _ in modele.preparer(saisie) }
                 .onChange(of: saisie.note) { _, note in
@@ -210,6 +204,14 @@ struct FeuilleCardio: View {
                     .focused($champ, equals: .note)
                     .submitLabel(.done)
                     .onSubmit { champ = nil }
+                // Le « OK » flottant d'iOS se posait sur « Enregistrer » : le sien est ici, au-dessus des nombres.
+                if champ != nil {
+                    Button("OK") { champ = nil }
+                        .font(.system(size: 16, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.accent)
+                        .buttonStyle(.plain)
+                        .toucherLarge(10)
+                }
             }
             .padding(.horizontal, 6)
             .frame(minHeight: 28)

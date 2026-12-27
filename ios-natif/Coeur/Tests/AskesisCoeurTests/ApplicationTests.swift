@@ -564,7 +564,7 @@ final class DemonstrationTests: XCTestCase {
         // La modifier : elle passe à hier et devient intense ; les minutes intenses comptent double.
         let ligne = try XCTUnwrap(cardio.lignes.first)
         var m = try XCTUnwrap(ecran.saisieCardio(jour: ligne.jour, index: ligne.index))
-        XCTAssertEqual([m.titre, m.duree, m.distance, m.note], ["Modifier la séance", "30", "6.5", "Tempo"])
+        XCTAssertEqual([m.titre, m.duree, m.distance, m.note], ["Modifier la séance", "30", "6,5", "Tempo"])
         m.intensite = 3
         m.jour = Jours.decaler(Demonstration.aujourdHui, -1)
         ecran.preparer(m)

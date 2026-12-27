@@ -537,7 +537,10 @@ public final class ModeleSeance {
     /// Ouvre la fenêtre « Séance cardio » : sur une séance notée, pour la modifier — sinon une nouvelle séance.
     public func saisieCardio(jour: String? = nil, index: Int? = nil) -> SaisieCardio? {
         guard let depot = moteur?.depot else { return nil }
-        let auj = application.aujourdHui(), s = depot.ouvrirCardio(jour: jour, index: index, aujourdHui: auj)
+        let auj = application.aujourdHui()
+        var s = depot.ouvrirCardio(jour: jour, index: index, aujourdHui: auj)
+        // Écrite comme on la tape et comme on la lit partout ailleurs : « 9,4 ».
+        s.distance = s.distance.replacingOccurrences(of: ".", with: ",")
         depot.preparer(s, aujourdHui: auj)
         return s
     }

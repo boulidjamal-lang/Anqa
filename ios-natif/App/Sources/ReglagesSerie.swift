@@ -46,7 +46,7 @@ struct ReglagesDeSerie: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            MenuFixe(cle: MenuSerie.cle(ei, serie) + [pave.titre]) {
+            MenuFixe(cle: MenuSerie.cle(ei, serie) + [pave.titre], marge: 11, cotes: 4) {
                 MenuSerie(modele: modele, ei: ei, serie: serie)
             } bouton: {
                 HStack(spacing: 5) {
@@ -56,7 +56,6 @@ struct ReglagesDeSerie: View {
                 }
                 .foregroundStyle(Theme.encre)
                 .lineLimit(1)
-                .toucherLarge(8)
             }
             .accessibilityLabel("Série \(si + 1) : changer le type")
             Spacer(minLength: 0)
@@ -176,7 +175,7 @@ struct ChoixBarre: View {
     let kg: Double
 
     var body: some View {
-        MenuFixe(cle: ["barre", "\(ei)", "\(kg)"]) {
+        MenuFixe(cle: ["barre", "\(ei)", "\(kg)"], marge: 11, cotes: 4) {
             ForEach(Series.barres, id: \.self) { b in
                 Button { modele.choisirBarre(ei, b) } label: {
                     if b == kg { Label("Barre de \(Int(b)) kg", systemImage: "checkmark") } else { Text("Barre de \(Int(b)) kg") }
@@ -189,7 +188,6 @@ struct ChoixBarre: View {
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(Theme.gris)
-            .toucherLarge(8, cotes: 4)
         }
         .accessibilityLabel("Poids de la barre : \(JSONValeur.nombreFr(kg, decimales: 1)) kilos")
     }

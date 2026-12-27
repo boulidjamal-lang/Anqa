@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import PhotosUI
 import UIKit
 import AskesisCoeur
@@ -86,6 +87,8 @@ struct FeuilleAnalyseIA: View {
     @State private var refus: String?
     @State private var touches = 0
     @FocusState private var champActif: Bool
+    /// Le clavier est à l'écran.
+    @State private var clavier = false
 
     var body: some View {
         ScrollView {
@@ -106,14 +109,19 @@ struct FeuilleAnalyseIA: View {
             if modele.etat == .resultat { pied }
         }
         .toolbar {
+            // Avec le résultat, le « OK » est dans la barre du bas : celui d'iOS, flottant, s'y posait sur le gros bouton.
             ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("OK") {
-                    champActif = false
-                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                if modele.etat != .resultat {
+                    Spacer()
+                    Button("OK") {
+                        champActif = false
+                        fermerLeClavier()
+                    }
                 }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in clavier = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in clavier = false }
         .onAppear {
             modele.rouvrir()
             switch demonstration {
@@ -395,14 +403,21 @@ struct FeuilleAnalyseIA: View {
 
     private var pied: some View {
         HStack(spacing: 12) {
-            Button {
-                refus = nil
-                modele.refaire()
-            } label: {
-                Image(systemName: "arrow.triangle.2.circlepath").font(.headline).frame(width: 50, height: 50)
-                    .background(Theme.carte, in: Circle())
+            if clavier {
+                Button(action: fermerLeClavier) {
+                    Text("OK").font(.system(size: 17, weight: .heavy, design: .rounded)).frame(width: 50, height: 50)
+                        .background(Theme.carte, in: Circle())
+                }
+            } else {
+                Button {
+                    refus = nil
+                    modele.refaire()
+                } label: {
+                    Image(systemName: "arrow.triangle.2.circlepath").font(.headline).frame(width: 50, height: 50)
+                        .background(Theme.carte, in: Circle())
+                }
+                .accessibilityLabel("Refaire l'analyse")
             }
-            .accessibilityLabel("Refaire l'analyse")
             Button {
                 refus = nil
                 Task {

@@ -314,7 +314,9 @@ final class SaisiesTests: TestAvecLApp {
         attendre(0.8)
         distance.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "9,4")
         photo("cardio-3-clavier")
-        app.buttons["OK"].firstMatch.tap()
+        let ok = app.buttons["OK"].firstMatch
+        XCTAssertFalse(ok.frame.intersects(app.buttons["Enregistrer"].frame), "le « OK » du clavier ne couvre pas « Enregistrer »")
+        ok.tap()
         attendre(0.8)
         let intense = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Intense'")).firstMatch
         intense.tap()

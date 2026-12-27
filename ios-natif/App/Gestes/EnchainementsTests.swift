@@ -164,6 +164,7 @@ final class EnchainementsTests: TestAvecLApp {
         vider(champ, puis: "321")
         XCTAssertEqual(champ.value as? String, "321")
         photo("analyse-poids")
+        XCTAssertFalse(app.buttons["OK"].firstMatch.frame.intersects(app.buttons["Créer la recette et l'ajouter"].frame), "le « OK » du clavier ne couvre pas le gros bouton")
         // Le total suit la frappe (715 kcal avec 224 g de riz), et c'est lui qui part au repas.
         guard let total = (836...846).map(String.init).first(where: { app.staticTexts[$0].exists }) else { return XCTFail("le total ne suit pas le poids tapé") }
         app.buttons["Créer la recette et l'ajouter"].tap()
