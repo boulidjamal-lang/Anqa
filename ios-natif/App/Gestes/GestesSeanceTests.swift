@@ -110,7 +110,7 @@ final class GestesSeanceTests: XCTestCase {
         ouvrir("encours")
         let avant = serie(3).label
         XCTAssertTrue(serie(3).isSelected, "la série en cours s'annonce comme choisie")
-        XCTAssertFalse(serie(2).isSelected)
+        XCTAssertFalse(serie(2).isSelected, "la série faite, avec sa coche, ne l'est pas")
         app.buttons["Charge : plus"].tap()
         app.buttons["Répétitions : moins"].tap()
         attendre(0.7)

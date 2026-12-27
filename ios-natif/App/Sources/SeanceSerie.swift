@@ -127,7 +127,7 @@ struct PageDeLaSerie: View {
     private func gros(_ titre: String, symbole: String?, lu: String, action: @escaping () -> Void) -> some View {
         Button { appuyer(action) } label: {
             HStack(spacing: 9) {
-                if let symbole { Image(systemName: symbole).font(.system(size: 18, weight: .black)) }
+                if let symbole { Image(systemName: symbole).font(.system(size: 18, weight: .black)).accessibilityHidden(true) }
                 Text(titre)
             }
         }
@@ -367,14 +367,14 @@ private struct RondVoisin: View {
                 .background(Circle().fill(Theme.ombreCarte).offset(y: 3))
                 .overlay(alignment: aGauche ? .bottomTrailing : .bottomLeading) {
                     if voisin.fini {
-                        Image(systemName: "checkmark").font(.system(size: 9, weight: .black)).foregroundStyle(Theme.surOlive).frame(width: 19, height: 19).background(Theme.olive, in: Circle())
+                        Image(systemName: "checkmark").font(.system(size: 9, weight: .black)).foregroundStyle(Theme.surOlive).frame(width: 19, height: 19).background(Theme.olive, in: Circle()).accessibilityHidden(true)
                     }
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.pose)
         .offset(x: aGauche ? -17 : 17)
-        .accessibilityLabel((aGauche ? "Exercice précédent : " : "Exercice suivant : ") + voisin.nom)
+        .accessibilityLabel((aGauche ? "Exercice précédent : " : "Exercice suivant : ") + voisin.nom + (voisin.fini ? ", terminé" : ""))
     }
 }
 
@@ -471,7 +471,8 @@ private struct RangeeDeSeries: View {
         return Button { toucher(p.rang) } label: {
             VStack(spacing: 1) {
                 HStack(spacing: 3) {
-                    if p.faite { Image(systemName: p.record ? "trophy.fill" : "checkmark").font(.system(size: 9.5, weight: .black)) }
+                    // Une coche se lit « sélectionné » : la série faite passerait pour celle qu'on regarde.
+                    if p.faite { Image(systemName: p.record ? "trophy.fill" : "checkmark").font(.system(size: 9.5, weight: .black)).accessibilityHidden(true) }
                     Text(p.titre).font(.system(size: 12, weight: .semibold))
                 }
                 Text(p.valeur).font(.system(size: 15.5, weight: .heavy, design: .rounded)).monospacedDigit()
