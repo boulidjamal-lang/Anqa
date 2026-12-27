@@ -44,6 +44,13 @@ def detourer(im, fond):
     dedans=cv2.dilate(((al>.92)&~fondsur).astype(np.uint8),np.ones((3,3),np.uint8)); al=np.where((dist>=3)&(dedans>0),1,al); al=cv2.GaussianBlur(al,(0,0),.55)*(~fondsur|(cv2.dilate((al>.2).astype(np.uint8),np.ones((3,3),np.uint8))>0))
     c=np.where((al>.03)[...,None],(a-(1-al[...,None])*fond)/np.maximum(al[...,None],.03),a); return np.clip(c,0,255), al
 
+def eclaircir_fonte(rgb, al, centres, rayon, yy, xx):
+    """Sur le fond sombre, la fonte des haltères (dessinés par le modèle, dans les mains) s'éclaircit comme le reste du matériel ; ni l'encre, ni les cheveux."""
+    pas=lambda x,a,b: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); pres=np.zeros(al.shape,np.float32)
+    for x,y in centres: pres=np.maximum(pres,np.clip((rayon-np.hypot(xx-x,yy-y))/(rayon*.12),0,1))
+    z=cv2.medianBlur(rgb.astype(np.uint8),9).astype(np.float32); L=z.mean(2); gris=pas(L,36,48)*(1-pas(L,96,124))*pas(z[...,2]-z[...,0],-10,-2)*(1-pas(z.max(2)-z.min(2),30,46))
+    return rgb+(pres*gris*pas(rgb.mean(2),26,46))[...,None]*np.array([36,34,40],np.float32)
+
 def decalages(petites, voulus, c, e, v, poses):
     """Où sont vraiment ses poings (mètres, à droite et en haut), par rapport au geste demandé : le matériel tenu les suit."""
     R=np.full((len(petites),2,2),np.nan); base=[5,9,13,17]
@@ -71,7 +78,8 @@ def geste_demande(nom):
 def monter(nom):
     t0=time.time(); ex=geste_demande(nom); e=ex.EXOS[nom]; c=corps_mesure(); v=ex.Vue(e,c); petites=np.load(f"{W}/prog/{nom}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; poses=[e["geste"](c,x) for x in q]
     x0,x1,y0,y1=mt.SCENES[nom]; buste=e.get("buste")
-    if buste: y0=max(v.cadre[2]+.006,mt.BAS_SCENE.get(nom,0))
+    coupe=buste or nom in mt.BAS_SCENE      # le bas de l'image s'efface dans le fond : ses jambes n'y sont pas, ou ne disent rien du geste
+    if coupe: y0=max(v.cadre[2]+.006,mt.BAS_SCENE.get(nom,0))
     m=LARGE/(x1-x0); L=LARGE; H=round((y1-y0)*m/2)*2; k=m/v.e
     dec=decalages(petites,None,c,e,v,poses); print(nom,"poings : écart moyen",round(float(np.abs(dec).mean()*100),1),"cm, au plus",round(float(np.abs(dec).max()*100),1),"cm",flush=True)
     ct,st,cp,sp=np.cos(v.t),np.sin(v.t),np.cos(v.p),np.sin(v.p); droite=np.array([ct,0,st]); haut=np.array([st*sp,cp,-ct*sp])      # les axes de l'image, dans le monde
@@ -82,7 +90,7 @@ def monter(nom):
     A=np.array([[k/4,0,(-v.ox)/v.e*m-x0*m],[0,k/4,y1*m-v.oy/v.e*m]],np.float32); lui=[]
     for g in grandes:
         z=cv2.warpAffine(g,A,(L,H),flags=cv2.INTER_AREA if k<4 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT,borderValue=tuple(float(x) for x in fond)); lui.append(detourer(z,fond))
-    yy,xx=np.mgrid[0:H,0:L].astype(np.float32); bas=np.clip((H-1-yy)/(mt.FONDU.get(nom,.15)*m),0,1) if buste else 1.; bord=np.clip(np.minimum(xx,L-1-xx)/(.05*m),0,1)*np.clip(yy/(.05*m),0,1); bas=bas*bas*(3-2*bas) if buste else 1.
+    yy,xx=np.mgrid[0:H,0:L].astype(np.float32); bas=np.clip((H-1-yy)/(mt.FONDU.get(nom,.15)*m),0,1) if coupe else 1.; bord=np.clip(np.minimum(xx,L-1-xx)/(.05*m),0,1)*np.clip(yy/(.05*m),0,1); bas=bas*bas*(3-2*bas) if coupe else 1.
     E0={"pres":0 if prof(np.array([-.3,1,0]))>prof(np.array([.3,1,0])) else 1}; sortie={}; tv=e.get("vignette",N-1)
     droit=lambda x: np.where(x[...,3:]>0,x[...,:3]/np.maximum(x[...,3:]/255,1e-3),0) if PREMUL else x[...,:3]
     for theme,(coul,teintes) in FONDS.items():
@@ -91,6 +99,7 @@ def monter(nom):
             p=poses[t]; p2=ex.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); T=[mt.Toile(L,H,pt,prof,m,teintes) for _ in range(3)]; mt.MATERIEL[nom](*T,p2,q[t],E)
             K=[x.image().astype(np.float32) for x in T]; rgb,al=lui[t]; poings=np.zeros((H,L),np.float32)
             for i in ((E0["pres"],) if nom in mt.POING_PROCHE else (0,1)): z=pt(p2.prise[i][0]); poings=np.maximum(poings,np.clip((e.get("poing",.056)*m-np.hypot(xx-z[0],yy-z[1]))/1.5+.5,0,1))
+            if theme=="sombre" and e.get("materiel")=="halteres": rgb=eclaircir_fonte(rgb,al,[pt(x[0]) for x in p2.prise],.20*m,yy,xx)
             calques=[(droit(K[0]),K[0][...,3]/255,True),(rgb,al,False),(droit(K[2]),K[2][...,3]/255,True),(rgb,al*poings,False),(droit(K[1]),K[1][...,3]/255,True)]
             o=np.empty((H,L,3),np.float32); o[:]=coul
             for c_,a_,mat in calques: a_=(a_*bord if mat else a_)[...,None]; o=o*(1-a_)+c_*a_

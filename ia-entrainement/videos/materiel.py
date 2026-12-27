@@ -179,10 +179,10 @@ MATERIEL = {"curl-corde": curl_corde, "pousse-corde": pousse_corde, "nuque-corde
 # Ce que la scène montre (mètres, dans la vue : gauche, droite, bas, haut), plus large que l'image du bonhomme pour laisser voir la machine.
 SCENES = {"curl-corde": (-.47, .97, .755, 1.955), "pousse-corde": (-.48, 1.05, .74, 2.20), "nuque-corde": (-.62, 1.00, .74, 2.28), "ecarte-poulie": (-.82, 1.08, .70, 2.02), "rotation-basse": (-.98, .66, .74, 2.00), "rotation-haute": (-.66, .98, .74, 2.12),
           "developpe-couche": (-.86, .86, -.225, 1.33), "developpe-incline": (-.88, .92, -.215, 1.64), "presse-pecs": (-.88, .90, -.185, 1.68), "presse-triceps": (-1.14, .60, -.175, 1.54), "curl-pupitre": (-1.02, .50, -.155, 1.50),
-          "retractions": (-.80, .84, .92, 2.40), "tractions": (-.80, .84, .92, 2.56), "rowing-t": (-.84, 1.14, -.08, 1.54), "tirage-vertical": (-.90, .72, -.06, 2.20), "tirage-une-main": (-1.38, .60, -.06, 1.68)}
+          "retractions": (-.80, .84, .92, 2.40), "tractions": (-.80, .84, .92, 2.56), "rowing-t": (-.84, 1.14, -.08, 1.54), "tirage-vertical": (-.88, .72, .27, 2.20), "tirage-une-main": (-1.38, .60, -.06, 1.68)}
 # Le bas d'une image coupée aux hanches se fond dans la couleur de l'écran, sur cette hauteur (mètres) ; moins quand une main descend jusque-là.
 FONDU = {"ecarte-poulie": .07, "rotation-basse": .10}
 # Couper la scène plus haut que l'image du bonhomme : à la taille quand tout se passe au-dessus de la tête (mètres).
-BAS_SCENE = {"nuque-corde": 1.0, "rotation-basse": .92}
+BAS_SCENE = {"nuque-corde": 1.0, "rotation-basse": .92, "tirage-vertical": .27}
 # Les machines à deux leviers : le poing proche se referme sur le sien, l'autre est derrière.
 POING_PROCHE = {"presse-triceps"}
