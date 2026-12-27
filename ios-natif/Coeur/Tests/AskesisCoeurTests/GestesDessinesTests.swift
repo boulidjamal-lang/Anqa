@@ -16,4 +16,16 @@ final class GestesDessinesTests: XCTestCase {
         // Les autres ne sont pas concernés, et leur nom n'est même pas cherché.
         XCTAssertEqual(GestesDessines.exercice("e4", nom: { XCTFail("nom cherché pour rien"); return "à une main" }()), "e4")
     }
+
+    /// La consigne dit la même poulie que le nom et le geste.
+    func testLaConsigneDitLaBonnePoulie() throws {
+        let exo = try XCTUnwrap(Bibliotheque().trouver("e306"))
+        XCTAssertTrue(exo.nom.contains("poulie basse"))
+        XCTAssertEqual(Bibliotheque.media(exo).consignes, Bibliotheque.consignesBase["e306"], "l'appli web garde son texte")
+        Regles.natives = true
+        defer { Regles.natives = false }
+        let consignes = Bibliotheque.media(exo).consignes
+        XCTAssertEqual(consignes.count, Bibliotheque.consignesBase["e306"]?.count)
+        XCTAssertTrue(consignes[0].hasPrefix("Dos à la poulie basse"), consignes[0])
+    }
 }

@@ -47,7 +47,10 @@ extension Bibliotheque {
     public static func media(_ exo: Exercice) -> (photos: [String], consignes: [String]) {
         if !exo.photos.isEmpty { return (exo.photos.contains(where: interdite) ? [] : exo.photos, exo.consignes) }
         let photos = photosBase[exo.id] ?? [], retirees = Regles.natives && photos.contains { $0.contains("/free-exercise-db") || $0.contains("/RepDB/") }
-        return (retirees ? [] : photos, consignesBase[exo.id] ?? [])
+        var consignes = consignesBase[exo.id] ?? []
+        // L'extension derrière la nuque part de la poulie basse (son nom, sa vidéo et son geste le montrent) ; la consigne de l'appli web dit « haute ».
+        if Regles.natives, exo.id == "e306" { consignes = consignes.map { $0.replacingOccurrences(of: "Dos à la poulie haute", with: "Dos à la poulie basse") } }
+        return (retirees ? [] : photos, consignes)
     }
 }
 
