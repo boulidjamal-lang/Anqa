@@ -169,7 +169,7 @@ struct FeuilleCardio: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { bas }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                if neuve { Button { champ = nil; regle = false } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Changer de sport") } else { BoutonAnnuler() }
+                if neuve { Button { champ = nil; regle = false } label: { Image(systemName: "chevron.left").frame(minWidth: 30) }.accessibilityLabel("Changer de sport") } else { BoutonAnnuler() }
             }
             ToolbarItem(placement: .principal) {
                 Button { champ = nil; calendrier = true } label: {
