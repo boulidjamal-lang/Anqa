@@ -66,6 +66,9 @@ class Toile:
         s.forme(en, tuple(v * .8 for v in col)); s.forme(s.cercle(av, axe, r), col)
         p = s.chemin([tuple(map(float, q)) for q in s.cercle(av, axe, r * .74)]); s.c.drawPath(p, s.trait(.6, tuple(min(255, v + 58) for v in col)))
         if trou: s.forme(s.cercle(av, axe, min(r * .2, .026)), s.t["acier"], .8)
+    def gommer(s, P, Q, r):
+        """Efface le calque le long d'un membre qui passe devant : une barre entre les jambes, cachée par la jambe la plus proche."""
+        t = s.trait(); t.setStrokeWidth(2 * r * s.m); t.setBlendMode(skia.BlendMode.kClear); p = skia.Path(); p.moveTo(*s.pt(P)); p.lineTo(*s.pt(Q)); s.c.drawPath(p, t)
     def image(s): return np.asarray(s.s.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType, alphaType=None) if False else s.s.toarray(colorType=skia.kRGBA_8888_ColorType))
 
 # ---------------------------------------------------------------- les éléments communs
@@ -151,7 +154,10 @@ def barre_fixe(f, d, m, p, q, E):
     for s in (-1, 1): f.tube(V(s * .64, .0, .10), V(s * .64, y + .02, .10), .032, f.t["cadre"], bouts=False); f.tube(V(s * .64, y, .12), V(s * .62, y, -.01), .026, f.t["cadre2"])
 def rowing_t(f, d, m, p, q, E):
     g = (p.prise[D][0] + p.prise[G][0]) / 2; piv = V(0, .10, -1.30); u = unit(g + V(0, -.055, .0) - piv); bout = piv + u * (np.linalg.norm(g - piv) + .34)
-    f.tube(V(-.30, .02, 0), V(.30, .02, 0), .02, f.t["cadre2"]); f.boite(piv + V(0, -.04, 0), GA, HAUT, AVANT, (.12, .05, .10), f.t["cadre2"]); f.tube(piv, bout, .016, f.t["acier"]); t_ = (((p.J[9] + p.J[12]) / 2)[2] - .10 - piv[2]) / u[2]; m.tube(piv, piv + u * t_, .016, m.t["acier"], bouts=False)
+    f.tube(V(-.30, .02, 0), V(.30, .02, 0), .02, f.t["cadre2"]); f.boite(piv + V(0, -.04, 0), GA, HAUT, AVANT, (.12, .05, .10), f.t["cadre2"]); f.tube(piv, bout, .016, f.t["acier"]); i = E["pres"]; ha, ge, ch = p.J[8 + 3 * i], p.J[9 + 3 * i], p.J[10 + 3 * i]
+    l = np.linalg.norm(bout - piv); pts = np.array([m.pt(piv + u * l * k) for k in np.linspace(0, 1, 121)]); jambe = np.array([m.pt(a + (b - a) * k) for a, b in ((ha, ge), (ge, ch)) for k in np.linspace(0, 1, 61)])
+    t_ = np.linalg.norm(pts[:, None] - jambe[None], axis=2).min(1).argmin() / 120 * l      # où la barre croise la jambe proche, à l'image
+    m.tube(piv, piv + u * t_, .016, m.t["acier"], bouts=False); m.gommer(ha, ge, .092); m.gommer(ge, ch, .066); m.gommer(ha + V(0, -.02, -.035), ha + V(0, -.06, -.045), .125)
     for k, r in ((-.07, .17), (-.13, .17), (-.185, .13)): f.disque(bout + u * k, u, r, .036, f.t["poids"])
     B = piv + u * (np.linalg.norm(g - piv) + .02)
     for i in (D, G): h, l, a, n = p.prise[i]; f.tube(h + V(0, 0, .05), B + V(0, .01, .03), .0125, f.t["cadre2"]); f.tube(h - V(0, 0, .055), h + V(0, 0, .055), .0145, f.t["poids"])
