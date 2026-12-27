@@ -22,9 +22,11 @@ final class AstucesTests: XCTestCase {
             XCTAssertEqual(a.groupe, w["groupe"]?.texte, "\(id) : groupe")
             XCTAssertEqual(a.ia, w["ia"]?.bool, "\(id) : IA")
         }
-        // L'ordre de chaque écran est celui du site, sauf Profil (l'objectif y vient avant les réglages).
-        let ordreWeb = web.compactMap { $0["id"]?.texte }.filter { !$0.hasPrefix("profil-") }
-        XCTAssertEqual(app.map(\.id).filter { !$0.hasPrefix("profil-") }, ordreWeb)
+        // L'ordre de chaque écran est celui du site, sauf Profil (l'objectif y vient avant les réglages) et la séance en cours
+        // (un exercice à la fois : la série d'abord, puis « Toute la séance » avec ses exercices et le corps).
+        let autrement = { (id: String) in id.hasPrefix("profil-") || id.hasPrefix("session-") }
+        XCTAssertEqual(app.map(\.id).filter { !autrement($0) }, web.compactMap { $0["id"]?.texte }.filter { !autrement($0) })
+        XCTAssertEqual(app.map(\.id).filter { $0.hasPrefix("session-") }, ["session-series", "session-glisser", "session-volume", "session-terminer"])
         XCTAssertEqual(Set(Astuces.applicables(ia: false).map(\.id)), Set((v["applicables"]?["sansIA"]?.liste ?? []).compactMap(\.texte)))
         XCTAssertEqual(Set(Astuces.applicables(ia: true).map(\.id)), Set((v["applicables"]?["avecIA"]?.liste ?? []).compactMap(\.texte)))
     }
@@ -89,7 +91,7 @@ final class AstucesTests: XCTestCase {
         app.masquerAstuces(comme: try XCTUnwrap(app.astuce(ecran: "seance", presentes: tout)).astuce)
         XCTAssertNil(app.astuce(ecran: "seance", presentes: tout))
         // La séance en cours n'est pas touchée par la croix de Séance.
-        XCTAssertEqual(app.astuce(ecran: "seance", partie: "session", presentes: tout)?.astuce.id, "session-volume")
+        XCTAssertEqual(app.astuce(ecran: "seance", partie: "session", presentes: tout)?.astuce.id, "session-series")
         XCTAssertEqual(app.astuce(ecran: "repas", presentes: tout)?.astuce.id, "repas-semaine")
         // « Astuces de la musculation » : Séance revient à sa première astuce et s'ouvre en musculation.
         app.relancerAstuces(groupe: "muscu")

@@ -1,0 +1,3 @@
+Les gestes dessinés à l'encre (le bonhomme de l'app), un par exercice :
+<identifiant>-clair.mp4 et <identifiant>-sombre.mp4 (la couleur exacte de l'écran, en boucle), <identifiant>.png (la vignette détourée).
+Ils sont faits par ia-entrainement/videos.

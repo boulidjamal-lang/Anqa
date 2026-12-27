@@ -61,6 +61,7 @@ struct ReposEnGrand: View {
 private struct AnneauDuRepos: View {
     let modele: ModeleSeance
     let duree: String
+    @Environment(\.colorScheme) private var schema
 
     var body: some View {
         GeometryReader { g in
@@ -74,7 +75,7 @@ private struct AnneauDuRepos: View {
                     .rotationEffect(.degrees(-90))
                     .animation(.linear(duration: 1), value: compte?.part)
                 VStack(spacing: 0) {
-                    Olive(humeur: .contente, taille: cote * 0.32)
+                    Image(schema == .dark ? "olive-tete-sombre" : "olive-tete").resizable().scaledToFit().frame(height: cote * 0.3)
                     Text(compte?.chrono ?? "")
                         .font(.system(size: cote * 0.26, weight: .black, design: .rounded))
                         .monospacedDigit()

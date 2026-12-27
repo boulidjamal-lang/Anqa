@@ -93,7 +93,7 @@ struct EcranSeance: View {
 
     /// La fiche d'une séance cardio quand on regarde le cardio, sinon le choix de la séance de musculation.
     private func ajouterUneSeance() {
-        if modeAffiche.wrappedValue == "cardio" { saisieCardio = modele?.saisieCardio() } else { ajoutOuvert = true }
+        if modeAffiche.wrappedValue == "cardio" { saisieCardio = modele?.nouvelleSortie() } else { ajoutOuvert = true }
     }
 
     /// Ce que le coach de Repas demande d'ouvrir ici : le programme à faire, ou la saisie du cardio.
@@ -110,7 +110,7 @@ struct EcranSeance: View {
     private func ouvrir(_ demande: String, _ ecran: ModeleSeance) {
         if demande == "cardio" {
             mode = "cardio"
-            saisieCardio = ecran.saisieCardio()
+            saisieCardio = ecran.nouvelleSortie()
         } else if demande == "encours" {
             mode = "muscu"
             ecran.rafraichir()
@@ -153,14 +153,9 @@ struct EcranSeance: View {
             perso = exemple
         case "cardio":
             modeDeDemonstration = "cardio"
-        case "saisiecardio":
+        case "saisiecardio", "saisiecardio-fin":
             modeDeDemonstration = "cardio"
-            if var exemple = ecran.saisieCardio() {
-                exemple.duree = "45"
-                exemple.distance = "8,2"
-                exemple.note = "Sortie longue"
-                saisieCardio = exemple
-            }
+            saisieCardio = ecran.nouvelleSortie()
         case "notification":
             // Des repos de quinze secondes (le plus court) aux deux premiers exercices : le test attend leur notification.
             ecran.demarrer(programme: "p-haut")
@@ -232,7 +227,7 @@ struct EcranSeance: View {
             }
             if modeAffiche.wrappedValue == "cardio", let cardio = modele.cardio {
                 SectionsCardio(ecran: cardio) {
-                    saisieCardio = modele.saisieCardio()
+                    saisieCardio = modele.nouvelleSortie()
                 } ouvrir: { ligne in
                     saisieCardio = modele.saisieCardio(jour: ligne.jour, index: ligne.index)
                 }

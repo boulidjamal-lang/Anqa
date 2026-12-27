@@ -285,6 +285,54 @@ final class SaisiesTests: XCTestCase {
         photo("plus-long-cardio")
     }
 
+    /// Noter du cardio : le sport, qui part de la dernière fois ; la durée et la distance au pouce ou au clavier ; le ressenti ; la séance
+    /// est notée, puis se rouvre sur ses valeurs.
+    func testNoterDuCardio() {
+        ouvrir("saisiecardio", "Tu as fait quoi")
+        photo("cardio-1-sport")
+        app.buttons["Rameur"].tap()
+        attendre(0.5)
+        XCTAssertTrue(app.buttons["Rameur"].isSelected)
+        XCTAssertTrue(contenant("Première fois").exists, "jamais fait de rameur")
+        app.buttons["Course"].tap()
+        attendre(0.5)
+        XCTAssertTrue(contenant("La dernière fois").exists)
+        app.buttons["Continuer"].tap()
+        XCTAssertTrue(contenant("Bien joué").waitForExistence(timeout: 5))
+        attendre(0.8)
+        photo("cardio-2-seance")
+        let duree = app.textFields["Durée"], distance = app.textFields["Distance"]
+        let avant = Double((duree.value as? String) ?? "") ?? -1
+        XCTAssertGreaterThan(avant, 0, "la durée part de la dernière fois")
+        app.buttons["Durée : plus"].tap()
+        attendre(0.4)
+        XCTAssertGreaterThan(Double((duree.value as? String) ?? "") ?? -1, avant)
+        distance.tap()
+        attendre(0.8)
+        distance.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "9,4")
+        photo("cardio-3-clavier")
+        app.buttons["OK"].firstMatch.tap()
+        attendre(0.8)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Intense'")).firstMatch.tap()
+        attendre(0.4)
+        photo("cardio-4-pret")
+        app.buttons["Enregistrer"].tap()
+        attendre(2)
+        photo("cardio-5-note")
+        let ligne = app.buttons.matching(NSPredicate(format: "label CONTAINS '9,4 km'")).firstMatch
+        for _ in 0..<6 where !ligne.exists || !ligne.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(ligne.exists, "la séance est dans la liste")
+        ligne.tap()
+        XCTAssertTrue(contenant("Modifier la séance").waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["Distance"].value as? String, "9,4")
+        photo("cardio-6-modifier")
+        app.buttons["Options de la séance"].tap()
+        attendre(0.8)
+        app.buttons["Supprimer la séance"].tap()
+        attendre(1.5)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS '9,4 km'")).firstMatch.exists)
+    }
+
     /// L'appui long sur l'icône de l'app : « Me peser » ouvre la pesée.
     func testLIconeDeLApp() {
         ouvrir("repas", "Tes repas du jour")
