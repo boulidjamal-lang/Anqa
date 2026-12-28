@@ -25,7 +25,7 @@ fi
 option() { tr ' ' '\n' <<< "${ECRANS_DEMANDES:-}" | sed -n "s/^$1://p" | head -1; }
 MODELE=$(option iphone) TEXTE=$(option texte) SEULEMENT=$(option seulement)
 PREFIXE=""; [ "${PASSAGE:-1}" -gt 1 ] && PREFIXE="${PASSAGE}-"
-ECRANS=$(tr ' ' '\n' <<< "${ECRANS_DEMANDES:-}" | grep -Ev '^(iphone|texte|seulement):' | tr '\n' ' ' || true)
+ECRANS=$(tr ' ' '\n' <<< "${ECRANS_DEMANDES:-}" | grep -Ev '^(iphone|texte|seulement|lot):' | tr '\n' ' ' || true)
 [ -n "${ECRANS// /}" ] || ECRANS="$ECRANS_TOUS"
 mkdir -p "$SORTIE"
 

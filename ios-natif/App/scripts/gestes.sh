@@ -4,7 +4,8 @@
 # Usage : scripts/gestes.sh <dossier de sortie> « gestes [fois:N] [journal] [iphone:Modèle] [parts:4] [tests…] » [part sur parts] :
 #         « fois:N » rejoue ces tests sur une app fraîchement installée (les questions de l'iPhone sont reposées) ; « journal » garde
 #         ce que l'iPhone a noté des notifications (gardé aussi quand un test échoue) ; « iphone:iPhone_17_Pro » les passe sur ce
-#         modèle (sinon, le plus grand) ; « parts:4 » : la chaîne prend quatre Mac, chacun un test sur quatre.
+#         modèle (sinon, le plus grand) ; « parts:4 » : la chaîne prend quatre Mac, chacun un test sur quatre ;
+#         « lot:2 » : la chaîne le fait en plus d'une autre vérification en cours.
 #         scripts/gestes.sh <dossier de sortie> « robot [écrans…] » [part sur parts] : chaque bouton de chaque écran.
 set -uo pipefail
 SORTIE="$1"
@@ -24,7 +25,7 @@ if [[ "$QUOI" == "gestes "* ]]; then
       fois:*) FOIS="${t#fois:}"; continue ;;
       journal) JOURNAL=oui; continue ;;
       iphone:*) MODELE="${t#iphone:}"; continue ;;
-      parts:*) continue ;;
+      parts:*|lot:*) continue ;;
     esac
     f=$(grep -lE "func $t\(\)" Gestes/*.swift | head -1)
     [ -n "$f" ] || { echo "test inconnu : $t"; exit 1; }
@@ -46,7 +47,7 @@ if [[ "$QUOI" == "gestes "* ]]; then
 fi
 if [[ "$QUOI" == robot* ]]; then
   SUITES=(-only-testing:AskesisGestes/RobotBoutonsTests)
-  ECRANS="${QUOI#robot}"
+  ECRANS=$(tr ' ' '\n' <<< "${QUOI#robot}" | grep -v '^lot:' | tr '\n' ' ')
   ECRANS="${ECRANS# }"
   # Tous les écrans des captures, sans ceux qui ne sont que le bas d'un autre (le robot défile lui-même) ou qui n'ont pas d'autre bouton.
   if [ -z "$ECRANS" ]; then
