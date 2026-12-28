@@ -300,29 +300,46 @@ extension LectureProgres {
     /// La meilleure série de chaque exercice à la fin de la période. Un record battu : elle date de la période, et l'exercice avait été
     /// fait avant (la première fois n'en est pas un). À série égale, la première garde le record.
     private func palmares(_ debut: String, _ fin: String) -> [DetailForce.Record] {
-        struct Suivi { var faites: [(jour: String, m: Carnet.Meilleur)] = [] }
+        /// Un exercice : ses meilleures séries, séance après séance.
+        struct Suivi {
+            let exo: Exercice?
+            var faites: [(jour: String, m: Carnet.Meilleur)] = []
+            /// Le rang de la dernière séance lue.
+            var derniere = -1
+        }
         var suivis: [JSONValeur: Suivi] = [:], ordre: [JSONValeur] = []
         // De la plus ancienne séance à la plus récente (l'historique commence par la dernière).
         let seances = carnet.historique.reversed().map { (jour: Self.jour($0), h: $0) }.filter { Jours.numero($0.jour) != nil && !MathJS.avant(fin, $0.jour) }
             .enumerated().sorted { $0.element.jour != $1.element.jour ? MathJS.avant($0.element.jour, $1.element.jour) : $0.offset < $1.offset }.map(\.element)
-        for (jour, h) in seances {
-            var vus = Set<JSONValeur>()
+        for (rang, (jour, h)) in seances.enumerated() {
+            // Chaque série n'est lue qu'une fois : des années de séances tiennent en quelques millisecondes.
             for e in Carnet.exercices(h) {
-                guard let id = e["exerciceId"], vus.insert(id).inserted, let m = carnet.meilleur(id, dans: [h]), m.valeur.isFinite else { continue }
-                if suivis[id] == nil { ordre.append(id) }
-                suivis[id, default: Suivi()].faites.append((jour, m))
+                guard let id = e["exerciceId"] else { continue }
+                if suivis[id] == nil { suivis[id] = Suivi(exo: carnet.trouver(id)) }
+                var x = suivis[id]!, best = x.derniere == rang ? x.faites.last?.m : nil
+                for s in Carnet.series(e) where Carnet.fait(s) {
+                    let v = Series.valeur(x.exo, poids: s["poids"], reps: s["reps"])
+                    if v.isFinite, v > best?.valeur ?? 0 { best = .init(valeur: v, poids: s["poids"], reps: s["reps"], date: h["date"]) }
+                }
+                guard let best else { continue }
+                if x.faites.isEmpty { ordre.append(id) }
+                // Le même exercice deux fois dans une séance : une seule fois ici.
+                if x.derniere == rang { x.faites[x.faites.count - 1].m = best } else { x.faites.append((jour, best)) }
+                x.derniere = rang
+                suivis[id] = x
             }
         }
         var records: [(r: DetailForce.Record, jour: String, fois: Int)] = []
         for id in ordre {
-            guard var faites = suivis[id]?.faites else { continue }
+            guard let suivi = suivis[id] else { continue }
+            var faites = suivi.faites
             let fois = faites.count, valeurs = faites.map(\.m.valeur).sorted()
             // La charge qui étonne la page n'est pas un record.
             if fois >= 4, let haut = valeurs.last, haut > 1.5 * valeurs[fois - 2] { faites.removeAll { $0.m.valeur == haut } }
             var best = faites[0]
             for x in faites.dropFirst() where x.m.valeur > best.m.valeur { best = x }
             let battu = !MathJS.avant(best.jour, debut) && faites.contains { MathJS.avant($0.jour, debut) }
-            let serie = Series.texte(carnet.trouver(id), poids: best.m.poids, reps: best.m.reps).replacingOccurrences(of: " ", with: Mots.nb)
+            let serie = Series.texte(suivi.exo, poids: best.m.poids, reps: best.m.reps).replacingOccurrences(of: " ", with: Mots.nb)
             records.append((.init(id: MathJS.cle(id), nom: nomExercice(id), serie: serie, quand: Mots.quand(best.jour, c.aujourdHui), battu: battu), best.jour, fois))
         }
         return records.enumerated().sorted { a, b in

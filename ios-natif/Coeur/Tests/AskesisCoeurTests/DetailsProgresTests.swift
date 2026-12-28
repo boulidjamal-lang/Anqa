@@ -144,6 +144,20 @@ final class DetailsProgresTests: XCTestCase {
         XCTAssertEqual(lecture(x).detailForce(.tout).records, "")
         XCTAssertEqual(dit(lecture(x).detailForce(.perso(debut: 334, fin: 349))).first, "battu e1 62 kg × 8, mar. 8 déc.")
         XCTAssertTrue(lecture(Compte()).detailForce(.jours30).palmares.isEmpty)
+        // Deux fois le même exercice dans une séance : le meilleur des deux, une fois.
+        var y = Compte(vise: nil)
+        y.seance(9, [("e1", 60, 8)])
+        y.seance(3, [("e1", 70, 8), ("e24", 40, 8), ("e1", 65, 8)])
+        XCTAssertEqual(dit(lecture(y).detailForce(.jours7)), ["battu e1 70 kg × 8, ven. 25 déc.", "e24 40 kg × 8, ven. 25 déc."])
+    }
+
+    /// Cinq ans de séances : le détail de la force se lit d'un coup, à chaque série cochée.
+    func testLaForceSeLitVite() {
+        var x = Compte(vise: nil)
+        for k in stride(from: 1800, through: 1, by: -3) { x.seance(k, (0..<8).map { ("e\(20 + ($0 + k) % 40)", 40 + Double((1800 - k) % 50), 10) }) }
+        let l = lecture(x), debut = Date()
+        XCTAssertEqual(l.detailForce(.tout).palmares.count, 40)
+        XCTAssertLessThan(Date().timeIntervalSince(debut), 2.5, "sans optimisation du compilateur ; dix fois moins sur l'iPhone")
     }
 
     func testLeDetailDuCardio() {
