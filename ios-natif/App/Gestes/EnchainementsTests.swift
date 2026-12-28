@@ -240,12 +240,20 @@ final class EnchainementsTests: TestAvecLApp {
             }
             photo("bonhomme-\(ecran)")
             for (i, image) in images.enumerated() {
-                let moyenne = image.reduce(0, +) / Double(image.count)
-                XCTAssertGreaterThan(image.map { abs($0 - moyenne) }.reduce(0, +) / Double(image.count), 8, "\(ecran) : rien à l'écran, image \(i)")
+                let moyenne: Double = image.reduce(0, +) / Double(image.count)
+                let relief = ecartMoyen(image, [Double](repeating: moyenne, count: image.count))
+                XCTAssertGreaterThan(relief, 8, "\(ecran) : rien à l'écran, image \(i)")
             }
-            let ecarts = zip(images, images.dropFirst()).map { a, b in zip(a, b).map { abs($0 - $1) }.reduce(0, +) / Double(a.count) }
+            let ecarts: [Double] = (1..<images.count).map { ecartMoyen(images[$0 - 1], images[$0]) }
             XCTAssertGreaterThan(ecarts.filter { $0 > 0.3 }.count, 2, "\(ecran) : le bonhomme ne bouge pas (\(ecarts))")
         }
+    }
+
+    /// De combien deux images en tout petit diffèrent, en moyenne. (Une boucle : écrit d'un trait, Xcode 26 renonçait à compiler.)
+    private func ecartMoyen(_ a: [Double], _ b: [Double]) -> Double {
+        var total = 0.0
+        for i in a.indices { total += abs(a[i] - b[i]) }
+        return total / Double(a.count)
     }
 
     /// Une image en tout petit, en gris (0 à 255) : de quoi voir si elle change.
