@@ -77,10 +77,11 @@ extension Demonstration {
         }
         // Quelqu'un d'autre sur la balance, trois fois de suite.
         if cas == "autre" { for (k, kg) in [(0, 82.6), (2, 82.3), (4, 82.8)] { changer(k, "weight", .nombre(kg)) } }
-        if cas == "enorme" {
+        // Un repas impossible, il y a trois jours ; « lointain » : il y a treize jours, le plus loin où l'on demande de vérifier.
+        if cas == "enorme" || cas == "lointain" {
             var plat = aliment("Riz basmati cuit", 18_000, 130, 2.7, 28, 0.3)
             if case .objet(var o) = plat { o["kcal"] = 25_000; plat = .objet(o) }
-            changer(3, "meals", ["lunch": [plat]])
+            changer(cas == "enorme" ? 3 : 13, "meals", ["lunch": [plat]])
         }
         if jours > 30 {
             func mesure(_ k: Int, _ gras: Double, _ muscle: Double, _ taille: Double) -> (String, JSONValeur) {

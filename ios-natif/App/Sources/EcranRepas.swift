@@ -108,10 +108,14 @@ struct EcranRepas: View {
         }
     }
 
+    /// On y va une fois Jour à l'écran, et la roulette roule jusqu'à ce jour : encore cachée, elle s'arrêtait des jours à côté.
     private func allerAuJourDemande() {
         guard let modele, let jour = application.jourDemande else { return }
         application.jourDemande = nil
-        modele.aller(jour)
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            withAnimation(.easeOut(duration: 0.25)) { modele.aller(jour) }
+        }
     }
 
     private func ajouterLeRepasDuMoment() {

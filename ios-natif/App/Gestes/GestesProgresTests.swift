@@ -227,15 +227,28 @@ final class GestesProgresTests: TestAvecLApp {
         suivre("Tous les chiffres", "Tes minutes")
     }
 
-    /// « Vérifier » ouvre Jour sur le repas étonnant (le 5 décembre), son jour au milieu de la roulette.
-    private func verifierLeRepas(_ cas: String) {
-        app.buttons["Vérifier"].firstMatch.tap()
-        XCTAssertTrue(bouton("Déjeuner, 25").waitForExistence(timeout: 6), "\(cas) : le jour du repas")
-        attendre(1.5)
-        photo("conseil-repas-\(cas)")
-        XCTAssertTrue(onglet("Jour").isSelected)
-        let jour = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '5 :'")).firstMatch
-        XCTAssertEqual(jour.frame.midX, app.frame.midX, accuracy: 4, "\(cas) : son jour au milieu de la roulette")
+    /// « Vérifier » ouvre Jour sur le repas étonnant, son jour au milieu de la roulette. Comme en vrai, l'app s'est ouverte sur Jour, à
+    /// aujourd'hui, avant Progrès ; et une fois sans (une notification ouvre l'app ailleurs).
+    func testVerifierUnRepasOuvreSonJour() {
+        for (ecran, jour, dejaOuvert) in [("progres-enorme", 5, true), ("progres-lointain", 25, true), ("progres-enorme", 5, false)] {
+            let cas = "\(ecran)\(dejaOuvert ? "" : "-premier-ecran")"
+            ouvrir(ecran, "Un repas m'étonne")
+            if dejaOuvert {
+                onglet("Jour").tap()
+                XCTAssertTrue(bouton("Petit-déjeuner").waitForExistence(timeout: 6))
+                attendre(1)
+                onglet("Progrès").tap()
+                XCTAssertTrue(contenant("Un repas m'étonne").waitForExistence(timeout: 6))
+            }
+            app.buttons["Vérifier"].firstMatch.tap()
+            XCTAssertTrue(bouton("Déjeuner, 25").waitForExistence(timeout: 8), "\(cas) : le jour du repas")
+            attendre(1.5)
+            photo("verifier-\(cas)")
+            XCTAssertTrue(onglet("Jour").isSelected)
+            let rond = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(jour) :")).firstMatch
+            XCTAssertTrue(rond.waitForExistence(timeout: 3), "\(cas) : le \(jour) n'est pas dans la roulette")
+            XCTAssertEqual(rond.frame.midX, app.frame.midX, accuracy: 4, "\(cas) : le \(jour) au milieu de la roulette")
+        }
     }
 
     /// Le bouton du conseil, dans chaque cas, ouvre ce qu'il dit.
@@ -248,17 +261,6 @@ final class GestesProgresTests: TestAvecLApp {
         photo("conseil-pesees")
         app.buttons["Vérifier"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Tes pesées"].waitForExistence(timeout: 6), "la liste des pesées")
-        ouvrir("progres-enorme", "Un repas m'étonne")
-        photo("conseil-repas")
-        verifierLeRepas("premier-ecran")
-        // Comme en vrai : l'app s'est ouverte sur Jour, à aujourd'hui.
-        ouvrir("progres-enorme", "Un repas m'étonne")
-        onglet("Jour").tap()
-        XCTAssertTrue(bouton("Petit-déjeuner").waitForExistence(timeout: 6))
-        attendre(1)
-        onglet("Progrès").tap()
-        XCTAssertTrue(contenant("Un repas m'étonne").waitForExistence(timeout: 6))
-        verifierLeRepas("jour-deja-ouvert")
         ouvrir("progres-mince", "Passe en maintien")
         photo("conseil-objectif")
         app.buttons["Changer"].firstMatch.tap()
