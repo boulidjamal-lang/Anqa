@@ -45,7 +45,7 @@ on:
         type: boolean
         default: false
       ecrans:
-        description: "Les écrans à photographier (noms séparés par des espaces, ex. « coach profil ») ; vide : tous ; « aucun » : aucun ; « gestes » : seulement les tests de gestes (« gestes parts:4 » : sur quatre Mac à la fois, « parts:2 » sur deux ; « lot:2 » : en plus d'une autre vérification en cours, sans l'arrêter) ; « robot » : un robot touche chaque bouton de chaque écran (« robot repas profil » : de ces écrans)"
+        description: "Les écrans à photographier (noms séparés par des espaces, ex. « coach profil ») ; vide : tous ; « aucun » : aucun ; « gestes » : seulement les tests de gestes (« gestes parts:4 » : sur quatre Mac à la fois, « parts:2 » sur deux ; « lot:2 », « lot:3 » : en plus d'une autre vérification en cours, sans l'arrêter) ; « robot » : un robot touche chaque bouton de chaque écran (« robot repas profil » : de ces écrans)"
         type: string
         default: ''
       image:
@@ -65,7 +65,7 @@ permissions:
 # Les tests du cœur de l'app iPhone pure ont leur propre file : ils ne coupent pas une compilation de l'app en
 # cours, et une compilation ne les coupe pas.
 concurrency:
-  group: ios-${{ github.ref }}${{ inputs.coeur_natif && '-coeur' || '' }}${{ inputs.app_native && '-natif' || '' }}${{ inputs.natif_app_store && '-natif-envoi' || '' }}${{ startsWith(inputs.ecrans, 'robot') && '-robot' || '' }}${{ contains(inputs.ecrans, 'lot:2') && '-lot2' || '' }}
+  group: ios-${{ github.ref }}${{ inputs.coeur_natif && '-coeur' || '' }}${{ inputs.app_native && '-natif' || '' }}${{ inputs.natif_app_store && '-natif-envoi' || '' }}${{ startsWith(inputs.ecrans, 'robot') && '-robot' || '' }}${{ contains(inputs.ecrans, 'lot:2') && '-lot2' || contains(inputs.ecrans, 'lot:3') && '-lot3' || '' }}
   cancel-in-progress: true
 
 env:

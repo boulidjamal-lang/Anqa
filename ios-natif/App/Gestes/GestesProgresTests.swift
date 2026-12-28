@@ -227,6 +227,17 @@ final class GestesProgresTests: TestAvecLApp {
         suivre("Tous les chiffres", "Tes minutes")
     }
 
+    /// « Vérifier » ouvre Jour sur le repas étonnant (le 5 décembre), son jour au milieu de la roulette.
+    private func verifierLeRepas(_ cas: String) {
+        app.buttons["Vérifier"].firstMatch.tap()
+        XCTAssertTrue(bouton("Déjeuner, 25").waitForExistence(timeout: 6), "\(cas) : le jour du repas")
+        attendre(1.5)
+        photo("conseil-repas-\(cas)")
+        XCTAssertTrue(onglet("Jour").isSelected)
+        let jour = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '5 :'")).firstMatch
+        XCTAssertEqual(jour.frame.midX, app.frame.midX, accuracy: 4, "\(cas) : son jour au milieu de la roulette")
+    }
+
     /// Le bouton du conseil, dans chaque cas, ouvre ce qu'il dit.
     func testLeConseilFaitCeQuIlDit() {
         ouvrir("progres-rien", "Commence par te peser")
@@ -239,11 +250,15 @@ final class GestesProgresTests: TestAvecLApp {
         XCTAssertTrue(app.navigationBars["Tes pesées"].waitForExistence(timeout: 6), "la liste des pesées")
         ouvrir("progres-enorme", "Un repas m'étonne")
         photo("conseil-repas")
-        app.buttons["Vérifier"].firstMatch.tap()
-        XCTAssertTrue(bouton("Déjeuner, 25").waitForExistence(timeout: 6), "le jour du repas")
+        verifierLeRepas("premier-ecran")
+        // Comme en vrai : l'app s'est ouverte sur Jour, à aujourd'hui.
+        ouvrir("progres-enorme", "Un repas m'étonne")
+        onglet("Jour").tap()
+        XCTAssertTrue(bouton("Petit-déjeuner").waitForExistence(timeout: 6))
         attendre(1)
-        photo("conseil-repas-jour")
-        XCTAssertTrue(onglet("Jour").isSelected)
+        onglet("Progrès").tap()
+        XCTAssertTrue(contenant("Un repas m'étonne").waitForExistence(timeout: 6))
+        verifierLeRepas("jour-deja-ouvert")
         ouvrir("progres-mince", "Passe en maintien")
         photo("conseil-objectif")
         app.buttons["Changer"].firstMatch.tap()
@@ -251,7 +266,8 @@ final class GestesProgresTests: TestAvecLApp {
         XCTAssertTrue(objectif.waitForExistence(timeout: 6), "le profil")
         attendre(1.5)
         photo("conseil-objectif-profil")
-        XCTAssertTrue(objectif.isHittable, "sur l'objectif")
+        let cadre = objectif.frame
+        XCTAssertTrue(cadre.minY > 100 && cadre.maxY < app.frame.maxY - 60, "sur l'objectif, à l'écran : \(cadre)")
         ouvrir("progres-sansbut", "Choisis ton but")
         app.buttons["Choisir"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Poids visé"].waitForExistence(timeout: 6), "le poids visé")

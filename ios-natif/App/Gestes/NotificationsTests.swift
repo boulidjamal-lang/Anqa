@@ -121,6 +121,9 @@ final class NotificationsTests: TestAvecLApp {
         ouvrir()
         valider()
         verrouiller()
+        // Un Mac chargé verrouille parfois l'écran une fois le repos fini : l'app, encore devant, l'a dit elle-même. Une série de plus,
+        // écran verrouillé cette fois, en lance un autre.
+        if !contenant("Repos terminé", dans: accueil).waitForExistence(timeout: 40) { accueil.buttons["Série faite"].firstMatch.tap() }
         toucherLaFinDuRepos("verrou")
         XCTAssertTrue(app.buttons["Réduire la séance"].waitForExistence(timeout: 5), "la séance est à l'écran")
     }
