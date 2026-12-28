@@ -56,10 +56,11 @@ struct LecturePoids {
         return nil
     }
 
-    /// Le poids de la ligne un jour donné.
-    func poids(_ jour: String) -> Double? {
-        guard let i = Jours.ecart(de: premier, a: jour), ligne.indices.contains(i) else { return nil }
-        return ligne[i]
+    /// La pesée du jour de rang `i` (compté depuis `premier`), si elle compte : pas celle de quelqu'un d'autre, ni une faute de frappe loin
+    /// de la ligne.
+    func pesee(_ i: Int) -> Double? {
+        guard gardees.indices.contains(i), let w = gardees[i] else { return nil }
+        return ligne[i].map { abs(w - $0) > LecturePoids.ecartMax } ?? false ? nil : w
     }
 
     /// `pesees` : le poids noté chaque jour où il l'a été. `but` : le poids visé. `descend` : la personne veut perdre (vrai), prendre

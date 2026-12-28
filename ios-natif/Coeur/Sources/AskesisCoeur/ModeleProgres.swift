@@ -1,28 +1,22 @@
 import Foundation
 import Observation
 
-/// L'onglet « Progrès », sans son dessin : la période regardée (la même pour tous ses onglets), et ce que chaque
-/// onglet en dit. Les écrans lisent cet état et appellent ces gestes ; les calculs sont dans `SeriesProgres`.
+/// L'onglet « Progrès », sans son dessin : la page (`Reperes` : où l'on en est, une phrase par sujet), le détail de chaque sujet sur la
+/// période choisie, et les chiffres qu'on ouvre plus loin. Les écrans lisent cet état et appellent ces gestes.
 @MainActor
 @Observable
 public final class ModeleProgres {
-    /// Les onglets de Progrès, dans l'ordre de l'appli web.
-    public enum Onglet: String, CaseIterable, Sendable, Identifiable {
-        case resume, corps, repas, cardio, muscu
+    /// La page : elle parle de maintenant, sans période.
+    public private(set) var reperes: Reperes?
+    /// Le détail de chaque ligne, sur la période.
+    public private(set) var detailPoids: DetailPoids?
+    public private(set) var detailRepas: DetailRepas?
+    public private(set) var detailForce: DetailForce?
+    public private(set) var detailCardio: DetailCardio?
+    /// Les muscles travaillés ces 7 derniers jours, et le corps à dessiner.
+    public private(set) var semaine: Carnet.CorpsSemaine?
+    public private(set) var femme = false
 
-        public var id: String { rawValue }
-        public var nom: String {
-            switch self {
-            case .resume: return "Résumé"
-            case .corps: return "Corps"
-            case .repas: return "Repas"
-            case .cardio: return "Cardio"
-            case .muscu: return "Muscu"
-            }
-        }
-    }
-
-    public var onglet: Onglet = .resume
     public private(set) var periode: PeriodeProgres
     /// « 8 nov. → 8 déc. · comparé aux 30 jours d'avant ».
     public private(set) var resume = ""
@@ -48,6 +42,7 @@ public final class ModeleProgres {
     @ObservationIgnored private var series: SeriesProgres?
     @ObservationIgnored private var calculs: Calculs?
     @ObservationIgnored private var carnet: Carnet?
+    @ObservationIgnored private var lecture: LectureProgres?
     /// Le sport dont l'allure est suivie dans l'onglet Cardio (gardé tant qu'il a des sorties sur la période).
     @ObservationIgnored private var sportAllure: String?
     /// L'exercice dont la progression est suivie dans l'onglet Muscu (gardé tant qu'il a des séances sur la période).
@@ -78,6 +73,13 @@ public final class ModeleProgres {
             calculs = nil
             carnet = nil
             zones = nil
+            lecture = nil
+            reperes = nil
+            detailPoids = nil
+            detailRepas = nil
+            detailForce = nil
+            detailCardio = nil
+            semaine = nil
             synthese = nil
             corps = nil
             repas = nil
@@ -93,7 +95,12 @@ public final class ModeleProgres {
         let carnet = Carnet(coffre: coffre)
         self.carnet = carnet
         zones = carnet.progresZones(aujourdHui: application.aujourdHui())
-        series = calculs.seriesProgres()
+        semaine = carnet.corpsSemaine(aujourdHui: application.aujourdHui())
+        femme = coffre.profil["gender"] == .texte("f")
+        let series = calculs.seriesProgres(), lecture = LectureProgres(calculs, series, carnet)
+        self.series = series
+        self.lecture = lecture
+        reperes = lecture.page()
         recalculer()
     }
 
@@ -107,6 +114,10 @@ public final class ModeleProgres {
         debut = series.jour(s)
         fin = series.jour(e)
         premierJour = series.jour(0)
+        detailPoids = lecture?.detailPoids(periode)
+        detailRepas = lecture?.detailRepas(periode)
+        detailForce = lecture?.detailForce(periode)
+        detailCardio = lecture?.detailCardio(periode)
         if let calculs, let carnet { synthese = calculs.progresResume(series, periode, carnet: carnet) }
         corps = series.corps(s, e)
         repas = series.repas(periode, journees: coffre?.journees ?? [:], seuilProteines: calculs?.seuilProteines(series.dernierPoids) ?? 1.6)
@@ -171,6 +182,13 @@ public final class ModeleProgres {
     }
 
     // MARK: Ce qu'on peut noter depuis Progrès
+
+    /// Laisse l'objectif suivre la balance (le conseil « Laisse l'app ajuster »).
+    public func suivreLaBalance() {
+        guard !lectureSeule else { return }
+        application.depot?.suivreLaBalance(true)
+        rafraichir()
+    }
 
     /// Le poids visé, prêt à être réglé.
     public func saisiePoidsVise() -> SaisieRapide? {

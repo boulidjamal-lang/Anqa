@@ -594,8 +594,6 @@ final class DemonstrationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dossier) }
         let a = await Demonstration.application(dossier: dossier)
         let ecran = ModeleProgres(application: a, fuseau: TimeZone(identifier: "UTC")!)
-        XCTAssertEqual(ModeleProgres.Onglet.allCases.map(\.nom), ["Résumé", "Corps", "Repas", "Cardio", "Muscu"])
-        XCTAssertEqual(ecran.onglet, .resume, "Résumé est l'onglet d'abord montré, comme dans l'appli web")
         var r = try XCTUnwrap(ecran.synthese)
         XCTAssertEqual(r.titre, "Ta période en une phrase")
         XCTAssertEqual(r.phrase, "Tu perds 0,3 kg par semaine sans perdre de force.")

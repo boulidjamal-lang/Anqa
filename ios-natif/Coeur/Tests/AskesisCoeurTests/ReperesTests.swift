@@ -91,11 +91,11 @@ final class ReperesTests: XCTestCase {
 
     func testUneVieillePeseeNeFaitPasSemblant() {
         var r = page(compte(dernierePesee: 20))
-        XCTAssertEqual([r.haut.titre, net(r.haut.sous), r.haut.quand], ["Ton poids a dû bouger", "Dernière pesée : 76,1 kg, le 7 décembre.", "le 7 déc."])
+        XCTAssertEqual([r.haut.titre, net(r.haut.sous), net(r.haut.quand)], ["Ton poids a dû bouger", "Dernière pesée : 76,1 kg, le 7 décembre.", "le 7 déc."])
         XCTAssertEqual(dit(r, .poids), "À mettre à jour — Pas de pesée depuis 21 jours")
         XCTAssertEqual(r.conseil.action, .peser)
         r = page(compte(dernierePesee: 9))
-        XCTAssertEqual([r.haut.cas.rawValue, r.haut.quand], ["route", "le 19 déc."])
+        XCTAssertEqual([r.haut.cas.rawValue, net(r.haut.quand)], ["route", "le 19 déc."])
     }
 
     /// Une perte parfaitement régulière, une pesée par semaine : la date d'arrivée ne bouge pas d'un matin à l'autre. (Elle glissait du
@@ -220,7 +220,7 @@ final class ReperesTests: XCTestCase {
     /// Le poids descend au bon rythme avec 300 kcal de moins que prévu : les repas vont bien. (La page disait « bon rythme » et « mange
     /// plus » en même temps.)
     func testLeCarnetNeContreditPasLaBalance() {
-        let x = compte(kcal: 1200), c = Calculs(coffre: x.c, aujourdHui: Self.auj), s = c.seriesProgres(), notes = s.repasNotes(LectureProgres(c, s, Carnet(coffre: x.c)).mois)
+        let x = compte(kcal: 1200), c = Calculs(coffre: x.c, aujourdHui: Self.auj), s = c.seriesProgres(), notes = s.repasNotes(LectureProgres(c, s, Carnet(coffre: x.c)).jours(.jours30))
         XCTAssertEqual(notes.vise - notes.mange, 300, accuracy: 60)
         let r = page(x)
         XCTAssertEqual(r.ligne(.poids).etat, .bien)
@@ -362,7 +362,7 @@ final class ReperesTests: XCTestCase {
         if c.perteDeconseillee(c.lecturePoids().actuel) && (r.haut.titre.contains("à perdre") || moins) { d.append("pousse à maigrir : \(tout)") }
         if r.haut.sous.hasPrefix("À ce rythme") && (r.haut.cas != .route || poids.mot == "Ça monte" && r.haut.titre.contains("perdre")) { d.append("une date alors que ça n'avance pas") }
         if r.conseil.titre == "Continue comme ça" && r.lignes.contains(where: { $0.etat == .loin }) { d.append("« Continue » avec une ligne en rouge") }
-        if r.haut.titre.hasPrefix("Encore"), let a = r.haut.actuel, let b = r.haut.but, LectureProgres.ecart(b - a) != String(r.haut.titre.dropFirst(7).prefix { $0 != "à" }.dropLast()) {
+        if r.haut.titre.hasPrefix("Encore"), let a = r.haut.actuel, let b = r.haut.but, Mots.ecart(b - a) != String(r.haut.titre.dropFirst(7).prefix { $0 != "à" }.dropLast()) {
             d.append("le reste ne tombe pas juste : \(r.haut.titre), \(a) → \(b)")
         }
         return d

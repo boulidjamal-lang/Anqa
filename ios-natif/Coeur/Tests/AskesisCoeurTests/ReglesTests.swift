@@ -1145,7 +1145,7 @@ final class ReglesTendanceTests: XCTestCase {
         XCTAssertTrue(OliveAgent.semaine(compte(0.08, "masse"), aujourdHui: auj).contains("6 dans la cible (au plus 10 % en dessous et 15 % au-dessus"))
     }
 
-    /// Le poids visé tombe à la même date dans Progrès (30 jours) et dans l'analyse d'Hector.
+    /// Le poids visé tombe à la même date dans Progrès et dans le conseil d'Hector.
     func testLaMemeDateDuPoidsVise() throws {
         Regles.natives = true
         defer { Regles.natives = false }
@@ -1159,11 +1159,11 @@ final class ReglesTendanceTests: XCTestCase {
                 let bruit = Double((k * 37 + graine * 11) % 15 - 7) / 10
                 c.journees[Jours.decaler(auj, -k)] = ["weight": .nombre(MathJS.arrondi((75 + Double(k) * pente + bruit) * 10) / 10)]
             }
-            let calculs = Calculs(coffre: c, aujourdHui: auj), s = calculs.seriesProgres()
-            let date = try XCTUnwrap(s.projection(s.bilan(.jours30))?.date)
+            let calculs = Calculs(coffre: c, aujourdHui: auj), page = calculs.reperes(calculs.seriesProgres(), carnet: Carnet(coffre: c)).haut
+            XCTAssertTrue(["fin février", "début février", "mars"].contains(page.fort), page.sous)
             let maintenant = Date(timeIntervalSince1970: 1_798_200_000)
             let poids = try XCTUnwrap(calculs.constatsCoach(ContexteCoach(jour: auj, carnet: Carnet(coffre: c), aliments: [], maintenant: maintenant)).first { $0.cle == "poids" })
-            XCTAssertTrue(poids.texte.contains("vers le <b>\(Coach.dateLongue(date))</b>"), "\(poids.texte) — Progrès dit \(date)")
+            XCTAssertTrue(poids.texte.contains("À ce rythme, <b>72\u{a0}kg</b> ") && poids.texte.contains("<b>\(page.fort)</b>."), "\(poids.texte) — Progrès dit \(page.sous)")
         }
     }
 

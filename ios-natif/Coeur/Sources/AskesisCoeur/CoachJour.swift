@@ -691,10 +691,9 @@ extension Calculs {
 
         // 11. Poids : rythme, poids visé, stagnation, pesée oubliée.
         if auj {
-            let mois = Regles.natives ? poidsDuMois() : nil
-            let actuel = mois?.poids ?? dernierPoidsConnu(jour)
+            let actuel = dernierPoidsConnu(jour)
             let vise: Double? = { let v = MathJS.nombre(profil["poidsVise"]); return v > 0 ? v : nil }()
-            let rythme = Regles.natives ? mois?.rythme : rythmePoidsJours(28)
+            let rythme = Regles.natives ? nil : rythmePoidsJours(28)
             var dernierePesee = ""
             for (d, j) in journees where !MathJS.avant(jour, d) && MathJS.avant(dernierePesee, d) && MathJS.nombre(j["weight"]) > 0 { dernierePesee = d }
             let joursSansPesee: Int? = dernierePesee.isEmpty ? nil : Jours.ecart(de: dernierePesee, a: jour)
@@ -703,14 +702,15 @@ extension Calculs {
                         joursSansPesee == nil ? "Pèse-toi un matin, à jeun : ton objectif sera plus juste." : "Dernière pesée il y a <b>\(joursSansPesee!) jours</b>. Pèse-toi demain matin, à jeun.",
                         ActionCoach(libelle: "Me peser", geste: .peser))
             }
-            if let rythme, actuel > 0 {
+            if Regles.natives {
+                let relance = profil["ajustementBalance"] != .bool(false) && accesPro ? "Ton objectif s'ajuste chaque lundi d'après ta balance : continue à noter tes repas et à te peser." : ""
+                if let dit = LectureBut(self).conseil(bravo: variante("poids-ok", ["pile dans la bonne direction", "un rythme régulier, c'est ce qui dure", "continue comme ça"]), relance: relance) {
+                    ajouter("poids", dit.priorite, "poids", dit.texte, court: dit.court)
+                }
+            } else if let rythme, actuel > 0 {
                 let sens: Double = vise.map { $0 - actuel > 0 ? 1 : $0 - actuel < 0 ? -1 : 0 } ?? (objectif == "seche" ? -1 : objectif == "masse" ? 1 : 0)
                 let r = abs(rythme), verbe = rythme < 0 ? "perds" : "prends"
-                if sens < 0 && perteDeconseillee(t.poids) {
-                    if rythme <= -0.1 {
-                        ajouter("poids", 42, "poids", "Tu perds <b>\(kg(r))\u{a0}kg par semaine</b> : ce n'est pas conseillé \(mineur ? "avant 18 ans" : "à ton poids"). Remonte un peu tes calories.")
-                    }
-                } else if sens == 0 {
+                if sens == 0 {
                     if r >= 0.25 { ajouter("poids", 22, "poids", "Tu \(verbe) <b>\(kg(r))\u{a0}kg par semaine</b> ces 4 dernières semaines, alors que tu vises le maintien.",
                                             court: "Tu \(verbe) <b>\(kg(r))\u{a0}kg par semaine</b> alors que tu vises le maintien.") }
                 } else if (rythme == 0 ? 0 : rythme < 0 ? -1.0 : 1.0) == sens && r >= 0.1 {

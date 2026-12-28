@@ -144,7 +144,7 @@ extension SeriesProgres {
     static let maintenanceJoursMin = 14, maintenanceRepasMin = 10, maintenanceNbPesees = 4
 
     func maintenanceSur(_ s: Int, _ e: Int) -> MaintenanceSur {
-        let lisse = moyenneGlissante(poids, 7)
+        let lisse = tendance, poids = Regles.natives ? peseesSures : poids
         var i0 = -1, i1 = -1
         for i in s...Swift.max(s, e) where e >= s { if lisse[i] != nil { if i0 < 0 { i0 = i }; i1 = i } }
         var m = MaintenanceSur()
@@ -156,7 +156,7 @@ extension SeriesProgres {
             m.manque = Swift.max(Self.maintenanceJoursMin - m.jours, Self.maintenanceRepasMin - remplis.count, 0)
             return m
         }
-        let moyConso = remplis.reduce(0.0) { $0 + (consomme[$1] ?? 0) } / Double(remplis.count)
+        let moyConso = remplis.reduce(0.0) { $0 + mange($1) } / Double(remplis.count)
         let delta = (lisse[i1] ?? 0) - (lisse[i0] ?? 0)
         let detail = Calculs.partGrasMaigreDetail(pentePoids: delta / Double(m.jours), points: pointsGras(i0, i1), fenetre: Double(m.jours))
         let kcal = moyConso - (detail.kcalJour ?? delta * Calculs.kcalParKg / Double(m.jours))
@@ -211,7 +211,7 @@ extension Calculs {
         let courbe = b.pesees >= 2 ? courbeHeros(series, s, e, pr) : nil
 
         // Les quatre tuiles.
-        let lisse = moyenneGlissante(series.poids, 7)
+        let lisse = series.tendance
         func bonSens(_ d: Double?) -> String {
             guard let d, !(abs(d) < 0.1) else { return "" }
             if d < 0 && perteDeconseillee(dernierPoids(aujourdHui)) { return "" }
@@ -373,7 +373,7 @@ extension Calculs {
 
     /// La courbe de poids du héros (`courbePoidsHeros`) : rien sans deux points de tendance.
     func courbeHeros(_ series: SeriesProgres, _ s: Int, _ e: Int, _ pr: ProjectionPoids?) -> ProgresResume.Courbe? {
-        let lisse = moyenneGlissante(series.poids, 7), n = e - s + 1
+        let lisse = series.tendance, n = e - s + 1
         var pesees: [(Double, Double)] = [], tendance: [(Double, Double)] = []
         for i in s...e {
             if let p = series.poids[i] { pesees.append((Double(i - s), p)) }

@@ -42,8 +42,24 @@ public struct SeriesProgres: Equatable, Sendable {
     public let dernierPoids: Double
     let mesures: [String: JSONValeur]
     let poidsVise: Double?
+    /// Le poids tel que `LecturePoids` le lit : les pesées qui comptent (sans celles de quelqu'un d'autre, ni une faute de
+    /// frappe), et la ligne qui les suit, jusqu'à la dernière.
+    private(set) var peseesSures: [Double?] = []
+    private(set) var ligne: [Double?] = []
+    /// Dans l'app, aucun poids n'est connu : les 70 kg d'office ne sont le poids de personne.
+    private(set) var sansPoids = false
 
     public var taille: Int { etiquettes.count }
+
+    /// La tendance du poids, jour par jour.
+    var tendance: [Double?] { Regles.natives ? ligne : moyenneGlissante(poids, 7) }
+
+    fileprivate mutating func suivre(_ l: LecturePoids, sansPoids: Bool) {
+        let decalage = Jours.ecart(de: l.premier, a: jour(0))
+        peseesSures = (0..<taille).map { i in decalage.flatMap { l.pesee($0 + i) } }
+        ligne = (0..<taille).map { i in decalage.flatMap { l.ligne.indices.contains($0 + i) ? l.ligne[$0 + i] : nil } }
+        self.sansPoids = sansPoids
+    }
 
     /// Le jour d'un rang (`dateIsoPourIndexStats`).
     public func jour(_ i: Int) -> String { Jours.decaler(aujourdHui, -(taille - 1 - i)) }
@@ -116,9 +132,11 @@ extension Calculs {
             }
         }
         let vise = MathJS.nombre(profil["poidsVise"])
-        return SeriesProgres(aujourdHui: aujourdHui, etiquettes: etiquettes, consomme: consomme, cible: cible, cibleP: cibleP, cibleC: cibleC, cibleF: cibleF, proteines: proteines,
+        var series = SeriesProgres(aujourdHui: aujourdHui, etiquettes: etiquettes, consomme: consomme, cible: cible, cibleP: cibleP, cibleC: cibleC, cibleF: cibleF, proteines: proteines,
                              glucides: glucides, lipides: lipides, pas: pas, eauBue: eauBue, eauObjectif: eauObjectif, poids: poids, rempli: rempli, dansCible: dansCible, margeCible: cibles(jour: aujourdHui).margePourCent, sportMin: sportMin, sports: sports,
                              grasse: grasse, muscle: muscle, os: os, eau: eau, dernierPoids: dernierPoidsConnu(aujourdHui), mesures: mesures, poidsVise: vise > 0 ? vise : nil)
+        series.suivre(lecturePoids(), sansPoids: Regles.natives && dernierPoids(aujourdHui) == nil)
+        return series
     }
 }
 
@@ -319,9 +337,9 @@ extension SeriesProgres {
         let idx = s <= e ? Array(s...e) : []
         let remplis = idx.filter(comptable)
         var ecartCumule = 0.0
-        for i in remplis { ecartCumule += (consomme[i] ?? 0) - (cible[i] ?? 0) }
+        for i in remplis { ecartCumule += mange(i) - (cible[i] ?? 0) }
         // Le poids : on compare les tendances lissées, pas deux pesées isolées.
-        let lisse = moyenneGlissante(poids, 7)
+        let lisse = self.tendance
         let tendance = idx.compactMap { lisse[$0] }
         let debut = tendance.first, fin = tendance.last
         let delta: Double? = debut != nil && fin != nil ? fin! - debut! : nil
@@ -338,17 +356,21 @@ extension SeriesProgres {
             if sportMin[i] > 0 { joursSport += 1 }
         }
         func vraie(_ x: Double?) -> Double? { x.flatMap { $0 != 0 && !$0.isNaN ? $0 : nil } }
-        let reference = vraie(fin) ?? vraie(debut) ?? dernierPoids
+        let reference = vraie(fin) ?? vraie(debut) ?? (sansPoids ? 0 : dernierPoids)
         let prot = remplis.map { proteines[$0] ?? 0 }
+        // Les pas et l'eau, dans l'app : sur les jours finis où ils sont notés. Sur les jours où l'on a noté ses repas, 9 000 pas par jour
+        // devenaient « Aucun pas noté ».
+        func notes(_ serie: [Double?]) -> [Int] { Regles.natives ? idx.filter { $0 < taille - 1 && (serie[$0] ?? 0) > 0 } : remplis }
+        let marches = notes(pas), bus = notes(eauBue)
         return BilanPeriode(jours: jours, semaines: semaines, joursRemplis: remplis.count, pesees: pesees,
-                            moyConso: MathJS.arrondi(Self.moyenne(remplis.map { consomme[$0] ?? 0 })), moyCible: MathJS.arrondi(Self.moyenne(remplis.map { cible[$0] ?? 0 })),
+                            moyConso: MathJS.arrondi(Self.moyenne(remplis.map(mange))), moyCible: MathJS.arrondi(Self.moyenne(remplis.map { cible[$0] ?? 0 })),
                             ecartMoyen: remplis.isEmpty ? 0 : MathJS.arrondi(ecartCumule / Double(remplis.count)), ecartCumule: MathJS.arrondi(ecartCumule),
                             deltaPrevu: remplis.isEmpty ? nil : ecartCumule / 7700, deltaPoids: delta,
                             rythmeSemaine: delta != nil && semaines >= 1 ? rythmeTendance(idx.map { lisse[$0] }) : nil,
                             poidsDebut: debut, poidsFin: fin, poidsRef: reference,
                             protParKg: reference > 0 && !prot.isEmpty ? Self.moyenne(prot) / reference : nil,
-                            moyPas: MathJS.arrondi(Self.moyenne(remplis.map { pas[$0] ?? 0 })), moyEau: MathJS.arrondi(Self.moyenne(remplis.map { eauBue[$0] ?? 0 })),
-                            moyEauObjectif: MathJS.arrondi(Self.moyenne(remplis.map { eauObjectif[$0] })), dansLaCible: dans,
+                            moyPas: MathJS.arrondi(Self.moyenne(marches.map { pas[$0] ?? 0 })), moyEau: MathJS.arrondi(Self.moyenne(bus.map { eauBue[$0] ?? 0 })),
+                            moyEauObjectif: MathJS.arrondi(Self.moyenne(bus.map { eauObjectif[$0] })), dansLaCible: dans,
                             partCible: remplis.isEmpty ? 0 : MathJS.arrondi(Double(dans) / Double(remplis.count) * 100),
                             minutesSport: minutes, joursSport: joursSport, minutesParSemaine: semaines > 0 ? MathJS.arrondi(minutes / semaines) : 0)
     }
@@ -497,7 +519,7 @@ extension SeriesProgres {
             ? "Pèse-toi au moins deux fois sur la période pour voir une tendance. Idéalement le matin, à jeun, toujours dans les mêmes conditions."
             : "Les points sont les pesées, la ligne est \(Regles.natives ? "ta tendance" : "la moyenne sur 7 jours"). C’est la ligne qui compte : le poids brut bouge de 1 à 2 kg par jour selon l’hydratation et le transit."
         let plage = s <= e ? Array(s...e) : []
-        let lisse = moyenneGlissante(poids, 7)
+        let lisse = tendance
 
         // La composition : la valeur la plus récente de la période, et l'écart depuis la première.
         func compo(_ nom: String, _ serie: [JSONValeur?]) -> ProgresCorps.Compo {
@@ -533,7 +555,7 @@ extension SeriesProgres {
         }
         return ProgresCorps(vide: b.pesees > 0 ? nil : "Aucune pesée sur cette période. Élargis la sélection ou ajoute ton poids du jour.", cles: cles,
                             note: note, noteToujoursVisible: b.pesees < 2, sansGraphique: b.pesees == 0,
-                            etiquettes: plage.map { etiquettes[$0] }, tendance: plage.map { lisse[$0] }, pesees: plage.map { poids[$0] },
+                            etiquettes: plage.map { etiquettes[$0] }, tendance: plage.map { lisse[$0] }, pesees: plage.map { Regles.natives ? peseesSures[$0] : poids[$0] },
                             compo: [compo("Masse grasse", grasse), compo("Muscle", muscle.map { $0.map { .nombre($0) } })],
                             noteCompo: mesurees > 0
                                 ? "Composition globale (corps entier) mesurée par ta balance ou saisie à la main, tout en % du poids (muscle et os, donnés en kg par Withings, sont convertis par rapport au poids du jour)."

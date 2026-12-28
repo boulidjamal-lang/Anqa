@@ -137,9 +137,12 @@ public final class Application {
     public private(set) var notificationsCoupees = false
     /// Ce que la personne a touché dans une notification (`pause`, `pesee`…) : l'écran qui convient s'ouvre, puis le oublie.
     public var rappelTouche: String?
-    /// L'onglet de Progrès qu'un autre écran demande d'ouvrir (`muscu`, `repas`, `corps`…) ; Progrès l'ouvre, puis l'oublie.
-    public var progresDemande: String?
-    /// Ce qu'un autre écran (le coach de Repas) demande d'ouvrir dans Séance : `cardio`, ou `programme:` suivi de l'identifiant du programme.
+    /// Le détail de Progrès qu'un autre écran demande d'ouvrir ; Progrès l'ouvre, puis l'oublie.
+    public var progresDemande: Reperes.Sujet?
+    /// Le jour que Progrès demande de montrer dans Jour (un repas à vérifier) ; Jour y va, puis l'oublie.
+    public var jourDemande: String?
+    /// Ce qu'un autre écran (le coach de Repas, Progrès) demande d'ouvrir dans Séance : `cardio`, `programme:` suivi de l'identifiant du
+    /// programme, `passee:` suivi du rang d'une séance passée.
     public var seanceDemandee: String?
     /// « Par où veux-tu commencer ? » est à montrer : le questionnaire d'accueil vient d'être fini.
     public var interetsAChoisir = false
