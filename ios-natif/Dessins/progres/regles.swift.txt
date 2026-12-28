@@ -1,0 +1,414 @@
+import Foundation
+@testable import AskesisCoeur
+
+/// PROVISOIRE (prototype) : Progrès en une page. Où en est la personne aujourd'hui, une phrase par sujet, et une seule chose à faire.
+struct Reperes {
+    /// La couleur et le mot d'une ligne. `neutre` : pas (encore) d'avis, donc pas de rond sur la jauge.
+    enum Etat: String { case bien, presque, loin, neutre }
+    struct Ligne {
+        var sujet: String, etat: Etat, mot: String, phrase: String
+        /// L'idéal et la place de la personne, de 0 à 1.
+        var ideal: ClosedRange<Double>, place: Double?
+    }
+    enum Cas: String { case sansPesee, ancienne, saut, sansBut, maintien, atteint, neuf, route, eloigne, stable, tropBas, contraire }
+    struct Haut {
+        var cas: Cas, titre: String, sous: String
+        var depart: Double?, actuel: Double?, but: Double?, avance: Double?, quand: String
+    }
+    struct Conseil { var titre: String, sous: String, bouton: String?, cle: String }
+    var haut: Haut, lignes: [Ligne], conseil: Conseil
+}
+
+/// Le poids tel qu'on peut le lire : la ligne, sa dernière pesée, son rythme, et s'il faut s'en méfier.
+struct LecturePoids {
+    enum Rythme { case inconnu(jours: Int), aConfirmer(Double), connu(Double) }
+    var actuel: Double?, dernier = "", age = 0
+    /// Le poids au départ : le plus loin du but depuis la dernière fois qu'on y était.
+    var depart: Double?
+    /// Il y a combien de jours on était au but pour la dernière fois ; et si on l'a déjà dépassé.
+    var dejaAtteint: Int?, passe = false
+    var rythme = Rythme.inconnu(jours: LecturePoids.verdict)
+    /// Depuis combien de jours cette ligne court ; ce qui a changé depuis son début.
+    var recul = 0, depuisDebut = 0.0
+    /// Plusieurs kilos d'un coup, et trop peu de pesées depuis pour y croire.
+    var saut: (avant: Double, quand: String, apres: Double, jours: Int)?
+    /// La dernière pesée, trop loin de la ligne pour être prise.
+    var ecartee: Double?
+    var connu: Double? { if case .connu(let r) = rythme { return r }; return nil }
+
+    static let recent = 14, fenetre = 42, verdict = 28, essai = 14
+
+    /// `descend` : la personne veut perdre (vrai), prendre (faux), ou tenir (rien) ; c'est ce qui dit de quel côté du but est le départ.
+    init(_ c: Calculs, but: Double?, descend: Bool? = nil) {
+        // Toutes les pesées possibles, jour après jour, depuis la première.
+        let notees = c.journees.compactMap { d, j -> (String, Double)? in
+            guard Jours.numero(d) != nil, !MathJS.avant(c.aujourdHui, d), let w = Calculs.poidsNote(j["weight"]) else { return nil }
+            return (d, w)
+        }.sorted { MathJS.avant($0.0, $1.0) }
+        guard let premiere = notees.first, let derniere = notees.last, let n = Jours.ecart(de: premiere.0, a: derniere.0) else { return }
+        var v = [Double?](repeating: nil, count: n + 1)
+        for (d, w) in notees { if let i = Jours.ecart(de: premiere.0, a: d) { v[i] = w } }
+        func jour(_ i: Int) -> String { Jours.decaler(premiere.0, i) }
+        dernier = derniere.0
+        age = Jours.ecart(de: dernier, a: c.aujourdHui) ?? 0
+        /// Une nouvelle ligne commence après trente jours sans pesée, ou quand le poids a sauté de plusieurs kilos d'un coup.
+        func lignes(_ l: [Double?]) -> [Int] { l.indices.filter { i in l[i].map { x in i == 0 || l[i - 1] == nil || abs(x - l[i - 1]!) > 2.5 } ?? false } }
+        func faites(_ a: Int, _ b: Int) -> [Int] { a <= b ? (a...b).filter { v[$0] != nil } : [] }
+        var l = Tendance.lisser(v), debuts = lignes(l)
+        // Deux ou trois pesées très loin des autres, puis le poids d'avant revient : quelqu'un d'autre sur la balance. Elles ne comptent pas.
+        for _ in 0..<12 {
+            guard let k = debuts.indices.dropLast().first(where: { k in
+                guard k > 0, faites(debuts[k], debuts[k + 1] - 1).count < 4, let avant = l[..<debuts[k]].last(where: { $0 != nil }) ?? nil, let x = l[debuts[k]], let y = l[debuts[k + 1]] else { return false }
+                return abs(x - avant) > 2.5 && abs(y - avant) < abs(x - avant) / 2
+            }) else { break }
+            for i in debuts[k]..<debuts[k + 1] { v[i] = nil }
+            l = Tendance.lisser(v)
+            debuts = lignes(l)
+        }
+        let avantDernier = faites(0, n - 1).last
+        guard let debut = debuts.last, let bout = l[n] else {
+            // Une pesée toute seule : la première, la première depuis un mois, ou une pesée très loin des autres.
+            actuel = derniere.1
+            depart = derniere.1
+            if let i = avantDernier, let x = l[..<n].last(where: { $0 != nil }) ?? nil, n - i <= 30, abs(derniere.1 - x) > 2.5 { saut = (x, jour(i), derniere.1, n - i) }
+            else if let but, let i = avantDernier, let x = v[i] { depart = abs(x - but) > abs(derniere.1 - but) && (x > but) == (derniere.1 > but) ? x : derniere.1 }
+            return
+        }
+        actuel = bout
+        // Une seule pesée très loin des autres : la ligne la laisse de côté.
+        if abs(derniere.1 - bout) > 2.5 { ecartee = derniere.1 }
+        recul = n - debut
+        depuisDebut = bout - (l[debut] ?? bout)
+        // Le saut : une ligne neuve, moins d'un mois après l'autre, trop loin d'elle, et encore trop courte pour y croire.
+        if debut > 0, let i = faites(0, debut - 1).last, debut - i <= 30, let x = l[..<debut].last(where: { $0 != nil }) ?? nil, abs(x - (l[debut] ?? x)) > 2.5, recul < 7 || faites(debut, n).count < 4 {
+            saut = (x, jour(i), bout, debut - i)
+        }
+        // Le rythme, sur six semaines comptées depuis la dernière pesée : il ne bouge pas d'un jour sans pesée à l'autre.
+        let de = Swift.max(debut, n - LecturePoids.fenetre + 1)
+        if recul >= LecturePoids.essai && faites(de, n).count >= 3, let a = l[de] {
+            let r = (bout - a) / Double(Swift.max(n - de, 6)) * 7
+            rythme = recul >= LecturePoids.verdict ? .connu(r) : .aConfirmer(r)
+        } else { rythme = .inconnu(jours: Swift.max(1, LecturePoids.verdict - recul)) }
+        // Le départ : le poids le plus loin du but, depuis la dernière fois qu'on y était. Un petit écart après l'avoir atteint ne fait
+        // pas repartir de zéro : c'est encore le même effort.
+        guard let but else { depart = l[debut]; return }
+        // Au but ou un peu au-delà : le départ est du côté d'où l'on vient.
+        let dela = descend.map { $0 ? bout < but : bout > but } ?? false, venait = descend.map { $0 ? 1.0 : -1.0 } ?? 1
+        let vient = dela && l.contains { x in x.map { ($0 - but) * venait > 0.3 } ?? false }
+        let cote = vient ? venait : bout >= but ? 1.0 : -1.0
+        func loin(_ i: Int) -> Double? { l[i].map { ($0 - but) * cote } }
+        dejaAtteint = (0...n).last { loin($0).map { $0 <= 0.3 } ?? false }.map { n - $0 }
+        passe = (0...n).contains { loin($0).map { $0 < -0.3 } ?? false }
+        var i = n, effort = 0.0
+        if vient { while i >= 0, loin(i).map({ $0 <= 0.3 }) ?? true { i -= 1 } }
+        while i >= 0 {
+            // L'effort en cours…
+            while i >= 0, loin(i).map({ $0 > 0.3 }) ?? true { effort = Swift.max(effort, loin(i) ?? 0); i -= 1 }
+            if effort >= 2.5 || i < 0 { break }
+            // … ou, tout près du but, celui qui y avait mené (s'il venait du même côté).
+            while i >= 0, loin(i).map({ $0 <= 0.3 && $0 > -2.5 }) ?? true { i -= 1 }
+            if i < 0 || (loin(i) ?? 0) <= 0.3 { break }
+        }
+        depart = but + cote * effort
+    }
+}
+
+extension Calculs {
+    func reperes(_ s: SeriesProgres, carnet: Carnet) -> Reperes {
+        let nb = "\u{a0}"
+        func fr(_ x: Double, _ d: Int = 1) -> String { JSONValeur.nombreFr(MathJS.arrondi(x * pow(10, Double(d))) / pow(10, Double(d)), decimales: d) }
+        func un(_ x: Double) -> Double { MathJS.arrondi(x * 10) / 10 }
+        /// « 74,2 kg », « 105 kg ».
+        func kg(_ x: Double) -> String { fr(x) + nb + "kg" }
+        /// Ce qu'il reste ou ce qui a changé : « 600 g », « 2,2 kg », « 14 kg ».
+        func ecart(_ x: Double) -> String {
+            let a = abs(x)
+            if a < 0.95 { return fr(MathJS.max(50, MathJS.arrondi(a * 20) * 50), 0) + nb + "g" }
+            return (a < 9.95 ? fr(a) : fr(a, 0)) + nb + "kg"
+        }
+        func date(_ d: String) -> String {
+            guard let n = Jours.numero(d) else { return d }
+            let (_, m, j) = Jours.civil(n)
+            return "le " + (j == 1 ? "1er" : String(j)) + nb + DatesFr.mois[m - 1]
+        }
+        func jours(_ n: Int) -> String { "\(n)\(nb)jour\(n > 1 ? "s" : "")" }
+
+        let but = Calculs.poidsNote(profil["poidsVise"]).map(un)
+        let lu = dernierObjectifConnu(aujourdHui).texte ?? "", objectif = ["seche", "masse", "maintien", "recomposition"].contains(lu) ? lu : "maintien"
+        let garder = objectif == "maintien" || objectif == "recomposition"
+        let p = LecturePoids(self, but: but, descend: objectif == "seche" ? true : objectif == "masse" ? false : nil)
+        let actuel = p.actuel.map(un)
+        let tailleLue = MathJS.nombre(profil["height"]), tailleSure = tailleLue >= 100 && tailleLue <= 250
+        let protege = perteDeconseillee(p.actuel) && (mineur || tailleSure)          // maigrir n'est pas conseillé : trop mince, ou pas encore 18 ans
+        let suitLaBalance = profil["ajustementBalance"] != .bool(false) && accesPro
+        /// Ce qu'il reste jusqu'au but : négatif, à perdre ; positif, à prendre.
+        let reste = actuel.flatMap { a in but.map { un($0 - a) } }
+        let quand = p.age <= 7 ? "en ce moment" : p.age < 300 ? "le " + DatesFr.jourCourt(p.dernier) : "il y a longtemps"
+        let pct = p.connu.flatMap { r in p.actuel.map { r / $0 * 100 } }
+
+        // MARK: Où on en est du but
+
+        let atteint: Bool = {
+            guard let reste else { return false }
+            if abs(reste) <= 0.3 { return true }
+            // Atteint le mois dernier : quelques centaines de grammes ne font pas repartir.
+            if let d = p.dejaAtteint, d <= 28, abs(reste) <= 0.8 { return true }
+            // Dépassé, dans le bon sens.
+            return (objectif == "seche" && reste > 0 && p.passe) || (objectif == "masse" && reste < 0 && p.passe)
+        }()
+        let contraire = !atteint && reste != nil && ((objectif == "seche" && reste! > 0) || (objectif == "masse" && reste! < 0))
+        /// Où le poids doit aller : −1, descendre ; 1, monter ; 0, tenir.
+        let sens: Double = protege && !(objectif == "masse") ? 0 : atteint || garder ? 0 : objectif == "masse" ? 1 : -1
+
+        // MARK: Le poids
+
+        /// Une valeur placée sur la jauge, entre des bornes qui montent.
+        func placer(_ x: Double, _ bornes: [Double], _ places: [Double]) -> Double {
+            if !(x > bornes[0]) { return places[0] }
+            for i in 1..<bornes.count where x <= bornes[i] { return places[i - 1] + (x - bornes[i - 1]) / (bornes[i] - bornes[i - 1]) * (places[i] - places[i - 1]) }
+            return places[places.count - 1]
+        }
+        func bouge(_ r: Double) -> String { "Tu \(r < 0 ? "perds" : "prends") \(ecart(r)) par semaine" }
+        /// Ce que dit la balance : 1, il faudrait manger plus ; −1, manger moins ; 0, c'est bien ; rien tant qu'on ne sait pas.
+        var besoin: Int?
+        var poids = Reperes.Ligne(sujet: "Poids", etat: .neutre, mot: "", phrase: "", ideal: 0.34...0.68, place: nil)
+        func dire(_ e: Reperes.Etat, _ mot: String, _ phrase: String, _ place: Double? = nil, _ b: Int? = nil) {
+            poids.etat = e; poids.mot = mot; poids.phrase = phrase; besoin = b
+            // Le rond est dans l'idéal quand c'est bien, et seulement là.
+            poids.place = place.map { e == .bien ? Swift.min(0.66, Swift.max(0.36, $0)) : $0 > 0.51 ? Swift.max(0.71, $0) : Swift.min(0.31, $0) }
+        }
+        if actuel == nil { dire(.neutre, "Pas de pesée", "Une pesée par semaine suffit") }
+        else if p.age >= LecturePoids.recent { dire(.neutre, "À mettre à jour", p.age < 100 ? "Pas de pesée depuis \(jours(p.age))" : "Pas de pesée depuis longtemps") }
+        else if let x = p.saut { dire(.presque, "À vérifier", "\(ecart(x.apres - x.avant)) de \(x.apres > x.avant ? "plus" : "moins") en \(jours(x.jours))", x.apres > x.avant ? 0.96 : 0.04) }
+        else {
+            switch p.rythme {
+            case .inconnu:
+                dire(.neutre, "À suivre", p.recul < 7 ? "\(kg(actuel!)) : c'est ton départ" : abs(p.depuisDebut) < 0.25 ? "Ton poids n'a pas bougé" : "\(ecart(p.depuisDebut)) de \(p.depuisDebut < 0 ? "moins" : "plus") depuis le début")
+            case .aConfirmer(let r):
+                dire(.neutre, "À confirmer", abs(r) / (p.actuel ?? 70) * 100 < 0.2 ? "Ton poids tient bon, pour l'instant" : "Environ \(ecart(r)) de \(r < 0 ? "moins" : "plus") par semaine")
+            case .connu(let r):
+                let x = pct ?? 0, tient = "Ton poids tient bon"
+                if atteint && !garder && abs(reste ?? 0) < 0.95 {
+                    dire(.bien, "But atteint", "Maintenant, garde ce poids", 0.5)
+                } else if sens == 0 {
+                    // Tenir, à deux cents grammes près. Quand maigrir est déconseillé, remonter est une bonne nouvelle.
+                    let place = placer(x, [-1, -0.25, 0.25, 1], [0.04, 0.34, 0.68, 0.96])
+                    if abs(x) <= 0.25 { dire(.bien, "Stable", tient, place, 0) }
+                    else if protege && x > 0 { dire(.bien, "C'est bien", bouge(r), place, 0) }
+                    else { dire(protege || abs(x) > 0.6 ? .loin : .presque, protege ? "Attention" : x < 0 ? "Ça descend" : "Ça monte", bouge(r), place, x < 0 ? 1 : -1) }
+                } else if sens < 0 {
+                    let place = placer(-x, [-0.7, 0, 0.2, 1, 1.8], [0.04, 0.2, 0.34, 0.68, 0.96])
+                    if x < -1 { dire(.loin, "Trop vite", bouge(r), place, 1) }
+                    else if x <= -0.2 { dire(.bien, "Bon rythme", bouge(r), place, 0) }
+                    else if x < 0.2 { dire(.presque, "Ça stagne", "Ton poids ne bouge presque plus", place, -1) }
+                    else { dire(.loin, "Ça monte", bouge(r), place, -1) }
+                } else {
+                    let place = placer(x, [-0.7, 0, 0.1, 0.5, 1.2], [0.04, 0.2, 0.34, 0.68, 0.96])
+                    if x > 0.5 { dire(.presque, "Un peu vite", bouge(r), place, -1) }
+                    else if x >= 0.1 { dire(.bien, "Bon rythme", bouge(r), place, 0) }
+                    else if x > -0.2 { dire(.presque, "Ça stagne", "Ton poids ne bouge presque pas", place, 1) }
+                    else { dire(.loin, "Ça descend", bouge(r), place, 1) }
+                }
+            }
+        }
+
+        // MARK: Le haut de la page
+
+        /// La part du chemin faite, du départ au but.
+        var avance: Double?
+        if let a = p.actuel, let b = but, let d = p.depart { avance = atteint ? 1 : abs(d - b) < 0.5 ? 0 : Swift.max(0, Swift.min(0.97, (d - a) / (d - b))) }
+        func haut(_ cas: Reperes.Cas, _ titre: String, _ sous: String, _ avance: Double? = nil) -> Reperes.Haut {
+            .init(cas: cas, titre: titre, sous: sous, depart: p.depart.map(un), actuel: actuel, but: but, avance: avance, quand: quand)
+        }
+        let tete: Reperes.Haut
+        if actuel == nil { tete = haut(.sansPesee, but.map { "Ton but : " + kg($0) } ?? "Tout commence ici", "Ta première pesée te place sur le chemin.", 0) }
+        else if p.age >= LecturePoids.recent { tete = haut(.ancienne, "Ton poids a dû bouger", "Dernière pesée : \(kg(actuel!)), \(p.age < 300 ? date(p.dernier) : "il y a longtemps").", avance) }
+        else if let x = p.saut { tete = haut(.saut, "C'est bien toi ?", "\(kg(un(x.apres))) sur la balance, \(kg(un(x.avant))) le \(DatesFr.jourCourt(x.quand))", nil) }
+        else if protege && (objectif == "seche" || (reste ?? 0) < -0.3 || besoin == 1) {
+            tete = mineur ? haut(.tropBas, "Tu grandis encore", "Avant 18 ans, on ne cherche pas à maigrir.")
+                : haut(.tropBas, "Tu es déjà mince", "\(kg(actuel!)) pour \(fr(MathJS.nombre(profil["height"]) / 100, 2))\(nb)m : ne descends pas plus.")
+        } else if atteint, let but, let reste {
+            tete = haut(.atteint, "Tu y es !", abs(reste) < 0.95 ? "\(kg(but)) : à toi de les garder." : "Tu visais \(kg(but)), tu es à \(kg(actuel!)).", 1)
+        } else if contraire {
+            tete = haut(.contraire, "Ton but ne colle pas", objectif == "seche" ? "Tu es en sèche, mais tu vises plus lourd." : "Tu prends de la masse, mais tu vises moins.")
+        } else if let reste {
+            let titre = "Encore \(ecart(reste)) à \(reste < 0 ? "perdre" : "prendre")"
+            let bientot = { (j: Int) in "Dans \(jours(j)), je te dirai quand tu y seras." }
+            if garder { tete = haut(.contraire, titre, objectif == "maintien" ? "Mais en maintien, ton poids ne bouge pas." : "En recomposition, ton poids bouge peu.", avance) }
+            else {
+                switch p.rythme {
+                case .inconnu(let j): tete = haut(.neuf, titre, bientot(j), avance)
+                case .aConfirmer: tete = haut(.neuf, titre, bientot(Swift.max(1, LecturePoids.verdict - p.recul)), avance)
+                case .connu(let r):
+                    if (r < 0) != (reste < 0) && abs(pct ?? 0) >= 0.2 { tete = haut(.eloigne, titre, "Mais tu \(r < 0 ? "perds" : "prends") \(ecart(r)) par semaine.", avance) }
+                    else if abs(pct ?? 0) < (reste < 0 ? 0.2 : 0.1) || (r < 0) != (reste < 0) { tete = haut(.stable, titre, "Ton poids ne bouge plus depuis un mois.", avance) }
+                    else {
+                        // Comptée depuis la dernière pesée : la date ne glisse pas les jours où l'on ne se pèse pas.
+                        let dans = reste / r * 7 - Double(p.age), fait = p.depart.flatMap { d in p.actuel.map { abs($0 - d) } } ?? 0
+                        let sous: String
+                        if dans <= 0 { sous = "Tu y es peut-être déjà : pèse-toi." }
+                        else if besoin == 1 && reste < 0 { sous = "Tu vas un peu trop vite pour tes muscles." }
+                        else if dans > 365 { sous = fait >= 1 ? "Déjà \(ecart(fait)) de \(reste < 0 ? "moins" : "plus") : continue comme ça." : "Un pas après l'autre : ça prendra plus d'un an." }
+                        else if dans < 10 { sous = "À ce rythme, tu y es dans quelques jours." }
+                        else {
+                            let (_, m, j) = Jours.civil(Jours.numero(Jours.decaler(aujourdHui, Int(dans))) ?? 0), nom = DatesFr.mois[m - 1]
+                            sous = "À ce rythme, tu y es " + (dans > 75 ? "en \(nom)" : j <= 10 ? "début \(nom)" : j <= 20 ? "à la mi-\(nom)" : "fin \(nom)") + "."
+                        }
+                        tete = haut(.route, titre, sous, avance)
+                    }
+                }
+            }
+        } else if garder {
+            if let r = p.connu {
+                let calme = abs(pct ?? 0) <= 0.25
+                tete = haut(.maintien, calme ? "Ton poids tient bon" : r < 0 ? "Ton poids descend" : "Ton poids monte", calme ? "\(kg(actuel!)), stable depuis un mois." : "\(kg(actuel!)), soit \(ecart(r * 4)) de \(r < 0 ? "moins" : "plus") en un mois.")
+            } else { tete = haut(.maintien, "\(kg(actuel!)) \(quand)", "Dans \(jours(Swift.max(1, LecturePoids.verdict - p.recul))), tu sauras si ça tient.") }
+        } else {
+            let d = p.depuisDebut, bon = (d < 0) == (objectif == "seche")
+            tete = p.recul >= 14 && abs(d) >= 0.5 && bon ? haut(.sansBut, "Déjà \(ecart(d)) de \(d < 0 ? "moins" : "plus")", "Choisis ton but, et le chemin s'affiche.") : haut(.sansBut, "\(kg(actuel!)) \(quand)", "Choisis ton but, et le chemin s'affiche.")
+        }
+
+        // MARK: Les repas
+
+        let n = s.taille, mois = Swift.max(0, n - 29)..<Swift.max(0, n - 1)
+        // Un jour compte quand il est noté en entier ; un jour énorme compte pour deux fois et demie l'objectif, pas plus.
+        let pleins = mois.filter { s.comptable($0) && (s.cible[$0] ?? 0) > 0 }, partiels = mois.filter { s.rempli[$0] && !pleins.contains($0) }
+        let enorme = (Swift.max(0, n - 14)..<n).last { i in (s.cible[i] ?? 0) > 0 && (s.consomme[i] ?? 0) > Swift.max(7000, (s.cible[i] ?? 0) * 3.5) }
+        var repas = Reperes.Ligne(sujet: "Repas", etat: .neutre, mot: "", phrase: "", ideal: 0.5...0.7, place: nil)
+        func manger(_ e: Reperes.Etat, _ mot: String, _ phrase: String, _ place: Double? = nil) {
+            repas.etat = e; repas.mot = mot; repas.phrase = phrase
+            repas.place = place.map { e == .bien ? Swift.min(0.68, Swift.max(0.52, $0)) : $0 > 0.6 ? Swift.max(0.73, $0) : Swift.min(0.47, $0) }
+        }
+        var carnetDit = 0          // 1 : noté en dessous de l'objectif ; −1 : au-dessus
+        let dernierNote = (0..<n).last { s.rempli[$0] }
+        if dernierNote == nil { manger(.neutre, "Pas noté", "Note tes repas pour les voir ici") }
+        else if pleins.isEmpty && partiels.isEmpty && dernierNote == n - 1 { manger(.neutre, "C'est parti", "Ton premier avis arrive bientôt") }
+        else if let d = dernierNote, n - 1 - d > 7 { manger(.neutre, "En pause", "Rien de noté depuis \(jours(n - 1 - d))") }
+        else if pleins.count < 4 {
+            if partiels.count >= 3 { manger(.neutre, "Incomplet", "Il manque des repas dans ton carnet") }
+            else { manger(.neutre, "À suivre", "Encore \(jours(4 - pleins.count)) à noter pour un avis") }
+        } else {
+            let mange = SeriesProgres.moyenne(pleins.map { Swift.min(s.consomme[$0] ?? 0, 2.5 * (s.cible[$0] ?? 0)) }), vise = SeriesProgres.moyenne(pleins.map { s.cible[$0] ?? 0 })
+            let marge = objectif == "masse" ? Regles.depassementMasse : Regles.depassement, x = (mange - vise) / vise
+            carnetDit = x < -Regles.manque ? 1 : x > marge ? -1 : 0
+            let kcal = fr(MathJS.max(10, MathJS.arrondi(abs(mange - vise) / 10) * 10), 0) + nb + "kcal", place = placer(x, [-0.4, -Regles.manque, marge, 0.4], [0.04, 0.5, 0.7, 0.96])
+            let ecartTon: Reperes.Etat = abs(x) > 0.2 ? .loin : .presque
+            switch (besoin, carnetDit) {
+            case (nil, 0), (.some(0), 0): manger(.bien, "Dans le vert", "Tu manges ce qu'il te faut", place)
+            // La balance dit que c'est bon : c'est elle qui a raison, pas le carnet.
+            case (.some(0), _): manger(.bien, "Ça marche", "Ne change rien, ton poids suit", 0.6)
+            case (nil, 1), (.some(1), 1): manger(ecartTon, ecartTon == .loin ? "Trop peu" : "Un peu juste", "Il te manque \(kcal) par jour", place)
+            case (.some(1), _) where protege: manger(.loin, "Trop peu", "Mange un peu plus chaque jour", 0.3)
+            case (_, -1) where protege: manger(.bien, "Dans le vert", "Tu manges à ta faim, c'est bien", 0.6)
+            case (nil, _), (.some(-1), -1): manger(ecartTon, ecartTon == .loin ? "Beaucoup trop" : "Un peu trop", "\(kcal) de trop par jour", place)
+            // Le carnet et la balance ne vont pas ensemble : des oublis, ou un objectif qui doit bouger.
+            case (.some(-1), 1): manger(.presque, "À vérifier", "Il manque des choses dans ton carnet", 0.4)
+            default: manger(.presque, "À ajuster", suitLaBalance ? "Ton objectif va s'adapter lundi" : "Ton objectif est à revoir", besoin == 1 ? 0.4 : 0.8)
+            }
+        }
+
+        // MARK: La force
+
+        let quinze = Jours.decaler(aujourdHui, -13), mois1 = Jours.decaler(aujourdHui, -27)
+        func jour(_ h: JSONValeur) -> String { h["date"]?.texte ?? "" }
+        let faites = carnet.historique.filter { h in Jours.numero(jour(h)) != nil && !MathJS.avant(aujourdHui, jour(h)) && Carnet.exercices(h).contains { Carnet.series($0).contains(where: Carnet.fait) } }
+            .sorted { MathJS.avant(jour($0), jour($1)) }
+        var force = Reperes.Ligne(sujet: "Force", etat: .neutre, mot: "", phrase: "", ideal: 0.5...0.97, place: nil)
+        func soulever(_ e: Reperes.Etat, _ mot: String, _ phrase: String, _ place: Double? = nil) { force.etat = e; force.mot = mot; force.phrase = phrase; force.place = place.map { e == .bien ? Swift.max(0.53, $0) : Swift.min(0.46, $0) } }
+        var etonnante: String?
+        if let derniere = faites.last, !MathJS.avant(jour(derniere), quinze) {
+            let recentes = faites.filter { !MathJS.avant(jour($0), mois1) }
+            var avant = faites.filter { MathJS.avant(jour($0), mois1) }
+            // Le dernier mois d'entraînement d'avant, jusqu'à quatre mois en arrière : une pause ne fait pas perdre la comparaison.
+            var pause = 0
+            if let der = avant.last.map(jour), let pr = recentes.first.map(jour) {
+                pause = Jours.ecart(de: der, a: pr) ?? 0
+                let debut = Jours.decaler(der, -27)
+                avant = pause > 120 ? [] : avant.filter { !MathJS.avant(jour($0), debut) }
+            }
+            let trou = zip(recentes, recentes.dropFirst()).map { Jours.ecart(de: jour($0), a: jour($1)) ?? 0 }.max() ?? 0
+            /// La meilleure série d'un exercice séance par séance. Une fois et demie au-dessus de toutes les autres : une faute de frappe, sans doute.
+            var ids: [JSONValeur] = []
+            for h in recentes { for e in Carnet.exercices(h) { if let id = e["exerciceId"], !ids.contains(id) { ids.append(id) } } }
+            func meilleures(_ id: JSONValeur, _ l: [JSONValeur]) -> [(String, Carnet.Meilleur)] { l.compactMap { h in carnet.meilleur(id, dans: [h]).flatMap { $0.valeur.isFinite && $0.valeur > 0 ? (jour(h), $0) : nil } } }
+            var parts: [Double] = [], mesurees = 0, debuts = false
+            var comparables: [(avant: Double, apres: Double)] = [], premiers: [(avant: Double, apres: Double)] = []
+            for id in ids {
+                var a = meilleures(id, avant), r = meilleures(id, recentes)
+                let toutes = (a + r).map(\.1.valeur).sorted()
+                if toutes.count >= 4, let haut = toutes.last, haut > 1.5 * toutes[toutes.count - 2] {
+                    if let x = r.last(where: { $0.1.valeur == haut }), !MathJS.avant(x.0, quinze) { etonnante = Series.texte(carnet.trouver(id), poids: x.1.poids, reps: x.1.reps) }
+                    a.removeAll { $0.1.valeur == haut }; r.removeAll { $0.1.valeur == haut }
+                }
+                if !r.isEmpty { mesurees += 1 }
+                if let x = a.map(\.1.valeur).max(), let y = r.map(\.1.valeur).max() { comparables.append((x, y)) }
+                if let d = r.first?.0, let x = r.filter({ (Jours.ecart(de: d, a: $0.0) ?? 0) < 7 }).map(\.1.valeur).max(),
+                   let y = r.filter({ (Jours.ecart(de: d, a: $0.0) ?? 0) >= 7 && !MathJS.avant($0.0, quinze) }).map(\.1.valeur).max() { premiers.append((x, y)) }
+            }
+            // Encore rien d'avant : ses débuts, face à ses deux dernières semaines.
+            if comparables.isEmpty { debuts = true; comparables = premiers }
+            parts = comparables.map { Swift.max(-0.5, Swift.min(0.5, $0.apres / $0.avant - 1)) }.sorted()
+            if mesurees == 0 { soulever(.neutre, "Pas notée", "Note tes charges pour la voir") }
+            else if parts.isEmpty { soulever(.neutre, "À suivre", recentes.count == 1 ? "Première séance faite, bravo" : "Refais les mêmes exercices") }
+            else {
+                let k = parts.count, v = k >= 3 ? (k % 2 == 1 ? parts[k / 2] : (parts[k / 2 - 1] + parts[k / 2]) / 2) : parts.reduce(0, +) / Double(k)
+                let pc = MathJS.arrondi(v * 100), place = placer(v, [-0.12, -0.02, 0, 0.15], [0.04, 0.5, 0.56, 0.95]), qui = debuts ? "qu'au début" : "qu'avant"
+                if pc >= 2 { soulever(.bien, "Ça monte", "Tu soulèves \(fr(pc, 0))\(nb)% de plus \(qui)", place) }
+                else if pc >= -2 { soulever(.bien, "Ça tient", "Tu soulèves autant \(qui)", place) }
+                else if pause >= 14 || trou >= 14 { soulever(.neutre, "Reprise", "Tu reprends : ça va revenir") }
+                else { soulever(pc <= -7 ? .loin : .presque, "Ça baisse", "Tu soulèves \(fr(-pc, 0))\(nb)% de moins \(qui)", place) }
+            }
+        } else if let derniere = faites.last {
+            let k = Jours.ecart(de: jour(derniere), a: aujourdHui) ?? 0
+            soulever(.neutre, "En pause", k < 100 ? "Pas de séance depuis \(jours(k))" : "Pas de séance depuis longtemps")
+        } else { soulever(.neutre, "À commencer", "Ta première séance t'attend") }
+
+        // MARK: Le cardio, et les pas
+
+        var parJour: [String: Double] = [:]
+        for x in seancesCardio(ouvertesDepuis: mois1) where !MathJS.avant(x.jour, mois1) && !MathJS.avant(aujourdHui, x.jour) { let m = Cardio.minutesEquiv(x.w); if m.isFinite { parJour[x.jour, default: 0] += m } }
+        // Une journée ne compte pas plus de six heures : au-delà, c'est une faute de frappe, ou de quoi tenir la semaine à elle seule.
+        let long = parJour.filter { $0.value > 2 * Cardio.dureeMax }.map(\.key).max(by: MathJS.avant)
+        let minutes = parJour.values.reduce(0) { $0 + Swift.min($1, Cardio.dureeMax) }
+        let debutSuivi = premierJourSuivi.flatMap { Jours.numero($0) == nil || MathJS.avant(aujourdHui, $0) ? nil : $0 } ?? aujourdHui
+        let semaines = Swift.max(1, Swift.min(4, Double((Jours.ecart(de: MathJS.avant(debutSuivi, mois1) ? mois1 : debutSuivi, a: aujourdHui) ?? 0) + 1) / 7))
+        let parSemaine = MathJS.arrondi(minutes / semaines), cible = Cardio.objectif.cible
+        // Les pas, sur les jours où ils sont notés : un jour sans rien n'est pas un jour sans marcher.
+        let marches = mois.compactMap { s.pas[$0] }.filter { $0 > 0 && $0.isFinite }.map { Swift.min($0, 60_000) }
+        let pas: Double? = marches.count >= 5 ? MathJS.arrondi(SeriesProgres.moyenne(marches) / 100) * 100 : nil
+        var cardio = Reperes.Ligne(sujet: "Cardio", etat: .neutre, mot: "", phrase: "", ideal: 0.74...0.97, place: nil)
+        func courir(_ e: Reperes.Etat, _ mot: String, _ phrase: String, _ part: Double? = nil) { cardio.etat = e; cardio.mot = mot; cardio.phrase = phrase; cardio.place = part.map { let x = placer($0, [0, 1, 2], [0.04, 0.74, 0.95]); return e == .bien ? Swift.max(0.77, x) : Swift.min(0.7, x) } }
+        if parSemaine >= cible { courir(.bien, "Objectif tenu", parSemaine < 600 ? "\(fr(parSemaine, 0))\(nb)min par semaine" : "\(fr(parSemaine / 60, 0))\(nb)h par semaine", parSemaine / cible) }
+        else if let pas, pas >= 8000 { courir(.bien, "Tu marches assez", "\(fr(pas, 0)) pas par jour, ça compte", pas / 8000) }
+        else if parSemaine > 0 { courir(.presque, "Encore un peu", "Il te manque \(fr(cible - parSemaine, 0))\(nb)min par semaine", Swift.max(parSemaine / cible, (pas ?? 0) / 8000)) }
+        else if let pas, pas >= 4000 { courir(.presque, "Encore un peu", "\(fr(pas, 0)) pas par jour, vise 8\(nb)000", pas / 8000) }
+        else { courir(.neutre, "À commencer", "Une marche de 30\(nb)min, ça compte") }
+
+        // MARK: Une seule chose à faire
+
+        func faire(_ cle: String, _ titre: String, _ sous: String, _ bouton: String? = nil) -> Reperes.Conseil { .init(titre: titre, sous: sous, bouton: bouton, cle: cle) }
+        let c: Reperes.Conseil
+        if tete.cas == .saut || (p.ecartee != nil && p.age <= 7) { c = faire("verifier-pesee", "Cette pesée m'étonne", p.ecartee.map { kg(un($0)) + " : c'est bien toi ?" } ?? "Regarde si c'est bien la tienne", "Vérifier") }
+        else if let i = enorme { c = faire("verifier-repas", "Un repas m'étonne", "\(fr(Swift.min(s.consomme[i] ?? 0, 999_999), 0))\(nb)kcal le \(DatesFr.jourCourt(s.jour(i)))", "Vérifier") }
+        else if let x = etonnante { c = faire("verifier-charge", "Une charge m'étonne", x, "Vérifier") }
+        else if let d = long { c = faire("verifier-cardio", "Une séance m'étonne", "Sa durée, le \(DatesFr.jourCourt(d))", "Vérifier") }
+        else if tete.cas == .sansPesee { c = faire("peser", "Commence par te peser", "Le matin, à jeun", "Me peser") }
+        else if tete.cas == .ancienne { c = faire("peser", "Pèse-toi demain matin", "À jeun : tout se remet à jour", "Me peser") }
+        else if tete.cas == .tropBas { c = objectif == "seche" || (reste ?? 0) < -0.3 ? faire("objectif", "Passe en maintien", "Et mange à ta faim", "Changer") : faire("manger", "Mange un peu plus", "Pour ne plus perdre de poids", "Des idées") }
+        else if tete.cas == .contraire { c = faire("objectif", "Mets ton objectif à jour", garder ? "Ou change ton poids visé" : "Il contredit ton poids visé", "Changer") }
+        else if tete.cas == .atteint && !garder { c = faire("objectif", "Passe en maintien", "Pour garder ton résultat", "Changer") }
+        else if but == nil && !garder { c = faire("but", "Choisis ton but", "Je te dirai quand tu y seras", "Choisir") }
+        else if repas.etat == .neutre { c = faire("noter", "Note tes repas", pleins.isEmpty ? "Quatre jours, et tu as ton avis" : "Même en gros, ça suffit", "Noter") }
+        else if carnetDit == 1 && besoin != 0 && besoin != -1 { c = faire("manger", "Mange un peu plus", "Une collation de plus par jour", "Des idées") }
+        else if carnetDit == -1 && besoin != 0 && besoin != 1 && !protege { c = faire("reduire", "Allège un repas par jour", "Le soir, c'est le plus simple", "Des idées") }
+        else if carnetDit == 1 && besoin == -1 { c = faire("oublis", "Cherche les oublis", "Huile, sauces, boissons") }
+        else if besoin == 1 || besoin == -1 { c = suitLaBalance ? faire("adapter", "Continue à te peser", "Ton objectif s'adapte le lundi") : faire("ajustement", "Laisse l'app ajuster", "D'après ta balance", "Activer") }
+        else if force.etat == .loin || force.etat == .presque { c = faire("force", "Repose-toi mieux", "Dors plus, garde tes charges") }
+        else if force.mot == "En pause" { c = faire("seance", "Reprends en douceur", "Une séance courte suffit", "Séance") }
+        else if force.mot == "À commencer" { c = faire("seance", "Essaie une séance", "Vingt minutes suffisent", "Séance") }
+        else if cardio.etat != .bien { c = faire("cardio", "Marche un peu plus", "Une sortie de 30\(nb)min par semaine") }
+        else if p.connu == nil { c = faire("continuer", "Continue à te peser", "Une fois par semaine suffit") }
+        else { c = faire("continuer", "Continue comme ça", "Tout va dans le bon sens") }
+        return Reperes(haut: tete, lignes: [poids, repas, force, cardio], conseil: c)
+    }
+}
