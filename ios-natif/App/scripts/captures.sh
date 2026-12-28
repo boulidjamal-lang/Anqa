@@ -117,6 +117,11 @@ for apparence in ${SEULEMENT:-light dark}; do
 done
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
 xcrun simctl shutdown "$UDID" 2>/dev/null || true
+# La musique de la personne continue pendant qu'une vidéo d'exercice passe : l'app le dit à iOS, à chaque écran.
+if grep -h "MUSIQUE:" "$SORTIE"/*journal-*.txt 2>/dev/null | grep -vq "CategoryAmbient"; then
+  echo "::error::l'app couperait la musique : $(grep -h "MUSIQUE:" "$SORTIE"/*journal-*.txt | sort | uniq -c | tr '\n' ' ')"
+  exit 1
+fi
 
 ls -la "$SORTIE"/*.png 2>/dev/null | awk '{ print $5, $9 }' || true
 if [ -n "$rates" ]; then

@@ -101,6 +101,15 @@ struct PictoGroupe: View {
     }
 }
 
+/// La musique qu'on écoute pendant sa séance. Les démonstrations sont muettes, mais iOS coupe quand même ce qui joue dans une autre app
+/// dès qu'une vidéo démarre, si celle-ci n'a pas dit qu'elle se mélangeait aux autres : c'est dit au lancement, avant la première.
+enum MusiqueDeFond {
+    static func laisserJouer() { try? AVAudioSession.sharedInstance().setCategory(.ambient) }
+
+    /// Pour la chaîne de compilation : le réglage tel qu'iOS le voit.
+    static var reglage: String { AVAudioSession.sharedInstance().category.rawValue }
+}
+
 /// Une vidéo en boucle, sans son et sans commandes (la démonstration d'un exercice).
 struct VideoEnBoucle: UIViewRepresentable {
     let url: URL

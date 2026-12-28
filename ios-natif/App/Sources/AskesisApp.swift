@@ -14,6 +14,7 @@ struct AskesisApp: App {
         Regles.natives = true
         ApparenceOlive.installer()
         ChiffresTouches.installer()
+        MusiqueDeFond.laisserJouer()
         // Avant la fin du lancement : une notification touchée peut être ce qui ouvre l'app, et iOS la donne à ce moment-là.
         _ = CentreNotifications.partage
         // Les boutons de l'écran verrouillé (séance en cours) : branchés dès le lancement, même en arrière-plan.
@@ -214,6 +215,7 @@ struct Racine: View {
             // La chaîne de compilation attend cette ligne pour photographier l'écran.
             guard let demonstration else { return }
             try? await Task.sleep(for: .seconds(2))
+            print("MUSIQUE:\(MusiqueDeFond.reglage)")
             print("CAPTURE:\(demonstration)")
         }
     }
