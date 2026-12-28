@@ -7,10 +7,11 @@ But : remplacer les vidéos SmartWorkout par les nôtres, sans film de personne.
 1. `exos.py` : le geste. Un squelette en 3D aux proportions du bonhomme, animé par une formule (où sont les mains, les coudes, le buste), et l'angle de vue. Ajouter un exercice = écrire sa formule et sa ligne dans `EXOS` (l'identifiant de l'exercice dans l'app, les muscles en couleur).
 2. `materiel.py` : poulies, bancs, barres, machines, à l'encre, vus par la même caméra ; ce qu'il tient suit ses poings. `SCENES` : le cadrage.
 3. `preparer_exercice.py`, `animer_exercice.py`, `decoder.py` : Wan 2.2 Animate 14B (Alibaba, Apache 2.0) donne le geste au bonhomme, en 4 étapes avec la LoRA lightx2v (Apache 2.0). Les haltères des développés sont dessinés sur l'image de départ : il les garde en main.
-4. `monter_exercice.py` : agrandi quatre fois (realesr-animevideov3, BSD-3), détouré, posé avec son matériel sur le fond exact de l'app, l'aller puis le retour en boucle. Il en sort `<id>-clair.mp4`, `<id>-sombre.mp4` et la vignette `<id>.png`, à mettre dans `ios-natif/App/GestesEncre`.
+4. `monter_exercice.py` : agrandi quatre fois (realesr-animevideov3, BSD-3), détouré, posé avec son matériel, sans fond. `compresser.py` : les hachures qui tremblaient sont moyennées le long du mouvement, puis tout va dans un seul fichier, `<id>.geste`, à mettre dans `ios-natif/App/GestesEncre`. Il est fini : le même sur fond clair et sur fond sombre, avec la vignette des listes. La planche `prog/<nom>-monte.png` montre ce que l'iPhone lira vraiment (`lib_geste.sh` compile son lecteur).
 
 ```
 ./telecharger.sh                                  # une fois : 22 Go de modèles
+./lib_geste.sh                                    # une fois : le lecteur de l'app, pour la planche de contrôle
 python voir_exos.py ; python voir_materiel.py     # les gestes et le matériel en fils de fer, sans attendre
 echo curl-corde >> ~/wan/prog/ordre.txt && ./programme.sh
 ```
@@ -18,6 +19,15 @@ echo curl-corde >> ~/wan/prog/ordre.txt && ./programme.sh
 L'aperçu : `python apercu.py ~/wan/prog/<nom>.apercu` dès la première étape sur quatre (4 minutes). Si le bras passe du mauvais côté, arrêter là et changer l'angle.
 
 Environ 25 minutes par vidéo sans carte graphique (processeur Intel avec AMX, 15 Go de mémoire) : les poids sont lus du disque couche par couche (`grand.py`, `q8.c`).
+
+## Le poids
+
+Environ 100 Ko par exercice au lieu de 1,2 Mo, à la même netteté (1080 points de large). Ce qui compte, dans l'ordre mesuré :
+
+- l'aller seul (l'app le rejoue à l'envers) et un seul fichier pour les deux fonds : quatre fois moins ;
+- l'AV1 (libaom) au lieu du H.264, en pleine taille et très serré plutôt qu'en plus petit et moins serré : à poids égal, 1080 points à `crf` 56 sont plus fidèles que 810 points à `crf` 48 ;
+- les couleurs sur deux axes à nous (celui du corail et son perpendiculaire), amplifiés : très serrées, les couleurs ordinaires tournent au vert et au gris ;
+- `crf` 59 : au-dessous de cette qualité (61, 63), le trait reste net mais les bords droits qui bougent (les bras d'une machine) se crénellent.
 
 ## Choisir l'angle de vue (`tour`, `plongee` dans `EXOS`)
 

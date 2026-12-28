@@ -1,12 +1,12 @@
-# Le bonhomme (images du modèle) et le matériel (dessiné) réunis : agrandi, détouré, posé sur le fond exact de l'app, aller puis retour en boucle.
-# usage : monter_exercice.py <nom>…  -> prog/fini/<id>-clair.mp4, <id>-sombre.mp4, <id>.png
+# Le bonhomme (images du modèle) et le matériel (dessiné) réunis, une fois pour toutes : agrandi, détouré, posé avec sa machine, sans fond, dans un seul fichier.
+# usage : monter_exercice.py <nom>…  -> prog/fini/<id>.geste (et prog/<nom>-monte.png : ce que l'iPhone montrera, sur les deux fonds)
 import os, sys, time, json, subprocess, numpy as np, cv2, torch, torch.nn as nn, torch.nn.functional as F
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
 W = os.environ.get("WAN", os.path.expanduser("~/wan"))      # les modèles (telecharger.sh) et, dans prog/, ce qui est calculé
 from PIL import Image
-import imageio_ffmpeg, mouvement as mv, exos, materiel as mt, pose
+import mouvement as mv, exos, materiel as mt, pose, compresser
 from corps_encre import corps_mesure
-torch.set_num_threads(int(os.environ.get("FILS","2"))); FONDS={"clair":((242,234,219),mt.CLAIR),"sombre":((19,16,14),mt.SOMBRE)}; LARGE=1080; IPS=20; ENCRE=np.array(mt.ENCRE,np.float32)
+torch.set_num_threads(int(os.environ.get("FILS","2"))); LARGE=1080; ENCRE=np.array(mt.ENCRE,np.float32)
 
 class Agrandir(nn.Module):
     """realesr-animevideov3 (BSD-3) : 16 convolutions, x4, fait pour le dessin animé : les traits restent nets."""
@@ -45,11 +45,11 @@ def detourer(im, fond):
     c=np.where((al>.03)[...,None],(a-(1-al[...,None])*fond)/np.maximum(al[...,None],.03),a); return np.clip(c,0,255), al
 
 def eclaircir_fonte(rgb, al, centres, rayon, yy, xx):
-    """Sur le fond sombre, la fonte des haltères (dessinés par le modèle, dans les mains) s'éclaircit comme le reste du matériel ; ni l'encre, ni les cheveux."""
+    """La fonte des haltères (dessinés par le modèle, dans les mains) s'éclaircit comme le reste du matériel, pour se voir aussi sur le fond sombre ; ni l'encre, ni les cheveux."""
     pas=lambda x,a,b: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); pres=np.zeros(al.shape,np.float32)
     for x,y in centres: pres=np.maximum(pres,np.clip((rayon-np.hypot(xx-x,yy-y))/(rayon*.12),0,1))
     z=cv2.medianBlur(rgb.astype(np.uint8),9).astype(np.float32); L=z.mean(2); gris=pas(L,36,48)*(1-pas(L,96,124))*pas(z[...,2]-z[...,0],-10,-2)*(1-pas(z.max(2)-z.min(2),30,46))
-    return rgb+(pres*gris*pas(rgb.mean(2),26,46))[...,None]*np.array([36,34,40],np.float32)
+    return rgb+(pres*gris*pas(rgb.mean(2),26,46))[...,None]*np.array([20,19,23],np.float32)
 
 def decalages(petites, voulus, c, e, v, poses):
     """Où sont vraiment ses poings (mètres, à droite et en haut), par rapport au geste demandé : le matériel tenu les suit."""
@@ -70,6 +70,11 @@ def decalages(petites, voulus, c, e, v, poses):
             y=np.interp(np.arange(len(y)),np.where(ok)[0],y[ok]); y=np.array([np.median(y[max(0,t-3):t+4]) for t in range(len(y))]); g=np.exp(-.5*(np.arange(-6,7)/2.4)**2); R[:,i,j]=np.convolve(np.pad(y,6,mode="edge"),g/g.sum(),"valid")
     return R
 
+def reunir(calques, bord, bas):
+    """Les calques, du fond vers l'œil -> une image RVBA. `bord` : la machine s'efface vers les bords de l'image ; `bas` : tout s'efface vers le bas."""
+    H,L=calques[0][1].shape; va=np.zeros((H,L),np.float32); vc=np.zeros((H,L,3),np.float32)
+    for c,a,mat in calques: a=a*bord if mat else a; vc=c*a[...,None]+vc*(1-a[...,None]); va=a+va*(1-a)
+    return np.dstack([vc/np.maximum(va[...,None],1e-3),va*bas*255]).round().clip(0,255).astype(np.uint8)
 def geste_demande(nom):
     """La formule du geste telle qu'elle était au moment du calcul (preparer) : la vidéo et le matériel vont ensemble."""
     f=f"{W}/prog/{nom}-exos.py"
@@ -91,35 +96,26 @@ def monter(nom):
     for g in grandes:
         z=cv2.warpAffine(g,A,(L,H),flags=cv2.INTER_AREA if k<4 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT,borderValue=tuple(float(x) for x in fond)); lui.append(detourer(z,fond))
     yy,xx=np.mgrid[0:H,0:L].astype(np.float32); bas=np.clip((H-1-yy)/(mt.FONDU.get(nom,.15)*m),0,1) if coupe else 1.; bord=np.clip(np.minimum(xx,L-1-xx)/(.05*m),0,1)*np.clip(yy/(.05*m),0,1); bas=bas*bas*(3-2*bas) if coupe else 1.
-    E0={"pres":0 if prof(np.array([-.3,1,0]))>prof(np.array([.3,1,0])) else 1}; sortie={}; tv=e.get("vignette",N-1)
+    E0={"pres":0 if prof(np.array([-.3,1,0]))>prof(np.array([.3,1,0])) else 1}; tv=e.get("vignette",N-1)
     droit=lambda x: np.where(x[...,3:]>0,x[...,:3]/np.maximum(x[...,3:]/255,1e-3),0) if PREMUL else x[...,:3]
-    for theme,(coul,teintes) in FONDS.items():
-        E=dict(E0); im=[]
-        for t in range(N):
-            p=poses[t]; p2=ex.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); T=[mt.Toile(L,H,pt,prof,m,teintes) for _ in range(3)]; mt.MATERIEL[nom](*T,p2,q[t],E)
-            K=[x.image().astype(np.float32) for x in T]; rgb,al=lui[t]; poings=np.zeros((H,L),np.float32)
-            for i in ((E0["pres"],) if nom in mt.POING_PROCHE else (0,1)): z=pt(p2.prise[i][0]); poings=np.maximum(poings,np.clip((e.get("poing",.056)*m-np.hypot(xx-z[0],yy-z[1]))/1.5+.5,0,1))
-            if theme=="sombre" and e.get("materiel")=="halteres": rgb=eclaircir_fonte(rgb,al,[pt(x[0]) for x in p2.prise],.20*m,yy,xx)
-            calques=[(droit(K[0]),K[0][...,3]/255,True),(rgb,al,False),(droit(K[2]),K[2][...,3]/255,True),(rgb,al*poings,False),(droit(K[1]),K[1][...,3]/255,True)]
-            o=np.empty((H,L,3),np.float32); o[:]=coul
-            for c_,a_,mat in calques: a_=(a_*bord if mat else a_)[...,None]; o=o*(1-a_)+c_*a_
-            im.append((o*np.atleast_3d(bas)+np.array(coul,np.float32)*(1-np.atleast_3d(bas))).round().clip(0,255).astype(np.uint8))
-            if theme=="clair" and t==tv:
-                va=np.zeros((H,L),np.float32); vc=np.zeros((H,L,3),np.float32)
-                for c_,a_,_ in calques: vc=c_*a_[...,None]+vc*(1-a_[...,None]); va=a_+va*(1-a_)
-        sortie[theme]=im
-    os.makedirs(W+"/prog/fini",exist_ok=True); ident=e["id"]; ordre=[0]*2+list(range(N))+[N-1]*2+list(range(N-2,0,-1))
-    for theme,im in sortie.items():
-        f=f"{W}/prog/fini/{ident}-{theme}.mp4"; cmd=[imageio_ffmpeg.get_ffmpeg_exe(),"-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{L}x{H}","-r",str(IPS),"-i","-","-vf","scale=out_color_matrix=bt709:out_range=tv,setparams=range=tv:color_primaries=bt709:color_trc=iec61966-2-1:colorspace=bt709","-c:v","libx264","-preset","slow","-tune","film","-crf","24","-pix_fmt","yuv420p","-x264-params","colorprim=bt709:transfer=iec61966-2-1:colormatrix=bt709","-color_primaries","bt709","-color_trc","iec61966-2-1","-colorspace","bt709","-movflags","+faststart","-an",f]
-        s=subprocess.Popen(cmd,stdin=subprocess.PIPE); [s.stdin.write(im[i].tobytes()) for i in ordre]; s.stdin.close(); assert s.wait()==0
-    # la vignette : la fin du geste, lui et son matériel, sans fond, dans un carré (la tête jusqu'aux hanches, ou tout le corps)
+    E=dict(E0); im=[]
+    for t in range(N):
+        p=poses[t]; p2=ex.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); T=[mt.Toile(L,H,pt,prof,m,mt.TEINTES) for _ in range(3)]; mt.MATERIEL[nom](*T,p2,q[t],E)
+        K=[x.image().astype(np.float32) for x in T]; rgb,al=lui[t]; poings=np.zeros((H,L),np.float32)
+        for i in ((E0["pres"],) if nom in mt.POING_PROCHE else (0,1)): z=pt(p2.prise[i][0]); poings=np.maximum(poings,np.clip((e.get("poing",.056)*m-np.hypot(xx-z[0],yy-z[1]))/1.5+.5,0,1))
+        if e.get("materiel")=="halteres": rgb=eclaircir_fonte(rgb,al,[pt(x[0]) for x in p2.prise],.20*m,yy,xx)
+        calques=[(droit(K[0]),K[0][...,3]/255,True),(rgb,al,False),(droit(K[2]),K[2][...,3]/255,True),(rgb,al*poings,False),(droit(K[1]),K[1][...,3]/255,True)]
+        im.append(reunir(calques,bord,bas))
+        if t==tv: vignette=reunir(calques,1.,1.)      # la vignette garde le bas entier, et les bords de la machine
+    # la vignette : la fin du geste, lui et son matériel, dans un carré (la tête jusqu'aux hanches, ou tout le corps)
     ys,xs=np.where(lui[tv][1]>.5); x0v,x1v,y0v,y1v=xs.min(),xs.max(),ys.min(),ys.max(); cote=(max(x1v-x0v,min(.96*m,y1v-y0v)) if buste else max(x1v-x0v,y1v-y0v))*1.06; cote=min(cote,H,L)
-    cx=(x0v+x1v)/2; cx=min(max(cx,cote/2),L-cote/2); hy=max(0,y0v-.04*cote) if buste else (y0v+y1v)/2-cote/2; hy=min(max(hy,0),H-cote)
-    x=np.dstack([vc/np.maximum(va[...,None],1e-3),va*255]).clip(0,255).astype(np.uint8); Image.fromarray(x,"RGBA").crop((round(cx-cote/2),round(hy),round(cx+cote/2),round(hy+cote))).resize((264,264),Image.LANCZOS).save(f"{W}/prog/fini/{ident}.png",optimize=True)
-    n=[0,N//3,2*N//3,N-1]; b=np.concatenate([np.concatenate([sortie[th][i] for i in n],1) for th in ("clair","sombre")],0); b=Image.fromarray(b); b.thumbnail((2000,2000)); b.save(f"{W}/prog/{nom}-monte.png")
-    print("  fini",nom,L,"x",H,[os.path.getsize(f"{W}/prog/fini/{ident}-{th}.mp4")//1024 for th in sortie],"Ko",round(time.time()-t0),"s",flush=True)
+    cx=(x0v+x1v)/2; cx=min(max(cx,cote/2),L-cote/2); hy=max(0,y0v-.04*cote) if buste else (y0v+y1v)/2-cote/2; hy=min(max(hy,0),H-cote); print("  posé",round(time.time()-t0),"s",flush=True)
+    os.makedirs(W+"/prog/fini",exist_ok=True); f=f"{W}/prog/fini/{e['id']}.geste"; poids=compresser.ecrire(f,compresser.stabiliser(np.stack(im)),compresser.reduire(vignette[round(hy):round(hy+cote),round(cx-cote/2):round(cx+cote/2)]))
+    # la planche de contrôle : ce que l'iPhone lira vraiment, sur les deux fonds
+    r=compresser.relire(f)[::-1]; assert len(r)==N; v=compresser.relire(f,True)[0]; b=np.concatenate([np.concatenate([compresser.poser(r[i],fond) for i in (0,N//3,2*N//3,N-1)]+[cv2.resize(compresser.poser(np.pad(v,((0,max(0,v.shape[0]*H//L-v.shape[0])),(0,0),(0,0))),fond),(L,H))],1) for fond in compresser.FONDS],0)
+    b=Image.fromarray(b.round().clip(0,255).astype(np.uint8)); b.thumbnail((2400,2400)); b.save(f"{W}/prog/{nom}-monte.png"); print("  fini",nom,L,"x",H,round(os.path.getsize(f)/1024),"Ko (dessin, transparence, vignette, la sienne :",[round(p/1024,1) for p in poids],")",round(time.time()-t0),"s",flush=True)
 
 # skia rend des couleurs prémultipliées : on le vérifie une fois
-_t=mt.Toile(8,8,None,None,100,mt.CLAIR); _t.c.clear(mt.skia.Color(200,100,50,128)); PREMUL=_t.image()[0,0,0]<150
+_t=mt.Toile(8,8,None,None,100,mt.TEINTES); _t.c.clear(mt.skia.Color(200,100,50,128)); PREMUL=_t.image()[0,0,0]<150
 if __name__=="__main__":
     for n in sys.argv[1:]: monter(n)

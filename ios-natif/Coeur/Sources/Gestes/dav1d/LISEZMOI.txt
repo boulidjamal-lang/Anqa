@@ -1,0 +1,5 @@
+dav1d 1.6.0, le décodeur AV1 de VideoLAN (licence BSD à deux clauses : COPYING), tel que publié sur
+https://downloads.videolan.org/pub/videolan/dav1d/1.6.0/ (sha256 de l'archive : bf6e056c1260cd0de03bacc41a49c738809750c7c3544ec2629070dc512562b7).
+
+Gardé : les sources en C (sans l'assembleur, sans les essais ni les outils). Ajouté : config.h et vcs_version.h, que meson écrirait.
+Seulement les images en 10 bits : ../seize compile les gabarits (*_tmpl.c) une fois, avec BITDEPTH = 16.

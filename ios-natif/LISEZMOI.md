@@ -597,8 +597,13 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   (`SemaineMuscu.swift`), les plus travaillés ces 7 derniers jours, et un toucher ouvre Progrès. Une seule ligne au-dessus (« 58 séries · 2 séances ») : le reste
   (records, zones, progression) est dans Progrès.
 - **Gestes à l'encre** (`App/GestesEncre`, `GestesDessines.swift`) : nos propres vidéos d'exercices, faites dans `ia-entrainement/videos` (le geste calculé,
-  le personnage par une IA locale, le matériel dessiné). `<id>-clair.mp4`, `<id>-sombre.mp4` et la vignette `<id>.png`, où `<id>` est l'exercice de la
-  bibliothèque (ou `sw-…` pour un exercice de la table des vidéos) : poser les trois fichiers suffit, ils passent avant la vidéo SmartWorkout.
+  le personnage par une IA locale, le matériel dessiné). Un seul fichier par exercice, `<id>.geste`, où `<id>` est l'exercice de la bibliothèque (ou `sw-…`
+  pour un exercice de la table des vidéos) : le poser suffit, il passe avant la vidéo SmartWorkout. Tout est dans l'app, rien ne se télécharge.
+  Le fichier est complet et ne se refait pas : le bonhomme et sa machine ensemble, sans fond (le même en clair et en sombre), l'aller du geste seulement
+  (l'app le rejoue à l'envers), et la petite image des listes. C'est de l'AV1 en 10 bits, environ douze fois plus léger que les deux vidéos H.264 d'avant ;
+  tous les iPhone ne le lisent pas d'eux-mêmes, alors le cœur porte son décodeur : la cible C `Gestes` (dav1d 1.6.0, licence BSD, en C seulement, et `geste.c`,
+  qui remet les couleurs), `LecteurGeste.swift` par-dessus, essayée aussi hors d'un Mac et sur des fichiers abîmés (`LecteurGesteTests`). À l'écran,
+  `GesteEnBoucle.swift` : la première image tout de suite, les autres lues en tâche de fond et gardées serrées en mémoire (LZ4), aucune n'est sautée.
 - **Vidéos SmartWorkout** (bêta, `VideosSW.swift`, `Tests/generer-videos-sw.js`) : la table `VIDEOS_SMARTWORKOUT` de l'appli web (1 057 exercices,
   `VideosSWTests`). Les fichiers (`assets/videos-sw` du dépôt mon-coach, 92 Mo) sont copiés par la chaîne de compilation dans `ios-natif/App/VideosSW`
   (jamais dans ce dépôt) ; sans eux, l'app compile et montre le corps de chaque exercice. `VideosSW.actif = false` avant toute sortie publique.

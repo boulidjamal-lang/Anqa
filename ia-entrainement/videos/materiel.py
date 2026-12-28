@@ -3,8 +3,8 @@
 import math, numpy as np, skia
 from exos import HAUT, BAS, AVANT, GA, D, G, V, unit, mel
 ENCRE = (23, 18, 31)
-CLAIR = dict(cadre=(222, 214, 201), cadre2=(196, 186, 171), coussin=(70, 61, 76), poids=(58, 52, 66), acier=(168, 160, 172), corde=(206, 178, 134), cable=ENCRE, reflet=(255, 253, 248))
-SOMBRE = dict(CLAIR, cable=(203, 193, 177), poids=(92, 84, 104), coussin=(104, 93, 114))      # sur le fond sombre, le noir de la fonte et du cuir s'éclaircit
+# Une seule palette pour les deux fonds : la fonte et le cuir assez clairs pour se voir sur le sombre, assez foncés pour le clair ; le câble clair garde un bord d'encre.
+TEINTES = dict(cadre=(222, 214, 201), cadre2=(196, 186, 171), coussin=(87, 77, 95), poids=(76, 69, 86), acier=(168, 160, 172), corde=(206, 178, 134), cable=(203, 193, 177), reflet=(255, 253, 248))
 def _p(c, a=255): return skia.Color(int(c[0]), int(c[1]), int(c[2]), a)
 
 class Toile:
@@ -34,7 +34,7 @@ class Toile:
             q = skia.Path(); q.moveTo(*(a - n * w * .62)); q.lineTo(*(b - n * w * .62)); t = s.trait(1, tuple(v * .72 for v in c)); t.setStrokeWidth(max(w * .24, .9)); s.c.drawPath(q, t)
     def cable(s, pts, r=.0036):
         a = [s.pt(P) for P in pts]; p = skia.Path(); p.moveTo(*a[0]); [p.lineTo(*q) for q in a[1:]]; ep = max(2 * r * s.m, 1.6)
-        if sum(s.t["cable"]) > 300: t = s.trait(); t.setStrokeWidth(ep + 1.5 * s.e); t.setStrokeCap(skia.Paint.kButt_Cap); s.c.drawPath(p, t)      # un câble clair garde un bord d'encre : il se voit aussi devant le corps
+        t = s.trait(); t.setStrokeWidth(ep + 1.5 * s.e); t.setStrokeCap(skia.Paint.kButt_Cap); s.c.drawPath(p, t)      # le bord d'encre : le câble se voit aussi devant le corps, et sur le fond clair
         t = s.trait(1, s.t["cable"]); t.setStrokeWidth(ep); s.c.drawPath(p, t)
     def boite(s, c, ax, ay, az, dim, col, arrondi=0.):
         """Un bloc : centre, trois axes, demi-dimensions. Les faces tournées vers l'œil, la plus claire en haut."""

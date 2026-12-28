@@ -25,33 +25,29 @@ enum MediasSW {
     }
 }
 
-/// Les gestes dessinés à l'encre (le bonhomme de l'app, animé) : le dossier `GestesEncre`, avec pour chaque exercice une vidéo par fond
-/// (`<identifiant>-clair.mp4`, `-sombre.mp4` : la couleur exacte de l'écran, sans tuile autour) et sa vignette détourée. Ils passent
-/// devant les vidéos de démonstration ; les autres exercices les gardent.
+/// Les gestes dessinés à l'encre (le bonhomme de l'app, animé) : le dossier `GestesEncre`, un petit fichier par exercice
+/// (`<identifiant>.geste`, lu par `LecteurGeste`), sans fond : le même sur l'écran clair et sur l'écran sombre, avec sa vignette dedans.
+/// Ils passent devant les vidéos de démonstration ; les autres exercices les gardent.
 enum GestesEncre {
-    private static let dossier = "GestesEncre"
     private static let apercus: NSCache<NSString, UIImage> = {
         let c = NSCache<NSString, UIImage>()
-        c.countLimit = 120
+        c.countLimit = 400
         return c
     }()
 
-    /// L'exercice tel que son fichier le nomme : le sien (selon le nom affiché : `GestesDessines`), ou celui dans lequel il a été fusionné.
-    private static func fichier(_ exercice: String) -> String? {
-        VideosSW.suites(exercice).first { Bundle.main.url(forResource: $0, withExtension: "png", subdirectory: dossier) != nil }
+    /// Le fichier de l'exercice : le sien (selon le nom affiché : `GestesDessines`), ou celui de l'exercice dans lequel il a été fusionné.
+    static func geste(_ exercice: String, nom: @autoclosure () -> String?) -> URL? {
+        VideosSW.suites(GestesDessines.exercice(exercice, nom: nom())).lazy
+            .compactMap { Bundle.main.url(forResource: $0, withExtension: "geste", subdirectory: "GestesEncre") }.first
     }
 
-    static func existe(_ exercice: String, nom: String) -> Bool { fichier(GestesDessines.exercice(exercice, nom: nom)) != nil }
+    static func existe(_ exercice: String, nom: String) -> Bool { geste(exercice, nom: nom) != nil }
 
-    static func video(_ exercice: String, nom: String, sombre: Bool) -> URL? {
-        fichier(GestesDessines.exercice(exercice, nom: nom)).flatMap { Bundle.main.url(forResource: $0 + (sombre ? "-sombre" : "-clair"), withExtension: "mp4", subdirectory: dossier) }
-    }
-
-    static func apercu(_ id: String, nom: @autoclosure () -> String?) -> UIImage? {
-        let exercice = GestesDessines.exercice(id, nom: nom())
-        if let deja = apercus.object(forKey: exercice as NSString) { return deja }
-        guard let nom = fichier(exercice), let url = Bundle.main.url(forResource: nom, withExtension: "png", subdirectory: dossier), let image = UIImage(contentsOfFile: url.path) else { return nil }
-        apercus.setObject(image, forKey: exercice as NSString)
+    static func apercu(_ exercice: String, nom: @autoclosure () -> String?) -> UIImage? {
+        guard let url = geste(exercice, nom: nom()) else { return nil }
+        if let deja = apercus.object(forKey: url.lastPathComponent as NSString) { return deja }
+        guard let octets = try? Data(contentsOf: url), let image = LecteurGeste(octets, vignette: true)?.imageSuivante().map({ UIImage(cgImage: $0) }) else { return nil }
+        apercus.setObject(image, forKey: url.lastPathComponent as NSString)
         return image
     }
 }
@@ -110,16 +106,14 @@ struct VideoEnBoucle: UIViewRepresentable {
     let url: URL
     /// Ce qui se voit avant la première image, et autour.
     var fond = UIColor(hexa: 0x2B2C30)
-    /// Une seule image, celle du milieu : la fin du geste, quand la vidéo est un aller et retour (mouvements réduits).
-    var immobile = false
 
     func makeUIView(context: Context) -> VueVideo {
         let vue = VueVideo()
-        vue.configurer(url, fond: fond, immobile: immobile)
+        vue.configurer(url, fond: fond)
         return vue
     }
 
-    func updateUIView(_ vue: VueVideo, context: Context) { if vue.url != url || vue.immobile != immobile { vue.configurer(url, fond: fond, immobile: immobile) } }
+    func updateUIView(_ vue: VueVideo, context: Context) { if vue.url != url { vue.configurer(url, fond: fond) } }
 
     static func dismantleUIView(_ vue: VueVideo, coordinator: ()) { vue.arreter() }
 }
@@ -129,30 +123,23 @@ final class VueVideo: UIView {
     private var lecteur: AVQueuePlayer?
     private var boucle: AVPlayerLooper?
     private(set) var url: URL?
-    private(set) var immobile = false
 
-    func configurer(_ url: URL, fond: UIColor, immobile: Bool) {
+    func configurer(_ url: URL, fond: UIColor) {
         arreter()
         self.url = url
-        self.immobile = immobile
         let file = AVQueuePlayer()
         file.isMuted = true
         file.allowsExternalPlayback = false
         // L'écran s'éteint comme d'habitude : une démonstration n'est pas un film.
         file.preventsDisplaySleepDuringVideoPlayback = false
-        let film = AVPlayerItem(url: url)
-        if immobile { file.insert(film, after: nil) } else { boucle = AVPlayerLooper(player: file, templateItem: film) }
+        boucle = AVPlayerLooper(player: file, templateItem: AVPlayerItem(url: url))
         if let calque = layer as? AVPlayerLayer {
             calque.player = file
             calque.videoGravity = .resizeAspect
         }
         backgroundColor = fond
         lecteur = file
-        guard immobile else { return file.play() }
-        Task { [weak file] in
-            guard let duree = try? await film.asset.load(.duration) else { return }
-            _ = await file?.seek(to: CMTime(seconds: duree.seconds / 2, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
-        }
+        file.play()
     }
 
     func arreter() {
@@ -170,7 +157,7 @@ final class VueVideo: UIView {
         if window != nil { NotificationCenter.default.addObserver(self, selector: #selector(reprendre), name: UIApplication.didBecomeActiveNotification, object: nil) }
     }
 
-    @objc private func reprendre() { if !immobile { lecteur?.play() } }
+    @objc private func reprendre() { lecteur?.play() }
 }
 
 /// La démonstration d'un exercice dans sa fiche : sa vidéo en boucle (son aperçu en mouvement réduit), avec la mention de
@@ -211,13 +198,12 @@ private struct LecteurSW: View {
 struct GesteEncre: View {
     let exerciceId: String
     let nom: String
-    @Environment(\.colorScheme) private var schema
     @Environment(\.accessibilityReduceMotion) private var sansMouvement
 
     var body: some View {
         Group {
-            if let url = GestesEncre.video(exerciceId, nom: nom, sombre: schema == .dark) {
-                VideoEnBoucle(url: url, fond: .clear, immobile: sansMouvement).allowsHitTesting(false)
+            if let url = GestesEncre.geste(exerciceId, nom: nom) {
+                GesteEnBoucle(url: url, immobile: sansMouvement).allowsHitTesting(false)
             }
         }
         .accessibilityElement(children: .ignore)
