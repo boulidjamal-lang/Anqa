@@ -240,6 +240,13 @@ struct SemaineRepas: View {
     @Environment(\.colorScheme) private var schema
     @Environment(Application.self) private var application
 
+    init(modele: ModeleRepas) {
+        self.modele = modele
+        // Le jour est connu avant la première mise en page. Demandé juste après, il se perdait quand Jour s'ouvrait depuis un autre
+        // onglet : la roulette restait au début, six mois plus tôt.
+        _centre = State(initialValue: modele.jour)
+    }
+
     var body: some View {
         GeometryReader { g in
             let largeurJour = g.size.width / 7, jours = modele.joursDeLaRoulette()
@@ -273,7 +280,6 @@ struct SemaineRepas: View {
         }
         .frame(height: Self.hauteur)
         .sensoryFeedback(.selection, trigger: centre)
-        .onAppear { if centre == nil { centre = modele.jour } }
         .onChange(of: modele.jour) { _, jour in
             guard centre != jour else { return }
             // Elle roule jusqu'à un jour proche ; pour un autre, elle y est déjà : rien n'est dessiné entre les deux.
