@@ -229,6 +229,37 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertTrue(app.buttons["Muscu"].firstMatch.isSelected, "sur la musculation")
     }
 
+    /// Le bonhomme à l'encre fait son geste, en séance comme dans la fiche de l'exercice : l'image change sans arrêt et ne disparaît jamais.
+    func testLeBonhommeFaitSonGeste() {
+        for ecran in ["encours-geste", "consignes-geste"] {
+            ouvrir(ecran, "Le geste : ")
+            let geste = contenant("Le geste : ")
+            let images = (0..<8).map { _ -> [Double] in
+                attendre(0.2)
+                return gris(geste.screenshot().image)
+            }
+            photo("bonhomme-\(ecran)")
+            for (i, image) in images.enumerated() {
+                let moyenne = image.reduce(0, +) / Double(image.count)
+                XCTAssertGreaterThan(image.map { abs($0 - moyenne) }.reduce(0, +) / Double(image.count), 8, "\(ecran) : rien à l'écran, image \(i)")
+            }
+            let ecarts = zip(images, images.dropFirst()).map { a, b in zip(a, b).map { abs($0 - $1) }.reduce(0, +) / Double(a.count) }
+            XCTAssertGreaterThan(ecarts.filter { $0 > 0.3 }.count, 2, "\(ecran) : le bonhomme ne bouge pas (\(ecarts))")
+        }
+    }
+
+    /// Une image en tout petit, en gris (0 à 255) : de quoi voir si elle change.
+    private func gris(_ image: UIImage, cote: Int = 96) -> [Double] {
+        var octets = [UInt8](repeating: 0, count: cote * cote)
+        octets.withUnsafeMutableBytes { tampon in
+            guard let dessin = image.cgImage, let toile = CGContext(data: tampon.baseAddress, width: cote, height: cote, bitsPerComponent: 8, bytesPerRow: cote,
+                                                                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
+            toile.interpolationQuality = .medium
+            toile.draw(dessin, in: CGRect(x: 0, y: 0, width: cote, height: cote))
+        }
+        return octets.map(Double.init)
+    }
+
     /// En séance, les muscles du programme ont leur nom autour du corps, chacun de son côté ; un nom touché ouvre la liste de tous.
     func testLesMusclesDeLaSeanceAutourDuCorps() {
         ouvrir("encours-tout", "Développé couché avec barre")
