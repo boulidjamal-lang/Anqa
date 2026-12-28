@@ -100,7 +100,8 @@ extension Calculs {
 
     private func imcConnu(_ poids: Double?) -> Double? {
         let taille = MathJS.nombre(profil["height"]) / 100
-        guard let poids, taille >= 1 else { return nil }
+        // Une taille impossible (une faute de frappe) ne dit rien de la maigreur.
+        guard let poids, taille >= 1, !Regles.natives || taille <= 2.5 else { return nil }
         return poids / (taille * taille)
     }
 
