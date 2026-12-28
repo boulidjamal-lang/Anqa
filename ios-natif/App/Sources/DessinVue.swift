@@ -266,6 +266,9 @@ private struct JaugeRepere: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.creuxSurFond)
                 Capsule().fill(Theme.ideal).frame(width: haut - bas).offset(x: bas)
+            }
+            // Le rond dépasse la jauge sans l'épaissir.
+            .overlay(alignment: .leading) {
                 if let place = ligne.place {
                     Circle()
                         .fill(ligne.etat.couleur)

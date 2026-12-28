@@ -427,9 +427,9 @@ struct Onglets: View {
                     }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                // (Les captures de Repas et du salut s'en passent.)
-                if !["salut", "repas", "repas-liste", "resume", "courbe-7j", "regularite", "palier-badges", "profil", "premiers-pas", "astuces", "astuces-seance", "astuces-progres", "astuces-profil", "annonce"].contains(demonstration ?? "")
-                    && !(demonstration ?? "").hasPrefix("admin") && !(demonstration ?? "").hasPrefix("progres-") {
+                // (Les captures de Jour et de Progrès s'en passent, sauf « corps », où un test regarde qu'il ne couvre rien.)
+                if !["salut", "repas", "repas-liste", "palier-badges", "profil", "premiers-pas", "astuces", "astuces-seance", "astuces-profil", "annonce"].contains(demonstration ?? "")
+                    && !(demonstration ?? "").hasPrefix("admin") && (demonstration == "corps" || !EcranProgres.demonstration(demonstration ?? "")) {
                     BandeauInvitationDuo { invitationOuverte = $0 }
                 }
             }

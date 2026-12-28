@@ -382,7 +382,9 @@ public struct CourbePoids: Equatable, Sendable {
         guard var bas = valeurs.min(), var sommet = valeurs.max() else { return d }
         if sommet - bas < 1 { (bas, sommet) = ((bas + sommet) / 2 - 0.5, (bas + sommet) / 2 + 0.5) }
         // Un but plus haut : la place du drapeau et de son nombre au-dessus.
-        let monte = projection.map { p in (suivis.last?.1).map { p.but > $0 } ?? false } ?? false, enHaut = monte ? 58.0 : 14, enBas = 156.0
+        let monte = projection.map { p in (suivis.last?.1).map { p.but > $0 } ?? false } ?? false, enHaut = monte ? 58.0 : 14
+        // Sans drapeau, de quoi écrire le dernier poids entre la courbe et le sol.
+        let enBas = projection == nil ? 140.0 : 156, sol = projection == nil ? 164.0 : nil
         func y(_ w: Double) -> Double { enHaut + (sommet - w) / (sommet - bas) * (enBas - enHaut) }
 
         d.tracer(.ligne(P(0, projection.map { y($0.but) } ?? 164), P(projection == nil ? Self.largeur : Self.drapeau - 14, projection.map { y($0.but) } ?? 164), epaisseur: 2), .piste)
@@ -414,6 +416,7 @@ public struct CourbePoids: Equatable, Sendable {
             func cout(_ b: (x0: Double, x1: Double, y0: Double, y1: Double)) -> Int {
                 var c = genants.filter { $0.x > b.x0 - 4 && $0.x < b.x1 + 4 && $0.y > b.y0 - 4 && $0.y < b.y1 + 4 }.count
                 if b.x0 < 0 || b.x1 > Self.largeur || b.y0 < -14 || b.y1 > 170 { c += 10_000 }
+                if let sol, b.y1 > sol - 1 { c += 4 }
                 if prises.contains(where: { $0.x0 < b.x1 + 4 && b.x0 < $0.x1 + 4 && $0.y0 < b.y1 + 2 && b.y0 < $0.y1 + 2 }) { c += 1000 }
                 return c
             }

@@ -311,7 +311,7 @@ private struct PageForce: View {
 
     var body: some View {
         PageDetail(modele: modele, titre: detail.titre, sous: detail.sous) {
-            if !detail.leves.isEmpty { charges.padding(.bottom, 18) }
+            if !detail.leves.isEmpty { charges.padding(.bottom, detail.leves.count > 4 ? 4 : 18) }
             if let semaine = modele.semaine {
                 SemaineMuscu(corps: semaine, femme: modele.femme, titre: "Tes muscles cette semaine", compter: false) { ouvrir(.muscles) }
                     .padding(.bottom, 8)
@@ -324,7 +324,10 @@ private struct PageForce: View {
     }
 
     private var charges: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let montres = tous ? detail.leves : Array(detail.leves.prefix(4))
+        // Les barres se mesurent à la plus lourde de celles qu'on voit.
+        let plein = montres.map { max($0.part, $0.partAvant) }.max() ?? 1
+        return VStack(alignment: .leading, spacing: 0) {
             TitrePartie(texte: "Ce que tu soulèves") {
                 HStack(spacing: 6) {
                     Circle().fill(Theme.sable).frame(width: 10, height: 10)
@@ -336,8 +339,8 @@ private struct PageForce: View {
                 .foregroundStyle(Theme.gris)
                 .accessibilityHidden(true)
             }
-            ForEach(tous ? detail.leves : Array(detail.leves.prefix(4))) { leve in
-                LigneLeve(leve: leve, premiere: leve.id == detail.leves.first?.id) {
+            ForEach(montres) { leve in
+                LigneLeve(leve: leve, echelle: 0.94 / max(plein, 0.01), premiere: leve.id == detail.leves.first?.id) {
                     modele.choisir(exercice: leve.id)
                     ouvrir(.exercice)
                 }
@@ -355,6 +358,8 @@ private struct PageForce: View {
 /// Un exercice : sa charge d'avant, celle de maintenant, et ce qui a été gagné au bout de la barre. Le toucher ouvre sa progression.
 private struct LigneLeve: View {
     let leve: DetailForce.Leve
+    /// Ce qui amène la plus lourde presque au bout.
+    let echelle: Double
     let premiere: Bool
     let ouvrir: () -> Void
 
@@ -400,7 +405,7 @@ private struct LigneLeve: View {
 
     private var barre: some View {
         GeometryReader { g in
-            let part = CGFloat(max(0, min(1, leve.part))), avant = leve.partAvant > 0 ? min(part, CGFloat(leve.partAvant)) : part
+            let part = CGFloat(max(0, min(1, leve.part * echelle))), avant = leve.partAvant > 0 ? min(part, CGFloat(leve.partAvant * echelle)) : part
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.creuxSurFond.opacity(0.65))
                 Capsule().fill(Theme.olive).frame(width: g.size.width * part)

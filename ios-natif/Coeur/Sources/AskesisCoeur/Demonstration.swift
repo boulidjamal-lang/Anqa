@@ -185,7 +185,8 @@ public enum Demonstration {
             ["id": "e69", "nom": "Extension triceps", "n": 3, "s": []]]]]],
             "duos": [["id": "duo-demo", "pseudo": "tom_fit", "statut": "attente", "hote": false, "cree_le": .texte(iso(t - 10 * 60_000)),
                       "programme": ["nom": "Jambes", "debut": .nombre(t - 12 * 60_000), "ex": [["id": "e265", "nom": "Squat", "n": 4], ["id": "e82", "nom": "Presse à cuisses", "n": 3], ["id": "e108", "nom": "Mollets", "n": 3]]]]]])
-        await faux.repondre("withings:etat", ["connecte": true, "autorise": true])
+        // (Un compte d'essai de Progrès garde ses pesées à lui : pas de balance reliée.)
+        await faux.repondre("withings:etat", ["connecte": .bool(vie == nil), "autorise": true])
         await faux.repondre("withings:mesures", ["status": 0, "body": ["measuregrps": [["grpid": 1, "date": .nombre(await faux.maintenant - 3600 * 5), "measures": [
             ["value": 75300, "unit": -3, "type": 1], ["value": 1850, "unit": -2, "type": 6], ["value": 5820, "unit": -2, "type": 76]]]]]])
         await faux.repondre("mes_defis", [
