@@ -240,7 +240,7 @@ final class GestesProgresTests: TestAvecLApp {
         ouvrir("progres-enorme", "Un repas m'étonne")
         photo("conseil-repas")
         app.buttons["Vérifier"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Aujourd'hui"].waitForExistence(timeout: 6), "le jour du repas")
+        XCTAssertTrue(bouton("Déjeuner, 25").waitForExistence(timeout: 6), "le jour du repas")
         attendre(1)
         photo("conseil-repas-jour")
         XCTAssertTrue(onglet("Jour").isSelected)
