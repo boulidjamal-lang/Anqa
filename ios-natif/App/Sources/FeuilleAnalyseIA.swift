@@ -524,12 +524,12 @@ private struct LigneAlimentAnalyse: View {
                         ForEach(ligne.autres, id: \.rang) { autre in
                             Button { modele.proposer(rang, autre.rang) } label: {
                                 Text("\(autre.nom) \(JSONValeur.nombreFr(autre.kcal, decimales: 0)) kcal").font(.caption).lineLimit(1)
-                                    .padding(.horizontal, 10).padding(.vertical, 6).background(Theme.fond, in: Capsule())
+                                    .padding(.horizontal, 10).padding(.vertical, 8).background(Theme.fond, in: Capsule())
                             }
                         }
                         if let creer = ligne.creer {
                             Button { modele.proposer(rang, -1) } label: {
-                                Text(creer).font(.caption).lineLimit(1).padding(.horizontal, 10).padding(.vertical, 6).background(Theme.accent.opacity(0.14), in: Capsule())
+                                Text(creer).font(.caption).lineLimit(1).padding(.horizontal, 10).padding(.vertical, 8).background(Theme.accent.opacity(0.14), in: Capsule())
                             }
                         }
                     }
