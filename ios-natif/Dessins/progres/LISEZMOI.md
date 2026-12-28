@@ -1,18 +1,19 @@
-# Progrès en une page — brouillon
+# Progrès en une page
 
-Maquette et règles de la nouvelle page Progrès (demandées le 28 décembre 2026). Rien de tout cela n'est encore dans l'app.
+Les maquettes de la page Progrès (demandées puis acceptées le 28 décembre 2026) et ce qui a été passé en revue avant de la coder. La page est dans
+l'app : les règles dans `Coeur/Sources/AskesisCoeur/Reperes.swift` et les fichiers qu'il cite, les écrans dans `App/Sources/EcranProgres.swift`.
 
 - `maquette.js` : les premières images (la page, le détail des repas, de la force et du poids).
-- `etats.js` : la suite de `maquette.js` (à coller après elle, sans son dernier bloc) : la page corrigée et ses états — rien de noté, première
+- `etats.js` : la suite de `maquette.js` (à coller après elle, sans son dernier bloc) : la page et ses états — rien de noté, première
   semaine, plus de pesée, repas à moitié notés, valeur bizarre, but trop bas, objectif contraire, ça remonte, trop vite, but atteint, garder son
-  poids. Les textes viennent des règles (`cas/etats.json`, écrit par `testP`).
+  poids.
 - `mesurer.js` : la largeur, avec la vraie police, de tous les textes que la page peut écrire.
-- `regles.swift.txt` : les règles, en Swift (`Calculs.reperes`), et `essais.swift.txt`, leurs essais. À remettre dans
-  `Coeur/Tests/AskesisCoeurTests/` pour les lancer.
+- `apercu.js` : un aperçu des vraies pages sans Mac, d'après ce que le cœur écrit et dessine (`ApercuProgresTests`, avec `APERCU=dossier`).
 
-`BROUILLON` : le dossier de travail (les images, les polices).
+`BROUILLON` : le dossier de travail (les images, les polices). Sur un Mac, les mêmes cas se photographient par leur compte d'essai
+(`Demonstration.casDeProgres`, captures `progres-vite`, `progres-vite.repas`…).
 
-## Ce qui est faux aujourd'hui dans Progrès (vérifié par `essais.swift.txt`)
+## Ce qui était faux dans l'ancien Progrès
 
 1. La date d'arrivée glisse les jours sans pesée : avec une pesée par semaine et une perte parfaitement régulière, du 22 février au 18 mars en
    une semaine (vue sur 30 jours), puis elle revient. `rythmeTendance` compte les six jours où la ligne tient après la dernière pesée.
@@ -33,7 +34,7 @@ Maquette et règles de la nouvelle page Progrès (demandées le 28 décembre 202
 16. « 1 jours », « 0 jours », « +0,0 kg » ; avec des données abîmées, « −0 L » et « durée moyenne NaN min ». Aucun plantage sur 600 comptes au
     hasard.
 
-## Ce que fait la nouvelle page
+## Ce que fait la page
 
 - Elle parle de maintenant, sur une fenêtre fixe ; la période reste dans le détail.
 - Le rythme : six semaines comptées depuis la dernière pesée. Un avis à partir de quatre semaines, « à confirmer » à partir de deux (avant, il se
