@@ -223,10 +223,10 @@ final class EnchainementsTests: TestAvecLApp {
         attendre(1.5)
         XCTAssertTrue(app.buttons["Séance"].firstMatch.isSelected, "de côté non plus")
         corps.tap()
-        XCTAssertTrue(bouton("Période analysée").waitForExistence(timeout: 8), "touché, il ouvre Progrès")
+        XCTAssertTrue(app.navigationBars["Force"].waitForExistence(timeout: 8), "touché, il ouvre Progrès, sur la force")
         attendre(1.5)
         photo("corps-ouvre-progres")
-        XCTAssertTrue(app.buttons["Muscu"].firstMatch.isSelected, "sur la musculation")
+        XCTAssertTrue(contenant("Tes muscles cette semaine").exists, "le même corps, dans son détail")
     }
 
     /// Le bonhomme à l'encre fait son geste, en séance comme dans la fiche de l'exercice : l'image change sans arrêt et ne disparaît jamais.
@@ -564,9 +564,8 @@ final class EnchainementsTests: TestAvecLApp {
         app.buttons["Fermer"].firstMatch.tap()
         attendre(1.5)
         XCTAssertTrue(app.buttons["Progrès"].isSelected, "de retour sur Progrès")
-        app.buttons["Résumé"].firstMatch.tap()
-        attendre(1.5)
-        XCTAssertFalse(contenant("Bilan de la période").exists, "plus de bouton dans Résumé")
+        XCTAssertTrue(contenant("Où tu en es").isHittable, "à sa page")
+        XCTAssertFalse(contenant("Bilan de la période").exists, "où il n'y a pas d'autre bouton pour l'analyse")
     }
 
     /// L'invitation d'un gymbro ne cache aucun bouton : la période se choisit toujours, et la fin de la page se lit.
@@ -574,24 +573,13 @@ final class EnchainementsTests: TestAvecLApp {
         ouvrir("corps", "t'invite à sa séance")
         photo("invitation")
         let invitation = contenant("t'invite à sa séance").frame
-        for nom in ["Jour", "Séance", "Ajouter une mesure ou un bilan", "Progrès"] { XCTAssertFalse(app.buttons[nom].frame.intersects(invitation), nom) }
+        // (Le bouton de retour du détail porte aussi le nom de l'onglet.)
+        for nom in ["Jour", "Séance", "Ajouter une mesure ou un bilan", "Progrès"] {
+            for b in app.buttons.matching(identifier: nom).allElementsBoundByIndex { XCTAssertFalse(b.frame.intersects(invitation), nom) }
+        }
         bouton("Période analysée").tap()
         XCTAssertTrue(app.buttons["3 mois"].waitForExistence(timeout: 5), "le choix de la période s'ouvre")
         photo("invitation-periode")
-    }
-
-    /// Les cinq onglets de Progrès se voient en entier et répondent, jusqu'au bord de la pastille.
-    func testLesOngletsDeProgres() {
-        ouvrir("corps", "Période analysée")
-        for nom in ["Muscu", "Cardio", "Repas", "Corps", "Résumé"] {
-            let onglet = app.buttons[nom].firstMatch
-            XCTAssertTrue(onglet.waitForExistence(timeout: 5), nom)
-            XCTAssertLessThanOrEqual(onglet.frame.maxX, app.frame.width - 14, "\(nom) dépasse")
-            onglet.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-            attendre(1.2)
-            XCTAssertTrue(onglet.isSelected, "\(nom) ne s'ouvre pas")
-            photo("progres-\(nom)")
-        }
     }
 
     /// Le point le plus sombre de ce qui se voit à cet endroit (0 : noir, 255 : blanc).
@@ -825,7 +813,7 @@ final class EnchainementsTests: TestAvecLApp {
         ouvrir("seance", "Séance du jour")
         XCTAssertFalse(app.buttons["Moi"].exists)
         var places: [CGRect] = []
-        for (nom, repere) in [("Séance", "Séance du jour"), ("Progrès", "Période analysée"), ("Jour", "Palier")] {
+        for (nom, repere) in [("Séance", "Séance du jour"), ("Progrès", "Où tu en es"), ("Jour", "Palier")] {
             app.buttons[nom].firstMatch.tap()
             attendre(1.5)
             let rond = app.buttons["Mon profil"]
@@ -848,8 +836,8 @@ final class EnchainementsTests: TestAvecLApp {
         for p in places { XCTAssertEqual(p, places[0], "le même rond, à la même place, sur les trois onglets : \(places)") }
     }
 
-    /// Le haut de Séance et de Progrès, aussi serré que celui de Jour : une seule rangée, sur la ligne du rond du profil et à sa gauche,
-    /// qui reste sous le doigt quand la page défile ; le contenu commence juste dessous.
+    /// Le haut de Séance, aussi serré que celui de Jour : une seule rangée, sur la ligne du rond du profil et à sa gauche, qui reste sous le
+    /// doigt quand la page défile ; le contenu commence juste dessous. Dans Progrès, c'est le titre de la page ; dans un détail, la période.
     func testLeHautDesOngletsEstSerre() {
         func surLaLigneDuRond(_ e: XCUIElement, _ nom: String) {
             let rond = app.buttons["Mon profil"].frame
@@ -892,15 +880,18 @@ final class EnchainementsTests: TestAvecLApp {
         app.buttons["Progrès"].firstMatch.tap()
         attendre(1.5)
         photo("haut-progres")
-        XCTAssertFalse(app.navigationBars["Ta progression"].exists, "plus de grand titre")
-        surLaLigneDuRond(bouton("Période analysée"), "la période")
-        XCTAssertTrue(contenant("9 nov. → 8 déc.").exists, "ses dates à côté")
-        XCTAssertLessThan(app.buttons["Résumé"].firstMatch.frame.minY, app.buttons["Mon profil"].frame.maxY + 24, "les onglets juste dessous")
-        XCTAssertLessThan(contenant("Ta période en une phrase").frame.minY, app.buttons["Mon profil"].frame.maxY + 110, "puis la première carte")
-        for onglet in ["Corps", "Repas", "Cardio", "Muscu"] {
-            app.buttons[onglet].firstMatch.tap()
-            attendre(1.2)
-            photo("haut-progres-\(onglet)")
+        XCTAssertFalse(app.navigationBars["Progrès"].exists, "pas de grand titre")
+        let entete = contenant("Encore ").frame, rond = app.buttons["Mon profil"].frame
+        XCTAssertLessThan(entete.minY, rond.midY, "le titre sur la ligne du rond")
+        XCTAssertLessThanOrEqual(entete.maxX, rond.minX, "à sa gauche")
+        XCTAssertLessThan(contenant("Où tu en es").frame.minY, rond.maxY + 230, "puis le chemin, et les lignes")
+        for detail in ["Poids", "Repas", "Cardio", "Force"] {
+            bouton(detail + ", ").tap()
+            XCTAssertTrue(app.navigationBars[detail].waitForExistence(timeout: 6), detail)
+            attendre(1)
+            photo("haut-progres-\(detail)")
+            XCTAssertLessThan(bouton("Période analysée").frame.maxY, 140, "la période tout en haut : \(detail)")
+            if detail != "Force" { app.navigationBars.buttons.element(boundBy: 0).tap(); attendre(1) }
         }
         app.swipeUp()
         app.swipeUp()
@@ -910,7 +901,9 @@ final class EnchainementsTests: TestAvecLApp {
         app.buttons["7 jours"].tap()
         attendre(1.5)
         photo("haut-progres-7-jours")
-        XCTAssertTrue(contenant("comparé aux 7 jours").exists, "et dit à quoi elle est comparée")
+        amener(bouton("Tes séances"))
+        bouton("Tes séances").tap()
+        XCTAssertTrue(contenant("comparé aux 7 jours").waitForExistence(timeout: 6), "et ses chiffres disent à quoi elle est comparée")
     }
 
     /// Le rond d'un repas dans « Tes repas du jour » : « Déjeuner, 498 kcal » ou « Dîner, à ajouter ».
@@ -1088,7 +1081,7 @@ final class EnchainementsTests: TestAvecLApp {
 
     /// Ce qui part du profil : plus de Gymbro (il est dans Séance), « Revoir les premiers pas » mène à Jour, se déconnecter à la connexion.
     func testDepuisLeProfil() {
-        ouvrir("corps", "Période analysée")
+        ouvrir("resume", "Où tu en es")
         app.buttons["Mon profil"].tap()
         XCTAssertTrue(contenant("Ma vitrine").waitForExistence(timeout: 5))
         XCTAssertFalse(bouton("Tes amis, leur activité, le classement").exists, "Gymbro n'est plus dans le profil")

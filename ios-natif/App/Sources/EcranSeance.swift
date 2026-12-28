@@ -120,6 +120,11 @@ struct EcranSeance: View {
             ajoutOuvert = true
         } else if demande == "muscu" || demande == "cardio-onglet" {
             mode = demande == "muscu" ? "muscu" : "cardio"
+        } else if demande.hasPrefix("passee:"), let rang = Int(demande.dropFirst("passee:".count)) {
+            // Une charge à vérifier, demandée par Progrès.
+            mode = "muscu"
+            ecran.rafraichir()
+            if let d = ecran.detail(rang) { passee = SeancePassee(rang: rang, detail: d) }
         } else if demande.hasPrefix("programme:") {
             let id = String(demande.dropFirst("programme:".count))
             mode = "muscu"
@@ -516,7 +521,7 @@ struct EcranSeance: View {
 
     private func semaine(_ modele: ModeleSeance, _ corps: Carnet.CorpsSemaine, suite: Bool = false) -> some View {
         SurLeFond(id: "semaine", ecart: EcartOnglet.cartes, suite: suite) {
-            SemaineMuscu(corps: corps, femme: modele.femme) { application.progresDemande = "muscu" }
+            SemaineMuscu(corps: corps, femme: modele.femme) { application.progresDemande = .force }
         }
     }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Le haut de Profil : la carte d'identité et les trois chiffres en grand (la grille de régularité est dans Progrès › Résumé).
+/// Le haut de Profil : la carte d'identité et les trois chiffres en grand (la grille de régularité est dans Progrès › Repas).
 struct SectionVitrineProfil: View {
     @Environment(Application.self) private var application
     @State private var modele: ModeleVitrine?

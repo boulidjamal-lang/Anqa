@@ -251,6 +251,19 @@ public struct CheminProgres: Equatable, Sendable {
     }
 }
 
+/// Un dessin fait de morceaux qu'on touche (un bâton, une pesée) : le détail de celui qu'on choisit s'écrit dessus.
+public protocol DessinQuiSeTouche {
+    /// Le morceau sous le doigt, à cette place dans le dessin.
+    func rang(_ x: Double) -> Int?
+    /// `touche` : le morceau dont on lit le détail.
+    func dessin(touche: Int?, mesure: Dessin.Mesure) -> Dessin
+    /// Le détail de chaque morceau, dans l'ordre (« ven. 5 déc. : 1 845 kcal »).
+    var bulles: [String] { get }
+}
+
+extension Batons: DessinQuiSeTouche { public var bulles: [String] { batons.map(\.bulle) } }
+extension CourbePoids: DessinQuiSeTouche { public var bulles: [String] { pesees.map(\.bulle) } }
+
 /// Des bâtons, un par jour, par semaine ou par mois, face à la bande de l'idéal : les repas, le cardio. Un bâton dit sa part de l'objectif
 /// de ce jour-là, pas ses calories : l'objectif change d'un jour à l'autre, et un bâton vert doit arriver dans la bande.
 public struct Batons: Equatable, Sendable {

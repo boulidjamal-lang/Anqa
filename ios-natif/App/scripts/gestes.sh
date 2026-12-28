@@ -16,7 +16,7 @@ FOIS=1
 JOURNAL=
 MODELE=
 CHOISIS=()
-SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests -only-testing:AskesisGestes/SaisiesTests -only-testing:AskesisGestes/FenetreAjoutTests -only-testing:AskesisGestes/NotificationsTests)
+SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests -only-testing:AskesisGestes/SaisiesTests -only-testing:AskesisGestes/FenetreAjoutTests -only-testing:AskesisGestes/GestesProgresTests -only-testing:AskesisGestes/NotificationsTests)
 # « gestes testUn testDeux » : seulement ces tests-là, pour vérifier vite une correction.
 if [[ "$QUOI" == "gestes "* ]]; then
   for t in ${QUOI#gestes }; do
@@ -35,7 +35,7 @@ if [[ "$QUOI" == "gestes "* ]]; then
   # Partagés entre plusieurs Mac : un test sur tant, dans l'ordre des fichiers.
   if [ "$PARTS" -gt 1 ]; then
     if [ ${#CHOISIS[@]} -eq 0 ]; then
-      for f in NotificationsTests EnchainementsTests SaisiesTests FenetreAjoutTests GestesSeanceTests; do
+      for f in NotificationsTests EnchainementsTests SaisiesTests FenetreAjoutTests GestesProgresTests GestesSeanceTests; do
         for t in $(grep -oE "func test[A-Za-z0-9_]+\(\)" "Gestes/$f.swift" | sed -E 's/func (.*)\(\)/\1/'); do CHOISIS+=("-only-testing:AskesisGestes/$f/$t"); done
       done
     fi
@@ -48,9 +48,9 @@ if [[ "$QUOI" == robot* ]]; then
   SUITES=(-only-testing:AskesisGestes/RobotBoutonsTests)
   ECRANS="${QUOI#robot}"
   ECRANS="${ECRANS# }"
-  # Tous les écrans des captures, sans ceux qui ne sont que le bas d'un autre (le robot défile lui-même).
+  # Tous les écrans des captures, sans ceux qui ne sont que le bas d'un autre (le robot défile lui-même) ou qui n'ont pas d'autre bouton.
   if [ -z "$ECRANS" ]; then
-    ECRANS=$(sed -n 's/^ECRANS_TOUS="\(.*\)"$/\1/p' scripts/captures.sh | tr ' ' '\n' | grep -vxE 'resume2|nutrition2|activite2|muscu2|muscu3|profil-bas|courbe-7j|repas-liste|seance-corps|seance-femme|verrou' | tr '\n' ' ')
+    ECRANS=$(sed -n 's/^ECRANS_TOUS="\(.*\)"$/\1/p' scripts/captures.sh | tr ' ' '\n' | grep -vxE 'progres-(route|neuf|remonte|atteint|garder|masse)|profil-bas|courbe-7j|repas-liste|seance-corps|seance-femme|verrou' | tr '\n' ' ')
   fi
   ECRANS=$(echo $ECRANS | tr ' ' '\n' | awk -v p="$PART" -v n="$PARTS" 'NR % n == p % n' | tr '\n' ' ')
   echo "Écrans de cette part : $ECRANS"

@@ -63,7 +63,7 @@ public enum Astuces {
               "Ta séance rejoint ton historique, avec tes records : 1RM, charge, volume."),
             // Progrès
             a("stats-onglets", "stats", "Tes progrès",
-              "Le Résumé dit où tu en es ; Corps, Repas, Cardio et Muscu détaillent. La période se change juste au-dessus."),
+              "Une phrase par sujet : le rond, c'est toi, la bande verte, l'idéal. Touche une ligne pour voir pourquoi, jour après jour."),
             // Profil : l'objectif vient avant les réglages dans l'app.
             a("profil-objectif", "reglages", "Ton objectif", "Sèche, maintien, prise de masse ou recomposition : il règle tes calories et tes macros."),
             a("profil-reglages", "reglages", "Tes réglages", "Ici et plus bas : ton compte, Apple Santé, ta balance Withings, l'IA et ces astuces."),

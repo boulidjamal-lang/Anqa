@@ -43,9 +43,9 @@ public final class ModeleProgres {
     @ObservationIgnored private var calculs: Calculs?
     @ObservationIgnored private var carnet: Carnet?
     @ObservationIgnored private var lecture: LectureProgres?
-    /// Le sport dont l'allure est suivie dans l'onglet Cardio (gardé tant qu'il a des sorties sur la période).
+    /// Le sport dont l'allure est suivie dans le détail du cardio (gardé tant qu'il a des sorties sur la période).
     @ObservationIgnored private var sportAllure: String?
-    /// L'exercice dont la progression est suivie dans l'onglet Muscu (gardé tant qu'il a des séances sur la période).
+    /// L'exercice dont la progression est suivie dans le détail de la force (gardé tant qu'il a des séances sur la période).
     @ObservationIgnored private var exerciceSuivi: String?
 
     /// Les données d'un autre compte, montrées par l'Administration (lues, jamais écrites) ; `nil` : celles du compte.
@@ -213,7 +213,10 @@ public final class ModeleProgres {
         return suite
     }
 
-    /// La séance la plus récente d'un programme, en détail (la fenêtre d'un programme de Progrès › Muscu).
+    /// Vingt semaines de jours notés et d'objectifs atteints.
+    public func regularite() -> Vitrine.Regularite? { calculs?.regularite() }
+
+    /// La séance la plus récente d'un programme, en détail (la fenêtre d'un programme, dans Progrès › Force).
     public func detailDernierePassage(_ programme: ProgresMuscu.Programme) -> Carnet.DetailSeance? {
         guard let c = carnet, c.historique.indices.contains(programme.rangDerniere) else { return nil }
         return c.detail(seance: programme.rangDerniere, fuseau: fuseau)

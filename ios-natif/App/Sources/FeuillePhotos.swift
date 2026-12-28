@@ -3,7 +3,7 @@ import PhotosUI
 import UIKit
 import AskesisCoeur
 
-/// La fenêtre « Photos de progression » ouverte depuis Progrès › Corps.
+/// La fenêtre « Photos de progression », ouverte depuis Progrès › Poids.
 struct PhotosOuvertes: Identifiable, Hashable {
     let id = UUID()
     let modele: ModelePhotosProgression
@@ -150,31 +150,6 @@ struct FeuillePhotos: View {
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .accessibilityLabel(alt)
             Text(legende).font(.caption2).foregroundStyle(Theme.gris).lineLimit(1)
-        }
-    }
-}
-
-/// « Photos · Avant / après » dans Progrès › Corps.
-struct SectionPhotosProgression: View {
-    let ouvrir: () -> Void
-
-    var body: some View {
-        Section {
-            Button(action: ouvrir) {
-                HStack(spacing: 12) {
-                    Image(systemName: "photo.on.rectangle.angled").font(.title3).foregroundStyle(Theme.accent)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Avant / après").font(.headline)
-                        Text("Même pose, même lumière, une photo par mois : compare-les côte à côte.").font(.footnote).foregroundStyle(Theme.gris)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        } header: {
-            Text("Photos")
         }
     }
 }

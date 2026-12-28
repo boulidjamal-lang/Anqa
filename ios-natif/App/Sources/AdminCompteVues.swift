@@ -340,19 +340,21 @@ private struct FeuilleRattachementAdmin: View {
     }
 }
 
-/// Les statistiques d'un compte : les écrans de Progrès, sur ses données (lues, jamais écrites).
+/// Les statistiques d'un compte : les pages de Progrès, sur ses données (lues, jamais écrites).
 private struct StatistiquesCompteAdmin: View {
     let modele: ModeleCompteAdmin
     @Environment(Application.self) private var application
     @Environment(\.dismiss) private var fermer
     @State private var progres: ModeleProgres?
     @State private var erreur: String?
+    @State private var chemin: [String] = []
+    @State private var explication: MaintenanceOuverte?
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $chemin) {
             Group {
-                if let progres {
-                    ProgresLectureSeule(modele: progres)
+                if let progres, let reperes = progres.reperes {
+                    PageProgres(reperes: reperes, rond: false, ouvrir: { ouvrir($0.rawValue) })
                 } else if let erreur {
                     ContentUnavailableView(erreur, systemImage: "exclamationmark.triangle")
                 } else {
@@ -362,8 +364,17 @@ private struct StatistiquesCompteAdmin: View {
             .navigationTitle("Statistiques de " + modele.compte.nom)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } } }
+            .navigationDestination(for: String.self) { cle in
+                if let progres, let lieu = LieuProgres(rawValue: cle) {
+                    // Rien ne s'y modifie : seule l'explication de la dépense s'ouvre.
+                    PageLieu(lieu: lieu, modele: progres, gestes: GestesProgres(expliquer: { explication = MaintenanceOuverte(explication: $0) }),
+                             choisir: { $0 == "perso" ? progres.choisirPerso() : progres.choisir(PeriodeProgres(cle: $0)) }, ouvrir: { ouvrir($0.rawValue) })
+                }
+            }
         }
+        .sheet(item: $explication) { o in FeuilleMaintenance(explication: o.explication) }
         .task {
+            guard progres == nil else { return }
             switch await modele.coffreStatistiques() {
             case .failure(let e): erreur = e.texte
             case .success(let coffre):
@@ -371,44 +382,9 @@ private struct StatistiquesCompteAdmin: View {
             }
         }
     }
-}
 
-/// Progrès sur les données d'un autre compte : les mêmes onglets, sans rien qui modifie.
-private struct ProgresLectureSeule: View {
-    @Bindable var modele: ModeleProgres
-
-    var body: some View {
-        List {
-            Section {
-                Text(modele.resume).font(.footnote).foregroundStyle(Theme.gris)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
-                    .listRowBackground(Color.clear)
-                Picker("Période", selection: Binding(get: { modele.periode.cle }, set: { modele.choisir(PeriodeProgres(cle: $0)) })) {
-                    ForEach(PeriodeProgres.proposees, id: \.cle) { Text($0.libelle).tag($0.cle) }
-                }
-                Picker("Catégorie de Progrès", selection: $modele.onglet) {
-                    ForEach(ModeleProgres.Onglet.allCases) { Text($0.nom).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            }
-            switch modele.onglet {
-            case .resume:
-                if let s = modele.synthese { SectionsResume(resume: s, agir: { _ in }, ouvrir: { _ in }, expliquer: { _ in }) }
-            case .corps:
-                if let c = modele.corps { SectionsCorps(corps: c) {} mesurer: {} }
-            case .repas:
-                if let r = modele.repas { SectionsRepas(repas: r) }
-            case .cardio:
-                if let c = modele.cardio { SectionsProgresCardio(cardio: c) { modele.choisir(sport: $0) } }
-            case .muscu:
-                if let m = modele.muscu {
-                    SectionsProgresMuscu(muscu: m, zones: modele.zones, choisir: { modele.choisir(exercice: $0) }, ouvrirProgramme: { _ in }, zonesPersonnalisees: false, reglerZones: {})
-                }
-            }
-        }
-        .listStyle(.insetGrouped)
+    private func ouvrir(_ lieu: String) {
+        if chemin.last != lieu { chemin.append(lieu) }
     }
 }
 

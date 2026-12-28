@@ -5,7 +5,7 @@ import AskesisCoeur
 /// Les pas et l'eau de l'écran Repas, côte à côte : la chaussure qui se remplit vers les 7 500 pas et la gourde qui se remplit, posées
 /// sur le fond ; à côté de chacune, une tuile avec + au-dessus de −. Une touche fait 500 pas ou 250 ml ; tenu, le bouton continue de
 /// plus en plus vite, et le total ne s'écrit qu'au lâcher. Toucher un dessin ouvre la saisie exacte. (Le poids se note et se suit
-/// dans Progrès › Corps.)
+/// dans Progrès › Poids.)
 struct CarteEauPas: View {
     let modele: ModeleRepas
     /// La hauteur des tuiles : elle suit la place de l'écran (`DispositionJour`).

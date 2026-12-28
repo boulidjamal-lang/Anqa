@@ -59,6 +59,7 @@ struct EcranRepas: View {
                 constats = ecran.constatsCoach()
                 jourDuCoach = ecran.jour
                 modele = ecran
+                allerAuJourDemande()
                 // Pour les captures : la feuille d'ajout ouverte sur le dîner.
                 if ["ajout", "portion", "manuel", "recherche", "trouve", "code", "recherche-code", "recettes", "idees", "fiche-recette", "editeur-recette", "analyse", "analyse-apple", "analyse-saisie"].contains(demonstration ?? "") {
                     ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
@@ -97,12 +98,20 @@ struct EcranRepas: View {
             modele?.rafraichir()
             if let modele { ResumeWidget.publier(modele) }
         }
+        // Progrès demande de vérifier un repas : son jour.
+        .onChange(of: application.jourDemande) { _, _ in allerAuJourDemande() }
         .auPlusDeLaBarre(ajoutDemande, pret: modele != nil, ouvrir: ajouterLeRepasDuMoment)
         .onChange(of: phase) { _, nouvelle in
             if nouvelle == .active { modele?.rafraichir() }
             // En quittant l'app : le widget garde les derniers chiffres de la journée.
             if let modele { ResumeWidget.publier(modele) }
         }
+    }
+
+    private func allerAuJourDemande() {
+        guard let modele, let jour = application.jourDemande else { return }
+        application.jourDemande = nil
+        modele.aller(jour)
     }
 
     private func ajouterLeRepasDuMoment() {
@@ -166,7 +175,7 @@ struct EcranRepas: View {
             }
             SectionAstuce(affichee: astuce, id: "repas-bilan", defiler: defiler)
             SurLeFond(id: "resume", ecart: disposition.ecart) {
-                ResumeRepas(modele: modele, detail: { journee = true }, macro: { application.progresDemande = "repas" }, profil: { application.rappelTouche = "profil" })
+                ResumeRepas(modele: modele, detail: { journee = true }, macro: { application.progresDemande = .repas }, profil: { application.rappelTouche = "profil" })
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteurResume = $0 }
             }
             // Le coach du jour : un conseil d'après la journée, la semaine, les séances et le poids.
@@ -382,7 +391,7 @@ struct EcranRepas: View {
             ModeleSeancesPrevues(application: application).definirSeanceDuJour(false)
             modele.rafraichir()
         case .voirMuscles:
-            application.progresDemande = "muscu"
+            application.progresDemande = .force
         case .noterCardio:
             application.seanceDemandee = "cardio"
         case .peser:

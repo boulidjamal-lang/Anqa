@@ -96,7 +96,7 @@ struct FeuilleAideRoutine: View {
     private static let etapes: [(titre: String, texte: String)] = [
         ("Choisis ta répartition selon tes jours dispo.", "2–3 jours : Full body (tout le corps à chaque séance). 4 jours : Haut / Bas. 5–6 jours : Push / Pull / Legs. Crée un programme par type de séance (ex. « Haut A », « Bas A »)."),
         ("4 à 7 exercices par séance.", "Commence par les gros mouvements polyarticulaires (squat, développé, rowing, soulevé de terre, tractions), quand tu es frais ; termine par l'isolation (curl, élévations latérales, extensions…)."),
-        ("Vise la « zone idéale » pour chaque muscle.", "Environ 10 à 20 séries par muscle et par semaine, sur 2 séances ou plus, 2 à 4 séries par exercice. Suivi dans Progrès › Muscu et pendant la séance."),
+        ("Vise la « zone idéale » pour chaque muscle.", "Environ 10 à 20 séries par muscle et par semaine, sur 2 séances ou plus, 2 à 4 séries par exercice. Suivi dans Progrès › Force et pendant la séance."),
         ("Choisis ta fourchette de répétitions.", "5–8 pour la force sur les gros mouvements, 8–12 pour la prise de muscle, 12–20 pour l'endurance, ou pour l'isolation si 8–12 te donne des douleurs. Arrête chaque série à 1–3 répétitions de l'échec."),
         ("Repose-toi assez.", "2–3 min sur les polyarticulaires, 1–2 min sur l'isolation : un repos trop court fait perdre des répétitions."),
         ("Progresse un peu à chaque fois.", "Quand tu atteins le haut de ta fourchette sur toutes les séries, ajoute de la charge (+2,5 kg à la barre, +1 à 2 kg aux haltères). La colonne « Préc. » en séance te rappelle ce que tu as fait la dernière fois."),

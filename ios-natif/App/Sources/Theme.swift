@@ -52,6 +52,9 @@ enum Theme {
     static let creux = couleur(clair: 0xE9DFCC, sombre: 0x352E28)
     /// Le même, posé sur le fond de l'écran sans carte : un peu plus foncé en clair, où il s'y perdait.
     static let creuxSurFond = couleur(clair: 0xDFD3BD, sombre: 0x352E28)
+    /// Dans Progrès : la bande de l'idéal sur une jauge, et le sable de ce qui est passé (la charge d'avant, un jour hors de l'idéal).
+    static let ideal = couleur(clair: 0xBFCB93, sombre: 0x5E6E31)
+    static let sable = couleur(clair: 0xC6B697, sombre: 0x5F564C)
     /// Un champ de saisie posé sur le fond : comme une carte (il doit se voir).
     static let champ = carte
     /// Le texte posé SUR la couleur d'accent : blanc en clair, presque noir sur le corail clair du thème sombre.

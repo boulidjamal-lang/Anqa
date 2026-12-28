@@ -12,6 +12,8 @@ struct EcranProfil: View {
     @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
     @Environment(\.dismiss) private var fermer
+    /// Ouvert pour changer d'objectif (le conseil de Progrès) : il vient à l'écran.
+    var surObjectif = false
     @State private var modele: ModeleProfil?
     @State private var administration = false
     /// La page de réglages ouverte (« rappels », « sante », « ia », « affichage », « compte »).
@@ -54,6 +56,11 @@ struct EcranProfil: View {
                 }
             }
             .animation(.snappy, value: astuce?.astuce.id)
+            .task {
+                guard surObjectif else { return }
+                try? await Task.sleep(for: .milliseconds(450))
+                withAnimation(.smooth) { proxy.scrollTo("objectif", anchor: .center) }
+            }
             // Les captures de l'écran : les astuces relancées, la première à l'écran.
             .task {
                 guard demonstration == "astuces-profil" else { return }
@@ -134,6 +141,7 @@ struct EcranProfil: View {
             } label: {
                 LibelleReglage(symbole: "target", titre: "Objectif actuel")
             }
+            .id("objectif")
             Toggle(isOn: Binding(get: { modele.fiche.suitLaBalance }, set: { modele.suivreLaBalance($0) })) {
                 LibelleReglage(symbole: "scalemass.fill", titre: "Ajuster mon objectif d'après ma balance")
             }

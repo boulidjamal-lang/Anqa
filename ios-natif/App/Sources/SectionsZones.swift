@@ -41,12 +41,12 @@ enum TeintesZones {
     }
 }
 
-/// Progrès › Muscu : séries par muscle sur 8 semaines, puis la semaine en cours muscle par muscle.
+/// Progrès › Force › Tes muscles : séries par muscle sur 8 semaines, puis la semaine en cours muscle par muscle.
 struct SectionsZones: View {
     let zones: ProgresZones
-    /// Les seuils ont été personnalisés ; `regler` ouvre les réglages musculation.
+    /// Les seuils ont été personnalisés ; `regler` ouvre les réglages musculation (`nil` : les données d'un autre compte).
     var personnalisees = false
-    var regler: () -> Void = {}
+    var regler: (() -> Void)?
     @State private var tous = false
 
     var body: some View {
@@ -55,11 +55,9 @@ struct SectionsZones: View {
                 Text(vide)
                     .font(.subheadline)
                     .foregroundStyle(Theme.gris)
-                    .id("suite-zones")
             } else {
                 GrilleZones(colonnes: zones.colonnes, lignes: tous || zones.principales.isEmpty ? zones.principales + zones.autres : zones.principales)
                     .padding(.vertical, 4)
-                    .id("suite-zones")
                 if !zones.principales.isEmpty && !zones.autres.isEmpty {
                     Button(tous ? ProgresZones.boutonGrands : ProgresZones.boutonAutres(zones.autres.count)) { tous.toggle() }
                         .font(.subheadline)
@@ -118,7 +116,7 @@ struct SectionsZones: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            Button(personnalisees ? "Modifier mes zones personnalisées" : "Personnaliser les zones par muscle", action: regler)
+            if let regler { Button(personnalisees ? "Modifier mes zones personnalisées" : "Personnaliser les zones par muscle", action: regler) }
         } header: {
             Text(ProgresZones.titreZones)
         }

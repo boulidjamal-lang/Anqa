@@ -212,7 +212,7 @@ struct RondProfil: View {
 }
 
 /// Derrière la rangée du haut d'un onglet : ce qui défile dessous s'efface, jusqu'au bord de l'écran.
-private struct FonduEnTete: View {
+struct FonduEnTete: View {
     var body: some View {
         VStack(spacing: 0) {
             Theme.fond
@@ -225,7 +225,7 @@ private struct FonduEnTete: View {
 }
 
 extension View {
-    /// Le haut de Séance et de Progrès, aussi serré que celui de Jour : une seule rangée, à la hauteur du rond du profil et à sa
+    /// Le haut de Séance, aussi serré que celui de Jour : une seule rangée, à la hauteur du rond du profil et à sa
     /// gauche, qui reste en place quand la page défile. L'écran cache la barre du système : pas de grand titre, la barre du bas dit
     /// où l'on est.
     func rangeeDuHaut<Contenu: View>(@ViewBuilder _ contenu: () -> Contenu) -> some View {

@@ -10,7 +10,7 @@ public enum Demonstration {
     public static let aujourdHui = "2026-12-08"
     static let utilisateur = "demo-0000-4000-8000-000000000000"
 
-    private static func aliment(_ nom: String, _ grammes: Double, _ kcal100: Double, _ p: Double, _ c: Double, _ f: Double, unite: String = "g") -> JSONValeur {
+    static func aliment(_ nom: String, _ grammes: Double, _ kcal100: Double, _ p: Double, _ c: Double, _ f: Double, unite: String = "g") -> JSONValeur {
         var s = Repas.Saisie()
         s.nom = nom
         s.quantite = JSONValeur.texteJS(grammes)
@@ -131,12 +131,14 @@ public enum Demonstration {
         }
     }
 
-    /// Le serveur de démonstration, rempli. `accord` : le compte a accepté les conditions.
-    static func serveur(accord: Bool = true, femme: Bool = false) async -> FauxSupabase {
+    /// Le serveur de démonstration, rempli. `accord` : le compte a accepté les conditions ; `vie` : un autre compte que celui de tous les
+    /// jours (`vie(_:)`).
+    static func serveur(accord: Bool = true, femme: Bool = false, vie: Vie? = nil) async -> FauxSupabase {
         let faux = FauxSupabase()
         await faux.ajouterCompte(email, motDePasse, id: utilisateur, accord: accord)
         await faux.poser("profil", [["utilisateur": .texte(utilisateur), "donnees": ["height": 178, "age": 29, "gender": femme ? "f" : "m", "weight": 75, "pasHabituels": 8000, "onboarding": "2026-11-01T09:00:00.000Z", "poidsVise": 72, "accordIA": "2026-11-12T09:30:00.000Z", "mesures": .objet(mesures()), "maj": 1_790_000_000_000], "maj": 1_790_000_000_000]])
-        await faux.poser("journees", journees().map { ["utilisateur": .texte(utilisateur), "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
+        if let vie { await faux.poser("profil", [["utilisateur": .texte(utilisateur), "donnees": .objet(vie.profil), "maj": 1]]) }
+        await faux.poser("journees", (vie?.journees ?? journees()).map { ["utilisateur": .texte(utilisateur), "jour": .texte($0.key), "donnees": $0.value, "maj": $0.value["maj"] ?? 1] })
         await faux.poser("pseudos", [["utilisateur": .texte(utilisateur), "pseudo": "alex.fit", "partage_seances": true]])
         await faux.poser("profils", [["utilisateur": .texte(utilisateur), "bio": "Objectif 100 kg au développé. Salle le soir, haltères le week-end.", "avatar": .nul]])
         await faux.poser("recettes_perso", [["utilisateur": .texte(utilisateur), "id": "demo-porridge", "maj": 1, "donnees": ["id": "demo-porridge", "nom": "Porridge protéiné", "portions": 2, "ingredients": [
@@ -201,7 +203,7 @@ public enum Demonstration {
         await faux.repondre("chercher_aliments", [["id": "d1", "nom": "Riz sauté aux légumes", "kcal100": 142, "p100": 3.4, "c100": 24, "f100": 3.6, "code_barre": "", "est_mien": false, "valide": true]])
         let m = musculation()
         await faux.poser("programmes_musculation", m.programmes.map { ["utilisateur": .texte(utilisateur), "id": $0["id"] ?? .nul, "donnees": $0, "maj": $0["maj"] ?? 1] })
-        await faux.poser("seances_musculation", m.seances.map { ["utilisateur": .texte(utilisateur), "id": $0["id"] ?? .nul, "donnees": $0, "maj": $0["maj"] ?? 1] })
+        await faux.poser("seances_musculation", (vie?.seances ?? m.seances).map { ["utilisateur": .texte(utilisateur), "id": $0["id"] ?? .nul, "donnees": $0, "maj": $0["maj"] ?? 1] })
         return faux
     }
 
@@ -295,10 +297,11 @@ public enum Demonstration {
     /// L'app branchée sur le serveur de démonstration. `connectee` : le compte est déjà connecté à l'ouverture.
     /// `admin` : le compte est administrateur, avec de quoi remplir l'Administration.
     @MainActor
-    /// `femme` : le corps du compte ; `jour` : un autre jour que celui de la démonstration.
-    public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true, admin: Bool = false, iaEnLigne: Bool = true, femme: Bool = false,
+    /// `femme` : le corps du compte ; `progres` : un cas de la page Progrès (`casDeProgres`) ; `jour` : un autre jour que celui de la
+    /// démonstration.
+    public static func application(dossier: URL, connectee: Bool = true, accord: Bool = true, admin: Bool = false, iaEnLigne: Bool = true, femme: Bool = false, progres: String? = nil,
                                    jour: String = aujourdHui, horloge: (@Sendable () -> Double)? = nil) async -> Application {
-        let faux = await serveur(accord: accord, femme: femme)
+        let faux = await serveur(accord: accord, femme: femme, vie: progres.map(vie))
         if admin { await preparerAdmin(faux) }
         // L'heure est arrêtée, sauf demande : une notification programmée pour de vrai a besoin d'un temps qui passe.
         if let horloge { await faux.mettreALHeure(horloge()) }

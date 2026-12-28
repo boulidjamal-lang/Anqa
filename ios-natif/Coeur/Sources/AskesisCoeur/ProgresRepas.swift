@@ -235,7 +235,8 @@ extension SeriesProgres {
             if a.o.n != z.o.n { return a.o.n > z.o.n }
             return a.rang < z.rang
         }
-        let premiers: [Compte] = ranges.prefix(3).map { $0.o }
+        // L'app a une page pour eux.
+        let premiers: [Compte] = ranges.prefix(Regles.natives ? 12 : 3).map { $0.o }
         let aliments: [ProgresRepas.Aliment] = premiers.map { o in
             let partP = totalP != 0 && !totalP.isNaN ? o.p / totalP : 0, partC = totalC != 0 && !totalC.isNaN ? o.c / totalC : 0
             let part = partP >= partC ? JSONValeur.chaineJS(MathJS.arrondi(partP * 100)) + " % de tes protéines" : JSONValeur.chaineJS(MathJS.arrondi(partC * 100)) + " % de tes glucides"

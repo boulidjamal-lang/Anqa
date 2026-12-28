@@ -235,12 +235,16 @@ struct Onglets: View {
     @State private var invitationOuverte: DuoGymbro?
     /// La hauteur des bandeaux posés au-dessus de la barre (0 : aucun).
     @State private var bandeaux: CGFloat = 0
-    /// « Mon profil », ouvert par le rond en haut des onglets.
+    /// « Mon profil », ouvert par le rond en haut des onglets ; sur l'objectif quand Progrès propose d'en changer.
     @State private var profilOuvert = false
+    @State private var profilSurObjectif = false
     /// Gymbro, ouvert par une alerte de défi.
     @State private var gymbro: OuvertureGymbro?
     /// Le + de la barre touché, compté par onglet : chaque écran ouvre ce qu'on y ajoute (un repas, une séance, une mesure ou un bilan).
     @State private var ajouts: [String: Int] = [:]
+    /// Progrès : un détail est ouvert par-dessus la page ; « Progrès » retouché dans la barre (un compteur) y ramène.
+    @State private var detailDeProgres = false
+    @State private var retoursDeProgres = 0
 
     /// La conversation avec Hector, ouverte de Jour ou de Progrès.
     @State private var hector = DiscussionHector()
@@ -278,12 +282,12 @@ struct Onglets: View {
             EcranSeance(ajoutDemande: ajouts["seance", default: 0])
                 .avecBarreOlive()
                 .tag("seance")
-            EcranProgres(ajoutDemande: ajouts["progres", default: 0])
+            EcranProgres(ajoutDemande: ajouts["progres", default: 0], retourDemande: retoursDeProgres, detailOuvert: $detailDeProgres)
                 .avecBarreOlive()
                 .tag("progres")
         }
         .overlay(alignment: .bottom) {
-            BarreOnglets(onglet: $onglet, ouvrir: ouvrir) { ajouts[onglet, default: 0] += 1 }
+            BarreOnglets(onglet: ongletTouche, ouvrir: ouvrir) { ajouts[onglet, default: 0] += 1 }
             // Derrière la barre, le contenu qui défile s'efface dans le fond, de juste au-dessus d'elle jusqu'au bord de l'écran.
             // (Sans hauteur fixe : avec elle, le fondu s'arrêtait à la barre et le contenu réapparaissait dessous, coupé net.)
             .background {
@@ -297,8 +301,24 @@ struct Onglets: View {
             // Le clavier passe par-dessus la barre (elle ne remonte pas avec lui).
             .ignoresSafeArea(.keyboard)
         }
-        // Le rond du profil, un seul pour les trois onglets : la même taille et la même place partout.
-        .overlay(alignment: .topTrailing) { RondProfil().scenePadding(.trailing) }
+        // Le rond du profil, un seul pour les trois onglets : la même taille et la même place partout. Un détail de Progrès a sa période là.
+        .overlay(alignment: .topTrailing) {
+            let cede = onglet == "progres" && detailDeProgres
+            RondProfil()
+                .scenePadding(.trailing)
+                .opacity(cede ? 0 : 1)
+                .allowsHitTesting(!cede)
+                .accessibilityHidden(cede)
+                .animation(.easeOut(duration: 0.2), value: cede)
+        }
+    }
+
+    /// L'onglet choisi dans la barre. Celui où l'on est déjà, retouché, revient au début, comme partout sur iOS.
+    private var ongletTouche: Binding<String> {
+        Binding(get: { onglet }, set: { touche in
+            if touche == onglet && touche == "progres" { retoursDeProgres += 1 }
+            onglet = touche
+        })
     }
 
     /// Une action demandée d'un geste, de n'importe quel onglet.
@@ -341,8 +361,9 @@ struct Onglets: View {
             // Toucher une notification ouvre ce qu'il faut : la séance (en pause, prévue, avant), sinon Repas du jour (les défis de la semaine y sont) ; le rond du
             // haut des onglets, le profil, par-dessus l'onglet où l'on est.
             guard let type else { return }
-            profilOuvert = type == "profil"
-            if type != "profil" { onglet = ["pause", "seance", "avant"].contains(type) ? "seance" : "repas" }
+            profilSurObjectif = type == "objectif"
+            profilOuvert = type == "profil" || type == "objectif"
+            if !profilOuvert { onglet = ["pause", "seance", "avant"].contains(type) ? "seance" : "repas" }
             // Le rappel des défis de la semaine : ils ressortent du palier, en haut de Jour.
             if type == "defi" { application.defisSortis = true }
             application.rappelTouche = nil
@@ -365,12 +386,16 @@ struct Onglets: View {
             // Un autre écran (la carte « Ta semaine », une macro) ouvre le détail dans Progrès.
             if demande != nil { onglet = "progres" }
         }
+        .onChange(of: application.jourDemande) { _, jour in
+            // Et Progrès, le jour d'un repas à vérifier.
+            if jour != nil { onglet = "repas" }
+        }
     }
 
     /// Les feuilles, bandeaux et alertes posés par-dessus les onglets.
     private func avecFeuilles<V: View>(_ base: V) -> some View {
         base
-        .sheet(isPresented: $profilOuvert) { EcranProfil() }
+        .sheet(isPresented: $profilOuvert) { EcranProfil(surObjectif: profilSurObjectif) }
         .sheet(isPresented: $hector.ouverte) { if let modele = hector.modele { FeuilleOlive(modele: modele) } }
         .sheet(item: $gymbro) { EcranGymbro(ouvrir: $0) }
         .sheet(item: $pesee) { saisie in
@@ -403,7 +428,8 @@ struct Onglets: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 // (Les captures de Repas et du salut s'en passent.)
-                if !["salut", "repas", "repas-liste", "courbe-7j", "regularite", "palier-badges", "profil", "premiers-pas", "astuces", "astuces-seance", "astuces-progres", "astuces-profil", "annonce"].contains(demonstration ?? "") && !(demonstration ?? "").hasPrefix("admin") {
+                if !["salut", "repas", "repas-liste", "resume", "courbe-7j", "regularite", "palier-badges", "profil", "premiers-pas", "astuces", "astuces-seance", "astuces-progres", "astuces-profil", "annonce"].contains(demonstration ?? "")
+                    && !(demonstration ?? "").hasPrefix("admin") && !(demonstration ?? "").hasPrefix("progres-") {
                     BandeauInvitationDuo { invitationOuverte = $0 }
                 }
             }
@@ -450,7 +476,7 @@ struct Onglets: View {
         }
         .onAppear {
             if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
-            if ["corps", "compo", "mesures", "photos", "courbe-7j", "regularite", "nutrition", "nutrition2", "activite", "activite2", "muscu", "muscu2", "muscu3", "resume", "resume2", "analyse-periode", "programme-progres", "reglages-zones", "maintenance", "astuces-progres", "ajout-mesure", "pesees"].contains(demonstration ?? "") { onglet = "progres" }
+            if EcranProgres.demonstration(demonstration ?? "") { onglet = "progres" }
             if ["seance", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saisiecardio-fin", "seance-corps", "seance-femme", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "encours-repos", "encours-tout", "encours-geste", "consignes-geste", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }

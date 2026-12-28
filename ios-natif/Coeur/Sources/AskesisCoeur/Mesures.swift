@@ -16,7 +16,7 @@ public struct SaisieMesures: Equatable, Sendable, Identifiable {
                                      Champ(cle: "eauPct", nom: "Hydratation", unite: "%")]
     public static let mensurations = ProgresCorps.mensurations.map { Champ(cle: $0.cle, nom: $0.nom, unite: "cm") }
     public static let noteComposition = "Rempli par l'import Withings si ta balance le mesure, sinon à la main. Laisse vide ce que tu n'as pas."
-    public static let noteMensurations = "Au mètre ruban, le matin, toujours au même endroit (taille : au niveau du nombril). Suivies dans Progrès › Corps."
+    public static let noteMensurations = "Au mètre ruban, le matin, toujours au même endroit (taille : au niveau du nombril). Suivies dans Progrès › Poids."
 
     public var id: String { jour }
     public let jour: String

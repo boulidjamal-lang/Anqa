@@ -78,6 +78,11 @@ public struct Reperes: Equatable, Sendable {
         public let avance: Double?
         /// « en ce moment », « le 19 déc. ».
         public let quand: String
+
+        /// Le chemin, pour VoiceOver : « Départ 78 kg, 74,1 kg en ce moment, but 72 kg ».
+        public var lu: String {
+            [depart.map { "Départ " + Mots.kg($0) }, actuel.map { "\(Mots.kg($0)) \(quand)" }, but.map { "but " + Mots.kg($0) }].compactMap { $0 }.joined(separator: ", ")
+        }
     }
 
     /// Ce qu'ouvre le bouton du conseil.

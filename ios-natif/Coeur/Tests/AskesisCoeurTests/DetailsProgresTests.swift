@@ -124,6 +124,28 @@ final class DetailsProgresTests: XCTestCase {
         XCTAssertTrue(f.leves[1].nouveau)
     }
 
+    /// « Tes records » s'ouvre sur ceux que la ligne a comptés.
+    func testLesRecords() {
+        var x = Compte(vise: nil)
+        x.seance(40, [("e1", 60, 8), ("e42", 20, 12)])
+        x.seance(20, [("e1", 62, 8), ("e42", 20, 12)])
+        x.seance(10, [("e1", 65, 8), ("e24", 50, 10)])
+        x.seance(5, [("e1", 65, 8), ("e42", 18, 12)])
+        func dit(_ d: DetailForce) -> [String] { d.palmares.map { net("\($0.battu ? "battu " : "")\($0.id) \($0.serie), \($0.quand)") } }
+        let d = lecture(x).detailForce(.jours30)
+        // Battu deux fois, compté une ; à série égale, la première date reste ; la première fois d'un exercice n'est pas un record.
+        XCTAssertEqual(dit(d), ["battu e1 65 kg × 8, ven. 18 déc.", "e42 20 kg × 12, mer. 18 nov.", "e24 50 kg × 10, ven. 18 déc."])
+        XCTAssertEqual([d.records, d.titreBattus], ["1 ce mois-ci", "Battus ce mois-ci"])
+        // Une faute de frappe n'est pas un record.
+        x.seance(2, [("e1", 650, 8)])
+        XCTAssertEqual(dit(lecture(x).detailForce(.jours30)).first, "battu e1 65 kg × 8, ven. 18 déc.")
+        // Depuis le début : les meilleures séries, rien à battre. Une période passée s'arrête à sa fin.
+        XCTAssertTrue(lecture(x).detailForce(.tout).palmares.allSatisfy { !$0.battu })
+        XCTAssertEqual(lecture(x).detailForce(.tout).records, "")
+        XCTAssertEqual(dit(lecture(x).detailForce(.perso(debut: 334, fin: 349))).first, "battu e1 62 kg × 8, mar. 8 déc.")
+        XCTAssertTrue(lecture(Compte()).detailForce(.jours30).palmares.isEmpty)
+    }
+
     func testLeDetailDuCardio() {
         let d = lecture(compte()).detailCardio(.jours30)
         XCTAssertEqual([net(d.titre), net(d.sous), net(d.compte)], ["Il te manque / 94 min par semaine", "**56 min** par semaine : l'idéal commence à 150.", "**Pas encore de semaine réussie** sur 4."])
@@ -220,6 +242,9 @@ final class DetailsProgresTests: XCTestCase {
                 tout += bulles
                 for x in lignes { tout += [x.mot, x.phrase] }
                 for x in fo.leves { tout += [x.nom, x.avant, x.maintenant, x.suite] }
+                for x in fo.palmares { tout += [x.nom, x.serie, x.quand] }
+                XCTAssertEqual(fo.palmares.filter(\.battu).count, Int(fo.records.prefix { $0.isNumber }) ?? 0, "« \(fo.records) »")
+                XCTAssertEqual(Set(fo.palmares.map(\.id)).count, fo.palmares.count, "un exercice, un record")
                 tout += [po.but, po.pesees, po.gras, po.taille, fo.records, fo.seances]
                 for brut in tout {
                     let t = net(brut)

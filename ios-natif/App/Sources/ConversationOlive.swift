@@ -27,6 +27,13 @@ final class DiscussionHector {
         }
     }
 
+    /// Une question toute prête (le conseil de Progrès) : elle part toute seule, et la réponse arrive dans le fil.
+    func demander(_ application: Application, _ question: String) {
+        let modele = conversation(application, ModeleRepas(application: application))
+        ouverte = true
+        Task { await modele.envoyer(question) }
+    }
+
     /// La conversation du jour : le lendemain, une nouvelle commence (celle de la veille parlait d'une autre journée).
     private func conversation(_ application: Application, _ jour: ModeleRepas) -> ModeleOlive {
         let contexte = Self.contexte(application, jour), aujourdHui = application.aujourdHui()

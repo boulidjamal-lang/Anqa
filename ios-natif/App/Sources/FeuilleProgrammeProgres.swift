@@ -1,7 +1,7 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Un programme de Progrès › Muscu ouvert : son en-tête, et sa dernière séance en détail.
+/// Un programme de Progrès › Force ouvert : son en-tête, et sa dernière séance en détail.
 struct ProgrammeOuvert: Identifiable {
     let programme: ProgresMuscu.Programme
     let derniere: Carnet.DetailSeance

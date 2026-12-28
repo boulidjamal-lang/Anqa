@@ -56,6 +56,12 @@ struct Demo {
         case "seance-corps", "seance-femme":
             // Le dimanche : les séances de la semaine colorent le corps, homme ou femme.
             return await Demonstration.application(dossier: dossier, femme: ecran == "seance-femme", jour: "2026-12-06")
+        case let e where e.hasPrefix("progres-"):
+            // Un compte dans un cas particulier (« progres-vite », « progres-vite.repas ») ; Hector y répond.
+            let a = await Demonstration.application(dossier: dossier, iaEnLigne: false, progres: String(e.dropFirst("progres-".count).prefix { $0 != "." }))
+            a.moteurLocal = MoteurDemo()
+            await a.majMoteurIA()
+            return a
         case let e where e.hasPrefix("admin") || e == "annonce":
             // Le compte est administrateur : l'Administration, ses comptes, ses chiffres, un message à tous.
             return await Demonstration.application(dossier: dossier, admin: true)

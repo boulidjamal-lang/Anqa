@@ -559,6 +559,7 @@ extension SeriesProgres {
                             compo: [compo("Masse grasse", grasse), compo("Muscle", muscle.map { $0.map { .nombre($0) } })],
                             noteCompo: mesurees > 0
                                 ? "Composition globale (corps entier) mesurée par ta balance ou saisie à la main, tout en % du poids (muscle et os, donnés en kg par Withings, sont convertis par rapport au poids du jour)."
+                                : Regles.natives ? "Rien de noté sur cette période. Une balance qui mesure la masse grasse le donne ; note-le ici, ou importe-le de Withings avec le +."
                                 : "Aucune composition corporelle enregistrée sur cette période. Ajoute-en une depuis ton Profil (ou importe ta pesée Withings).",
                             sansCompo: mesurees == 0, projection: phrase,
                             actionProjection: !phrase.isEmpty ? "Modifier" : b.pesees >= 2 ? "Fixer un poids visé" : nil,
