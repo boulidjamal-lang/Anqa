@@ -112,15 +112,10 @@ struct EcranRepas: View {
         }
     }
 
-    /// Jour est ouvert, mais caché derrière Progrès : on change de jour une fois l'écran revenu, et la roulette roule jusqu'à lui.
-    /// Encore cachée, elle s'arrêtait des jours à côté (iOS 27).
     private func allerAuJourDemande() {
         guard let modele, let jour = application.jourDemande else { return }
         application.jourDemande = nil
-        Task {
-            try? await Task.sleep(for: .milliseconds(400))
-            withAnimation(.easeOut(duration: 0.25)) { modele.aller(jour) }
-        }
+        modele.aller(jour)
     }
 
     private func ajouterLeRepasDuMoment() {

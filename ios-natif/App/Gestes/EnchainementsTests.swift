@@ -994,6 +994,36 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertFalse(contenant("Dim. 6 déc.").exists)
     }
 
+    /// La semaine lancée d'un grand geste, deux fois : elle s'arrête pile sur un jour, dessiné comme ses voisins, et l'écran montre ce
+    /// jour-là. « Aujourd'hui », de loin, la ramène à sa place.
+    func testRoulerLaSemaine() {
+        ouvrir("repas", "Défi de la semaine")
+        let roue = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)).withOffset(CGVector(dx: 0, dy: 152))
+        /// Les jours à l'écran, et celui du milieu ; la roulette seulement (le palier est un nombre, lui aussi).
+        func jours() -> (tous: [XCUIElement], choisi: XCUIElement?) {
+            let l = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "[0-9]{1,2}( : .*)?")).allElementsBoundByIndex
+                .filter { $0.frame.midY > 125 && $0.frame.midY < 180 && $0.frame.midX > 8 && $0.frame.midX < app.frame.maxX - 8 }
+            return (l, l.first { $0.isSelected })
+        }
+        for _ in 0..<2 {
+            roue.press(forDuration: 0.02, thenDragTo: roue.withOffset(CGVector(dx: 240, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+            attendre(2)
+        }
+        photo("roulette-lancee")
+        let (tous, choisi) = jours()
+        XCTAssertGreaterThanOrEqual(tous.count, 7, "les jours à l'écran sont dessinés")
+        XCTAssertEqual(choisi?.frame.midX ?? 0, app.frame.midX, accuracy: 4, "un jour pile au milieu")
+        let numero = String((choisi?.label ?? "?").prefix { $0.isNumber })
+        XCTAssertTrue(contenant(". \(numero) ").exists, "l'en-tête montre le \(numero)")
+        app.buttons["Aujourd'hui"].firstMatch.tap()
+        attendre(1.5)
+        photo("roulette-aujourd-hui")
+        let retour = jours()
+        XCTAssertEqual(retour.choisi?.label.prefix(1), "8", "de retour au 8 décembre")
+        XCTAssertEqual(retour.choisi?.frame.midX ?? 0, app.frame.midX, accuracy: 4)
+        XCTAssertGreaterThanOrEqual(retour.tous.count, 7)
+    }
+
     /// La même barre pour tous : trois onglets de la même largeur dans leur capsule, le + à part, à droite, à la même hauteur.
     /// Le compte administrateur (« annonce ») n'a pas d'onglet de plus.
     func testLaMemeBarrePourTous() {
