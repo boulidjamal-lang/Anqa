@@ -351,6 +351,8 @@ final class ReperesTests: XCTestCase {
             court(l.phrase, 38); court(l.mot, 16)
             if l.mot.isEmpty || l.phrase.isEmpty { d.append("ligne vide : \(l.sujet)") }
             if (l.place == nil) != (l.etat == .neutre) { d.append("un rond sans avis, ou l'inverse : \(l.sujet) \(l.mot)") }
+            // Bien, le rond laisse voir la bande de l'idéal des deux côtés.
+            if let p = l.place, l.etat == .bien, p < l.ideal.lowerBound + 0.049 || p > l.ideal.upperBound - 0.049 { d.append("le rond au bord de l'idéal : \(l.sujet) \(p)") }
             if let p = l.place { if !(p > 0.02 && p < 0.99) || l.ideal.contains(p) != (l.etat == .bien) { d.append("le rond et le mot ne disent pas pareil : \(l.sujet) \(l.mot) \(p)") } }
         }
         if let a = r.haut.avance, !(a >= 0 && a <= 1) { d.append("hors du chemin : \(a)") }

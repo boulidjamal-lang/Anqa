@@ -306,12 +306,10 @@ struct Onglets: View {
         // Le rond du profil, un seul pour les trois onglets : la même taille et la même place partout. Un détail de Progrès a sa période là.
         .overlay(alignment: .topTrailing) {
             let cede = onglet == "progres" && detailDeProgres
-            RondProfil()
-                .scenePadding(.trailing)
-                .opacity(cede ? 0 : 1)
-                .allowsHitTesting(!cede)
-                .accessibilityHidden(cede)
-                .animation(.easeOut(duration: 0.2), value: cede)
+            ZStack {
+                if !cede { RondProfil().scenePadding(.trailing).transition(.opacity) }
+            }
+            .animation(.easeOut(duration: 0.2), value: cede)
         }
     }
 

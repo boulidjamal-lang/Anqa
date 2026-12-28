@@ -44,9 +44,9 @@ enum Mots {
         return places[places.count - 1]
     }
 
-    /// Le rond d'une ligne : bien à l'intérieur de l'idéal quand c'est bien, bien à l'extérieur sinon.
+    /// Le rond d'une ligne : bien à l'intérieur de l'idéal quand c'est bien (la bande se voit des deux côtés), à l'extérieur sinon.
     static func poser(_ x: Double, _ etat: Reperes.Etat, _ ideal: ClosedRange<Double>) -> Double {
-        if etat == .bien { return Swift.min(ideal.upperBound - 0.02, Swift.max(ideal.lowerBound + 0.02, x)) }
+        if etat == .bien { return Swift.min(ideal.upperBound - 0.05, Swift.max(ideal.lowerBound + 0.05, x)) }
         let milieu = (ideal.lowerBound + ideal.upperBound) / 2
         return x > milieu && ideal.upperBound < 0.95 ? Swift.max(ideal.upperBound + 0.03, x) : Swift.min(ideal.lowerBound - 0.03, x)
     }

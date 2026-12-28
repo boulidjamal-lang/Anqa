@@ -159,8 +159,12 @@ private struct SectionsMesureRepas: View {
             Section { TuileCle(cle: c).memeHauteur().ligneDeCartes() } footer: { Text(dates) }
         }
         Section("Jour après jour") {
-            CourbeDesRepas(repas: repas, cle: cle)
-            Text(ProgresRepas.legende).font(.footnote).foregroundStyle(Theme.gris)
+            if repas.courbes.contains(where: { $0.cle == cle && $0.valeurs.contains { ($0 ?? 0) > 0 } }) {
+                CourbeDesRepas(repas: repas, cle: cle)
+                Text(ProgresRepas.legende).font(.footnote).foregroundStyle(Theme.gris)
+            } else {
+                RienDeNote(cle == "eau" ? "Note ton eau sur Jour pour la voir ici." : "Note tes repas pour les voir ici.")
+            }
         }
     }
 }
@@ -439,10 +443,7 @@ private struct SectionsSeances: View {
         }
         if !muscu.groupes.isEmpty {
             Section(ProgresMuscu.titreGroupes) {
-                BarresComptes(comptes: muscu.groupes, nom: "Séances", horizontales: true)
-                    .frame(height: max(180, CGFloat(muscu.groupes.count) * 26 + 46))
-                    .padding(.vertical, 4)
-                    .accessibilityLabel("Séances par groupe musculaire")
+                LignesComptes(comptes: muscu.groupes).padding(.vertical, 6)
             }
         }
         Section(ProgresMuscu.titreProgrammes) {

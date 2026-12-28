@@ -85,6 +85,8 @@ final class NotificationsTests: TestAvecLApp {
     /// Ouvre l'app depuis l'écran verrouillé : un toucher suffit avec Face ID. Sans (le simulateur), toucher une notification ne
     /// fait que la pousser pour montrer « Open » : on la glisse vers la droite. L'app reçoit d'iOS la même réponse.
     private func ouvrirDuVerrou(_ element: XCUIElement) {
+        // Sur un Mac chargé, l'app passe encore pour ouverte un moment après le verrouillage : on attend qu'iOS la sache derrière.
+        for _ in 0..<40 where app.state == .runningForeground { attendre(0.5) }
         let ouvrir = accueil.buttons.matching(NSPredicate(format: "label IN {'Open', 'Ouvrir'}")).firstMatch
         let gestes: [(String, () -> Void)] = [
             ("toucher", { element.tap() }),

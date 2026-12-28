@@ -70,41 +70,57 @@ struct MiniCourbe: View {
     }
 }
 
-/// Des nombres de séances : par mois (colonnes) ou par groupe musculaire (barres couchées).
+/// Des nombres de séances, une colonne par mois.
 struct BarresComptes: View {
     let comptes: [ProgresMuscu.Compte]
     let nom: String
-    var horizontales = false
 
     var body: some View {
         Chart(comptes) { compte in
-            if horizontales {
-                BarMark(x: .value(nom, compte.n), y: .value("Groupe", compte.etiquette))
-                    .foregroundStyle(LinearGradient(colors: Degrade.olive, startPoint: .leading, endPoint: .trailing))
-                    .cornerRadius(5)
-                    .annotation(position: .trailing, spacing: 4) {
-                        Text("\(compte.n)").font(.caption2).foregroundStyle(Theme.gris).monospacedDigit()
-                    }
-            } else {
-                BarMark(x: .value("Mois", compte.etiquette), y: .value(nom, compte.n))
-                    .foregroundStyle(LinearGradient(colors: Array(Degrade.olive.reversed()), startPoint: .top, endPoint: .bottom))
-                    .cornerRadius(5)
-            }
+            BarMark(x: .value("Mois", compte.etiquette), y: .value(nom, compte.n))
+                .foregroundStyle(LinearGradient(colors: Array(Degrade.olive.reversed()), startPoint: .top, endPoint: .bottom))
+                .cornerRadius(5)
         }
-        .chartXAxis {
-            if horizontales {
-                AxisMarks(position: .bottom) { _ in AxisGridLine(); AxisValueLabel().font(.caption2) }
-            } else {
-                AxisMarks { _ in AxisValueLabel().font(.caption2) }
-            }
-        }
+        .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.caption2) } }
         .chartYAxis {
-            if horizontales {
-                AxisMarks { _ in AxisValueLabel().font(.caption) }
-            } else {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in AxisGridLine(); AxisValueLabel().font(.caption2) }
-            }
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in AxisGridLine(); AxisValueLabel().font(.caption2) }
         }
         .chartLegend(.hidden)
+    }
+}
+
+/// Des nombres de séances, une ligne par groupe musculaire : son nom, sa barre, son nombre.
+struct LignesComptes: View {
+    let comptes: [ProgresMuscu.Compte]
+    /// La colonne des noms, et l'épaisseur des barres, suivent la taille du texte.
+    @ScaledMetric(relativeTo: .subheadline) private var noms: CGFloat = 112
+    @ScaledMetric(relativeTo: .subheadline) private var epaisseur: CGFloat = 12
+
+    var body: some View {
+        let plein = CGFloat(max(1, comptes.map(\.n).max() ?? 1))
+        VStack(spacing: 9) {
+            ForEach(comptes) { compte in
+                HStack(spacing: 10) {
+                    Text(compte.etiquette)
+                        .font(.subheadline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(width: noms, alignment: .leading)
+                    GeometryReader { g in
+                        Capsule()
+                            .fill(LinearGradient(colors: Degrade.olive, startPoint: .leading, endPoint: .trailing))
+                            .frame(width: max(epaisseur, g.size.width * CGFloat(compte.n) / plein))
+                    }
+                    .frame(height: epaisseur)
+                    Text("\(compte.n)")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .fixedSize()
+                        .frame(minWidth: 20, alignment: .trailing)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(compte.etiquette) : \(compte.n) séance\(compte.n > 1 ? "s" : "")")
+            }
+        }
     }
 }

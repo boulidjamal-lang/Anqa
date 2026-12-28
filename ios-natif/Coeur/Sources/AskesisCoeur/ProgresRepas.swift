@@ -150,8 +150,11 @@ extension SeriesProgres {
                                  ton: b.protParKg.map { $0 >= seuilProteines ? .bon : .attention } ?? .neutre,
                                  sous: b.protParKg.map { $0 >= seuilProteines ? "Suffisant pour le muscle" : "Vise au moins \(fr(seuilProteines, 1)) g/kg" } ?? "",
                                  evolution: avant.flatMap { Self.variation(b.protParKg, $0.protParKg) }, large: false),
-                ProgresRepas.Cle(titre: "Eau / jour", valeur: fr(b.moyEau / 1000, 1) + " L", ton: b.moyEau >= b.moyEauObjectif ? .bon : .neutre,
-                                 sous: "Objectif " + fr(b.moyEauObjectif / 1000, 1) + " L", evolution: avant.flatMap { Self.variation(b.moyEau, $0.moyEau) }, large: false)
+                // Jamais notée, elle n'est pas « 0 L » sur un objectif de 0.
+                Regles.natives && b.moyEau <= 0
+                    ? ProgresRepas.Cle(titre: "Eau / jour", valeur: "—", ton: .neutre, sous: "Pas notée", evolution: nil, large: false)
+                    : ProgresRepas.Cle(titre: "Eau / jour", valeur: fr(b.moyEau / 1000, 1) + " L", ton: b.moyEau >= b.moyEauObjectif ? .bon : .neutre,
+                                       sous: "Objectif " + fr(b.moyEauObjectif / 1000, 1) + " L", evolution: avant.flatMap { Self.variation(b.moyEau, $0.moyEau) }, large: false)
             ]
             if Double(b.joursRemplis) < Double(b.jours) * 0.6 {
                 cles.append(ProgresRepas.Cle(titre: "Jours notés", valeur: "\(b.joursRemplis) / \(b.jours)", ton: .attention,

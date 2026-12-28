@@ -102,6 +102,10 @@ final class DetailsProgresTests: XCTestCase {
         XCTAssertEqual(dit(d.proteines), "Assez — 120 g par jour : c'est ce qu'il faut")
         XCTAssertEqual(dit(d.eau), "Pas notée — Note ton eau pour la suivre ici")
         XCTAssertNil(d.eau.place)
+        // Sa tuile, parmi tous les chiffres : pas « 0 L » sur un objectif de 0.
+        let tuile = lecture(x).s.repas(.jours30, journees: x.c.journees).cles.first { $0.titre == "Eau / jour" }
+        XCTAssertEqual(tuile.map { [$0.valeur, $0.sous] }, ["—", "Pas notée"])
+        XCTAssertEqual(tuile?.ton, .neutre)
     }
 
     func testLeDetailDeLaForce() {
