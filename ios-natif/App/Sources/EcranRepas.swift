@@ -55,11 +55,15 @@ struct EcranRepas: View {
         .task {
             if modele == nil {
                 let ecran = ModeleRepas(application: application)
+                // Un jour déjà demandé (l'app s'est ouverte ailleurs) : l'écran commence par lui.
+                if let jour = application.jourDemande {
+                    application.jourDemande = nil
+                    ecran.aller(jour)
+                }
                 // Le coach est prêt avant le premier affichage : sa carte ne vient pas pousser le reste après coup.
                 constats = ecran.constatsCoach()
                 jourDuCoach = ecran.jour
                 modele = ecran
-                allerAuJourDemande()
                 // Pour les captures : la feuille d'ajout ouverte sur le dîner.
                 if ["ajout", "portion", "manuel", "recherche", "trouve", "code", "recherche-code", "recettes", "idees", "fiche-recette", "editeur-recette", "analyse", "analyse-apple", "analyse-saisie"].contains(demonstration ?? "") {
                     ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
@@ -108,7 +112,8 @@ struct EcranRepas: View {
         }
     }
 
-    /// On y va une fois Jour à l'écran, et la roulette roule jusqu'à ce jour : encore cachée, elle s'arrêtait des jours à côté.
+    /// Jour est ouvert, mais caché derrière Progrès : on change de jour une fois l'écran revenu, et la roulette roule jusqu'à lui.
+    /// Encore cachée, elle s'arrêtait des jours à côté (iOS 27).
     private func allerAuJourDemande() {
         guard let modele, let jour = application.jourDemande else { return }
         application.jourDemande = nil

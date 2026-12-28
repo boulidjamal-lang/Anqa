@@ -265,7 +265,17 @@ struct SemaineRepas: View {
         }
         .frame(height: Self.hauteur)
         .sensoryFeedback(.selection, trigger: centre)
-        .onAppear { if centre == nil { centre = modele.jour } }
+        .onAppear {
+            guard centre == nil else { return }
+            centre = modele.aujourdHui
+            // L'écran s'ouvre sur un autre jour (un repas à vérifier) : la roulette y roule depuis aujourd'hui. Posée dessus d'emblée,
+            // elle s'arrêtait des jours à côté (iOS 26).
+            guard modele.jour != modele.aujourdHui else { return }
+            Task {
+                try? await Task.sleep(for: .milliseconds(80))
+                if centre == modele.aujourdHui { withAnimation { centre = modele.jour } }
+            }
+        }
         .onChange(of: modele.jour) { _, jour in
             if centre != jour { withAnimation { centre = jour } }
         }
@@ -274,7 +284,7 @@ struct SemaineRepas: View {
             attente?.cancel()
             attente = Task {
                 try? await Task.sleep(for: .milliseconds(200))
-                guard !Task.isCancelled, let nouveau, nouveau != modele.jour else { return }
+                guard !Task.isCancelled, let nouveau, nouveau == centre, nouveau != modele.jour else { return }
                 if nouveau > modele.aujourdHui {
                     withAnimation { centre = modele.jour }
                 } else {
