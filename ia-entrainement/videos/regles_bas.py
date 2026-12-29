@@ -133,7 +133,7 @@ def _(l, n):
 @regle(r"squat", None)
 def _(l, n):
     e = l[5]; k = dict(e=.19, fond=.96); mat = []; tour, pl = SQ
-    if re.search("thrust$|jack|atlas", n): return None
+    if re.search("thrust$|jack|atlas|calf", n): return None
     sumo = re.search("sumo|plate pinch|stepbox", n); av = re.search("front squat|clean squat|bench front", n); t = "dos" if e in ("barre", "machine") else "coupe" if "goblet" in n or e in ("kettlebell",) else "cotes" if e == "haltere" else "tendus"
     if av: t = "devant-barre" if e in ("barre", "machine") else "epaules"
     if "overhead" in n: t = "au-dessus"; k.update(e=.24)
