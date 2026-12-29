@@ -1,0 +1,78 @@
+name: Vidéos des exercices
+
+# L'assemblage des vidéos calculées par la ferme (bonhomme et matériel réunis, un petit fichier par exercice). Lancé à la main ; rien n'est publié :
+# les fichiers et leurs planches de contrôle sont dans les artefacts.
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "Combien de machines se partagent le travail (1 à 16)"
+        type: string
+        default: '8'
+      cles:
+        description: "Seulement ces gestes (séparés par des espaces) ; vide : tout ce que la ferme a fini et qui n'est pas dans ferme/montes.txt"
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gestes-${{ github.ref }}
+
+jobs:
+  partage:
+    runs-on: ubuntu-latest
+    outputs:
+      suite: ${{ steps.s.outputs.suite }}
+    steps:
+      - id: s
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: python3 -c "import os,json; n=max(1,min(16,int(os.environ['PARTS'] or 8))); print('suite='+json.dumps([f'{i}/{n}' for i in range(n)]))" >> "$GITHUB_OUTPUT"
+
+  assembler:
+    needs: partage
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.partage.outputs.suite) }}
+    env:
+      WAN: ${{ github.workspace }}/wan
+      CLES: ${{ inputs.cles }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ia-entrainement/videos
+            ios-natif/App/Ressources
+            ios-natif/Coeur/Sources
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Bibliothèques et lecteur de l'app
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgl1 libgles2 libfontconfig1
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q numpy pillow opencv-python-headless onnxruntime imageio imageio-ffmpeg skia-python==144.1
+          CC=gcc bash ia-entrainement/videos/lib_geste.sh ia-entrainement/videos/libgeste.so
+          mkdir -p "$WAN/pose" "$WAN/prog" && curl -sS -L --fail --retry 5 -o "$WAN/pose/dw-ll_ucoco_384.onnx" https://huggingface.co/yzd-v/DWPose/resolve/main/dw-ll_ucoco_384.onnx
+      - name: Assembler
+        env:
+          PART: ${{ matrix.part }}
+        run: python ia-entrainement/videos/monter_lot.py "$RUNNER_TEMP/gestes" "$PART" $CLES
+      - name: Nom de l'artefact
+        if: always()
+        env:
+          PART: ${{ matrix.part }}
+        run: echo "NOM=gestes-${PART%%/*}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ env.NOM }}
+          path: ${{ runner.temp }}/gestes
+          retention-days: 20
+          compression-level: 0
+          if-no-files-found: ignore

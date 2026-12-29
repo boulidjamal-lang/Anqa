@@ -1,9 +1,10 @@
 # Les vidéos des exercices sur les deux cartes graphiques gratuites de Kaggle (T4). Le notebook lance ce programme, et le relance quand le dépôt change.
-# Il lit ordre.txt (un geste d'exos.py par ligne, « nom graine=5 » pour un autre tirage), calcule, monte, et envoie tout sur Hugging Face (<compte>/gestes).
+# Il lit ordre.txt (un exercice par ligne, « nom graine=5 » pour un autre tirage), calcule, agrandit, et envoie tout sur Hugging Face (<compte>/gestes) :
+# images/ (ce que le modèle a dessiné), grandes/ (la même chose, quatre fois plus grand), poses/ (le geste demandé), planches/. L'assemblage avec le matériel se fait ailleurs (monter_lot.py).
 # FERME_ESSAI=1 : la même chaîne sur processeur, deux blocs du modèle et une petite image, sans rien envoyer.
 import os, sys, time, json, math, threading, subprocess, traceback, gc, glob, shutil, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 ICI = os.path.dirname(os.path.abspath(__file__)); VIDEOS = os.path.dirname(ICI); W = os.environ["WAN"]; SORTIE = os.environ["SORTIE"]; ESSAI = bool(os.environ.get("FERME_ESSAI")); FIN = float(os.environ.get("FERME_FIN", time.time() + 3600))
-P = W + "/prog/"; IMAGES = 29; FOND = (242, 234, 219); os.makedirs(P, exist_ok=True); [os.makedirs(f"{SORTIE}/{d}", exist_ok=True) for d in ("fini", "images", "planches")]
+P = W + "/prog/"; IMAGES = 29; FOND = (242, 234, 219); os.makedirs(P, exist_ok=True); [os.makedirs(f"{SORTIE}/{d}", exist_ok=True) for d in ("images", "grandes", "poses", "planches")]
 D0, D1 = ("cpu", "cpu") if ESSAI else ("cuda:0", "cuda:1"); DT = torch.float32 if ESSAI else torch.float16; BLOCS = int(os.environ.get("FERME_BLOCS", "40")); COUPE = BLOCS * 17 // 40; VERROU = [threading.Lock(), threading.Lock()]; _jl = threading.Lock()
 def dire(*a):
     l = time.strftime("%H:%M:%S ", time.gmtime()) + " ".join(map(str, a)); print(l, flush=True)
@@ -146,10 +147,10 @@ def travaux():
         if not t: continue
         g = next((int(x[7:]) for x in t if x.startswith("graine=")), 3); yield ("-g".join([t[0], str(g)]) if g != 3 else t[0]), t[0], g
 def faits(api, ou):
-    try: return {f.rsplit("/", 1)[1][:-6] for f in api.list_repo_files(ou, repo_type="dataset") if f.startswith("fini/")} if api else set()
+    try: return {f.rsplit("/", 1)[1][:-4] for f in api.list_repo_files(ou, repo_type="dataset") if f.startswith("grandes/")} if api else set()
     except Exception as e: dire("liste des gestes déjà faits :", repr(e)[:120]); return set()
 class Ferme:
-    def __init__(s, api, ou): s.api, s.ou = api, ou; s.pris = faits(api, ou) | {os.path.basename(f)[:-6] for f in glob.glob(SORTIE + "/fini/*.geste")}; s.v = threading.Lock(); s.vu = 0.; s.monteurs = threading.Semaphore(4); s.fils = []; s.arret = False; s.code = open(__file__).read(); s.actif = time.time(); s.rates = {}
+    def __init__(s, api, ou): s.api, s.ou = api, ou; s.pris = faits(api, ou) | {os.path.basename(f)[:-4] for f in glob.glob(SORTIE + "/grandes/*.mp4")}; s.v = threading.Lock(); s.vu = 0.; s.fils = []; s.arret = False; s.code = open(__file__).read(); s.actif = time.time(); s.rates = {}
     def suivant(s):
         with s.v:
             if time.time() - s.vu > 60 and not ESSAI: s.vu = time.time(); depot()
@@ -170,29 +171,31 @@ class Ferme:
                     if "memory" not in str(e): raise
                     dire("décodage par morceaux"); gc.collect(); torch.cuda.empty_cache(); at.vae.enable_tiling(); im = at.decoder(x[:, :, 1:])
                 petites = im.cpu().numpy(); grandes = [at.agrandir(k) for k in im]
-        t2 = time.time(); np.save(f"{P}{cle}-images.npy", petites); import cv2; d = f"{W}/prog/grandes/{cle}"; os.makedirs(d, exist_ok=True); [cv2.imwrite(f"{d}/{i:02d}.png", k[..., ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 1]) for i, k in enumerate(grandes)]
-        import imageio; imageio.mimwrite(f"{SORTIE}/images/{cle}.mp4", list(petites), fps=20, codec="libx264", macro_block_size=1, pixelformat="yuv444p", output_params=["-crf", "7", "-preset", "slow"]); f = threading.Thread(target=s.monter, args=(cle, nom, t0, t1, t2)); f.start(); s.fils.append(f)
-    def monter(s, cle, nom, t0, t1, t2):
-        with s.monteurs:
-            r = subprocess.run([sys.executable, VIDEOS + "/monter_exercice.py", cle], capture_output=True, text=True, timeout=2400, env=dict(os.environ, CUDA_VISIBLE_DEVICES="", FILS="1", OMP_NUM_THREADS="1", PAR_CLE="1")); f = glob.glob(f"{P}fini/{cle}.geste")
-            if r.returncode or not f: dire("ÉCHEC du montage", cle, (r.stderr or r.stdout)[-700:]); return
-            b = f"{P}{cle}-monte.png"; shutil.copy(f[0], f"{SORTIE}/fini/{cle}.geste.tmp"); os.rename(f"{SORTIE}/fini/{cle}.geste.tmp", f"{SORTIE}/fini/{cle}.geste")
-            if os.path.exists(b): from PIL import Image; k = Image.open(b).convert("RGB"); k.thumbnail((1500, 1500)); k.save(f"{SORTIE}/planches/{cle}.jpg", quality=86)
-            shutil.rmtree(f"{W}/prog/grandes/{cle}", ignore_errors=True); dire("FAIT", cle, os.path.getsize(f[0]) // 1024, "Ko ; préparé", round(t1 - t0), "s, calculé", round(t2 - t1), "s, monté", round(time.time() - t2), "s ;", next((l.split(":", 1)[1].strip() for l in r.stdout.split("\n") if "poings" in l), ""))
+        t2 = time.time(); os.remove(f"{P}{cle}-entrees.npz"); f = threading.Thread(target=s.ranger, args=(cle, petites, grandes, t0, t1, t2)); f.start(); s.fils.append(f)
+    def ranger(s, cle, petites, grandes, t0, t1, t2):
+        """Les images en fichiers vidéo presque sans perte, et une planche pour l'œil ; la grande en dernier : c'est elle qui dit que le geste est fait."""
+        try:
+            import imageio; from PIL import Image
+            def video(d, im, crf, vite): imageio.mimwrite(f"{SORTIE}/{d}/{cle}.tmp.mp4", list(im), fps=20, codec="libx264", macro_block_size=1, pixelformat="yuv444p", output_params=["-crf", str(crf), "-preset", vite]); os.rename(f"{SORTIE}/{d}/{cle}.tmp.mp4", f"{SORTIE}/{d}/{cle}.mp4")
+            video("images", petites, 7, "slow"); n = len(petites) - 1; Image.fromarray(np.concatenate([petites[i] for i in (0, n // 4, n // 2, 3 * n // 4, n)], 1)).save(f"{SORTIE}/planches/{cle}.jpg", quality=88); video("grandes", grandes, 9, "veryfast")
+            dire("FAIT", cle, f"{len(petites)} images {petites.shape[2]}x{petites.shape[1]},", os.path.getsize(f"{SORTIE}/grandes/{cle}.mp4") // 1024, "Ko ; préparé", round(t1 - t0), "s, calculé", round(t2 - t1), "s, rangé", round(time.time() - t2), "s")
+        except Exception as e: dire("ÉCHEC du rangement", cle, repr(e)[:400])
     def ouvrier(s, at, i):
         while True:
             t = s.suivant()
             if t is None: return
             if not t: time.sleep(20); continue
-            while sum(f.is_alive() for f in s.fils) > 8: time.sleep(3)      # les monteurs d'abord : la mémoire et le disque ne débordent pas
+            while sum(f.is_alive() for f in s.fils) > 5: time.sleep(2)      # la mémoire ne déborde pas
             try: s.un(at, *t)
             except Exception as e:
                 dire("ÉCHEC", t[0], repr(e)[:900], traceback.format_exc()[-500:] if "préparation" not in repr(e) else ""); gc.collect(); ESSAI or torch.cuda.empty_cache(); s.rates[t[0]] = s.rates.get(t[0], 0) + 1
                 if s.rates[t[0]] < 2 and "memory" in repr(e): s.pris.discard(t[0])
     def envoyer(s, message="gestes"):
         if not s.api: return
-        try: s.api.upload_folder(folder_path=SORTIE, repo_id=s.ou, repo_type="dataset", commit_message=message, ignore_patterns=["*.tmp"])
-        except Exception as e: dire("envoi :", repr(e)[:200])
+        L = [f for f in glob.glob(SORTIE + "/*/*") if ".tmp" not in f]
+        try: s.api.upload_folder(folder_path=SORTIE, repo_id=s.ou, repo_type="dataset", commit_message=message, ignore_patterns=["*.tmp*"])
+        except Exception as e: dire("envoi :", repr(e)[:200]); return
+        [os.remove(f) for f in L if "/grandes/" in f]      # envoyées : elles ne prennent plus de place ici
 def principal():
     api = ou = None
     if not ESSAI:
