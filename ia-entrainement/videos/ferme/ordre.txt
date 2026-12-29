@@ -1,3 +1,5 @@
+e242 graine=8
+e237 graine=5
 sw-souleve-de-terre-sumo-avec-deux-halteres graine=5
 sw-pont-lateral-avec-halteres graine=8
 e242 graine=5

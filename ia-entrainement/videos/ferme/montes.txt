@@ -7,6 +7,7 @@ developpe-barre-v3
 developpe-epaules-v3
 dips-v3
 e1073
+e108-g5
 e1157
 e1157-g5
 e130
@@ -51,9 +52,12 @@ souleve-roumain-v3
 souleve-terre-g5
 souleve-terre-v3
 squat-v3
+sw-abduction-de-la-hanche-a-la-poulie-g8
 sw-adduction-des-hanches-assis-v3
 sw-curl-bayesien-a-la-poulie
+sw-curl-biceps-a-la-barre-avec-cable
 sw-curl-haltere-a-un-bras-en-prise-neutre
+sw-curl-inverse-des-poignets-assis-avec-barre-ez
 sw-ecartes-a-la-poulie-v3
 sw-elevation-des-mollets-assis-avec-poids
 sw-elevation-des-mollets-avec-barre-v3
