@@ -54,7 +54,7 @@ CHAIR=[((1,8),.20,.13),((1,11),.20,.13),((8,11),.135,.095),((8,9),.105,.07),((11
 def autour(p,pt,m,H,L,large):
     """Vrai où le bonhomme peut être, d'après ses os (au quart de la taille, puis agrandi)."""
     r=4; yy,xx=np.mgrid[0:H//r+1,0:L//r+1].astype(np.float32)*r; ok=np.zeros(yy.shape,bool); J=[pt(j) for j in p.J]; t=(p.J[16]+p.J[17])/2
-    S=[(J[a],J[b],(R if large else juste)*m) for (a,b),R,juste in CHAIR]+[(pt(t),pt(t),(.21 if large else .15)*m)]+[(pt(M.mean(0)),pt(M.mean(0)),(.12 if large else .09)*m) for M in p.M]
+    S=[(J[a],J[b],(R if large else juste)*m) for (a,b),R,juste in CHAIR]+[(pt(t),pt(t),(.21 if large else .27)*m)]+[(pt(M.mean(0)),pt(M.mean(0)),(.12 if large else .09)*m) for M in p.M]
     for a,b,R in S: u=b-a; k=np.clip(((xx-a[0])*u[0]+(yy-a[1])*u[1])/max(float(u@u),1e-6),0,1); ok|=(xx-a[0]-k*u[0])**2+(yy-a[1]-k*u[1])**2<R*R
     return cv2.resize(ok.astype(np.float32),(yy.shape[1]*r,yy.shape[0]*r),interpolation=cv2.INTER_LINEAR)[:H,:L]
 def sans_objet(lui,poses,pt,m,H,L):
@@ -65,7 +65,7 @@ def sans_objet(lui,poses,pt,m,H,L):
     print("  un objet en trop, coupé :",round(float(np.median(loin))),"cm²",flush=True); r=[]
     for (c,al),p in zip(lui,poses):
         g=autour(p,pt,m,H,L,True); j=autour(p,pt,m,H,L,False); h=cv2.cvtColor(np.clip(c,0,255).astype(np.uint8),cv2.COLOR_RGB2HSV).astype(np.float32); autre=((h[...,1]>46)&(h[...,2]>70)&(h[...,0]*2>24)&(h[...,0]*2<330)).astype(np.uint8)      # ni blanc, ni encre, ni corail
-        autre=cv2.dilate(cv2.morphologyEx(autre,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)),np.ones((9,9),np.uint8)); al=al*np.clip(g*2-.5,0,1)*(1-cv2.GaussianBlur(((autre>0)&(j<.5)).astype(np.float32),(0,0),1.)); r.append((c,sans_taches(al)))
+        autre=cv2.dilate(cv2.morphologyEx(autre,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)),np.ones((9,9),np.uint8)); tete=pt((p.J[16]+p.J[17])/2); yy,xx=np.mgrid[0:H,0:L]; peau=(autre>0)&(j>=.5)&((xx-tete[0])**2+(yy-tete[1])**2>(.27*m)**2); c=np.where(peau[...,None],c.mean(2,keepdims=True),c); al=al*np.clip(g*2-.5,0,1)*(1-cv2.GaussianBlur(((autre>0)&(j<.5)).astype(np.float32),(0,0),1.)); r.append((c,sans_taches(al)))
     return r
 def eclaircir_fonte(rgb, al, centres, rayon, yy, xx):
     """La fonte des haltères (dessinés par le modèle, dans les mains) s'éclaircit comme le reste du matériel, pour se voir aussi sur le fond sombre ; ni l'encre, ni les cheveux."""
