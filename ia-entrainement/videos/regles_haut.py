@@ -220,7 +220,7 @@ def _tete(l, n):
     if e == "poulie": bar = re.search(r"bar|ez", n); high = "high pulley" in n; return (X_.nuque_corde, mt.nuque_corde, -130, 4, dict(buste=True)) if not bar and u is None and not assis_ else (g_extension(p, (168, 2), (118, 10), "pro" if bar else "marteau", .13 if u is None else None, une=u), tout(b, M_poulie((.2 if u is not None else 0, .42, -.66), "barre" if bar else "etrier" if u is not None else "corde", une=u, demi=.24)), -128, 5, dict(buste=not assis_))
     if e == "elastique": return g_extension(p, (168, 2), (118, 10), "marteau", .09), tout(b, M_bande(sous=True, devant=False)), -128, 5, {}
     if u is not None: return g_extension(p, (170, 4), (122, 8), "marteau", une=u), tout(b, M_halteres(seul=u) if e == "haltere" else M_kettles(u)), -126, 5, dict(buste=not assis_)
-    if e in ("haltere", "kettlebell"): return g_extension(p, (170, 0), (120, 8), "marteau", .055), tout(b, M_haltere_deux() if e == "haltere" else M_kettle_deux()), -126, 5, dict(buste=not assis_)
+    if e in ("haltere", "kettlebell"): return g_extension(p, (170, 0), (120, 8), "marteau", .055), tout(b, M_haltere_deux() if e == "haltere" else M_kettle_deux()), -150, 5, dict(buste=not assis_)      # les deux mains serrées : de plus loin derrière, sinon la tête cache un bras
     return g_extension(p, (170, 2), (118, 8), "pro", .15), tout(b, M_barre(.11, .36, .47)), -126, 5, dict(buste=not assis_)
 @regle(r"overhead.*(extension|triceps)|triceps.*overhead|french press|seated triceps extension|standing.*(triceps|ez-bar) extension|ez-bar (seated|standing)|katana|triceps extension|cross.*triceps|horizontal french", "triceps")
 def _(l, n):
