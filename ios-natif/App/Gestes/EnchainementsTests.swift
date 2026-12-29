@@ -638,7 +638,7 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertTrue(bouton("Fusionner vers un autre exercice").waitForExistence(timeout: 5))
     }
 
-    /// En séance, chaque fenêtre s'ouvre : l'invitation d'un gymbro (dans la liste), l'aide du tempo, la vidéo de l'exercice.
+    /// En séance, chaque fenêtre s'ouvre : l'invitation d'un gymbro (dans la liste), l'aide du tempo ; le geste de l'exercice se joue.
     func testLesFenetresDeLaSeance() {
         ouvrir("encours-tout", "Développé couché avec barre")
         // Le bandeau du record passe par-dessus le haut de la page pendant quelques secondes.
@@ -660,9 +660,10 @@ final class EnchainementsTests: TestAvecLApp {
         photo("fenetre-tempo")
         app.buttons["Fermer"].firstMatch.tap()
         attendre(1.5)
-        bouton("Voir la démonstration de Développé couché").tap()
-        XCTAssertTrue(contenant("Vidéo : SmartWorkout").waitForExistence(timeout: 6), "la vidéo")
-        photo("fenetre-video")
+        // Le geste à l'encre se joue dans la séance même : il n'y a plus de vidéo à ouvrir en grand.
+        XCTAssertTrue(contenant("Le geste : Développé couché").waitForExistence(timeout: 6), "le geste à l'encre")
+        XCTAssertFalse(bouton("Voir la démonstration de Développé couché").exists, "plus de vidéo de démonstration")
+        photo("geste-encre")
     }
 
     /// La portion du dernier aliment trouvé par la recherche s'ouvre là où on la voit, et se règle.
