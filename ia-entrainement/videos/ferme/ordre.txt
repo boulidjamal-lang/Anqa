@@ -1,3 +1,12 @@
+sw-curl-marteau-au-pupitre graine=8
+sw-ecarte-a-la-machine-pour-pectoraux graine=5
+e303 graine=5
+sw-fente-arriere-a-la-smith-machine graine=5
+e178 graine=8
+sw-rowing-arriere-d-epaules-a-la-poulie graine=5
+sw-pompes-profondes-avec-halteres graine=5
+e62 graine=5
+e301 graine=5
 sw-elevation-en-y-sur-banc-incline-avec-support-dorsal v=2
 sw-elevation-laterale-inclinee-avec-haltere-a-un-bras v=2
 sw-elevation-laterale-avec-haltere-a-un-bras-en-appui-penche v=2
