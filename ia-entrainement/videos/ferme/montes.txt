@@ -39,9 +39,11 @@ e130
 e150
 e151
 e151-g5
+e154
 e156
 e159
 e162
+e163
 e17
 e170-v3
 e182
@@ -68,6 +70,7 @@ e239
 e242
 e242-g5
 e242-g8
+e247-g5
 e252
 e255
 e258-v3
@@ -78,6 +81,8 @@ e263
 e270
 e275
 e3
+e300
+e305
 e31
 e31-v2
 e311
@@ -103,16 +108,19 @@ e362
 e364
 e368
 e37
+e370
 e371
 e372
 e373
 e378
 e380
+e382
 e384-g5
 e384-v2
 e389
 e390
 e392
+e394
 e396
 e397
 e398
@@ -122,6 +130,7 @@ e49
 e56
 e61
 e67
+e76-g5
 e80
 e85
 elevation-laterale-v3
@@ -161,9 +170,11 @@ sw-balancement-avec-haltere
 sw-butterfly-inverse
 sw-coup-de-hache-avec-charge
 sw-crunch-abdominal-assis-a-la-cable
+sw-crunch-abdominal-assis-a-la-cable-g5-v2
 sw-crunch-debout-a-la-poulie
 sw-crunch-lateral-a-genoux-avec-cable
 sw-crunchs-abdominaux-ponderes
+sw-curl-a-genoux-avec-cable
 sw-curl-araignee-avec-barre-ez
 sw-curl-araignee-avec-halteres
 sw-curl-araignee-inverse-a-la-barre-ez
@@ -207,6 +218,7 @@ sw-developpe-couche-a-la-smith-machine
 sw-developpe-couche-au-sol-avec-halteres
 sw-developpe-couche-avec-halteres-en-prise-marteau
 sw-developpe-couche-decline
+sw-developpe-couche-decline-a-la-barre
 sw-developpe-couche-decline-a-la-poulie
 sw-developpe-couche-incline-avec-halteres-prise-serree
 sw-developpe-couche-jm-smith
@@ -228,6 +240,7 @@ sw-ecarte-a-la-machine-pec-deck
 sw-ecarte-a-la-machine-pec-deck-g5
 sw-ecarte-a-la-poulie-assis
 sw-ecarte-a-la-poulie-haute-a-basse-a-genoux
+sw-ecarte-a-la-poulie-haute-vers-basse-a-un-bras
 sw-ecarte-a-un-bras-a-la-poulie
 sw-ecarte-a-un-bras-avec-haltere-en-position-basse
 sw-ecarte-couche-a-la-poulie
@@ -255,6 +268,7 @@ sw-elevations-des-mollets-a-la-machine-smith
 sw-elevations-des-mollets-a-la-smith-machine
 sw-elevations-laterales-incline-avec-support-pour-la-poitrine-et-halteres
 sw-elevations-unilaterales-avec-haltere
+sw-enroulement-de-poignet-debout-a-la-cable
 sw-extension-de-la-hanche-a-la-machine-smith
 sw-extension-de-la-hanche-a-la-machine-smith-2
 sw-extension-de-la-hanche-a-la-poulie
@@ -262,10 +276,14 @@ sw-extension-de-la-hanche-debout-a-la-poulie
 sw-extension-des-hanches-a-la-machine
 sw-extension-des-mollets-a-la-machine-a-squat-hack
 sw-extension-des-mollets-a-la-machine-buste-penche-en-avant
+sw-extension-des-triceps-a-la-barre-au-dessus-de-la-tete-en-position-debout
+sw-extension-des-triceps-a-la-barre-au-dessus-de-la-tete-en-position-debout-g5
 sw-extension-des-triceps-a-la-barre-droite-en-position-couchee
 sw-extension-des-triceps-a-la-barre-ez
 sw-extension-des-triceps-a-la-poulie-croisee
 sw-extension-des-triceps-a-la-poulie-en-position-couchee
+sw-extension-des-triceps-a-la-poulie-haute-barre
+sw-extension-des-triceps-a-la-poulie-haute-barre-g5
 sw-extension-des-triceps-a-la-poulie-haute-g5
 sw-extension-des-triceps-a-la-poulie-inclinee
 sw-extension-des-triceps-a-la-poulie-prise-inversee
@@ -291,6 +309,7 @@ sw-fente-arriere-avec-barre-sur-step
 sw-fente-arriere-avec-halteres
 sw-fente-arriere-avec-halteres-sur-marche-v3
 sw-fente-avant-avec-barre
+sw-fente-avec-barre
 sw-fente-avec-pied-avant-sureleve
 sw-fente-bulgare-a-la-smith-machine
 sw-fente-sur-machine-smith
@@ -310,6 +329,7 @@ sw-haussements-d-x27-epaules-avec-halteres-en-position-assise
 sw-haussements-d-x27-epaules-kelso-avec-halteres
 sw-inclinaison-laterale-debout-avec-halteres
 sw-kickback-assis-avec-haltere-a-un-bras
+sw-machine-de-flexion-des-poignets
 sw-montee-sur-banc-avec-barre
 sw-pallof-press-horizontal-a-la-poulie
 sw-pallof-press-horizontal-a-la-poulie-basse
@@ -346,12 +366,14 @@ sw-rowing-large-incline-avec-halteres
 sw-rowing-t-bar-avec-appui-poitrine
 sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc
 sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc-g11
+sw-rowing-vertical-a-la-barre-avec-prise-serree
 sw-souleve-de-terre-a-partir-de-blocs
 sw-souleve-de-terre-avec-halteres
 sw-souleve-de-terre-jambes-tendues-avec-barre
 sw-souleve-de-terre-jambes-tendues-avec-halteres
 sw-souleve-de-terre-roumain-a-la-poulie
 sw-souleve-de-terre-roumain-a-la-smith-machine
+sw-souleve-de-terre-roumain-avec-barre-landmine
 sw-souleve-de-terre-roumain-avec-halteres
 sw-souleve-de-terre-sumo-avec-deux-halteres
 sw-souleve-de-terre-sumo-avec-deux-halteres-g5
@@ -363,6 +385,7 @@ sw-squat-avec-barre-basse
 sw-squat-avec-halteres
 sw-squat-chaise-sur-smith-machine
 sw-squat-cosaque-avec-halteres
+sw-squat-hack-a-la-barre
 sw-squat-hack-a-la-machine-smith
 sw-squat-partiel
 sw-squat-sumo-avec-barre
@@ -372,6 +395,7 @@ sw-tirage-a-la-cable-prise-large-derriere-la-nuque
 sw-tirage-a-la-corde-bras-tendus
 sw-tirage-a-la-poulie-haute-prise-inversee
 sw-tirage-a-la-poulie-unilateral-en-demi-genou-g5
+sw-tirage-a-la-poulie-unilateral-en-demi-genou-v2
 sw-tirage-a-un-bras-sur-machine-avec-support-pour-la-poitrine
 sw-tirage-bas-a-un-bras-a-la-poulie
 sw-tirage-bas-avec-levier

@@ -1,3 +1,6 @@
+e300 graine=5
+sw-ecarte-a-la-poulie-haute-vers-basse-a-un-bras v=2
+sw-ecartes-a-la-poulie v=4
 e67 v=3
 sw-ecarte-a-la-poulie-assis graine=5
 sw-extensions-a-la-poulie graine=5
@@ -358,7 +361,6 @@ sw-extension-triceps-katana
 e300
 e154
 e394
-sw-ecarte-a-la-poulie-haute-vers-basse-a-un-bras
 sw-fente-avec-barre
 sw-developpe-couche-decline-a-la-barre
 e305
