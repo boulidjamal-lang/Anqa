@@ -238,12 +238,6 @@ struct SemaineRepas: View {
     @Environment(\.colorScheme) private var schema
     @Environment(Application.self) private var application
 
-    init(modele: ModeleRepas) {
-        self.modele = modele
-        // Le jour est connu avant la première mise en page.
-        _centre = State(initialValue: modele.jour)
-    }
-
     var body: some View {
         GeometryReader { g in
             let largeurJour = g.size.width / 7
@@ -252,38 +246,26 @@ struct SemaineRepas: View {
                 Capsule()
                     .fill(Theme.encre)
                     .frame(width: 18, height: 4)
-                // Pas avant d'avoir une largeur : à zéro, toutes les places se valent, et la roulette restait au début, six mois plus tôt.
-                if largeurJour > 1 {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: 0) {
-                            ForEach(modele.joursDeLaRoulette()) { j in
-                                cellule(j, largeur: largeurJour)
-                                    .id(j.jour)
-                            }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(modele.joursDeLaRoulette()) { j in
+                            cellule(j, largeur: largeurJour)
+                                .id(j.jour)
                         }
-                        .scrollTargetLayout()
                     }
-                    .contentMargins(.horizontal, largeurJour * 3, for: .scrollContent)
-                    .scrollTargetBehavior(.viewAligned)
-                    .scrollPosition(id: $centre)
-                    // Les bords s'estompent sans disparaître : les jours voisins restent lisibles.
-                    .mask(LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .black, location: 0.1), .init(color: .black, location: 0.9), .init(color: .black.opacity(0.45), location: 1)],
-                                         startPoint: .leading, endPoint: .trailing))
+                    .scrollTargetLayout()
                 }
+                .contentMargins(.horizontal, largeurJour * 3, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $centre)
+                // Les bords s'estompent sans disparaître : les jours voisins restent lisibles.
+                .mask(LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .black, location: 0.1), .init(color: .black, location: 0.9), .init(color: .black.opacity(0.45), location: 1)],
+                                     startPoint: .leading, endPoint: .trailing))
             }
         }
         .frame(height: Self.hauteur)
-        .sensoryFeedback(trigger: centre) { avant, apres in avant == nil || apres == nil ? nil : .selection }
-        .task {
-            // Ouverte depuis un autre onglet, la page se pose en même temps qu'elle arrive et la place demandée peut se perdre : on la redemande, une fois.
-            try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled else { return }
-            var sansAnimation = Transaction()
-            sansAnimation.disablesAnimations = true
-            withTransaction(sansAnimation) { centre = nil }
-            await Task.yield()
-            withTransaction(sansAnimation) { centre = modele.jour }
-        }
+        .sensoryFeedback(.selection, trigger: centre)
+        .onAppear { if centre == nil { centre = modele.jour } }
         .onChange(of: modele.jour) { _, jour in
             if centre != jour { withAnimation { centre = jour } }
         }

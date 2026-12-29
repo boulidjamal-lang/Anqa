@@ -55,15 +55,11 @@ struct EcranRepas: View {
         .task {
             if modele == nil {
                 let ecran = ModeleRepas(application: application)
-                // Un jour déjà demandé (l'app s'est ouverte ailleurs) : l'écran commence par lui.
-                if let jour = application.jourDemande {
-                    application.jourDemande = nil
-                    ecran.aller(jour)
-                }
                 // Le coach est prêt avant le premier affichage : sa carte ne vient pas pousser le reste après coup.
                 constats = ecran.constatsCoach()
                 jourDuCoach = ecran.jour
                 modele = ecran
+                allerAuJourDemande()
                 // Pour les captures : la feuille d'ajout ouverte sur le dîner.
                 if ["ajout", "portion", "manuel", "recherche", "trouve", "code", "recherche-code", "recettes", "idees", "fiche-recette", "editeur-recette", "analyse", "analyse-apple", "analyse-saisie"].contains(demonstration ?? "") {
                     ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
