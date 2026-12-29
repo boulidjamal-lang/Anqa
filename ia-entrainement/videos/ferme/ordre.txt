@@ -1,3 +1,4 @@
+e36 graine=5
 presse-cuisses graine=5
 presse-cuisses graine=8
 souleve-terre graine=5
