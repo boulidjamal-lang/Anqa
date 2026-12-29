@@ -623,7 +623,9 @@ final class EnchainementsTests: TestAvecLApp {
             let vus = (0..<24).map { _ in attendre(0.05); return plusSombre(cadre) }
             print("MENU|\(menu)|\(vus)")
             photo("menu-\(ligne)")
-            if (vus.max() ?? 255) >= 30 { bougent.append(menu) }
+            // Pâlir, c'est changer d'une image à l'autre : « Abandonner la séance », en rouge sur le verre, est moins sombre que les autres, mais fixe.
+            let clair = Int(vus.max() ?? 255), sombre = Int(vus.min() ?? 0)
+            if clair >= 60 || clair - sombre >= 12 { bougent.append(menu) }
         }
         XCTAssertEqual(bougent, [], "se refait pendant qu'il est ouvert")
     }

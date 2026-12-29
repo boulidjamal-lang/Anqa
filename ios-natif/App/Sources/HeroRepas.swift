@@ -225,6 +225,19 @@ struct ResumeRepas: View {
     }
 }
 
+/// Le doigt prend la roulette (iOS 18 le dit) : la place qu'on allait lui redemander ne compte plus.
+private struct PriseAuDoigt: ViewModifier {
+    let prise: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollPhaseChange { _, phase in if phase == .interacting { prise() } }
+        } else {
+            content
+        }
+    }
+}
+
 /// La semaine du jour affiché : un mini-anneau par jour (calories du jour face à l'objectif), en roulette — les jours défilent au-dessus
 /// d'un trait d'encre fixe au centre ; le jour au centre est le jour affiché, en grand, les voisins restent droits et s'estompent un
 /// peu vers les bords (`renderSemaine`). Une journée réussie (90 % de l'objectif et plus, sans le dépasser) a son anneau rempli de blanc ; une journée
@@ -235,8 +248,17 @@ struct SemaineRepas: View {
     let modele: ModeleRepas
     @State private var centre: String?
     @State private var attente: Task<Void, Never>?
+    /// L'appli a demandé un jour et la roulette n'y est pas encore posée : d'ici là, la place qu'elle annonce n'est pas un choix du doigt.
+    @State private var enRoute = false
+    @State private var pose: Task<Void, Never>?
     @Environment(\.colorScheme) private var schema
     @Environment(Application.self) private var application
+
+    init(modele: ModeleRepas) {
+        self.modele = modele
+        // Le jour est connu avant la première mise en page.
+        _centre = State(initialValue: modele.jour)
+    }
 
     var body: some View {
         GeometryReader { g in
@@ -246,32 +268,43 @@ struct SemaineRepas: View {
                 Capsule()
                     .fill(Theme.encre)
                     .frame(width: 18, height: 4)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 0) {
-                        ForEach(modele.joursDeLaRoulette()) { j in
-                            cellule(j, largeur: largeurJour)
-                                .id(j.jour)
+                // Pas avant d'avoir une largeur : à zéro, toutes les places se valent, et la roulette restait au début, six mois plus tôt.
+                if largeurJour > 1 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(spacing: 0) {
+                            ForEach(modele.joursDeLaRoulette()) { j in
+                                cellule(j, largeur: largeurJour)
+                                    .id(j.jour)
+                            }
                         }
+                        .scrollTargetLayout()
                     }
-                    .scrollTargetLayout()
+                    .contentMargins(.horizontal, largeurJour * 3, for: .scrollContent)
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollPosition(id: $centre)
+                    .modifier(PriseAuDoigt { pose?.cancel(); enRoute = false })
+                    // Les bords s'estompent sans disparaître : les jours voisins restent lisibles.
+                    .mask(LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .black, location: 0.1), .init(color: .black, location: 0.9), .init(color: .black.opacity(0.45), location: 1)],
+                                         startPoint: .leading, endPoint: .trailing))
                 }
-                .contentMargins(.horizontal, largeurJour * 3, for: .scrollContent)
-                .scrollTargetBehavior(.viewAligned)
-                .scrollPosition(id: $centre)
-                // Les bords s'estompent sans disparaître : les jours voisins restent lisibles.
-                .mask(LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .black, location: 0.1), .init(color: .black, location: 0.9), .init(color: .black.opacity(0.45), location: 1)],
-                                     startPoint: .leading, endPoint: .trailing))
             }
         }
         .frame(height: Self.hauteur)
-        .sensoryFeedback(.selection, trigger: centre)
-        .onAppear { if centre == nil { centre = modele.jour } }
+        .sensoryFeedback(trigger: centre) { avant, apres in avant == nil || apres == nil ? nil : .selection }
+        // Ouverte depuis un autre onglet, la page se pose en même temps qu'elle arrive.
+        .onAppear { sePoser(apres: .milliseconds(150)) }
+        .onDisappear { pose?.cancel(); enRoute = false }
         .onChange(of: modele.jour) { _, jour in
-            if centre != jour { withAnimation { centre = jour } }
+            guard centre != jour else { return }
+            // L'appli change de jour (« Vérifier », « Aujourd'hui », minuit) : la roulette y roule, puis s'y pose.
+            enRoute = true
+            withAnimation { centre = jour }
+            sePoser(apres: .milliseconds(600))
         }
         .onChange(of: centre) { _, nouveau in
             // Le défilement s'est arrêté : le jour sous la fenêtre devient le jour affiché ; un jour à venir ramène au jour affiché.
             attente?.cancel()
+            guard !enRoute else { return }
             attente = Task {
                 try? await Task.sleep(for: .milliseconds(200))
                 guard !Task.isCancelled, let nouveau, nouveau != modele.jour else { return }
@@ -281,6 +314,28 @@ struct SemaineRepas: View {
                     withAnimation(.easeOut(duration: 0.22)) { modele.aller(nouveau) }
                 }
             }
+        }
+    }
+
+    /// Redemande à la roulette le jour affiché, sans animation, jusqu'à ce qu'elle y soit : demandée pendant que la page arrive ou pendant un
+    /// autre trajet, sa place pouvait se perdre, et la page revenait au jour d'avant.
+    private func sePoser(apres delai: Duration) {
+        pose?.cancel()
+        pose = Task {
+            try? await Task.sleep(for: delai)
+            var sansAnimation = Transaction()
+            sansAnimation.disablesAnimations = true
+            for _ in 0..<5 {
+                guard !Task.isCancelled else { return }
+                enRoute = true
+                withTransaction(sansAnimation) { centre = nil }
+                await Task.yield()
+                withTransaction(sansAnimation) { centre = modele.jour }
+                try? await Task.sleep(for: .milliseconds(120))
+                if centre == modele.jour { break }
+            }
+            guard !Task.isCancelled else { return }
+            enRoute = false
         }
     }
 
