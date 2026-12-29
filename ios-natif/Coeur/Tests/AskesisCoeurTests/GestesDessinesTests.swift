@@ -28,4 +28,17 @@ final class GestesDessinesTests: XCTestCase {
         XCTAssertEqual(consignes.count, Bibliotheque.consignesBase["e306"]?.count)
         XCTAssertTrue(consignes[0].hasPrefix("Dos à la poulie basse"), consignes[0])
     }
+
+    /// Un exercice en double prend le geste de l'autre ; les deux sont dans la bibliothèque, et l'on ne passe jamais par un troisième.
+    func testLesExercicesEnDouble() {
+        let bibliotheque = Bibliotheque()
+        XCTAssertEqual(GestesDessines.memes.count, 35)
+        for (double, garde) in GestesDessines.memes {
+            XCTAssertNotNil(bibliotheque.trouver(double), double)
+            XCTAssertNotNil(bibliotheque.trouver(garde), garde)
+            XCTAssertNil(GestesDessines.memes[garde], garde)
+            XCTAssertEqual(GestesDessines.exercice(double, nom: nil), garde)
+        }
+        XCTAssertEqual(GestesDessines.exercice("e265", nom: nil), "e265")
+    }
 }
