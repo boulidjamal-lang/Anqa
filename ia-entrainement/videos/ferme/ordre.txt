@@ -1,41 +1,41 @@
-curl-corde
-pousse-corde
-squat
-traction
-rowing-barre
-developpe-barre
-militaire
-curl-barre
-curl-marteau
-elevation-laterale
-developpe-epaules
-rowing-assis
-souleve-terre
-souleve-roumain
-dips
-kickback
-fente-halteres
-fente-bulgare
-extension-jambes
-presse-cuisses
-curl-jambes
-mollets
-pompe
-planche
-crunch
-hip-thrust
-sw-rotation-avec-cable-horizontale
-sw-adduction-des-hanches-assis
-e341
-e170
-sw-tirage-vertical-a-un-bras
-e258
-sw-releve-de-bassin-unilateral-avec-haltere
-e36
-sw-extension-dorsale-sur-machine
-sw-elevation-des-mollets-avec-barre
-sw-ecartes-a-la-poulie
-sw-fente-arriere-avec-halteres-sur-marche
+curl-corde v=2
+pousse-corde v=2
+squat v=2
+traction v=2
+rowing-barre v=2
+developpe-barre v=2
+militaire v=2
+curl-barre v=2
+curl-marteau v=2
+elevation-laterale v=2
+developpe-epaules v=2
+rowing-assis v=2
+souleve-terre v=2
+souleve-roumain v=2
+dips v=2
+kickback v=2
+fente-halteres v=2
+fente-bulgare v=2
+extension-jambes v=2
+presse-cuisses v=2
+curl-jambes v=2
+mollets v=2
+pompe v=2
+planche v=2
+crunch v=2
+hip-thrust v=2
+sw-rotation-avec-cable-horizontale v=2
+sw-adduction-des-hanches-assis v=2
+e341 v=2
+e170 v=2
+sw-tirage-vertical-a-un-bras v=2
+e258 v=2
+sw-releve-de-bassin-unilateral-avec-haltere v=2
+e36 v=2
+sw-extension-dorsale-sur-machine v=2
+sw-elevation-des-mollets-avec-barre v=2
+sw-ecartes-a-la-poulie v=2
+sw-fente-arriere-avec-halteres-sur-marche v=2
 sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc
 sw-extension-des-triceps-a-la-poulie-inclinee
 sw-pont-lateral-avec-halteres

@@ -84,7 +84,7 @@ def geste_demande(nom):
     if not os.path.exists(f): return exos
     import importlib.util; m=importlib.util.spec_from_file_location("exos_"+nom.replace("-","_"),f); x=importlib.util.module_from_spec(m); m.loader.exec_module(x); return x
 def monter(nom):
-    cle=nom; ex=geste_demande(cle); nom=re.sub(r"-g\d+$","",cle); e=ex.EXOS[nom] if nom in ex.EXOS else famille(nom); t0=time.time()      # « -g5 » : un autre tirage du même geste
+    cle=nom; ex=geste_demande(cle); nom=re.sub(r"(-[gv]\d+)+$","",cle); e=ex.EXOS[nom] if nom in ex.EXOS else famille(nom); t0=time.time()      # « -g5 » : un autre tirage du même geste
     c=corps_mesure(); v=ex.Vue(e,c); petites=np.load(f"{W}/prog/{cle}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; f=f"{W}/prog/poses/{cle}.npz"; v,poses,q=poses_fichier.lire(f,ex) if os.path.exists(f) else (v,[e["geste"](c,x) for x in q],q); assert len(poses)==N
     x0,x1,y0,y1=mt.SCENES[nom]; buste=e.get("buste")
     coupe=buste or nom in mt.BAS_SCENE      # le bas de l'image s'efface dans le fond : ses jambes n'y sont pas, ou ne disent rien du geste

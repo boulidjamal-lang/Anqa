@@ -119,7 +119,8 @@ class Atelier:
         with VERROU[1]:
             if ESSAI: s.vues[cle] = torch.randn(1, 257, 1280)
             if cle not in s.vues:
-                import cv2; q = torch.from_numpy(cv2.resize(a, (224, 224), interpolation=cv2.INTER_CUBIC)).float() / 255; q = (q - torch.tensor([.48145466, .4578275, .40821073])) / torch.tensor([.26862954, .26130258, .27577711]); s.vues[cle] = s.oeil(q.permute(2, 0, 1)[None].to(D1, DT), output_hidden_states=True).hidden_states[-2].to(D0)
+                from PIL import Image; q = torch.from_numpy(np.array(Image.fromarray(a).resize((224, 224), Image.BICUBIC))).float() / 255      # pas cv2 : sans lissage, l'œil voit un dessin abîmé, et tout devient gris et haché
+                q = (q - torch.tensor([.48145466, .4578275, .40821073])) / torch.tensor([.26862954, .26130258, .27577711]); s.vues[cle] = s.oeil(q.permute(2, 0, 1)[None].to(D1, DT), output_hidden_states=True).hidden_states[-2].to(D0)
         v["image"] = s.vues[cle]; v["visage"] = (s.visages[n], s.visages[n].to(D1)); return v
     def passe(s, x, v, sigma):
         m = s.m; vers = lambda z, d: z.to(d) if not isinstance(z, tuple) else tuple(k.to(d) for k in z)
@@ -141,11 +142,11 @@ class Atelier:
 # ---------------------------------------------------------------- la chaîne : préparer (processeur), calculer (cartes), monter (processeur), envoyer
 def depot(): subprocess.run(["git", "-C", VIDEOS, "pull", "-q", "--ff-only"], timeout=120, capture_output=True)
 def travaux():
-    """Les lignes d'ordre.txt pas encore faites : (clé, nom, graine)."""
+    """Les lignes d'ordre.txt : (clé, nom, graine). « graine=5 » : un autre tirage ; « v=2 » : le même, recalculé."""
     for l in open(ICI + "/ordre.txt"):
         t = l.split("#")[0].split()
         if not t: continue
-        g = next((int(x[7:]) for x in t if x.startswith("graine=")), 3); yield ("-g".join([t[0], str(g)]) if g != 3 else t[0]), t[0], g
+        o = dict(x.split("=") for x in t[1:]); g = int(o.get("graine", 3)); yield t[0] + (f"-g{g}" if g != 3 else "") + (f"-v{o['v']}" if "v" in o else ""), t[0], g
 def faits(api, ou):
     try: return {f.rsplit("/", 1)[1][:-4] for f in api.list_repo_files(ou, repo_type="dataset") if f.startswith("grandes/")} if api else set()
     except Exception as e: dire("liste des gestes déjà faits :", repr(e)[:120]); return set()
@@ -177,7 +178,7 @@ class Ferme:
         try:
             import imageio; from PIL import Image
             def video(d, im, crf, vite): imageio.mimwrite(f"{SORTIE}/{d}/{cle}.tmp.mp4", list(im), fps=20, codec="libx264", macro_block_size=1, pixelformat="yuv444p", output_params=["-crf", str(crf), "-preset", vite]); os.rename(f"{SORTIE}/{d}/{cle}.tmp.mp4", f"{SORTIE}/{d}/{cle}.mp4")
-            video("images", petites, 7, "slow"); n = len(petites) - 1; Image.fromarray(np.concatenate([petites[i] for i in (0, n // 4, n // 2, 3 * n // 4, n)], 1)).save(f"{SORTIE}/planches/{cle}.jpg", quality=88); video("grandes", grandes, 9, "veryfast")
+            video("images", petites, 7, "slow"); n = len(petites) - 1; Image.fromarray(np.concatenate([petites[i] for i in (0, n // 4, n // 2, 3 * n // 4, n)], 1)).save(f"{SORTIE}/planches/{cle}.jpg", quality=88); video("grandes", grandes, 12, "veryfast")
             dire("FAIT", cle, f"{len(petites)} images {petites.shape[2]}x{petites.shape[1]},", os.path.getsize(f"{SORTIE}/grandes/{cle}.mp4") // 1024, "Ko ; préparé", round(t1 - t0), "s, calculé", round(t2 - t1), "s, rangé", round(time.time() - t2), "s")
         except Exception as e: dire("ÉCHEC du rangement", cle, repr(e)[:400])
     def ouvrier(s, at, i):
