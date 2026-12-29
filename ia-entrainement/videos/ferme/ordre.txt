@@ -1,3 +1,6 @@
+e420 graine=8
+sw-presse-a-jambes-verticale-sur-machine-smith graine=8
+sw-squat-bulgare-avec-halteres graine=5
 e420 graine=5
 e71 graine=8
 sw-presse-a-jambes-verticale-sur-machine-smith graine=5
