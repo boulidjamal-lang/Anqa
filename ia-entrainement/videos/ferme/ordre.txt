@@ -1,17 +1,24 @@
-sw-crunch-abdominal-assis-a-la-cable graine=5
-sw-tirage-haut-unilateral-a-la-cable graine=5
+e372 v=2
+e374 v=2
+sw-rangee-alternee-en-position-de-planche v=2
+e371 v=2
+e373 v=2
+e67 v=2
+e314 v=2
+e259 v=2
+sw-curl-des-ischio-jambiers-couche-avec-halteres v=2
+e93 v=2
+sw-curl-ischio-jambier-unilateral-couche v=2
+sw-extension-dorsale-sur-machine v=4
+sw-tirage-haut-unilateral-a-la-cable v=2
+e173 v=2
+sw-hyperextension-inversee-a-la-machine v=2
 e76 graine=5
-sw-hyperextension-inversee-a-la-machine graine=5
 e247 graine=5
-sw-extension-des-triceps-a-la-poulie-haute-barre graine=5
-sw-extension-des-triceps-a-la-barre-au-dessus-de-la-tete-en-position-debout graine=5
 e284 graine=5
 sw-ecarte-a-la-machine-pec-deck graine=5
-sw-curl-ischio-jambier-unilateral-couche graine=8
 sw-tirage-a-la-poulie-unilateral-en-demi-genou v=2
 sw-crunch-abdominal-assis-a-la-cable graine=5 v=2
-sw-curl-ischio-jambier-unilateral-couche graine=5
-sw-curl-marteau-incline-avec-halteres graine=5
 sw-extension-des-triceps-a-la-poulie-haute graine=5
 e31 v=2
 e384 v=2
@@ -23,18 +30,14 @@ sw-extension-des-triceps-assis-a-la-barre-ez graine=5
 sw-presse-a-cuisses-avec-ceinture graine=5
 sw-extension-triceps-a-un-haltere-debout graine=5
 sw-extension-des-triceps-allonge-a-la-barre-ez graine=5
-e242 graine=8
-e237 graine=5
 sw-souleve-de-terre-sumo-avec-deux-halteres graine=5
 sw-pont-lateral-avec-halteres graine=8
-e242 graine=5
 e108 graine=5
 e201 graine=5
 planche v=5
 presse-cuisses v=5
 e151 graine=5
 sw-abduction-de-la-hanche-a-la-poulie graine=8
-sw-extension-dorsale-sur-machine graine=8
 sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc graine=11
 e1157 graine=5
 sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc
@@ -61,7 +64,6 @@ e151
 e162
 sw-extension-de-la-hanche-a-la-machine-smith
 e190
-e242
 e108
 sw-presse-a-la-poitrine-basse-avec-cable-en-position-debout
 sw-fente-arriere-avec-barre-sur-step
@@ -89,7 +91,6 @@ sw-tirage-a-la-cable-prise-large-derriere-la-nuque
 e44
 e255
 e195
-e237
 e260
 sw-developpe-incline-a-la-poulie-basse
 e105
@@ -112,7 +113,6 @@ sw-extension-des-triceps-allonge-a-la-barre-ez
 sw-pallof-press-horizontal-a-la-poulie-basse
 sw-flexion-des-poignets-debout-avec-halteres
 sw-curl-marteau-araignee
-sw-tirage-vertical-unilateral-a-la-poulie
 sw-elevation-laterale-a-un-bras-avec-cable
 sw-extension-des-hanches-a-la-machine
 sw-souleve-de-terre-roumain-a-la-smith-machine
@@ -149,7 +149,6 @@ sw-squat-chaise-sur-smith-machine
 sw-haussements-d-x27-epaules-avec-barre-hexagonale
 sw-presse-tate
 sw-rotation-russe-avec-halteres
-e67
 sw-curl-au-pupitre-avec-barre-ez
 sw-rowing-a-prise-large-sur-banc-incline
 sw-press-cubain-assis
@@ -160,12 +159,10 @@ e322
 sw-squat-partiel
 e311
 sw-developpe-couche-incline-avec-halteres-prise-serree
-sw-crunch-debout-a-la-poulie
 sw-curl-araignee-inverse-a-la-barre-ez
 sw-curl-des-biceps-a-la-poulie-en-position-allongee
 sw-rowing-large-incline-avec-halteres
 sw-developpe-epaules-a-un-bras-avec-haltere
-sw-extension-de-la-hanche-a-la-machine-smith-2
 sw-souleve-de-terre-unilateral
 sw-elevation-du-mollet-assis-sur-une-jambe-avec-haltere
 sw-ecarte-a-la-corde-pour-le-milieu-de-la-poitrine
@@ -186,7 +183,6 @@ e1124
 sw-extension-des-triceps-a-la-poulie-en-position-couchee
 sw-crunch-abdominal-assis-a-la-cable
 e206
-sw-curl-marteau-incline-avec-halteres
 sw-rowing-t-bar-avec-appui-poitrine
 e163
 sw-extension-de-la-hanche-debout-a-la-poulie
@@ -238,7 +234,6 @@ sw-curl-incline-avec-barre-en-pronation
 sw-tirage-a-la-poulie-unilateral-en-demi-genou
 sw-elevation-en-t-incline-avec-halteres
 e103
-sw-curl-des-ischio-jambiers-en-position-couchee
 sw-extension-des-mollets-a-la-machine-buste-penche-en-avant
 sw-developpe-couche-avec-halteres-en-prise-marteau
 sw-fente-bulgare-a-la-smith-machine
@@ -250,7 +245,6 @@ sw-curl-biceps-avec-halteres-et-support-de-bras
 sw-tirage-bas-avec-levier
 sw-tirage-visage-a-la-poulie-en-supination
 e196
-sw-curl-ischio-jambier-unilateral-couche
 e106
 sw-developpe-poliquin-avec-halteres
 e182
@@ -283,10 +277,8 @@ sw-extension-des-triceps-a-la-barre-droite-en-position-couchee
 sw-transfert-d-haltere-en-position-de-planche
 sw-enroulement-de-poignet-debout-a-la-cable
 sw-curl-marteau-sur-pupitre-avec-un-bras
-sw-rangee-alternee-en-position-de-planche
 sw-developpe-epaules-debout-avec-halteres
 e370
-sw-curl-des-ischio-jambiers-couche-avec-halteres
 e313
 sw-developpe-incline-avec-halteres-en-prise-neutre
 sw-fentes
@@ -295,10 +287,8 @@ e1142
 e1067
 sw-machine-de-flexion-des-poignets
 sw-curl-debout-a-la-barre-avec-prise-large
-sw-tirage-haut-unilateral-a-la-cable
 sw-tirage-visage-couche-a-la-poulie
 sw-souleve-de-terre-roumain-avec-halteres
-e314
 sw-developpe-couche-decline-a-la-poulie
 sw-fente-avant-avec-barre
 e76
@@ -317,7 +307,6 @@ sw-flexion-inversee-des-poignets-a-la-poulie
 e338
 sw-rowing-incline-avec-halteres-prise-neutre
 sw-tirage-vertical-a-la-barre-avec-prise-large
-sw-hyperextension-inversee-a-la-machine
 e380
 e270
 sw-squat-hack-a-la-barre
@@ -341,8 +330,6 @@ sw-balancement-avec-haltere
 sw-developpe-couche-larsen-avec-barre
 sw-squat-cosaque-avec-halteres
 sw-extension-des-triceps-a-la-poulie-haute-barre
-e259
-e371
 sw-curl-heracles
 e1266
 sw-developpe-epaules-avec-halteres-en-position-demi-genouillee
@@ -351,7 +338,6 @@ sw-ecarte-couche-incline-avec-halteres
 e85
 sw-extensions-a-la-poulie
 e263
-e372
 e61
 sw-tirage-a-la-poulie-haute-prise-inversee
 sw-rowing-vertical-a-la-barre-avec-prise-serree
@@ -360,7 +346,6 @@ sw-developpe-couche-decline
 sw-thruster-avec-barre
 sw-extension-des-triceps-a-la-barre-au-dessus-de-la-tete-en-position-debout
 e284
-e373
 sw-curl-araignee-avec-barre-ez
 sw-rowing-incline-avec-barre-poitrine-soutenue
 e47
@@ -369,11 +354,8 @@ sw-ecarte-couche-a-la-poulie
 e156
 sw-extension-triceps-katana
 e300
-e374
-e173
 e154
 e394
-e93
 sw-ecarte-a-la-poulie-haute-vers-basse-a-un-bras
 sw-fente-avec-barre
 sw-developpe-couche-decline-a-la-barre
@@ -1490,3 +1472,11 @@ e1254
 e1256
 e1255
 e1263
+e242 v=2
+e237 v=2
+sw-releve-de-bassin-unilateral-avec-haltere v=4
+sw-crunch-debout-a-la-poulie v=2
+sw-extension-de-la-hanche-a-la-machine-smith-2 v=2
+sw-curl-marteau-incline-avec-halteres v=2
+sw-curl-des-ischio-jambiers-en-position-couchee v=2
+sw-tirage-vertical-unilateral-a-la-poulie v=2

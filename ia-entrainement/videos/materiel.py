@@ -176,7 +176,8 @@ def tirage_une_main(f, d, m, p, q, E):
 # ---------------------------------------------------------------- barres, haltères, tapis
 def barre_libre(p, E, loin, milieu, pres, disques=((.545, .21), (.592, .21)), demi=.70, ep=.040):
     """Une barre chargée dans les deux poings : le côté loin de l'œil, entre les mains, le côté proche, chacun sur son calque."""
-    g0, g1 = p.prise[D][0], p.prise[G][0]; u = unit(g1 - g0); c = (g0 + g1) / 2; l = np.linalg.norm(g1 - g0) / 2; r = .0140; a = milieu.t["acier"]; s = -1 if E["pres"] == D else 1
+    g0, g1 = p.prise[D][0], p.prise[G][0]; u = unit(g1 - g0); c = (g0 + g1) / 2; l = np.linalg.norm(g1 - g0) / 2; u = p.lat * np.sign(u @ p.lat) if l < .21 and getattr(p, "lat", None) is not None and abs(u @ p.lat) > .8 else u      # mains serrées : la barre reste droite, même si un poing dessiné est un peu plus haut
+    r = .0140; a = milieu.t["acier"]; s = -1 if E["pres"] == D else 1
     def cote(t, o):      # o : vers le dehors ; la face visible des disques est celle du dehors si elle regarde l'œil
         ext = [lambda: t.tube(c + o * (disques[0][0] - .03), c + o * demi, .020, a)]; x = [(lambda q: (lambda: t.disque(c + o * q[0], o, q[1], ep, t.t["poids"], trou=False)))(q) for q in disques]; inte = [lambda: t.tube(c + o * l * .9, c + o * (disques[0][0] - .02), r, a, bouts=False), lambda: t.tube(c + o * (disques[0][0] - .045), c + o * (disques[0][0] - .02), .026, a)]
         for z in (inte + x + [lambda: t.tube(c + o * (disques[-1][0] + ep / 2), c + o * demi, .020, a)] if t.prof(c + o) > t.prof(c) else ext + x[::-1] + inte): z()

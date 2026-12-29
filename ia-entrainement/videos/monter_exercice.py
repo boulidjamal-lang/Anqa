@@ -93,6 +93,15 @@ def decalages(petites, voulus, c, e, v, poses):
             y=np.interp(np.arange(len(y)),np.where(ok)[0],y[ok]); y=np.array([np.median(y[max(0,t-3):t+4]) for t in range(len(y))]); g=np.exp(-.5*(np.arange(-6,7)/2.4)**2); R[:,i,j]=np.convolve(np.pad(y,6,mode="edge"),g/g.sum(),"valid")
     return R
 
+def etendue(petites, v, poses):
+    """Jusqu'où va vraiment son dessin (mètres : gauche, droite, bas, haut) : pieds, fesses ou cheveux dépassent parfois. Près de ses os seulement : pas les meubles que le modèle invente."""
+    fond=np.median(petites[:,:6].reshape(-1,3),0).astype(np.float32); H,L=petites.shape[1:3]; pt=lambda P: v.voir(P)[0][:2]; B=[]
+    for t in range(0,len(petites),2):
+        ys,xs=np.where(detourer(petites[t],fond)[1]*autour(poses[t],pt,v.e,H,L,True)>.5)
+        if len(ys): B.append((xs.min(),xs.max()+1,ys.max()+1,ys.min()))
+    if not B: return None
+    B=np.array(B,float); return (B[:,0].min()-v.ox)/v.e,(B[:,1].max()-v.ox)/v.e,(v.oy-B[:,2].max())/v.e,(v.oy-B[:,3].min())/v.e
+
 def reunir(calques, bord, bas):
     """Les calques, du fond vers l'œil -> une image RVBA. `bord` : la machine s'efface vers les bords de l'image ; `bas` : tout s'efface vers le bas."""
     H,L=calques[0][1].shape; va=np.zeros((H,L),np.float32); vc=np.zeros((H,L,3),np.float32)
@@ -112,6 +121,7 @@ def monter(nom):
     x0,x1,y0,y1=mt.SCENES[e.get("comme",nom)]; buste=e.get("buste")
     coupe=buste or nom in mt.BAS_SCENE      # le bas de l'image s'efface dans le fond : ses jambes n'y sont pas, ou ne disent rien du geste
     if coupe: y0=max(v.cadre[2]+.006,mt.BAS_SCENE.get(nom,0))
+    if (B:=etendue(petites,v,poses)): x0,x1,y1=min(x0,B[0]-.025),max(x1,B[1]+.025),max(y1,B[3]+.025); y0=y0 if coupe else min(y0,B[2]-.03)
     m=LARGE/(x1-x0); L=LARGE; H=round((y1-y0)*m/2)*2; k=m/v.e
     dec=decalages(petites,None,c,e,v,poses); print(nom,"poings : écart moyen",round(float(np.abs(dec).mean()*100),1),"cm, au plus",round(float(np.abs(dec).max()*100),1),"cm",flush=True)
     ct,st,cp,sp=np.cos(v.t),np.sin(v.t),np.cos(v.p),np.sin(v.p); droite=np.array([ct,0,st]); haut=np.array([st*sp,cp,-ct*sp])      # les axes de l'image, dans le monde

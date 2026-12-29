@@ -88,7 +88,7 @@ def _(l, n):
     if l[5] == "barre": return g_squat("cotes", .17, 1.0, 16, .12, talons=.045), tout(M_cales(), _hack_barre()), -118, 6, dict(vue="face") if False else {}
     if "smith" in n: return g_squat("dos", .16, 1.0, 6, .02), tout(M_smith(), M_barre_dos()), *SQ, {}
     r = "reverse" in n; return g_hack(devant=r), M_hack(devant=r), -56, 5, {}
-def _hack_barre(): return lambda f, d, m, p, q, E: barre_libre(__import__("exos").Pose(p.J, p.M, [(p.prise[i][0] * np.array([1, 1, 0]) + V(0, 0, -.16), *p.prise[i][1:]) for i in (D, G)]), E, m, m, m, ((.545, .205), (.592, .205)))
+def _hack_barre(): return lambda f, d, m, p, q, E: barre_libre(__import__("exos").Pose(p.J, p.M, [(p.prise[i][0] * np.array([1, 1, 0]) + V(0, 0, -.16), *p.prise[i][1:]) for i in (D, G)]), E, m, m, d, ((.545, .205), (.592, .205)))
 @regle(r"pistol|shrimp|skater squat|patrick step|poliquin step|peterson", "quadriceps")
 def _(l, n):
     if "jump" in n: return None
@@ -164,8 +164,8 @@ def _(l, n):
     if "lowbar" in n or "low bar" in n: k.update(penche=46, recul=.30)
     if t in ("devant-barre", "coupe", "au-dessus", "zercher", "epaules", "poignees"): k.setdefault("penche", 24 if t != "zercher" else 32); k.setdefault("recul", .20)
     if t == "tendus" and e == "poids_corps": k.setdefault("penche", 34)
-    if re.search(r"\bbox\b|bench$|to a? ?bench|squat to", n): mat.append(M_support("banc", y=.40, z=-.44, l=.34)); k.update(fond=1.0, recul=.36, penche=38)
-    if "pin" in n or "anderson" in n: mat.append(lambda f, d, m, p, q, E: [(f.tube(V(s * .78, 0, -.30), V(s * .78, 1.7, -.30), .032, f.t["cadre"]), f.tube(V(s * .78, 1.02, -.34), V(s * .78, 1.02, .30), .018, f.t["acier"])) for s in (-1, 1)])
+    if re.search(r"\bbox\b|bench$|to a? ?bench|squat to|bench front", n): mat.append(M_support("banc", y=.40, z=-.44, l=.34)); k.update(fond=1.0, recul=.36, penche=38)
+    if re.search(r"\bpins?\b|anderson", n): mat.append(lambda f, d, m, p, q, E: [(f.tube(V(s * .78, 0, -.30), V(s * .78, 1.7, -.30), .032, f.t["cadre"]), f.tube(V(s * .78, 1.02, -.34), V(s * .78, 1.02, .30), .018, f.t["acier"])) for s in (-1, 1)])
     if "jump" in n or n == "dumbbell jump": k.update(saut=.26, fond=1.12); t = "tendus" if e == "poids_corps" else t
     if "wall" in n: mat += [M_support("mur", z=-.46), lambda f, d, m, p, q, E: f.disque((p.J[8] + p.J[11]) / 2 + V(0, .20, -.27), _vers_oeil(f), .19, .004, (150, 168, 158), trou=False)]; k.update(penche=2, recul=.02, fond=1.0)
     if "stepbox" in n: mat += [lambda f, d, m, p, q, E: [f.boite(V(s * .36, .09, .03), GA, HAUT, AVANT, (.12, .09, .20), f.t["cadre2"]) for s in (-1, 1)]]; k.update(talons=.18)
@@ -176,9 +176,9 @@ def _(l, n):
     if t == "poignees": ch = M_ceinture() if "belt" in n else _barre_securite()
     if "landmine" in n: ch = M_landmine((0, .04, 1.55), .06)
     if e == "poulie": ch = M_poulie((0, .14, .95), "v")
-    if e == "poids_corps" and t not in ("sangles",): ch = M_coupe() if "goblet" in n else None
+    if e == "poids_corps" and t not in ("sangles", "zercher"): ch = M_coupe() if "goblet" in n else None
     if "trap bar" in n: return g_souleve(.17, .33, .62, -.22, 38, (.02, .02), .3, "neutre") if "jump" not in n else (lambda c, q: g_souleve(.17, .33, .62, -.22, 38, (.02, .02), .3, "neutre")(c, q)), M_trap(), 38, 6, {}
-    g = g_squat(t, **k); return (g if not re.search("pause|hold", n) or True else g), tout(*mat, ch), tour, pl, {}
+    g = g_squat(t, **k); return (g if n != "zercher squat hold" else lambda c, q: g(c, .94 + .06 * q)), tout(*mat, ch), tour, pl, {}
 def _barre_securite(): return lambda f, d, m, p, q, E: (lambda c: (barre_libre(__import__("exos").Pose(p.J, p.M, [(c + GA * s * .2, GA, HAUT, AVANT) for s in (-1, 1)]), E, f, f, m, ((.545, .21), (.592, .21))), [m.tube(c + GA * s * .13, p.prise[D if s < 0 else G][0], .020, m.t["coussin"]) for s in (-1, 1)]))(p.J[1] + p.dos * .045 - p.dev * .085)
 def M_charge_entre(e):
     def x(f, d, m, p, q, E):
@@ -318,7 +318,7 @@ def M_curl_debout():
 @regle(r"hip thrust|glute bridge|butt lift|bridge$|hip lift|glute drive|hip raise$|hip extension with bands|frog pump|glute bridge.*(walkout|march)|bridge on bench|stability ball hip bridge", "fessiers quadriceps abdos ischios")
 def _(l, n):
     e = l[5]; u = re.search("single", n); banc = re.search("thrust|on bench", n) and "kneeling" not in n
-    if "kneeling" in n: return g_squat_genoux(), (tout(M_smith() if "smith" in n else None, M_barre_dos()) if e in ("barre", "machine") else (lambda f, d, m, p, q, E: m.tube((p.J[8] + p.J[11]) / 2 + p.dev * .10, V(0, .5, -1.05), .010, ROUGE, reflet=False))), -134 if e in ("barre", "machine") else -108, 5, {}
+    if "kneeling" in n: return g_squat_genoux(), (tout(M_smith() if "smith" in n else None, M_barre_dos()) if e in ("barre", "machine") else (lambda f, d, m, p, q, E: m.tube((p.J[8] + p.J[11]) / 2 + p.dev * .10, V(0, .5, -1.05), .010, ROUGE, reflet=False)) if e == "elastique" else M_support("tapis", z0=-.72, z1=.52, l=.34)), -134 if e in ("barre", "machine") else -108, 5, {}
     if "side plank" in n or "bent-knee" in n: return None
     ch = M_hanches("barre" if e == "barre" or "smith" in n else "haltere" if e == "haltere" else "kettle" if e == "kettlebell" else "bande" if e == "elastique" else "disque" if "weighted" in n else None)
     if banc or e == "machine": return (X_.hip_thrust if e in ("barre", "machine") else g_pont(True, bool(u))), tout(M_banc_travers(), M_smith_hanches() if "smith" in n else M_machine_hanches() if e == "machine" else None, ch if "smith" in n or e != "machine" else None), -97, 2, {}

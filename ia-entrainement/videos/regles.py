@@ -23,7 +23,7 @@ def regle_de(l):
     """Le rang de la règle qui décrit cette ligne."""
     n = l[2].lower(); return next((k for k, (motif, mus, eq, f) in enumerate(R) if motif.search(n) and (mus is None or l[3] in mus) and (eq is None or l[5] in eq) and (lambda r: r is not None and r[0] is not None)(f(l, n))), len(R))
 # les angles (tour, plongee) corrigés après avoir vu la vidéo : le muscle qui travaille ne se voyait pas (« face » en troisième : ne pas passer derrière, le dossier cacherait tout)
-ANGLES = {"e420": (-82, 2), "e108": (-106, 8), "e313": (-106, 8), "e103": (24, 9, "face"), "sw-abduction-de-la-hanche-assis": (24, 9, "face"), "sw-roulement-des-fessiers": (-118, 11), **{i: (118, 24) for i in ("sw-coquilles-avec-bande-elastique-en-position-allongee", "sw-coquille-en-decubitus-lateral", "e1009", "e1032", "e1033")},
+ANGLES = {"e108": (-106, 8), "e313": (-106, 8), "e103": (24, 9, "face"), "sw-abduction-de-la-hanche-assis": (24, 9, "face"), "sw-roulement-des-fessiers": (-118, 11), **{i: (118, 24) for i in ("sw-coquilles-avec-bande-elastique-en-position-allongee", "sw-coquille-en-decubitus-lateral", "e1009", "e1032", "e1033")},
           "sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc": (-142, 20)}
 def charger(ids=None, sauf=()):
     """Inscrit les exercices de la bibliothèque qu'une règle sait décrire. -> ceux qui restent"""

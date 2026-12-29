@@ -29,6 +29,8 @@ Les 1 540 exercices sont décrits. Quarante ont leur formule à eux (`exos.py`, 
 - `verifier_familles.py [id…]` : rien sous le sol, pas de coude ni de main qui se retourne d'une image à l'autre. `voir_familles.py 1900 planche.png "/motif du nom/"` : début, milieu et fin, pour l'œil.
 - `verifier_noms.py` : chaque geste comparé à son nom anglais (assis, incliné, un bras, corde…). `verifier_membres.py` : genoux qui plient du mauvais côté, membres sous le sol.
 - `ANGLES` (dans `regles.py`) : les angles de vue corrigés à la main, après avoir vu la vidéo. Quand le muscle qui travaille ne se voit que de dos, `familles.inscrire` passe derrière tout seul ; ce que le corps cache alors n'est pas demandé au modèle (`exos.Vue.cache`).
+- Les noms qui tombaient dans une règle trop large (rowing renégat, pompes superman, cobra, jack…, étirements) ont leur propre geste à la fin de `regles_poses.py` (`revu`, `pareil`), d'après les consignes écrites de l'app. Toute la bibliothèque se relit en croquis avec `voir_familles.py`.
+- Le cadre de la vidéo compte la chair (`Vue.chair` : fesses, dos, cheveux, semelles), et l'image de l'app s'élargit jusqu'au dessin (`monter_exercice.etendue`).
 - Allongé, le modèle inventait un autre homme : `corps_encre.reference(couche=±90)` lui montre le personnage déjà couché. Ce qu'il invente quand même (un tabouret, des taches) est effacé à l'assemblage (`sans_objet`, `sans_taches`).
 - `memes_gestes.tsv` : les exercices en double, qui prennent la vidéo de l'autre.
 

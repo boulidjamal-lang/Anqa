@@ -409,14 +409,24 @@ class Vue:
     """La caméra d'un exercice : tourne autour du personnage, un peu en plongée ; perspective douce. `voir` rend des pixels de l'image du bonhomme."""
     def cadrer(s, e, c):
         """Ce que l'image montre, en mètres : tout le geste, avec la place de la chair autour des os ; « buste » : coupé en haut des cuisses."""
-        X, Y, bas = [], [], []
+        X, Y, bas, CX, CY = [], [], [], [], []
         for q in np.linspace(0, 1, 9):
             p = e["geste"](c, q); a = s.camera(p.J); g = s.d / (s.d - a[:, 2]); x, y = a[:, 0] * g, s.cy + a[:, 1] * g; bas.append(min(y[8], y[11]))
             k = [i for i in range(20) if not (e.get("buste") and i in (9, 10, 12, 13, 18, 19))]; X += list(x[k]); Y += list(y[k] + np.array([.24 if i == 0 else .03 for i in k]))
             if getattr(p, "tete", None) is not None:      # le haut du crâne : penché ou couché, il dépasse de côté
                 h = (p.J[16] + p.J[17]) / 2 - p.tete + p.regard * .005; h = h / max(np.linalg.norm(h), 1e-6); a = s.camera(p.tete + h * .235); g = s.d / (s.d - a[:, 2]); X += list(a[:, 0] * g); Y += list(s.cy + a[:, 1] * g)
             for m in p.M: a = s.camera(m); g = s.d / (s.d - a[:, 2]); X += list(a[:, 0] * g); Y += list(s.cy + a[:, 1] * g + .04); bas.append(min(s.cy + a[:, 1] * g) + .02)
-        return min(X) - .12, max(X) + .12, (min(bas) - .11 if e.get("buste") else min(Y) - .13), max(Y) + .02
+            a = s.camera(s.chair(p, e.get("buste"))); g = s.d / (s.d - a[:, 2]); CX += list(a[:, 0] * g); CY += list(s.cy + a[:, 1] * g)
+        return min(min(X) - .15, min(CX) - .05), max(max(X) + .15, max(CX) + .05), (min(bas) - .11 if e.get("buste") else min(min(Y) - .14, min(CY) - .05)), max(max(Y) + .045, max(CY) + .05)
+    @staticmethod
+    def chair(p, buste=False):
+        """Là où la chair dépasse le plus des os : fesses, dos, poitrine, ventre, cheveux, talons, semelles et bout des pieds."""
+        b, n = (p.J[8] + p.J[11]) / 2, p.J[1]; k = [n - p.dos * .06 - p.dev * .14, n - p.dos * .15 + p.dev * .17, b + p.dos * .28 - p.dev * .125]
+        if getattr(p, "tete", None) is not None: k.append((p.J[16] + p.J[17]) / 2 - p.regard * .13)      # l'arrière du crâne
+        if not buste:
+            k += [b - p.dev * .175 - p.dos * .02, b - p.dev * .16 + p.dos * .12, b + p.dev * .13]
+            for i, t in ((10, 19), (13, 18)): u = p.J[t] - p.J[i]; u = u / max(np.linalg.norm(u), 1e-6); j = p.J[i] - p.J[i - 1]; k += [p.J[t] + u * .055, p.J[i] - u * .075, p.J[i] + j / max(np.linalg.norm(j), 1e-6) * .10]
+        return np.array(k)
     def __init__(s, e, c, px=236000):
         s.t, s.p, s.d, s.cy = rad(e["tour"]), rad(e["plongee"]), 4.6, 1.; s.cache, s.c = e.get("cache", True if e.get("vue") == "dos" else "entieres"), c
         for _ in range(3): x0, x1, y0, y1 = s.cadrer(e, c); s.cy = (y0 + y1) / 2

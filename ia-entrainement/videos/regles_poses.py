@@ -425,3 +425,160 @@ for k, h, z in zip(WB, (-.16, -.16, 0), (.10, .10, .10)): a = list(k["aD"]); a[1
 ex("Wall Ball|Wall Ball Shot", WB, tout(MUR(.95), lambda f, d, m, p, q, E: m.disque((p.prise[D][0] + p.prise[G][0]) / 2 + V(0, .05, .03), _vers_oeil(m), .150, .004, (150, 168, 158), trou=False)), -58, 4, avant=True, images=41)
 ex("Dip Shrugs", [ISH(.062), ISH(-.012)], M_support("dips"), 146, 4, vue="dos", avant=True)
 ex("Band Pass Through Shoulders", [DE(1, .13, aD=("b", -.36, .30, .24, (-.3, -.3, 1), (0, -1, 0), (-.4, .6, .2))), DE(1, .13, aD=("b", .45, .02, .30, (-.2, -.2, 1), (0, 1, 0), (1, 0, .3))), DE(1, .13, aD=("b", -.28, -.36, .28, (-.2, -.2, 1), (0, 1, 0), (-.6, -.5, .2)))], M_bande_mains(), -36, 5, avant=True)
+
+# ================================================================ revus d'après les consignes de l'app : ces noms tombaient dans une règle trop large
+def revu(noms, K, mat=None, tour=-60, pl=11, **k): ex(noms, K, mat, tour, pl, avant=True, **k)
+def pareil(noms, modele, mat=None, vue=None, **o):
+    """Ces exercices se montrent comme un autre de la bibliothèque (son nom anglais), avec son matériel ou un autre."""
+    def f(l, n):
+        import regles; m = next(x for x in regles.ligne(None).values() if x[2].strip().lower() == modele.lower()); g, t, tour, pl, k = regles.decrire(m); tour, pl = vue or (tour, pl); return g, mat or t, tour, pl, dict(k, **o)
+    R.insert(0, (re.compile("^(?:" + "|".join(re.escape(x.strip().lower()) for x in noms.split("|")) + ")$"), None, None, f))
+def membres(p, c, bras=(None, None), jambes=(None, None)):
+    """Une pose dont on remplace un bras (poignet, sens du coude, paume, doigts) ou une jambe (cheville, sens du genou, pointe)."""
+    J = p.J.copy(); M, P = list(p.M), list(p.prise)
+    for i in (D, G):
+        if bras[i] is not None:
+            w, pole, n, do = bras[i]; ep = J[2 + 3 * i]; v = w - ep; l = np.linalg.norm(v); m = (c.bras + c.avantbras) * .9985; w = ep + v / l * m if l > m else w; co = deux_os(ep, w, c.bras, c.avantbras, np.asarray(pole, float)); do = unit(w - co) if do is None else unit(do); n = unit(n - (n @ do) * do); pouce = np.cross(do, n) * (1 if i == D else -1)
+            J[3 + 3 * i], J[4 + 3 * i] = co, w; M[i] = poing(w, do, n, pouce, c.k); P[i] = (w + c.k * (do * .076 + n * .030), pouce, do, n)
+        if jambes[i] is not None: ch, pole, to = jambes[i]; J[9 + 3 * i] = deux_os(J[8 + 3 * i], ch, c.femur, c.tibia, np.asarray(pole, float)); J[10 + 3 * i] = ch; J[19 if i == D else 18] = ch + unit(to) * c.pied
+    r = Pose(J, M, P); [setattr(r, k, getattr(p, k)) for k in ("tete", "regard", "lat", "dos", "dev")]; return r
+
+# ---- rowing renégat : en planche sur deux haltères, un coude monte, puis l'autre ; et sur un banc, la jambe opposée tendue
+def RENE(s, y=.105, ye=.640):
+    n = NZ(ye); sol = ("m", -.20, y, n + .015, (-.45, .15, -1), (1, 0, 0), (0, -1, 0)); haut = ("m", -.245, ye - .15, n - .27, (-.35, 1, -.55), (1, 0, 0), (0, -1, 0)); return PL(ye, jD=(0, 12, .5, 6), aD=haut if s < 0 else sol, aG=miroir(haut if s > 0 else sol))
+revu("Renegade Row|Alternate Renegade Row", [RENE(-1), RENE(0), RENE(1)], tout(SOLP, M_halteres()), -52, 13); revu("Kettlebell Renegade Row", [RENE(s, .245, .775) for s in (-1, 0, 1)], tout(SOLP, M_kettles()), -52, 13)
+def BDR(q): y = .46; k = S((0, .496 + y, 0), 80, (80, 3, 88, 62), (-9, 2, 4, 40), aG=("m", .10, .045 + y, .52, (.45, .15, -1), (0, -1, 0), (-.08, 0, 1)), tt=-14); k["aD"] = ("m", -.24, .50, .47, (-.3, .5, -1), (1, 0, 0), (0, -1, 0)) if q == 0 else ("m", -.25, .87, .19, (-.35, 1, -.55), (1, 0, 0), (0, -1, 0)); return k
+revu("Dumbbell Bird Dog Row", [BDR(0), BDR(1)], tout(M_banc_plat(.46, -.62, .74, .16), M_halteres(seul=D)), -62, 9)
+
+# ---- étirements
+pareil("Rear Deltoid Stretch", "Cross-Body Shoulder Stretch"); pareil("Band Warm-Up Dynamic Shoulder Stretch", "Banded Shoulder Stretch"); pareil("Banded Calf Stretch", "Banded Hamstring Stretch")
+CBS = [DE(1, .13, aD=("b", -.07, .36, -.22, (-.3, .6, .6), (0, -1, 0), (0, .2, -1)), aG=(3, 6, 8)), DE(1, .13, aD=("b", -.05, .22, -.36, (-.3, .6, .5), (0, -1, 0), (0, .1, -1)), aG=(3, 6, 8))]
+revu("Banded Rear Delt Stretch", CBS, tout(lambda f, d, m, p, q, E: f.tube(V(1.15, 0, .16), V(1.15, 1.75, .16), .032, f.t["cadre"]), M_bande((1.15, 1.40, .16), une=D)), 14, 4)
+revu("Banded Adductor Stretch", [BIS(84, 6), BIS(70, 58)], tout(TPY, M_bande_pied()), -28, 26)
+def ADB(y, x): return S((x, y, 0), 1, ("p", x - .09 - math.sqrt(.838 ** 2 - (y - .52) ** 2), .52, 0, (0, .3, 1), (-.25, .9, .35)), ("p", .13, CH, 0, (.35, 0, 1), (.35, -.35, .9)), aD=("b", -.42, .06, .18, (.1, -.4, 1), (0, 0, -1), (-.7, .4, -.4)))
+revu("Bench Adductor Stretch", [ADB(.86, .04), ADB(.72, -.02)], lambda f, d, m, p, q, E: (f.coussin(V(-.86, .425, 0), GA, AVANT, HAUT, (.15, .50, .036)), [(f.tube(V(-.86, .40, z), V(-.86, .04, z), .026, f.t["cadre"]), f.tube(V(-1.02, .03, z), V(-.70, .03, z), .026, f.t["cadre2"])) for z in (-.38, .38)]), 16, 6)
+def PFW(y, t, z=-.16): return S((0, y, z), t, ("p", -.27, CH, 0, (-.8, .3, 1), (-.45, -.3, .85)), aD=("m", -.30, .11, .13, (-.6, .2, -.4), (.3, -.6, -.7), (.2, -.8, .5)))
+revu("Deep Squat to Wide Fold with Foot Hold", [PFW(.31, 58), PFW(.60, 100), PFW(.86, 146)], None, -44, 8)
+BCS = lambda a, t: GN(a, t, ("m", -.24, .475, -.385, (-.35, .4, -1), (0, -1, 0), (-.2, 0, -1)), tt=6)
+revu("Bench Chest Stretch", [BCS(-14, 0), BCS(-32, 13)], tout(M_support("tapis", z0=-.62, z1=.40, l=.34), lambda f, d, m, p, q, E: (f.coussin(V(0, .425, -.50), GA, AVANT, HAUT, (.52, .145, .036)), [(f.tube(V(s * .40, .40, -.50), V(s * .40, .04, -.50), .026, f.t["cadre"]), f.tube(V(s * .40, .03, -.66), V(s * .40, .03, -.34), .026, f.t["cadre2"])) for s in (-1, 1)])), -58, 7, mains="ouvertes")
+
+# ---- hanches et gainage
+def g_recul(c, q): return g_poses(S((0, .935, -.06), 10, ("p", -.10, .085, -.03), (16, 2, 10, 10), aD=("m", -.13, 1.08, .40, (-.6, -1, -.2), (0, -.2, 1), (0, 1, .3)), cou=.45), S((0, .935, -.06), 16, ("p", -.10, .085, -.03), (-32, 3, 5, 25), aD=("m", -.13, 1.08, .40, (-.6, -1, -.2), (0, -.2, 1), (0, 1, .3)), cou=.45))(c, q)
+M_montant = lambda z=.48: lambda f, d, m, p, q, E: ([f.tube(V(s * .13, 0, z), V(s * .13, 1.78, z), .026, f.t["cadre"]) for s in (-1, 1)], f.tube(V(-.13, 1.76, z), V(.13, 1.76, z), .026, f.t["cadre"]), f.tube(V(-.34, .03, z), V(.34, .03, z), .028, f.t["cadre2"]))
+revu("Leg Lift", g_recul, M_montant(), -112, 5); revu("Hip Extension with Bands", g_recul, tout(M_montant(), lambda f, d, m, p, q, E: (lambda k: (f.tube(V(.13, .12, .48), k, .0085, ROUGE, reflet=False), m.tube(k - GA * .05, k + GA * .05, .016, ROUGE, reflet=False)))(p.J[13] + V(0, .03, 0))), -112, 5)
+def M_bande_bassin():
+    def x(f, d, m, p, q, E):
+        b = (p.J[8] + p.J[11]) / 2 + p.dev * .135; [f.tube(V(s * .46, .05, b[2]), b + GA * s * .15, .0085, ROUGE, reflet=False) if (s == 1) != (E["pres"] == G) else m.tube(V(s * .46, .05, b[2]), b + GA * s * .15, .0085, ROUGE, reflet=False) for s in (-1, 1)]; m.tube(b - GA * .15, b + GA * .15, .0085, ROUGE, reflet=False)
+        for s in (-1, 1): t = f if (s == 1) != (E["pres"] == G) else m; haltere((V(s * .46, .062, b[2]), AVANT, HAUT, GA), t, t, .062)
+    return x
+pareil("Hip Lift with Band", "Glute Bridge", tout(M_support("tapis", z0=-.98, z1=.66), M_bande_bassin()))
+revu("Plank Alternating Leg Lift", [PL(jD=(-16, 1.5, .5, 35), jG=(0, 1.5, .5, 6)), PL(), PL(jG=(-16, 1.5, .5, 35))], SOLP, *PV, **O_); revu("Side Plank Hip Abduction", [COT(HB0), COT(HB0, 34)], SOLC, -66, 9)
+def EXB(t): return S((0, .715, -.10), t, ("p", -.17, .115, -.67, (0, -1, .3), (0, -.8, .6)), aD=("b", -.03, .205, .075, (-.6, -.6, .8), (0, 0, -1), (1, .2, 0)), tt=-8)
+revu("Weighted Ball Hyperextension", [EXB(106), EXB(70)], tout(M_balle(.30, c=(0, .305, .10)), M_coupe("disque")), -60, 8)
+def HRS(b, t): return S(b, t, ("p", -.11, b[1] + .795, .03, (-.05, .2, 1), (0, .1, -1)), aD=("m", -.19, .47, -.02, (-1, .1, -.6), (1, 0, 0), (0, 0, 1)), tt=6)
+def M_smith_pieds():
+    def x(f, d, m, p, q, E):
+        k = (p.J[10] + p.J[13]) / 2; y, z = k[1] + .10, k[2] - .07; [f.tube(V(s * .80, 0, z), V(s * .80, 2.12, z), .034, f.t["cadre"], bouts=False) for s in (-1, 1)]; [f.tube(V(s * .80, .03, z - .38), V(s * .80, .03, z + .38), .030, f.t["cadre2"]) for s in (-1, 1)]; f.tube(V(-.80, 2.12, z), V(.80, 2.12, z), .032, f.t["cadre"])
+        m.tube(V(-.88, y, z), V(.88, y, z), .0150, m.t["acier"]); [((m if (s == 1) == (E["pres"] == G) else f)).disque(V(s * k_, y, z), GA, .17, .042, f.t["poids"]) for s in (-1, 1) for k_ in (.60, .645)]
+    return x
+revu("Smith Machine Hip Raise", [HRS((0, .565, 0), -90), HRS((0, .69, -.02), -104)], tout(M_banc_plat(.46, -.86, .16, .15), M_smith_pieds()), -62, 7)
+LFR = lambda k_, y=.555: Z(0, (4, 2, 3, 40) if k_ == 0 else (118, 3, 122, 25), aD=("b", .13, -.02, .115, (.6, .2, 1), (0, 0, -1), (.3, -.8, 0)), y=y if k_ == 0 else y + .035)
+revu("Bench Leg Pull-In", [LFR(0), LFR(1)], M_banc_plat(.46, -.98, .12), -66, 9)
+KEN = lambda k_: S((0, .112, 0), 86, (-4, 3, 6, 45) if k_ == 0 else (-4, 3, 112, 25), aD=("m", -.17, .05, .62, (-1, .1, -.2), (0, -1, 0), (.75, 0, .6)), tt=-10)
+def M_poulie_chevilles(z=-1.32):
+    def x(f, d, m, p, q, E): P = V(0, .14, z); K = (p.J[10] + p.J[13]) / 2; [m.tube(p.J[10 + 3 * i] - GA * .05, p.J[10 + 3 * i] + GA * .05, .032, (70, 66, 62)) for i in (D, G)]; c = _course(P, K, E, "c"); m.cable([K, P]); colonne(f, 0, z - .28, c, haut=1.7); f.tube(V(0, .14, z - .26), P, .020, f.t["cadre2"]); poulie(f, P)
+    return x
+revu("Cable Leg Curl", [KEN(0), KEN(1)], tout(M_support("tapis", z0=-1.02, z1=.92, l=.33), M_poulie_chevilles()), -66, 11)
+
+# ---- poignets sur un banc : à genoux, les avant-bras posés, les mains dépassent
+def g_poignets_banc(prise):
+    def g(c, q):
+        b = P_genoux(c); dos, dev = _buste(46); a = rad(-26); b.update(bassin=V(0, .055 + c.femur * math.cos(a), c.femur * math.sin(a)), dos=dos, dev=dev)
+        def f(i, X, ep): t = mel(-46, 42, q); w = V(X[0] * .17, .545, ep[2] + .43); u = unit(AVANT * cs(t) + HAUT * sn(t)); n = unit(HAUT * cs(t) - AVANT * sn(t)); return w, BAS + X * .15 - AVANT * .3, n if prise == "sup" else -n, u
+        return mains(c, b, f, cou=.35, tete=rad(8))
+    return g
+M_banc_genoux = lambda f, d, m, p, q, E: (lambda z: (f.coussin(V(0, .470, z), GA, AVANT, HAUT, (.50, .140, .036)), [(f.tube(V(s * .38, .44, z), V(s * .38, .04, z), .026, f.t["cadre"]), f.tube(V(s * .38, .03, z - .16), V(s * .38, .03, z + .16), .026, f.t["cadre2"])) for s in (-1, 1)]))((p.J[4] + p.J[7])[2] / 2 - .165)
+for pr_, no_ in (("pro", "Palms-Down"), ("sup", "Palms-Up")):
+    revu(f"{no_} Dumbbell Wrist Curl Over A Bench", g_poignets_banc(pr_), tout(M_banc_genoux, M_halteres()), -56, 9); revu(f"{no_} Wrist Curl Over A Bench|{no_} Barbell Wrist Curl Over A Bench", g_poignets_banc(pr_), tout(M_banc_genoux, M_barre(.110, .38, .50)), -56, 9)
+
+# ---- bras, épaules, pectoraux
+pareil("Bradford/Rocky Presses", "Barbell Bradford Press"); pareil("Chair Squat", "Smith Chair Squat"); pareil("Band Hip Abduction", "Seated Band Hip Abduction"); pareil("Barbell Reverse Grip Forearm Curl", "EZ-Bar Reverse Grip Biceps Curl"); pareil("Cable Rope Rear-Delt Rows", "Seated Face Pull"); pareil("Elevated Cable Rows", "Seated Cable Row")
+revu("Band High Anchor Wide Row", g_rowing("debout:8", .42, "pro", (.13, .15), dir0=(.42, .90), coude=.9), tout(lambda f, d, m, p, q, E: (f.tube(V(0, 0, 1.30), V(0, 2.12, 1.30), .034, f.t["cadre"]), f.tube(V(-.30, .03, 1.30), V(.30, .03, 1.30), .028, f.t["cadre2"])), M_bande((0, 1.95, 1.28))), -122, 5)
+def g_antigravite(c, q):
+    b = P_ventre(c, 35); f = lambda i, X, ep: (mel(ep + AVANT * .23 + X * .13 - HAUT * .06, ep + (AVANT + X * .10) * L_(c) * .985, q), X * .9 + BAS * .4 - AVANT * .2, BAS, AVANT); return mains(c, b, f, cou=.5, tete=rad(4))
+revu("Anti-Gravity Press", g_antigravite, tout(M_banc_ventre(35), M_barre(.110, .42, .54)), -62, 8)
+def g_hausse_incline(c, q):
+    av = mel(-.025, .075, q); b = P_allonge(c, 32); f = lambda i, X, ep: (ep + X * .10 + HAUT * L_(c) * .985, BAS + X * .3, AVANT, None); return mains(c, b, f, ep=((0, av), (0, av)), tete=rad(4), cou=.12)
+revu("Barbell Incline Shoulder Raise", g_hausse_incline, tout(M_banc(32), M_barre(.135, .56, .70)), -62, 13)
+def M_banc_front():
+    def x(f, d, m, p, q, E): t = (p.J[14] + p.J[15]) / 2 * .5 + p.J[0] * .5 + p.regard * .10; u = unit(V(0, .30, 1.)); f.coussin(t + V(0, -.045, .10), GA, u, unit(np.cross(GA, u)) * -1, (.14, .20, .034)); f.tube(t + V(0, -.09, .14), V(0, .05, t[2] + .26), .028, f.t["cadre"]); f.tube(V(0, .05, t[2] - .06), V(0, .05, t[2] + .62), .028, f.t["cadre2"]); [f.tube(V(-.24, .04, t[2] + z), V(.24, .04, t[2] + z), .026, f.t["cadre2"]) for z in (-.04, .60)]
+    return x
+pareil("Bent Over Dumbbell Rear Delt Raise With Head On Bench", "Bent Over Dumbbell Lateral Raise", tout(M_banc_front(), M_halteres()))
+def g_jambes_levees(g):
+    def h(c, q): p = g(c, q); return membres(p, c, jambes=[(p.J[8 + 3 * i] + HAUT * c.femur * .985 + AVANT * (.07 + c.tibia * .99) + HAUT * .02, HAUT + AVANT * .2, HAUT * .75 + AVANT * .65) for i in (D, G)])
+    return h
+def _pull_leve(l, n):
+    import regles; m = next(x for x in regles.ligne(None).values() if x[2].strip().lower() == "dumbbell pullover"); g, t, tour, pl, k = regles.decrire(m); return g_jambes_levees(g), t, tour, pl, k
+R.insert(0, (re.compile("^dumbbell pullover with legs raised$"), None, None, _pull_leve))
+def BWF(x, ye, zm=NZ(.66) + .015): return PL(ye, jD=(0, 8, .5, 6), aD=("m", -x, .165, zm, (-.6, .3, -.7), (1, 0, 0), (0, -1, 0)))
+def M_deux_barres():
+    def x(f, d, m, p, q, E):
+        for i in (1 - E["pres"], E["pres"]): t = m if i == E["pres"] else f; g = p.prise[i][0]; g = V(g[0], .115, g[2]); t.tube(g - AVANT * .62, g + AVANT * .62, .0145, t.t["acier"]); [t.disque(g + AVANT * k, AVANT, .115, .036, t.t["poids"]) for k in ((-.42, -.46, .42, .46) if t.prof(g + AVANT) > t.prof(g) else (.46, .42, -.42, -.46))]
+    return x
+revu("Bodyweight Flyes", [BWF(.13, .69), BWF(.60, .47)], tout(M_support("tapis", z0=-.18, z1=1.95, l=.72), M_deux_barres()), -46, 15)
+def g_sangles_pecs(ecarte):
+    """Face au sol, penché, les mains dans les sangles : les bras s'ouvrent (écarté), ou les coudes se plient (développé)."""
+    def g(c, q):
+        a = rad(mel(38, 56, q)); dos = AVANT * math.sin(a) + HAUT * math.cos(a); dev = AVANT * math.cos(a) - HAUT * math.sin(a); P = V(0, .11, -.70); b = P + dos * (c.femur + c.tibia - .002); S_ = dict(bassin=b, dos=dos, dev=dev, chev=[P + X * .09 for X in COTE], genoux=[AVANT, AVANT]); po, co, pa = [], [], []
+        for i in (D, G):
+            X = COTE[i]; ep = bras_de(c, S_, i); L = L_(c) * .985; w0 = ep + unit(dev - X * .12) * L
+            if ecarte: t = rad(mel(-6, 74, q)); w = ep + unit(dev * math.cos(t) + X * math.sin(t)) * L * mel(1, .97, q); co.append(X * .5 + BAS * .3 - dev * .6); pa.append(unit(-X * math.cos(t) + dev * math.sin(t)))
+            else: w = mel(w0 + X * .05, ep + X * .19 + dev * .13 - dos * .10, q); co.append(X * .8 - dos * .5 - dev * .2); pa.append(-dos * .2 + dev)
+            po.append(w)
+        return figure(c, poignets=po, coudes=co, paumes=pa, pointes=[unit(AVANT * .8 - HAUT * .5) * c.pied] * 2, tete=rad(-8), cou=.1, **S_)
+    return g
+revu("Suspension Chest Fly", g_sangles_pecs(True), M_sangles(2.30, -.10, .14), -48, 4); revu("Suspension Chest Press", g_sangles_pecs(False), M_sangles(2.30, -.10, .14), -58, 4)
+def g_triceps_barre(c, q):
+    """Penché sur une barre fixe : les coudes se plient, la tête passe sous la barre."""
+    a = rad(mel(37, 51, q)); dos = AVANT * math.sin(a) + HAUT * math.cos(a); dev = AVANT * math.cos(a) - HAUT * math.sin(a); P = V(0, .11, -1.02); b = P + dos * (c.femur + c.tibia - .002); H = V(0, .86, .26); S_ = dict(bassin=b, dos=dos, dev=dev, chev=[P + X * .08 for X in COTE], genoux=[AVANT, AVANT]); po, co, pa, do = [], [], [], []
+    for i in (D, G): X = COTE[i]; po.append(H + X * .17 + V(0, .07, -.02)); co.append(BAS + X * .25 - AVANT * .1); pa.append(unit(BAS * .5 + AVANT)); do.append(None)
+    return figure(c, poignets=po, coudes=co, paumes=pa, doigts=do, pointes=[unit(AVANT * .8 - HAUT * .5) * c.pied] * 2, tete=rad(6), cou=.05, **S_)
+revu("Body Tricep Press", g_triceps_barre, lambda f, d, m, p, q, E: (lambda h: (m.tube(V(-.70, h[1], h[2]), V(.70, h[1], h[2]), .0150, m.t["acier"]), [(f.tube(V(s * .62, 0, h[2] + .05), V(s * .62, 1.75, h[2] + .05), .032, f.t["cadre"]), f.tube(V(s * .62, .03, h[2] - .30), V(s * .62, .03, h[2] + .40), .028, f.t["cadre2"])) for s in (-1, 1)]))((p.prise[D][0] + p.prise[G][0]) / 2), -58, 4)
+
+# ---- pompes : chacune son geste, pas la pompe ordinaire
+PB = lambda x=.25, z=0., n=NH: ("m", -x, .045, n + .015 + z, (-.75, .45, -.75), (0, -1, 0), (.05, 0, 1)); BASSE = lambda **k: PL(.215, **{**dict(aD=PB(), tt=-16), **k}); VERTE = lambda **k: PL(**{**dict(aD=PB(.225)), **k})
+VOL = lambda y, aD, **k: PL(y, yc=y - .07, jD=k.pop("jD", (-3, 5, 2, 50)), aD=aD, **k)
+revu("Superman Push-Up", [BASSE(), VERTE(), VOL(.62, (172, 9, 3, 0, -90))], SOLP, *PV, temps=[0, .5, 1], **O_)
+CLAP = lambda y, x, h: PL(y, aD=("m", -x, h, NZ(y) + .05, (-.9, .2, -.4), (1, 0, 0) if x < .1 else (0, -1, 0), (0, -.35, .94)), tt=-18)
+revu("Clap Push-Up|Clap Push-Ups", [BASSE(), VERTE(), CLAP(.74, .02, .40)], SOLP, *PV, temps=[0, .5, 1], **O_); revu("Plyometric Push-Up", [BASSE(), VERTE(), CLAP(.70, .235, .20)], SOLP, *PV, temps=[0, .55, 1], **O_)
+revu("Clock Push-Up", [BASSE(lacet=-13), CLAP(.66, .235, .16), BASSE(lacet=13)], M_support("tapis", z0=-.18, z1=1.62, l=.62), -46, 17, **O_)
+revu("Jack Push-Up", [VERTE(), BASSE(jD=(0, 19, .5, 6))], SOLP, -46, 16, **O_); revu("Cross Arms Push-Up", [PL(aD=("m", .075, .045, NH + .05, (-.6, .2, -1), (0, -1, 0), (.25, 0, 1)), aG=("m", -.075, .045, NH - .03, (.6, .2, -1), (0, -1, 0), (-.25, 0, 1))), PL(.235, aD=("m", .075, .045, NH + .05, (-.9, .4, -.6), (0, -1, 0), (.25, 0, 1)), aG=("m", -.075, .045, NH - .03, (.9, .4, -.6), (0, -1, 0), (-.25, 0, 1)), tt=-16)], SOLP, -50, 14, **O_)
+SERP = S((0, .118, .80), 26, PF(), aD=PB(.225), tt=-10); PIQ = S((0, .79, .485), 133, PF(), aD=PB(.225), tt=-6); RAS = S((0, .34, .68), 108, PF(), aD=PB(.25), tt=-10)
+revu("Cobra Push-Up", [VERTE(), BASSE(), SERP], SOLP, *PV, temps=[0, .5, 1], **O_); revu("Modified Hindu Push-Up", [PIQ, RAS, SERP], SOLP, *PV, temps=[0, .5, 1], images=41, **O_)
+def INC(d_, g_):
+    h = (d_ + g_) / 2; z = (h * h + .7056 - 1.0816) / (2 * h); y = .10 + math.sqrt(max(.7056 - z * z, 0)) - .012; t = 90 + math.degrees(math.atan2(y - .045, h - z)); return S((0, y, z), t, PF(.10, .125) if h > .6 else ("p", -.10, CH + .01, 0, (0, 0, 1), (0, -.35, .94)), aD=PB(.205, d_ - NH - .015), aG=miroir(PB(.205, g_ - NH - .015)), tt=-2)
+revu("Inchworm Push-Up", [INC(.42, .42), INC(.78, .50), INC(.80, 1.08), VERTE(jD=PF(.10)), BASSE(jD=PF(.10))], M_support("tapis", z0=-.30, z1=1.62, l=.33), -62, 9, temps=[0, .25, .5, .75, 1], images=41, **O_)
+LATP = lambda: PL(.755, yc=.135, jD=("p", .02, .10, 0, (0, -.2, 1), (.8, -.1, .5)), jG=("p", -.02, .185, .03, (0, -.2, 1), (.8, -.1, .5)), aD=("m", -.02, .045, NZ(.755, .135) + .02, (-.2, .1, -1), (0, -1, 0), (.7, 0, .7)), aG=("m", .02, 1.46, NZ(.755, .135) + .02, (0, .2, -1), (0, 0, 1), (0, 1, 0)), vr=82, vh=78, tt=0)
+revu("Push-Up to Side Plank", [BASSE(), VERTE(), LATP()], SOLP, -58, 11, temps=[0, .45, 1], images=41, **O_)
+revu("Bird Dog Push-Up", [BASSE(jD=(0, 6, .5, 6)), VERTE(jD=(0, 6, .5, 6)), PL(jD=(0, 6, .5, 6), jG=(-16, 4, 2, 40), aD=(166, 6, 4, 0, -90), aG=miroir(PB(.20)))], SOLP, *PV, temps=[0, .5, 1], **O_)
+revu("Full Planche Push-Up", [PLAN(YP(.30), .30, (0, 1, 1, 60)), PLAN(.235, .34, (0, 1, 1, 60), coude=(-.5, .7, -1))], SOLG, -66, 7, mains="ouvertes")
+
+# ---- dips au sol
+CRD = lambda y, t: S((0, y, 0), t, ("p", -.15, CH, .44, (-.1, 1, .3)), aD=("m", -.215, .045, -.49, (-.4, .5, -1), (0, -1, 0), (0, 0, 1)), tt=0); revu("Crab Dips", [CRD(.40, -69), CRD(.205, -65)], M_support("tapis", z0=-.90, z1=.80, l=.33), -62, 9, **O_)
+revu("Reverse Plank Dips", [dict(RP_(), jD=("p", -.09, .085, 0, (0, 1, .1), (0, .8, .6)), jG=("p", .09, .085, 0, (0, 1, .1), (0, .8, .6))), dict(RP_(), b=(0, .205, -.825), t=-64, jD=("p", -.09, .085, 0, (0, 1, .1), (0, .8, .6)), jG=("p", .09, .085, 0, (0, 1, .1), (0, .8, .6)), aD=("m", -.20, .045, -(JB + TR) * math.sqrt(1 - ((.575 - .105) / (TR + JB)) ** 2) - .02, (-.35, .5, -1), (0, -1, 0), (-.2, 0, 1)))], LV(0), -62, 9, **O_)
+revu("Planche Dips", g_dips(penche=(34, 62)), mt.dips, -56, 3)
+revu("Prone Y Raise", [VE((150, 24, 4, 0, 0), 87), VE((176, 26, 4, 0, 0), 79)], TPY, -52, 14)
+
+# ---- kettlebells : fente et développé, une seule cloche
+RACK_ = ("b", -.10, .145, .105, (-.1, -1, .45), (-.35, 0, -1), (.75, .5, -.25)); HAUT_ = ("b", .535, .02, .20, (0, .2, 1), (0, 1, 0), (1, 0, 0)); HANCHE_ = ("b", -.42, .06, .18, (.1, -.4, 1), (0, 0, -1), (-.7, .4, -.4))
+def FEN(bas, pousse, z): return S((0, .505, 0), 3, (90, 4, 88, 0), (3, 3, 88, 62), aD=HANCHE_, aG=HAUT_ if pousse else RACK_) if bas else S((0, .905, z), 2, ("p", -.10, CH, z, (-.1, 0, 1)), aD=HANCHE_, aG=HAUT_ if pousse else RACK_)
+revu("Kettlebell Lunge Press", [FEN(0, 0, -.42), FEN(1, 1, 0)], M_kettles(G), -44, 5, leve=(D, .10)); revu("Kettlebell Offset Reverse Lunge and Press", [FEN(0, 0, .42), FEN(1, 0, 0), FEN(1, 1, 0)], M_kettles(G), -44, 5, temps=[0, .6, 1], images=37)
+def _front_une(l, n):
+    import regles; m = next(x for x in regles.ligne(None).values() if x[2].strip().lower() == "double kettlebell front squat"); g, t, tour, pl, k = regles.decrire(m)
+    def h(c, q): p = g(c, q); return membres(p, c, bras=(((p.J[2] + unit(AVANT - GA * .55 + HAUT * .05) * L_(c) * .985), BAS, BAS, None), None))
+    return h, M_kettles(G, lambda p, q, k_: -p.prise[k_][3] * .8 + BAS * .55), tour, pl, k
+R.insert(0, (re.compile("^one arm kettlebell front squat$"), None, None, _front_une))
+KPG = lambda pos: ("b", -.19, .245, .30, (-.3, -1, .3), (-1, 0, 0), (0, 1, 0)) if pos == 0 else ("b", .0, .54, .20, (-.3, -.2, 1), (-1, 0, 0), (0, 1, 0))
+revu("One Arm Kettlebell Floor Glute Bridge Press", [Z(0, pied(.42, .15), aD=COTES, aG=KPG(0), tt=4), ZN(-27, pied(.42, .15), aD=COTES, aG=KPG(1), tt=2)], tout(TAPIS, M_kettles(G)), -62, 12)
+MOLH = lambda y, o: S((0, y + .845, 0), 1, ("p", -.105, y, 0, (-.1, 0, 1), o), aD=("m", -.13, 1.20, .40, (-.6, -1, -.2), (0, -.2, 1), (0, 1, .3)))
+revu("Calf Raise On A Dumbbell", [MOLH(.112, (-.06, -.08, 1)), MOLH(.205, (-.05, -.60, .80))], tout(M_montant(), lambda f, d, m, p, q, E: [(f.tube(V(s * .105 - .05, .058, .135), V(s * .105 + .05, .058, .135), .014, f.t["acier"]), [f.disque(V(s * .105 + k, .058, .135), GA, .056, .030, f.t["poids"], trou=False) for k in ((-.066, .066) if f.prof(GA) > f.prof(-GA) else (.066, -.066))]) for s in ((-1, 1) if f.prof(GA) > f.prof(-GA) else (1, -1))]), -60, 5)

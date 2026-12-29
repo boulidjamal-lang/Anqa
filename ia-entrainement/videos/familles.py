@@ -140,7 +140,7 @@ def M_landmine(piv=(0, .04, 1.55), au_dela=.10, r=.17):
 # ================================================================ inscription : le cadrage de la scène se mesure tout seul
 def cadrer(nom, mat):
     """Le bonhomme en entier, et le matériel autour jusqu'à trois quarts de mètre."""
-    e = EXOS[nom]; c = _corps(); v = X_.Vue(e, c); x0, x1, y0, y1 = v.cadre; x0, x1, y0, y1 = x0 + .04, x1 - .04, y0 + .01, y1 + .04; m = 60.; L = 300; pt = lambda P: (lambda a: np.array([(a[0] - v.ox) / v.e * m + L / 2, L / 2 - ((v.oy - a[1]) / v.e - v.cy) * m]))(v.voir(P)[0]); prof = lambda P: float(v.profondeur(P)[0]); E = {"pres": 0 if prof(V(-.3, 1, 0)) > prof(V(.3, 1, 0)) else 1}
+    e = EXOS[nom]; c = _corps(); v = X_.Vue(e, c); x0, x1, y0, y1 = v.cadre; x0, x1, y0, y1 = x0 + .07, x1 - .07, y0 + .02, y1 + .015; m = 60.; L = 300; pt = lambda P: (lambda a: np.array([(a[0] - v.ox) / v.e * m + L / 2, L / 2 - ((v.oy - a[1]) / v.e - v.cy) * m]))(v.voir(P)[0]); prof = lambda P: float(v.profondeur(P)[0]); E = {"pres": 0 if prof(V(-.3, 1, 0)) > prof(V(.3, 1, 0)) else 1}
     B = []
     for q in (0, .17, .33, .5, .67, .83, 1):
         T = [mt.Toile(L, L, pt, prof, m, mt.TEINTES) for _ in range(3)]; mat(*T, e["geste"](c, q), q, E); a = np.maximum.reduce([t.image()[..., 3] for t in T]) > 60; ys, xs = np.where(a)
