@@ -1,3 +1,6 @@
+e341 v=4
+sw-supination-couchee-avec-halteres v=2
+e342 v=2
 sw-pont-lateral-avec-halteres v=5
 sw-elevation-des-mollets-a-la-machine v=2
 e300 graine=5
@@ -90,7 +93,6 @@ e262
 e17
 sw-rotation-du-tronc-a-la-poulie-en-position-a-genoux
 e397
-sw-supination-couchee-avec-halteres
 sw-curl-araignee-avec-halteres
 sw-tirage-a-la-cable-prise-large-derriere-la-nuque
 e44
@@ -316,7 +318,6 @@ e270
 sw-squat-hack-a-la-barre
 e1003
 e203
-e342
 e247
 e23
 sw-butterfly-inverse

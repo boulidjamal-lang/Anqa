@@ -590,3 +590,8 @@ def _scapula(l, n):
     return h, t, tour, pl, k
 R.insert(0, (re.compile("^one-arm dumbbell bent over scapula row$"), None, None, _scapula))
 revu("Dumbbell Side Bridge", [COT(.185), COT(HB0 + .03)], tout(SOLC, M_halteres(seul=G)), -66, 9)
+# ---- d'après le nom français et les consignes : couché, à genoux
+def PRON(t0, t1): return [S((0, .112, 0), 88, (-2, 3, 3, 45), aD=("m", -.19, .165, TR + .525, (-.7, .4, 0), (sn(t), -cs(t), 0), (0, 0, 1)), tt=-14) for t in (t0, t1)]
+revu("Dumbbell Lying Pronation", PRON(100, 8), tout(M_support("tapis", z0=-1.02, z1=1.28, l=.36), M_halteres()), -58, 14); revu("One-Arm Dumbbell Supination", PRON(8, 100), tout(M_support("tapis", z0=-1.02, z1=1.28, l=.36), M_halteres()), -58, 14)
+pareil("Landmine Press", "One-Arm Landmine Half Kneeling Shoulder Press")
+revu("Dumbbell Lying Supination", [COTE_((0, -4, 90, -62, 0), y=.655), COTE_((0, -4, 90, 58, 0), y=.655)], tout(M_banc_plat(.46, -1.0, .75, .17), M_HG), -62, 9, vue="face")
