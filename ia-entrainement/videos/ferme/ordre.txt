@@ -1,4 +1,5 @@
 rowing-assis graine=8
+sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc graine=8
 sw-extension-dorsale-sur-machine graine=5
 sw-pont-lateral-avec-halteres graine=5
 sw-abduction-de-la-hanche-a-la-poulie graine=5
