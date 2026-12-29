@@ -1,4 +1,3 @@
-e309 graine=8
 sw-curl-marteau-au-pupitre graine=5
 e70 graine=5
 e71 graine=5
