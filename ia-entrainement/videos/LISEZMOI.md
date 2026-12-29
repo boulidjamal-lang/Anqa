@@ -27,6 +27,9 @@ Les 1 540 exercices sont décrits. Quarante ont leur formule à eux (`exos.py`, 
 - `familles.py`, `familles_haut.py`, `familles_bas.py` : les gestes (développé, tirage, squat…), les poses libres (`corps`, `S`, `g_poses` : des poses clés mélangées) et le matériel qui les accompagne ; le cadrage se mesure tout seul (`cadrer`).
 - `regles_haut.py`, `regles_bas.py`, `regles_sol.py` (abdos, gainage, poulies), `regles_poses.py` (haltérophilie, cardio, gymnastique, étirements, yoga) : qui prend quel geste. La première règle qui convient l'emporte. `regles.charger({id})` inscrit un exercice comme s'il était dans `exos.py`.
 - `verifier_familles.py [id…]` : rien sous le sol, pas de coude ni de main qui se retourne d'une image à l'autre. `voir_familles.py 1900 planche.png "/motif du nom/"` : début, milieu et fin, pour l'œil.
+- `verifier_noms.py` : chaque geste comparé à son nom anglais (assis, incliné, un bras, corde…). `verifier_membres.py` : genoux qui plient du mauvais côté, membres sous le sol.
+- `ANGLES` (dans `regles.py`) : les angles de vue corrigés à la main, après avoir vu la vidéo. Quand le muscle qui travaille ne se voit que de dos, `familles.inscrire` passe derrière tout seul ; ce que le corps cache alors n'est pas demandé au modèle (`exos.Vue.cache`).
+- Allongé, le modèle inventait un autre homme : `corps_encre.reference(couche=±90)` lui montre le personnage déjà couché. Ce qu'il invente quand même (un tabouret, des taches) est effacé à l'assemblage (`sans_objet`, `sans_taches`).
 - `memes_gestes.tsv` : les exercices en double, qui prennent la vidéo de l'autre.
 
 ## La ferme (Kaggle)
