@@ -164,7 +164,7 @@ L'icône de l'app est le même T, gravé à l'encre sur la couleur de fond de l'
   d'un programme ou d'une séance sont corail (`CouleursCorps.cible`).
 - Les lignes des listes ont la couleur des cartes : `FondDeLigne`, posé par la `List` et la `Form` de l'app, garde l'éclat d'une ligne qu'on appuie. Le
   fond d'iOS virait au gris froid en sombre, et au gris beige dans une feuille à mi-hauteur. Aucun écran n'a à y penser.
-- Au lancement, iOS montre le fond et le logo (`LogoLancement`, `FondLancement`, faits par `Dessins/logo/lancement.py`), puis `EcranDeLancement` les reprend au même endroit : pas d'éclair blanc.
+- Au lancement, iOS montre le fond et le logo (`LogoLancement`, `FondLancement`, faits par `Dessins/logo/lancement.py`), puis `EcranDeLancement` les reprend au même endroit : pas d'éclair blanc. Une page qui se prépare montre le même fond, sur toute sa place (`AttenteDePage`), jamais un rond d'attente seul : au premier passage sur un onglet, il laissait voir du blanc et la page grandissait à partir de lui (`testLePremierPassageSurUnOnglet`).
 - Pas d'encre posée sur toute l'app : un `.foregroundStyle` à la racine éteint la teinte corail des boutons. Les textes
   gardent la couleur du système ; `Color.primary` et `Color.secondary` ne s'emploient plus (`Theme.encre`, `Theme.gris`).
 - Les creux (pastilles, cases, pistes d'anneaux et de barres) sont `Theme.creux`, jamais un gris ; les couleurs vives
