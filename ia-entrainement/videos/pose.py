@@ -7,7 +7,7 @@ _s = None
 def session():
     global _s
     if _s is None:
-        o = ort.SessionOptions(); o.intra_op_num_threads = 4
+        o = ort.SessionOptions(); o.intra_op_num_threads = int(os.environ.get("FILS", 4))
         _s = ort.InferenceSession(f"{W}/pose/dw-ll_ucoco_384.onnx", o, providers=["CPUExecutionProvider"])
     return _s
 MOY, EC = np.array([123.675, 116.28, 103.53]), np.array([58.395, 57.12, 57.375])
