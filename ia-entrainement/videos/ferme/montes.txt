@@ -39,6 +39,7 @@ e1269
 e128
 e129
 e130
+e149
 e150
 e151
 e151-g5
@@ -103,11 +104,11 @@ e313
 e314
 e314-v2
 e315
+e317
 e319
 e322
 e323
 e328
-e329
 e33
 e330
 e334
@@ -133,7 +134,7 @@ e373-v2
 e374-v2
 e378
 e379
-e380
+e381
 e382
 e383
 e384-g5
@@ -165,6 +166,7 @@ e81
 e85
 e88
 e91
+e95
 e96
 e98
 elevation-laterale-v3
@@ -354,6 +356,7 @@ sw-extension-dorsale-sur-machine-g11
 sw-extension-dorsale-sur-machine-g5
 sw-extension-dorsale-sur-machine-g8
 sw-extension-dorsale-sur-machine-v3
+sw-extension-dorsale-sur-machine-v4
 sw-extension-du-dos-avec-haltere
 sw-extension-horizontale-du-triceps-debout-a-un-bras-avec-cable
 sw-extension-triceps-a-un-bras-a-la-poulie
@@ -366,7 +369,6 @@ sw-extension-triceps-unilaterale-en-prise-inversee-a-la-poulie
 sw-extensions-a-la-poulie
 sw-extensions-a-la-poulie-g5
 sw-extensions-triceps
-sw-fente-arriere-avec-barre-sur-step
 sw-fente-arriere-avec-halteres
 sw-fente-arriere-avec-halteres-sur-marche-v3
 sw-fente-avant-avec-barre
@@ -375,6 +377,7 @@ sw-fente-avec-pied-avant-sureleve
 sw-fente-bulgare-a-la-smith-machine
 sw-fente-sur-machine-smith
 sw-fentes
+sw-fentes-arriere-avec-barre
 sw-fentes-laterales-avec-halteres
 sw-flexion-des-poignets-a-la-poulie-assis
 sw-flexion-des-poignets-assis-avec-barre-ez
@@ -426,7 +429,6 @@ sw-rotation-du-tronc-a-la-poulie-en-position-a-genoux
 sw-rotation-externe-de-l-x27-epaule-en-position-assise
 sw-rotation-russe-avec-barre
 sw-rotation-russe-avec-halteres
-sw-rowing-a-la-barre-en-pronation-inversee-penche-en-avant
 sw-rowing-a-prise-large-sur-banc-incline
 sw-rowing-a-un-bras-avec-barre-fixee-au-sol-en-position-penchee
 sw-rowing-barre-penche-depuis-pin
@@ -455,7 +457,6 @@ sw-squat-a-la-machine-avec-ceinture
 sw-squat-anderson
 sw-squat-au-smith-machine
 sw-squat-avant-avec-arret
-sw-squat-avec-barre-basse
 sw-squat-avec-barre-pivotante
 sw-squat-avec-halteres
 sw-squat-chaise-sur-smith-machine

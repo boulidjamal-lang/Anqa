@@ -1,3 +1,8 @@
+e420 graine=5
+e71 graine=8
+sw-presse-a-jambes-verticale-sur-machine-smith graine=5
+e175 graine=5
+e178 graine=5
 sw-curl-marteau-au-pupitre graine=5
 e70 graine=5
 e71 graine=5
