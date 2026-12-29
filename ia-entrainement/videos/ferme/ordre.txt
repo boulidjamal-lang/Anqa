@@ -1,3 +1,7 @@
+rowing-assis graine=8
+sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc graine=11
+sw-pont-lateral-avec-halteres graine=5
+e1157 graine=5
 planche v=4
 sw-pont-lateral-avec-halteres v=4
 presse-cuisses v=4
