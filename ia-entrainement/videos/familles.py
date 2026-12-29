@@ -162,11 +162,15 @@ class Scenes(dict):
 if not isinstance(mt.SCENES, Scenes): mt.SCENES = Scenes(mt.SCENES)
 def inscrire(ligne, geste, mat, tour, plongee=4, vue=None, muscles=None, **k):
     """ligne : (id, français, anglais, muscle, seconds…). vue : d'après l'angle ; muscles : ceux de la bibliothèque qui se voient de ce côté."""
-    nom = ligne[0]; vue = vue or ("dos" if abs(tour) > 95 else "face"); vus = DOS if vue == "dos" else FACE; mu = {}
+    nom = ligne[0]; p = MUSCLES.get(ligne[3]); ventre = (lambda q: float(q.dev[1]))(geste(_corps(), .5)) if muscles is None else 0      # où regarde son ventre : 1 en haut, -1 en bas
+    if vue is None and muscles is None and abs(tour) <= 95 and p in DOS - FACE and ventre < .5: tour = math.copysign(180 - abs(tour), tour)      # son muscle est derrière : la caméra passe derrière aussi (sauf couché sur le dos)
+    vue = vue or ("dos" if abs(tour) > 95 else "face"); vus = DOS if vue == "dos" else FACE; mu = {}
     if muscles is None:
-        p = MUSCLES.get(ligne[3]); mu = {p: 1} if p in vus else {}
+        mu = {p: 1} if p in vus else {}
         for s in [MUSCLES.get(x) for x in ligne[4].split(",") if x]:
             if s and s in vus and s not in mu and len(mu) < 3: mu[s] = 0 if mu else 1
+        if vue == "face" and mu.get("abs") and ventre < -.5: mu["obliques"] = mu["abs"]      # à plat ventre, les abdos ne se voient que par le côté
+        if vue == "dos" and mu.get("gluteal") and ventre > .5 and "hamstring" not in mu: mu["hamstring"] = 0      # un pont, vu de côté : les fessiers sont dessous, les ischios qui aident se voient
     else: mu = muscles
     EXOS[nom] = dict(id=nom, geste=geste, vue=vue, muscles=mu, tour=tour, plongee=plongee, **({"profil": True} if vue == "dos" and abs(tour) < 135 else {}), **k); mt.MATERIEL[nom] = mat or (lambda *a: None)
     if k.get("fondu"): mt.FONDU[nom] = EXOS[nom].pop("fondu")

@@ -22,6 +22,9 @@ def decrire(l):
 def regle_de(l):
     """Le rang de la règle qui décrit cette ligne."""
     n = l[2].lower(); return next((k for k, (motif, mus, eq, f) in enumerate(R) if motif.search(n) and (mus is None or l[3] in mus) and (eq is None or l[5] in eq) and (lambda r: r is not None and r[0] is not None)(f(l, n))), len(R))
+# les angles (tour, plongee) corrigés après avoir vu la vidéo : le muscle qui travaille ne se voyait pas
+ANGLES = {"e420": (-82, 2), "e108": (-106, 8), "e313": (-106, 8), "sw-roulement-des-fessiers": (-118, 11), **{i: (118, 24) for i in ("sw-coquilles-avec-bande-elastique-en-position-allongee", "sw-coquille-en-decubitus-lateral", "e1009", "e1032", "e1033")},
+          "sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc": (-142, 20)}
 def charger(ids=None, sauf=()):
     """Inscrit les exercices de la bibliothèque qu'une règle sait décrire. -> ceux qui restent"""
     reste = []; deja = {e["id"] for e in EXOS.values()}
@@ -29,5 +32,5 @@ def charger(ids=None, sauf=()):
         if (ids and i not in ids) or i in deja or i in sauf: continue
         r = decrire(l)
         if r is None: reste.append(l); continue
-        g, m, tour, pl, k = r; k = dict(k); k.pop("vue", None) if False else None; inscrire(l, g, m, tour, pl, **k)
+        g, m, tour, pl, k = r; k = dict(k); i in ANGLES and k.pop("vue", None); tour, pl = ANGLES.get(i, (tour, pl)); inscrire(l, g, m, tour, pl, **k)
     return reste

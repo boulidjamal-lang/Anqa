@@ -399,7 +399,7 @@ EXOS = {
     "curl-jambes":       dict(id="e94", geste=curl_jambes_assis, vue="dos", muscles={"hamstring": 1, "calves": 0}, tour=-104, plongee=4, profil=True),
     "mollets":           dict(id="e393", geste=mollets_debout, vue="dos", muscles={"calves": 1}, tour=146, plongee=4),
     "pompe":             dict(id="e13", geste=pompe, vue="face", mains="ouvertes", muscles={"chest": 1, "deltoids": 0, "triceps": 0}, tour=-58, plongee=12),
-    "planche":           dict(id="e115", geste=planche, vue="face", muscles={"abs": 1, "obliques": 0, "quadriceps": 0}, tour=-64, plongee=8),
+    "planche":           dict(id="e115", geste=planche, vue="face", muscles={"abs": 1, "obliques": 1, "quadriceps": 0}, tour=-64, plongee=8),
     "crunch":            dict(id="sw-crunchs-abdominaux", geste=crunch, vue="face", muscles={"abs": 1}, tour=-60, plongee=16),
 }
 
