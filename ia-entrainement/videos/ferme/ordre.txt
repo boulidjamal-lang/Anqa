@@ -1,3 +1,11 @@
+sw-crunch-abdominal-assis-a-la-cable graine=5
+sw-tirage-haut-unilateral-a-la-cable graine=5
+e76 graine=5
+sw-hyperextension-inversee-a-la-machine graine=5
+e247 graine=5
+sw-extension-des-triceps-a-la-poulie-haute-barre graine=5
+sw-extension-des-triceps-a-la-barre-au-dessus-de-la-tete-en-position-debout graine=5
+e284 graine=5
 sw-ecarte-a-la-machine-pec-deck graine=5
 sw-curl-ischio-jambier-unilateral-couche graine=8
 sw-tirage-a-la-poulie-unilateral-en-demi-genou v=2
