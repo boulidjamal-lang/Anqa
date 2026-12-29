@@ -42,7 +42,6 @@ e151-g5
 e156
 e159
 e162
-e163
 e17
 e170-v3
 e182
@@ -165,7 +164,6 @@ sw-crunch-abdominal-assis-a-la-cable
 sw-crunch-debout-a-la-poulie
 sw-crunch-lateral-a-genoux-avec-cable
 sw-crunchs-abdominaux-ponderes
-sw-curl-a-genoux-avec-cable
 sw-curl-araignee-avec-barre-ez
 sw-curl-araignee-avec-halteres
 sw-curl-araignee-inverse-a-la-barre-ez

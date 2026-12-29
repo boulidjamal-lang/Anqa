@@ -582,3 +582,10 @@ KPG = lambda pos: ("b", -.19, .245, .30, (-.3, -1, .3), (-1, 0, 0), (0, 1, 0)) i
 revu("One Arm Kettlebell Floor Glute Bridge Press", [Z(0, pied(.42, .15), aD=COTES, aG=KPG(0), tt=4), ZN(-27, pied(.42, .15), aD=COTES, aG=KPG(1), tt=2)], tout(TAPIS, M_kettles(G)), -62, 12)
 MOLH = lambda y, o: S((0, y + .845, 0), 1, ("p", -.105, y, 0, (-.1, 0, 1), o), aD=("m", -.13, 1.20, .40, (-.6, -1, -.2), (0, -.2, 1), (0, 1, .3)))
 revu("Calf Raise On A Dumbbell", [MOLH(.112, (-.06, -.08, 1)), MOLH(.205, (-.05, -.60, .80))], tout(M_montant(), lambda f, d, m, p, q, E: [(f.tube(V(s * .105 - .05, .058, .135), V(s * .105 + .05, .058, .135), .014, f.t["acier"]), [f.disque(V(s * .105 + k, .058, .135), GA, .056, .030, f.t["poids"], trou=False) for k in ((-.066, .066) if f.prof(GA) > f.prof(-GA) else (.066, -.066))]) for s in ((-1, 1) if f.prof(GA) > f.prof(-GA) else (1, -1))]), -60, 5)
+def _scapula(l, n):
+    """Le bras reste tendu : seule l'épaule recule et remonte."""
+    import regles; m = next(x for x in regles.ligne(None).values() if x[2].strip().lower() == "one-arm dumbbell row"); g, t, tour, pl, k = regles.decrire(m)
+    def h(c, q):
+        p = g(c, 0); i = min((D, G), key=lambda j: p.prise[j][0][1]); p.J[2 + 3 * i] = p.J[2 + 3 * i] + HAUT * mel(-.035, .060, q) - unit(p.dos) * .0; b = [None, None]; b[i] = (p.J[2 + 3 * i] + BAS * L_(c) * .985, AVANT * -1 + BAS * .2, p.prise[i][3], BAS); return membres(p, c, bras=b)
+    return h, t, tour, pl, k
+R.insert(0, (re.compile("^one-arm dumbbell bent over scapula row$"), None, None, _scapula))

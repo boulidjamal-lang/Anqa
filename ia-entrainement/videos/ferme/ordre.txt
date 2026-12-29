@@ -1,3 +1,4 @@
+e67 v=3
 sw-ecarte-a-la-poulie-assis graine=5
 sw-extensions-a-la-poulie graine=5
 e284 graine=8
@@ -7,7 +8,6 @@ e374 v=2
 sw-rangee-alternee-en-position-de-planche v=2
 e371 v=2
 e373 v=2
-e67 v=2
 e314 v=2
 e259 v=2
 sw-curl-des-ischio-jambiers-couche-avec-halteres v=2
@@ -42,9 +42,7 @@ planche v=5
 presse-cuisses v=5
 e151 graine=5
 sw-abduction-de-la-hanche-a-la-poulie graine=8
-sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc graine=11
 e1157 graine=5
-sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc
 sw-extension-des-triceps-a-la-poulie-inclinee
 sw-pont-lateral-avec-halteres
 e239
@@ -1484,3 +1482,4 @@ sw-extension-de-la-hanche-a-la-machine-smith-2 v=2
 sw-curl-marteau-incline-avec-halteres v=2
 sw-curl-des-ischio-jambiers-en-position-couchee v=2
 sw-tirage-vertical-unilateral-a-la-poulie v=2
+sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc v=2
