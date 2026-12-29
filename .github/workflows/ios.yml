@@ -49,9 +49,9 @@ on:
         type: string
         default: ''
       image:
-        description: "Mac de compilation : macos-latest (Xcode 26) ou xcode-27 (Xcode 27)"
+        description: "Mac de compilation : macos-latest (Xcode 26) ou xcode-27 (Xcode 27) ; xcode-27-envoi : l'app iPhone pure vérifiée sur macos-latest et envoyée depuis xcode-27, quand ces Mac-là se font attendre"
         type: choice
-        options: [macos-latest, xcode-27]
+        options: [macos-latest, xcode-27, xcode-27-envoi]
         default: macos-latest
   push:
     branches: [claude/html-to-iphone-app-cl9sj7]
@@ -254,7 +254,7 @@ jobs:
   coeur-natif:
     name: Cœur de l'app iPhone pure (tests sur Mac)
     if: ${{ github.event_name == 'workflow_dispatch' && (inputs.coeur_natif || inputs.natif_app_store) }}
-    runs-on: ${{ inputs.image || 'macos-latest' }}
+    runs-on: ${{ inputs.image == 'xcode-27-envoi' && 'macos-latest' || inputs.image || 'macos-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -269,7 +269,7 @@ jobs:
   app-native:
     name: App iPhone pure (compiler et photographier)
     if: ${{ github.event_name == 'workflow_dispatch' && (inputs.app_native || inputs.natif_app_store) }}
-    runs-on: ${{ inputs.image || 'macos-latest' }}
+    runs-on: ${{ inputs.image == 'xcode-27-envoi' && 'macos-latest' || inputs.image || 'macos-latest' }}
     # Le robot se partage les écrans entre cinq Mac, « gestes parts:4 » ses tests entre quatre ; tout le reste en prend un seul.
     strategy:
       fail-fast: false
@@ -408,7 +408,7 @@ jobs:
     name: Envoyer l'app iPhone pure sur TestFlight (Askesis)
     needs: [coeur-natif, app-native]
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.natif_app_store && needs.coeur-natif.result == 'success' && needs.app-native.result == 'success' }}
-    runs-on: ${{ inputs.image || 'macos-latest' }}
+    runs-on: ${{ inputs.image == 'xcode-27-envoi' && 'xcode-27' || inputs.image || 'macos-latest' }}
     timeout-minutes: 60
     defaults:
       run:
