@@ -386,7 +386,7 @@ EXOS = {
     "dips":              dict(id="sw-dips", geste=dips, vue="face", muscles={"triceps": 1, "chest": 0, "deltoids": 0}, tour=-52, plongee=2),
     "presse-cuisses":    dict(id="e82", geste=presse_cuisses, vue="face", muscles={"quadriceps": 1, "adductors": 0}, tour=-66, plongee=8),
     "hip-thrust":        dict(id="e99", geste=hip_thrust, vue="dos", muscles={"gluteal": 1, "hamstring": 0}, tour=-97, plongee=1, profil=True),
-    "rowing-assis":      dict(id="e27", geste=rowing_assis, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0}, tour=-142, plongee=7, profil=True),
+    "rowing-assis":      dict(id="e27", geste=rowing_assis, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0}, tour=-124, plongee=7, profil=True),
     "developpe-epaules": dict(id="e40", geste=developpe_epaules, vue="face", muscles={"deltoids": 1, "triceps": 0}, tour=-40, plongee=5),
     "elevation-laterale": dict(id="e42", geste=elevation_laterale, vue="face", muscles={"deltoids": 1}, tour=24, plongee=3, buste=True),
     "curl-barre":        dict(id="sw-curl-a-la-barre", geste=curl_barre, vue="face", muscles={"biceps": 1, "forearm": 0}, tour=42, plongee=3, buste=True),
@@ -418,7 +418,7 @@ class Vue:
             for m in p.M: a = s.camera(m); g = s.d / (s.d - a[:, 2]); X += list(a[:, 0] * g); Y += list(s.cy + a[:, 1] * g + .04); bas.append(min(s.cy + a[:, 1] * g) + .02)
         return min(X) - .12, max(X) + .12, (min(bas) - .11 if e.get("buste") else min(Y) - .13), max(Y) + .02
     def __init__(s, e, c, px=236000):
-        s.t, s.p, s.d, s.cy = rad(e["tour"]), rad(e["plongee"]), 4.6, 1.; s.cache, s.c = e.get("cache"), c
+        s.t, s.p, s.d, s.cy = rad(e["tour"]), rad(e["plongee"]), 4.6, 1.; s.cache, s.c = e.get("cache", True if e.get("vue") == "dos" else "entieres"), c
         for _ in range(3): x0, x1, y0, y1 = s.cadrer(e, c); s.cy = (y0 + y1) / 2
         s.cadre = (x0, x1, y0, y1); l, h = x1 - x0, y1 - y0; k = math.sqrt(px / (l * h)); s.L, s.H = max(16, round(l * k / 16) * 16), max(16, round(h * k / 16) * 16)
         s.e = min(s.L / l, s.H / h); s.ox = s.L / 2 - s.e * (x0 + x1) / 2; s.oy = s.H / 2 + s.e * (y0 + y1) / 2; s.cy = (y0 + y1) / 2
@@ -438,15 +438,15 @@ class Vue:
             u = s.camera(np.stack([p.tete, p.J[oe]])); v = s.camera(np.stack([p.tete, p.J[oo]]))
             if face < .02 or u[1, 2] - u[0, 2] < -.012: q[oe, 2] = 0
             if v[1, 2] - v[0, 2] < -.048 * abs(face) ** .5 and face > .1: q[oo, 2] = 0
-        if s.cache: q[[3, 4, 6, 7], 2] *= ~s.caches(p, p.J[[3, 4, 6, 7]])
+        if s.cache: k = s.caches(p, p.J[[3, 4, 6, 7]]); q[[3, 4, 6, 7], 2] *= ~(k & np.repeat([s.caches(p, P).mean() > .7 for P in p.M], 2) if s.cache == "entieres" else k)
         return q
     def mains(s, p):
         M = [s.voir(m) for m in p.M]
         if s.cache:
-            for m, P in zip(M, p.M): m[:, 2] *= ~s.caches(p, P)
+            for m, P in zip(M, p.M): k = s.caches(p, P); m[:, 2] *= ~(np.full(len(k), k.mean() > .7) if s.cache == "entieres" else k | (k.mean() > .6))
         return M
     def caches(s, p, P):
-        """Les points que son buste ou sa tête cachent à la caméra : sans eux le modèle comprend que la main est de l'autre côté (« cache » dans EXOS)."""
+        """Les points que son buste ou sa tête cachent à la caméra : sans eux le modèle comprend que la main est de l'autre côté, et qu'il est de dos. De face, une main ne disparaît qu'entière (« cache » dans EXOS)."""
         ct, st, cp, sp = math.cos(s.t), math.sin(s.t), math.cos(s.p), math.sin(s.p); oeil = V(-st * cp, sp, ct * cp); nuque = p.J[1]; bas = (p.J[8] + p.J[11]) / 2; l = np.linalg.norm(nuque - bas)
         X = np.asarray(P)[:, None] + oeil * np.linspace(.02, .9, 60)[None, :, None]; r = X - bas; h = r @ p.dos / l
         buste = ((r @ p.lat) / (.135 + .035 * np.clip(h, 0, 1))) ** 2 + ((r @ p.dev - .01) / .105) ** 2 < 1; tete = np.linalg.norm(X - (p.tete + HAUT * .10), axis=2) < .095

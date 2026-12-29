@@ -118,7 +118,7 @@ def _(l, n):
     if tw: t = "coupe"
     if pr: t = "epaules"
     if e == "machine" and not smith: return None
-    mat = [M_smith() if smith else None, M_estrade(h) if False else (M_caisse((.10, h / 2, .38), (.22, h / 2, .20)) if h else None), M_barre_dos() if t == "dos" else M_barre_haut() if ov and e == "barre" else M_halteres() if ov else M_coupe("sac" if "sandbag" in n else "kettle" if e == "kettlebell" else "haltere") if t == "coupe" and e != "poids_corps" else M_halteres(True) if e == "haltere" else M_kettles(cache=True) if e == "kettlebell" and not pr else M_kettles(None, lambda p, q, k: -p.prise[k][3] * .8 + BAS * .55) if pr else M_sangles(2.3, 1.0, .10) if "trx" in n else None]
+    mat = [M_smith() if smith else None, M_support("tapis", z0=-.80, z1=.78) if h else None, (M_caisse((.10, h / 2, .38), (.22, h / 2, .20)) if h else None), M_barre_dos() if t == "dos" else M_barre_haut() if ov and e == "barre" else M_halteres() if ov else M_coupe("sac" if "sandbag" in n else "kettle" if e == "kettlebell" else "haltere") if t == "coupe" and e != "poids_corps" else M_halteres(True) if e == "haltere" else M_kettles(cache=True) if e == "kettlebell" and not pr else M_kettles(None, lambda p, q, k: -p.prise[k][3] * .8 + BAS * .55) if pr else M_sangles(2.3, 1.0, .10) if "trx" in n else None]
     if "trx" in n: return g_fente("bulgare", "hanches"), (lambda f, d, m, p, q, E: [m.tube(V(0, 2.3, -.5), p.J[10] + V(s * .05, .02, -.05), .0065, (196, 156, 60), reflet=False) for s in (-1, 1)]), -58, 5, {}
     return g_fente(ty, t, h, 0, sa, tw), tout(*mat), -58, 5, {}
 def M_barre_haut(r=.165): return M_barre(r, .60, .74, "mmd")

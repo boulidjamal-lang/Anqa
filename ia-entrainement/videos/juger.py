@@ -12,6 +12,14 @@ def tetes(im, e):
     for i in T:      # la barbe et les cheveux d'une même tête ne comptent qu'une fois
         if st[i, 4] > max(.008 * e * e, .3 * st[T[0], 4]) and all(np.linalg.norm(ce[i] - ce[j]) > .36 * e for j in G): G.append(i)
     return len(G)
+OS = ((1, 2), (2, 3), (3, 4), (1, 5), (5, 6), (6, 7), (1, 8), (8, 9), (9, 10), (1, 11), (11, 12), (12, 13), (8, 11), (10, 19), (13, 18))
+def rouge(im): a = im.astype(int); return (a[..., 0] - a[..., 2] > 75) & (a[..., 0] > 150) & (a[..., 1] < 200)
+def loin_du_corps(im, v, p):
+    """Ce qui est dessiné à plus de 23 cm de tout os, en cm² : une caisse, un banc que l'IA a ajouté."""
+    a = im.astype(np.float32); m = np.abs(a - np.median(a[:12].reshape(-1, 3), 0)).max(2) > 40; g = np.full(m.shape, 255, np.uint8); xy = lambda P: [tuple(np.int32(np.clip(x[:2], -9999, 9999)).tolist()) for x in v.voir(np.asarray(P))]; J = xy(p.J)
+    for i, j in OS: cv2.line(g, J[i], J[j], 0, 1)
+    cv2.circle(g, xy([p.tete])[0], int(.10 * v.e), 0, -1); [cv2.circle(g, x, 2, 0, -1) for M in p.M for x in xy(M)]
+    k = (m & (cv2.distanceTransform(g, cv2.DIST_L2, 5) > .23 * v.e)).astype(np.uint8); return float(cv2.morphologyEx(k, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).sum() / v.e ** 2 * 1e4)
 def noter(images, v, poses):
     """images : ce que le modèle a dessiné ; v, poses : ce qui était demandé. -> l'écart moyen des articulations (cm), la pire, le contour blanc, la couleur qui change."""
     N = len(images); E = []; pire = (0, "")
@@ -22,7 +30,8 @@ def noter(images, v, poses):
             if q[k][2] < .4 or w[k][2] <= 0 or not (0 <= w[k][0] < images[t].shape[1] and 0 <= w[k][1] < images[t].shape[0]): continue
             e = float(np.linalg.norm(q[k][:2] - w[k][:2]) / v.e * 100); E.append(e); pire = max(pire, (e, f"{NOMS[k]} image {t}"))
     coul = lambda im: float(((im[..., 0].astype(int) - im[..., 2]) > 60).mean()); c0, c1 = coul(images[0]), coul(images[-1])
-    return dict(ecart=round(float(np.mean(E)), 1) if E else None, vus=len(E), pire=round(pire[0], 1), ou=pire[1], blanc=round(max(contour_blanc(images[t]) for t in (0, N // 2, N - 1)), 2), couleur=round(c1 / max(c0, 1e-4), 2), tetes=min(tetes(images[t], v.e) for t in (0, N // 2, N - 1)))
+    return dict(ecart=round(float(np.mean(E)), 1) if E else None, vus=len(E), pire=round(pire[0], 1), ou=pire[1], blanc=round(max(contour_blanc(images[t]) for t in (0, N // 2, N - 1)), 2), couleur=round(c1 / max(c0, 1e-4), 2), tetes=min(tetes(images[t], v.e) for t in (0, N // 2, N - 1)),
+                rouge=round(max(rouge(images[t]).sum() for t in (0, N // 2, N - 1)) / v.e ** 2 * 1e4), loin=round(float(np.median([loin_du_corps(images[t], v, poses[t]) for t in (0, N // 2, N - 1)]))))
 def douteuse(n):
     """Ce qui cloche dans une note, ou rien."""
-    r = []; n["tetes"] > 1 and r.append(f"{n['tetes']} têtes"); n["vus"] < 24 and r.append("corps méconnaissable"); (n["ecart"] or 0) > 11 and r.append(f"geste à {n['ecart']} cm"); n["blanc"] > .10 and r.append("contour blanc"); not .3 < n["couleur"] < 4 and r.append("couleur qui change"); return ", ".join(r)
+    r = []; n["tetes"] > 1 and r.append(f"{n['tetes']} têtes"); n["vus"] < 24 and r.append("corps méconnaissable"); (n["ecart"] or 0) > 11 and r.append(f"geste à {n['ecart']} cm"); n["blanc"] > .10 and r.append("contour blanc"); not .3 < n["couleur"] < 4 and r.append("couleur qui change"); n.get("rouge", 99) < 60 and r.append("muscle sans couleur"); n.get("loin", 0) > 150 and r.append("objet en trop"); return ", ".join(r)
