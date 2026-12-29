@@ -1,3 +1,5 @@
+sw-ecarte-a-la-machine-pec-deck graine=5
+sw-curl-ischio-jambier-unilateral-couche graine=8
 sw-tirage-a-la-poulie-unilateral-en-demi-genou v=2
 sw-crunch-abdominal-assis-a-la-cable graine=5 v=2
 sw-curl-ischio-jambier-unilateral-couche graine=5
