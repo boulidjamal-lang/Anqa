@@ -1,3 +1,7 @@
+sw-ecarte-a-la-poulie-assis graine=5
+sw-extensions-a-la-poulie graine=5
+e284 graine=8
+sw-extension-triceps-katana graine=5
 e372 v=2
 e374 v=2
 sw-rangee-alternee-en-position-de-planche v=2
