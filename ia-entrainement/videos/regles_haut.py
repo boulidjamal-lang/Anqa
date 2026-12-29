@@ -318,7 +318,7 @@ def _(l, n):
     elif re.search("spider|prone incline|lying against", n): post, br, b = "ventre:45", (47, 2), M_banc_ventre(45); opt, tour, pl = {}, -58, 6; t = M_poulie((0, .20, 1.1), "barre", demi=.24) if e == "poulie" else t; th = (8, 122); k["mx"] = k["mx"] and .15
     elif "incline" in n or "seated incline" in n: post, br, b = "incline:52", (-36, 5), M_banc(52); opt, tour, pl = {}, -56, 6; k["ou"] = "corps"; t = M_poulie([(-.3, .25, .85), (.3, .25, .85)], "etrier") if e == "poulie" else t; th = (8, 126)
     elif "concentration" in n:
-        return g_concentration("marteau" if "hammer" in n else "sup"), tout(M_banc_plat(.42, -.30, .26, .17), M_halteres(seul=G)), -46, 6, {}
+        return X_.bras_imposes(g_concentration("marteau" if "hammer" in n else "sup")), tout(M_banc_plat(.42, -.30, .26, .17), M_halteres(seul=G)), -46, 6, {}
     elif "seated" in n: post, b = "assis:-4", M_banc(82); opt, tour, pl = {}, -46, 5
     elif "wall" in n: b = M_support("mur", z=-.19); opt, tour = {}, -50
     if "cross body" in n: return g_leve("debout:2", (.12, -1, .06), (-.42, -.05, .40), (-1, 0, 0), (-.4, 0, -.9), une=G, l=.60) if False else g_flexion("debout:2", (6, 6), th=(12, 124), prise="marteau", une=G, bras1=(16, -16)), M_halteres(seul=G), -30, 4, dict(buste=True)
@@ -330,7 +330,7 @@ def M_levier_curl():
 def g_concentration(prise="sup"):
     """Curl concentré : assis, penché, le coude gauche contre l'intérieur de la cuisse."""
     def g(c, q):
-        b = P_assis(c, 48, .48, .40, .24); ge = b["bassin"] + GA * .24 + AVANT * .40 + HAUT * .0; e = ge + V(-.085, .02, -.03); ep = epaule(c, b, G); e = ep + unit(e - ep) * c.bras; s0, s1 = unit(BAS + AVANT * .10 - GA * .05), unit(HAUT * .80 - GA * .45 - AVANT * .25); u = arc(s0, unit(AVANT * .75 - GA * .45 + HAUT * .1), min(1, q * 2)) if q < .5 else arc(unit(AVANT * .75 - GA * .45 + HAUT * .1), s1, q * 2 - 1); w = e + u * c.avantbras; k = unit(np.cross(GA + AVANT * .4, u)); k = k if k @ (HAUT - GA * .3 - AVANT * .3 + AVANT * (1 - q)) > 0 else -k
+        b = P_assis(c, 48, .48, .40, .24); ge = b["bassin"] + GA * .24 + AVANT * .40 + HAUT * .0; e = ge + V(-.085, .02, -.03); ep = epaule(c, b, G); e = ep + unit(e - ep) * c.bras; s0, s1 = unit(BAS + AVANT * .10 - GA * .05), unit(HAUT * .84 - GA * .46 + AVANT * .14); u = arc(s0, unit(AVANT * .75 - GA * .45 + HAUT * .1), min(1, q * 2)) if q < .5 else arc(unit(AVANT * .75 - GA * .45 + HAUT * .1), s1, q * 2 - 1); w = e + u * c.avantbras; k = unit(np.cross(GA + AVANT * .4, u)); k = k if k @ (HAUT - GA * .3 - AVANT * .3 + AVANT * (1 - q)) > 0 else -k
         kd = b["bassin"] - GA * .22 + AVANT * .30 + HAUT * .09
         return fin(b, c, [kd, w], [-GA + HAUT * .3, vers(ep, e, w)], [BAS, k if prise == "sup" else GA * -1], do=(unit(AVANT + GA * .3), None), tete=rad(10), cou=.3)
     return g
@@ -403,6 +403,7 @@ def _(l, n):
 def _(l, n):
     e = l[5]
     if re.search("dip|inverted|kelso", n): return (g_rowing("ventre:35", .22, "neutre", (.17, .165)) if False else _kelso(), tout(M_banc_ventre(35), M_halteres()), -122, 7, {}) if "kelso" in n else None
+    if "landmine" in n: return g_hausse("debout:10", .05, "barre"), M_landmine((0, .04, 1.45), .06), -140, 6, {}
     s = "seated" in n; der = "behind" in n; bar = e in ("barre", "machine") and not re.search("trap bar", n) or n == "low-cable shrug" or n == "cable shrug"; g = g_hausse("assis:0" if s else "debout:3", .27, "barre" if bar else "halt", der)
     t = M_barre(.205, .53, .68, "ffd") if e == "barre" and "trap" not in n and "landmine" not in n else M_trap() if "trap" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else tout(M_smith(), M_barre(.205, .53, .68, "ffd")) if "smith" in n else _devant_lui(M_poulie((0, .12, .55), "barre", demi=.34)) if e == "poulie" else M_epaules_mollets() if "calf-machine" in n else M_leviers_bas() if e == "machine" else M_barre(.205, .53, .68)
     if der: t = _derriere(t)
@@ -518,7 +519,7 @@ def _(l, n):
     else: post = "z" if z else "assis" if s or "smith" in n else "debout"
     if "anti-gravity" in n: return g_leve("ventre:35", (.40, .30, .25), (.30, .95, .10), (0, 0, 1), (0, 0, 1), l=.95), tout(M_banc_ventre(35), M_barre(.11, .44, .56)), -122, 8, {}
     b = M_banc(80) if post == "assis" else None
-    if e == "barre" or "smith" in n: t = tout(M_smith() if "smith" in n else None, M_barre(.165, .545, .68, "ffd" if nq else "fmd")); g = g_epaules(post, "barre", .30 if nq else .275, nq, elan=el)
+    if e == "barre" or "smith" in n: t = tout(M_smith() if "smith" in n else None, M_barre(.165, .545, .68, "ffd" if nq else "fmd")); g = g_epaules(post, "barre", .30 if nq else .275, nq, elan=el); g = X_.bras_imposes(g) if nq else g      # derrière la nuque : les coudes restent sous la barre
     elif e == "haltere": ne = "neutral" in n; g = g_epaules(post, "neutre" if ne else "pro", une=u, alterne=alt, elan=el); t = M_halteres(seul=u)
     elif e == "kettlebell": bu = "bottoms" in n; g = g_epaules(post, "kettle", une=u, elan=el, alterne=alt); t = M_kettles(u, (lambda p, q, k: HAUT) if bu else (lambda p, q, k: -p.prise[k][3] * .8 + BAS * .55 + COTE[k] * .25))
     elif e == "elastique": g = g_epaules(post, "pro"); t = M_bande(sous=True)
@@ -576,8 +577,8 @@ def _(l, n):
     mat = mat or [M_support("fixe")]
     if "weighted" in n: mat.append(M_charge())
     if "band" in n: mat.append(M_bande_aide())
-    if l[5] == "machine" or n == "assisted chin-up": mat.append(_plateforme())
-    g = g_traction(**k); return g, tout(*mat), -112 if "jambes" in k else 158 if "neutral" not in n else 145, -3, dict(buste="weighted" not in n and "band" not in n and l[5] != "machine" and "L" != k.get("jambes") and n != "assisted chin-up")
+    if l[5] == "machine" or n == "assisted chin-up": mat.append(_plateforme()); k.update(jambes="genoux")
+    g = g_traction(**k); return g, tout(*mat), -112 if k.get("jambes") == "L" else 158 if "neutral" not in n else 145, -3, dict(buste="weighted" not in n and "band" not in n and l[5] != "machine" and "L" != k.get("jambes") and n != "assisted chin-up")
 def _plateforme(): return lambda f, d, m, p, q, E: (lambda k: (f.coussin(k + V(0, -.10, -.02), GA, AVANT, HAUT, (.20, .16, .035)), f.tube(k + V(0, -.13, .06), k + V(0, -.13, .52), .024, f.t["cadre"]), f.tube(V(0, .05, .52), V(0, 2.2, .52), .034, f.t["cadre"])))((p.J[9] + p.J[12]) / 2)
 def M_barre_basse(y=.98):
     def x(f, d, m, p, q, E): z = (p.prise[D][0][2] + p.prise[G][0][2]) / 2; m.tube(V(-.62, y, z), V(.62, y, z), .0165, m.t["poids"]); [(f if (s == 1) != (E["pres"] == G) else m).tube(V(s * .62, 0, z), V(s * .62, 1.35, z), .030, f.t["cadre"], bouts=False) for s in (-1, 1)]; [f.tube(V(s * .62, .03, z - .3), V(s * .62, .03, z + .3), .026, f.t["cadre2"]) for s in (-1, 1)]

@@ -225,14 +225,14 @@ ex("Standing Cable Ab Crunch|Standing Cable Crunch", [DE(8, z=-.02, plie=.02, aD
 ex("Band Standing Crunches", [DE(8, z=-.02, plie=.02, aD=HK, tt=6), DE(64, z=-.13, plie=.02, aD=HK, tt=18)], M_bande((0, 2.10, -.60)), -62, 4); ex("Band Standing Twisting Crunches", [DE(8, z=-.02, plie=.02, aD=HK, tt=6), DE(58, z=-.12, plie=.02, aD=HK, tt=18, vr=-38)], M_bande((0, 2.10, -.60)), -52, 5)
 AS_ = lambda t, **k: S((0, .555, -.06), t, ("p", -.18, CH, .40, (0, 1, .5)), aD=HK, **k); ex("Seated Ab Cable Crunch|Cable Seated Crunch", [AS_(-4, tt=6), AS_(58, tt=20)], tout(M_banc_plat(.46, -.36, .22, .16), M_poulie((0, 1.95, -.72), "corde")), -62, 5)
 def BB(v, y, z, x=0.): return ("m", x - .045, y, z, (-.6, -.7, .1), (1, 0, 0), (0, .35, 1))
-def BB2(v, y, z, x=0.): return dict(aD=("m", x - .045, y, z, (-.7, -.8, -.1), (1, 0, 0), (0, .2, 1)), aG=("m", x + .045, y, z, (.7, -.8, -.1), (-1, 0, 0), (0, .2, 1)))
+def BB2(v, y, z, x=0.): return dict(aD=("m", x - .045, y, z, (-.7, -.8, -.1), (1, 0, 0), None), aG=("m", x + .045, y, z, (.7, -.8, -.1), (-1, 0, 0), None))      # la main dans le prolongement de l'avant-bras
 PF_ = lambda z, y=1.22: DE(3, .17, plie=.02, **BB2(0, y, z)); PALLOF = [PF_(.26), PF_(.60)]
 ex("Pallof Press|Cable Horizontal Pallof Press", PALLOF, M_poulie((-.92, 1.22, .10), "etrier", une=D), 34, 6); ex("Low Cable Horizontal Pallof Press", PALLOF, M_poulie((-.92, .35, .10), "etrier", une=D), 34, 6); ex("Band Pallof Press", PALLOF, M_bande((-1.35, 1.22, .10)), 34, 6)
 ex("Wall Pallof Hold", [DE(3, .17, plie=.02, vr=-8, **BB2(0, 1.22, .50, -.16))], lambda f, d, m, p, q, E: f.boite(V(-.42, 1.05, .22), GA, HAUT, AVANT, (.03, 1.05, .62), f.t["cadre"]), 26, 6)
 def CP(a, b, base=DE, K0=None, K1=None, **o): return [base(**{**dict(K0 or {}), **BB2(0, a[1], a[2], a[0])}), base(**{**dict(K1 or {}), **BB2(0, b[1], b[2], b[0])})]
 BU = CP((-.44, 1.72, .20), (.46, .72, .34), K0=dict(t=0, e=.20, plie=.02, vr=-34), K1=dict(t=22, e=.20, plie=.05, z=-.06, vr=36))
 ex("Cable Woodchopper|Cable Twist (up down)", BU, M_poulie((-1.20, 2.02, .06), "etrier", une=D), 24, 5); ex("High To Low Band Woodchopper", BU, M_bande((-1.25, 2.08, .06)), 24, 5); ex("Weighted Woodchopper", BU, M_coupe("haltere"), 24, 5)
-ex("Cable Judo Flip", CP((-.20, 1.60, .10), (.42, .62, .42), K0=dict(t=-2, e=.20, plie=.03, vr=-44), K1=dict(t=40, e=.20, plie=.06, z=-.12, vr=40)), M_poulie((-1.10, 1.95, -.25), "corde"), 28, 5)
+ex("Cable Judo Flip", CP((-.34, 1.50, .13), (.42, .62, .42), K0=dict(t=-2, e=.20, plie=.03, vr=-44), K1=dict(t=40, e=.20, plie=.06, z=-.12, vr=40)), M_poulie((-1.10, 1.95, -.25), "corde"), 28, 5)
 HT = CP((-.52, 1.24, .28), (.52, 1.24, .28), K0=dict(t=2, e=.20, plie=.02, vr=-52), K1=dict(t=2, e=.20, plie=.02, vr=52)); ex("Cable Twist (horizontal)", HT, M_poulie((-1.30, 1.24, .06), "etrier", une=D), 24, 6); ex("Band Twist (horizontal)", HT, M_bande((-1.35, 1.24, .06)), 24, 6)
 GH = lambda **k: GN(0, k.pop("t", 2), k.pop("aD"), k.pop("aG"), **k); KW = CP((-.42, 1.36, .20), (.42, .46, .32), base=GH, K0=dict(t=0, vr=-34), K1=dict(t=22, vr=34)); ex("Kneeling Cable Woodchop", KW, tout(TPG, M_poulie((-1.15, 1.85, .06), "etrier", une=D)), 24, 7)
 def DG_(**k): return S((0, .505, 0), k.pop("t", 2), (90, 4, 88, 0), (k.get("t", 2), 3, 88, 62), **{x: v for x, v in k.items()})
@@ -245,8 +245,8 @@ M_BNU = lambda f, d, m, p, q, E: (lambda o: [f.tube(o - p.lat * .74, o + p.lat *
 ex("Barbell Standing Twist", [TD(-46, DOSB), TD(46, DOSB)], M_BNU, 24, 5); ex("Torso Twists", [TD(-46, ("b", -.17, .22, .10, (-.1, .2, 1), (0, -1, 0), (0, 0, -1))), TD(46, ("b", -.17, .22, .10, (-.1, .2, 1), (0, -1, 0), (0, 0, -1)))], None, 24, 5, **O_)
 ex("Standing Russian Twist", [TD(-50, JOINTES), TD(50, JOINTES)], None, 24, 5)
 def IN(s, t=1, main="cote", **k):
-    """Penché sur le côté (s > 0 : à gauche), la main droite chargée qui pend, l'autre à la tête."""
-    a = (2, 4 - s, 3, 0, 0); return DE(t, .15, aD=a, aG=TETE if main == "cote" else (2, 4 + s, 3, 0, 0), tl=s, **k)
+    """Penché sur le côté (s > 0 : à gauche), la main droite chargée qui pend, l'autre sur la hanche."""
+    a = (2, 4 - s, 3, 0, 0); return DE(t, .15, aD=a, aG=("b", -.42, .06, .18, (.1, -.4, 1), (0, 0, -1), (-.7, .4, -.4)) if main == "cote" else (2, 4 + s, 3, 0, 0), tl=s, **k)
 ex("Dumbbell Standing Side Bend|Dumbbell Side Bend", [IN(-24), IN(18)], M_halteres(seul=D), 14, 4)
 ex("Band Standing Side Bend", [IN(-20), IN(22)], lambda f, d, m, p, q, E: (lambda g, o: (m.tube(o, g[0] - g[1] * .04, .0072, ROUGE, reflet=False), m.tube(g[0] - g[1] * .05, g[0] + g[1] * .05, .010, ROUGE, reflet=False)))(p.prise[D], p.J[10] + V(-.02, -.07, .05)), 14, 4)
 ex("Barbell Side Bend", [DE(3, .17, aD=DOSB, tl=-26), DE(3, .17, aD=DOSB, tl=26)], M_BNU, 12, 4); ex("Standing Side Bend Flow", [DE(0, .15, aD=(176, 3, 5), tl=-28), DE(0, .15, aD=(176, 3, 5), tl=28)], None, 10, 4, **O_)

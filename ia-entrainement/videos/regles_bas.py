@@ -36,7 +36,7 @@ def M_cable_cheville(P0, i=G, bande=False, col=True):
     def x(f, d, m, p, q, E): ch = p.J[10 + 3 * i] + (p.J[9 + 3 * i] - p.J[10 + 3 * i]) * .10; m.tube(ch - unit(p.J[9 + 3 * i] - p.J[10 + 3 * i]) * .025, ch + unit(p.J[9 + 3 * i] - p.J[10 + 3 * i]) * .025, .058, m.t["coussin"], bouts=False); (m.tube(ch, P0, .0075, ROUGE, reflet=False) if bande else m.cable([ch, P0])); (col and not bande) and __import__("familles")._col(f, P0, _course(P0, ch, E, "c"), 2.12); bande and f.tube(V(P0[0], .0, P0[2]), V(P0[0], .5, P0[2]), .03, f.t["cadre"])
     return x
 def M_ceinture(P0=(0, .06, .02)): return lambda f, d, m, p, q, E: (lambda h: (m.tube(h + V(-.13, .03, .04), h + V(.13, .03, .04), .024, m.t["coussin"]), m.tube(h + V(0, .0, .06), V(*P0), .008, m.t["acier"]), f.boite(V(0, .06, .02), GA, HAUT, AVANT, (.42, .06, .26), f.t["cadre2"]), f.disque(V(0, .02, -.55), GA, .17, .05, f.t["poids"])))((p.J[8] + p.J[11]) / 2)
-def M_montants(haut=1.30):
+def M_montants(haut=1.14):
     """Deux montants fixes que ses mains tiennent."""
     def x(f, d, m, p, q, E):
         for i, s in ((D, -1), (G, 1)): g = p.prise[i][0]; T = m if i == E["pres"] else f; T.tube(V(g[0], .04, g[2]), V(g[0], haut, g[2]), .019, T.t["cadre"])
@@ -158,7 +158,7 @@ def _(l, n):
     if "safety" in n: t = "poignees"
     if e == "autre" and "sissy" not in n: t = "coupe" if "plate" in n else "croises"
     if e == "elastique" or e == "poulie": t = "epaules" if e == "elastique" else "coupe"
-    if "belt" in n: t = "poignees"
+    if "belt" in n: t = "montants"
     if re.search("trx|suspension", n): t = "sangles"
     if "jefferson" in n: return g_souleve(.30, .05, .60, -.08, 14, (.02, .02), 1.0, "neutre"), (lambda f, d, m, p, q, E: (lambda c: barre_libre(__import__("exos").Pose(p.J, p.M, [(c + V(0, 0, -.12), AVANT, BAS, GA), (c + V(0, 0, .12), AVANT, BAS, GA)]), E, m, m, d, ((.50, .205), (.546, .205)), .66))((p.prise[D][0] + p.prise[G][0]) / 2)), 40, 5, {}
     if "kneeling" in n: return g_squat_genoux("jump" in n), tout(M_smith() if "smith" in n else None, M_barre_dos()) if e in ("barre", "machine") else None, -48 if e in ("barre", "machine") else -58, 5, {}
@@ -180,7 +180,7 @@ def _(l, n):
     if "chain" in n: mat.append(M_chaines())
     smith = "smith" in n; smith and mat.append(M_smith())
     ch = {"dos": M_barre_dos(), "devant-barre": M_barre_devant(), "au-dessus": M_barre_haut(.205) if e != "haltere" else M_halteres(), "zercher": M_barre_coudes(), "coupe": M_coupe("kettle" if e == "kettlebell" else "disque" if e == "autre" else "haltere"), "cotes": M_halteres(True), "entre": M_charge_entre(e), "epaules": M_halteres() if e == "haltere" else M_kettles(None, lambda p, q, k_: -p.prise[k_][3] * .8 + BAS * .55) if e == "kettlebell" else M_bande(sous=True), "sangles": M_sangles(2.3, 1.05, .10)}.get(t)
-    if t == "poignees": ch = M_ceinture() if "belt" in n else _barre_securite()
+    if t in ("poignees", "montants"): ch = tout(M_ceinture(), M_montants()) if "belt" in n else _barre_securite()
     if "landmine" in n: ch = M_landmine((0, .04, 1.55), .06)
     if e == "poulie": ch = M_poulie((0, .14, .95), "v")
     if e == "poids_corps" and t not in ("sangles", "zercher"): ch = M_coupe() if "goblet" in n else None
@@ -339,10 +339,10 @@ def g_pont(banc=False, une=False, frog=False, amp=1., ballon=False, marche=False
     def g(c, q):
         if banc:
             a = rad(mel(34, 0, q)); dos, dev = -AVANT * math.cos(a) + HAUT * math.sin(a), HAUT * math.cos(a) + AVANT * math.sin(a); appui = V(0, .415, -.36); nu = appui + dos * .13 + dev * .115; b = nu - dos * c.tronc; z = .455
-        else: nu = V(0, .095, -.50); by = mel(.105, .36, q); b = V(0, by, nu[2] + math.sqrt(c.tronc ** 2 - (by - nu[1]) ** 2)); dos = unit(nu - b); dev = unit(np.cross(dos, GA)); dev = dev if dev[1] > 0 else -dev; z = .42 if not frog else .30
+        else: nu = V(0, mel(.095, .125, q), -.50); by = mel(.105, .36, q); b = V(0, by, nu[2] + math.sqrt(c.tronc ** 2 - (by - nu[1]) ** 2)); dos = unit(nu - b); dev = unit(np.cross(dos, GA)); dev = dev if dev[1] > 0 else -dev; z = .42 if not frog else .30
         yp = .085 if not ballon else .50; ch = [V(X[0] * (.14 if not frog else .06), yp, z if not marche else mel(z, z + .32, q)) for X in COTE]; ge = [unit(HAUT + AVANT * .4 + X * (.12 if not frog else 1.6)) for X in COTE]; pt = [None, None]; pt = [unit(AVANT * .97 + X * (.2 if not frog else 1.)) * c.pied - HAUT * c.cheville * .75 for X in COTE]
         if une: u = unit(-dos * .9 + dev * mel(.55, .10, q)); ch[D] = b - GA * c.hanche + u * (c.femur + c.tibia) * .985; ge[D] = dev; pt[D] = unit(dev * .9 - dos * .3) * c.pied
-        po = [V(X[0] * .33, .045, b[2] - .14) if not banc else b + dev * .13 + X * .17 + dos * .02 for X in COTE]; return figure(c, b, dos, dev, ch, ge, po, [X * .5 + HAUT * .2 for X in COTE] if not banc else [X * .85 - dev * .3 for X in COTE], [BAS, BAS] if not banc else [-dev, -dev], pointes=pt, tete=rad(4 if not banc else mel(18, 38, q)), cou=0., ouvertes=not banc)
+        po = [V(X[0] * .33, .045, b[2] - .14) if not banc else b + dev * .13 + X * .17 + dos * .02 for X in COTE]; return figure(c, b, dos, dev, ch, ge, po, [X * .5 + HAUT * .2 for X in COTE] if not banc else [X * .85 - dev * .3 for X in COTE], [BAS, BAS] if not banc else [-dev, -dev], pointes=pt, tete=rad(mel(18, 38, q)) if banc else rad(4) + 1.12 * math.asin(max(-1., min(1., (b[1] - nu[1]) / c.tronc))), cou=0., ouvertes=not banc)
     return g
 def M_banc_travers(): return lambda f, d, m, p, q, E: ([(f.tube(V(s * .36, .36, -.45), V(s * .36, .04, -.45), .026, f.t["cadre"]), f.tube(V(s * .36, .03, -.62), V(s * .36, .03, -.28), .026, f.t["cadre2"])) for s in (-1, 1)], f.coussin(V(0, .378, -.455), GA, AVANT, HAUT, (.50, .145, .038)))
 def M_hanches(quoi):

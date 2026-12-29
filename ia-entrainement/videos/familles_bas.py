@@ -113,6 +113,7 @@ def _bras_squat(c, b, dos, dev, tenue, q=0.):
         elif tenue == "epaules": po.append(ep + X * .04 - HAUT * .02 + AVANT * .13); co.append(BAS * .9 + X * .4 + AVANT * .4); pa.append(-X); do.append(None)
         elif tenue == "croises": po.append(nu - dos * .06 + dev * .17 - X * .10); co.append(dev * .8 + BAS * .5 + X * .4); pa.append(-dev); do.append(unit(-X + dos * .4))
         elif tenue == "sangles": po.append(ep + unit(AVANT + HAUT * .25 * (1 + q)) * (c.bras + c.avantbras) * mel(.62, .98, q) - X * .08); co.append(BAS + X * .3); pa.append(-X); do.append(None)
+        elif tenue == "montants": po.append(V(X[0] * .37, .99, .33)); co.append(BAS * .8 + X * .6); pa.append(-X); do.append(None)
         elif tenue == "poignees": po.append(ep + X * .06 - HAUT * .02 + dev * .16); co.append(BAS + X * .2); pa.append(-X); do.append(unit(HAUT * .4 + dev))
         else: r = repos(c, dict(bassin=b, dos=dos, dev=dev), i); po.append(r[0]); co.append(r[1]); pa.append(r[2]); do.append(r[3])
     return po, co, pa, tuple(do)
