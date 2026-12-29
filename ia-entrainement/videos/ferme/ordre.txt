@@ -1,3 +1,9 @@
+sw-curl-des-ischio-jambiers-couche-avec-halteres graine=5
+sw-hyperextension-inversee-a-la-machine graine=8
+e93 graine=5
+e309 graine=5
+e352 graine=5
+e355 graine=5
 e341 v=4
 sw-supination-couchee-avec-halteres v=2
 e342 v=2
