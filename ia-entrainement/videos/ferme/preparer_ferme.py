@@ -7,7 +7,7 @@ from corps_encre import corps_mesure, reference
 nom, cle = sys.argv[1:3]; nom in exos.EXOS or regles.charger({nom}); e = exos.EXOS[nom]; c = corps_mesure(); F = e.get("images", 29); v = exos.Vue(e, c, *([30000] if os.environ.get("FERME_ESSAI") else [])); L, H = v.L, v.H; F = 5 if os.environ.get("FERME_ESSAI") else F
 m = [e["geste"](c, x) for x in (0, .5, 1)]; t = np.mean([(lambda J: J[1] - (J[8] + J[11]) / 2)(v.voir(p.J)[:, :2]) for p in m], 0)      # où va le buste, du bassin à la nuque
 haut = np.mean([(p.J[10] + p.J[13] - p.J[8] - p.J[11])[1] / 2 for p in m]) > .15      # les pieds plus hauts que le bassin (la presse) : debout, le modèle y voit une deuxième personne
-couche = 0 if e.get("buste") or L < (1.2 if haut else 1.45) * H or abs(t[0]) < .8 * abs(t[1]) else 90 if t[0] < 0 else -90      # allongé dans une image large : le personnage se montre couché, du même côté
+couche = 0 if e.get("buste") or not e.get("allonge") and L < (1.2 if haut else 1.45) * H or abs(t[0]) < .8 * abs(t[1]) else 90 if t[0] < 0 else -90      # allongé dans une image large : le personnage se montre couché, du même côté
 miroir = bool(couche and e.get("profil") and (np.mean([p.regard[1] for p in m]) > 0) == (couche > 0))
 a = np.asarray(reference(L, H, e["vue"], e["muscles"], (242, 234, 219), .60 if e.get("buste") else 1, e.get("profil", False), e.get("mains") == "ouvertes", couche, miroir))
 q = [mv.doux(i / (F - 1)) for i in range(F)]; poses = [e["geste"](c, x) for x in q]; im = np.stack([mv.dessiner(L, H, v.corps(p), v.mains(p)) for p in poses])

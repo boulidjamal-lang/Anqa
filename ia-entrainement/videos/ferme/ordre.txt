@@ -1,16 +1,14 @@
-e420 graine=8
-sw-presse-a-jambes-verticale-sur-machine-smith graine=8
-sw-squat-bulgare-avec-halteres graine=5
-e420 graine=5
-e71 graine=8
-sw-presse-a-jambes-verticale-sur-machine-smith graine=5
+sw-elevation-en-y-sur-banc-incline-avec-support-dorsal v=2
+sw-elevation-laterale-inclinee-avec-haltere-a-un-bras v=2
+sw-elevation-laterale-avec-haltere-a-un-bras-en-appui-penche v=2
+e420 v=3
+sw-presse-a-jambes-verticale-sur-machine-smith v=2
 e175 graine=5
 e178 graine=5
 sw-curl-marteau-au-pupitre graine=5
 e70 graine=5
 e71 graine=5
 e98 v=2
-e420 v=2
 e341 v=5
 sw-supination-couchee-avec-halteres v=3
 e284 v=2
@@ -482,7 +480,6 @@ e1029
 sw-rowing-buste-penche-avec-halteres
 e165
 sw-developpe-incline-a-la-machine-smith
-sw-presse-a-jambes-verticale-sur-machine-smith
 e175
 e1166
 e157
@@ -492,19 +489,16 @@ sw-squat-sumo-avec-smith-machine
 e176
 e55
 sw-pullover-avec-barre
-sw-elevation-laterale-avec-haltere-a-un-bras-en-appui-penche
 sw-ecarte-couche-avec-halteres
 sw-presse-a-cuisses-horizontale
 e178
 e57
 sw-kroc-row-avec-haltere
-sw-elevation-en-y-sur-banc-incline-avec-support-dorsal
 sw-ecartes-poliquin
 sw-squat-bulgare-avec-halteres
 e269
 e59
 sw-rowing-arriere-d-epaules-a-la-poulie
-sw-elevation-laterale-inclinee-avec-haltere-a-un-bras
 sw-pompes-profondes-avec-halteres
 sw-squat-sur-boite
 e280

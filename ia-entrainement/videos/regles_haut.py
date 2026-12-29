@@ -122,7 +122,7 @@ def _(l, n):
         def mur(a): a_ = rad(a); return S((0, .10 + .873 * math.cos(a_), .873 * math.sin(a_)), a, ("p", -.09, .10, 0, (0, 0, 1), (0, -.5, .86)), aD=("m", -.23, 1.34, .80, (-.8, -.6, -.35), (0, 0, 1), (0, 1, 0)), tt=-4)
         return g_poses(mur(12), mur(28)), M_support("mur", z=.875), -60, 4, dict(mains="ouvertes")
     if "incline" in n or "wall" in n: k.update(hm=.42 if "wall" not in n else 1.1); mat = [mat[0], M_support("banc", y=.44, z=1.20, l=.44)] if "wall" not in n else [M_support("mur", z=1.36)]
-    if re.search("parallel|deep push|deficit", n): k.update(hm=.20, ouvertes=False, bas=.13); mat.append(M_support("parallettes", m=.265, y=.255, z=1.30))
+    if re.search("parallel|deep push|deficit", n) and "dumbbell" not in n: k.update(hm=.20, ouvertes=False, bas=.13); mat.append(M_support("parallettes", m=.265, y=.255, z=1.30))
     if "dumbbell" in n: k.update(hm=.05, ouvertes=False, x=.085 if "close" in n else .265, bas=.15 if "deep" in n else .19); mat.append(M_halteres())
     if "ball" in n: k.update(hm=.46, x=.20); mat.append(M_support("ballon", c=(0, .25, 1.30), r=.25))
     if "ring" in n or "suspension" in n: k.update(hm=.24, ouvertes=False, bas=.12); mat.append(M_sangles(2.1, 1.35, .26, "ring" in n))
@@ -456,7 +456,7 @@ def _(l, n):
 def _(l, n):
     e = l[5]
     if e == "elastique": return g_leve("debout:0", (.30, -.1, .95), (.42, .9, .15), (-1, 0, 0), (-1, 0, 0), l=.97), M_bande(sous=True), 34, 4, {}
-    if e == "poulie": b = "incline" in n; return g_leve("debout:-2" if not b else "ventre:55", (.15, -.80, .55), (.45, .90, .10), (-1, 0, 0), (-1, 0, 0), l=.97), tout(M_banc_ventre(55) if b else None, M_poulie([(.30, .20, .85), (-.30, .20, .85)], "etrier")), 142, 5, {}
+    if e == "poulie": b = "incline" in n; return g_leve("debout:-2" if not b else "incline:52", (.15, -.80, .55) if not b else (.25, -.55, .80), (.45, .90, .10), (-1, 0, 0), (-1, 0, 0), l=.97), tout(M_banc(52) if b else None, M_poulie([(.30, .20, .85 if not b else 1.15), (-.30, .20, .85 if not b else 1.15)], "etrier")), 142 if not b else -40, 5 if not b else 9, {} if not b else dict(vue="face")
     return g_leve("ventre:35", (.06, -.25, .97), (.42, .90, .06), (-1, 0, 0), (-1, 0, 0), l=.97), tout(M_banc_ventre(35), M_halteres()), -124, 9, {}
 @regle(r"front raise|bus driver|driver|shoulder raise|front hold|rice deltoid|deltoid raise|front lateral", "epaules")
 def _(l, n):

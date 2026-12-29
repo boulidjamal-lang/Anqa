@@ -481,7 +481,7 @@ def M_smith_pieds():
         k = (p.J[10] + p.J[13]) / 2; y, z = k[1] + .10, k[2] - .07; [f.tube(V(s * .80, 0, z), V(s * .80, 2.12, z), .034, f.t["cadre"], bouts=False) for s in (-1, 1)]; [f.tube(V(s * .80, .03, z - .38), V(s * .80, .03, z + .38), .030, f.t["cadre2"]) for s in (-1, 1)]; f.tube(V(-.80, 2.12, z), V(.80, 2.12, z), .032, f.t["cadre"])
         m.tube(V(-.88, y, z), V(.88, y, z), .0150, m.t["acier"]); [((m if (s == 1) == (E["pres"] == G) else f)).disque(V(s * k_, y, z), GA, .17, .042, f.t["poids"]) for s in (-1, 1) for k_ in (.60, .645)]
     return x
-revu("Smith Machine Hip Raise", [HRS((0, .565, 0), -90), HRS((0, .69, -.02), -104)], tout(M_banc_plat(.46, -.86, .16, .15), M_smith_pieds()), -62, 7)
+revu("Smith Machine Hip Raise", [HRS((0, .565, 0), -90), HRS((0, .69, -.02), -104)], tout(M_banc_plat(.46, -.86, .16, .15), M_smith_pieds()), -72, 6, allonge=True)
 LFR = lambda k_, y=.555: Z(0, (4, 2, 3, 40) if k_ == 0 else (118, 3, 122, 25), aD=("b", .13, -.02, .115, (.6, .2, 1), (0, 0, -1), (.3, -.8, 0)), y=y if k_ == 0 else y + .035)
 revu("Bench Leg Pull-In", [LFR(0), LFR(1)], M_banc_plat(.46, -.98, .12), -66, 9)
 KEN = lambda k_: S((0, .112, 0), 86, (-4, 3, 6, 45) if k_ == 0 else (-4, 3, 112, 25), aD=("m", -.17, .05, .62, (-1, .1, -.2), (0, -1, 0), (.75, 0, .6)), tt=-10)
@@ -598,3 +598,11 @@ revu("Dumbbell Lying Supination", [COTE_((0, -4, 90, -62, 0), y=.655), COTE_((0,
 # ---- couché à plat ventre, les bras devant : vu d'un peu plus de face et de haut, l'image est moins étirée
 for no_, a_, z_ in (("Dumbbell Lying Pronation", 100, 8), ("One-Arm Dumbbell Supination", 8, 100)): revu(no_, PRON(a_, z_), tout(M_support("tapis", z0=-1.02, z1=1.28, l=.36), M_halteres()), -30, 24)
 BOS = lambda r, tl: Z(r, pied(.52, .17), aD=("b", -.02, .155, .055, (-.8, -.5, .5), (0, .3, -1), (.9, .2, 0)), y=.315, tl=tl, tt=20); revu("Bosu Ball Cable Crunch With Side Bends", [BOS(-6, 0), BOS(30, 0), BOS(30, -20)], tout(M_bosu(), M_poulie((0, .30, -1.45), "corde")), -58, 12)
+revu("One-Arm Dumbbell Incline Lateral Raise", [COTE_((4, 0, 6, 0, 0), 32, .67, -.16), COTE_((0, 80, 6, 0, 0), 32, .67, -.16)], tout(M_banc_ventre(32), M_HG), -62, 6, vue="face")
+def _appui_penche(l, n):
+    """Penché, la main libre posée sur un banc devant."""
+    import regles; m = next(x for x in regles.ligne(None).values() if x[2].strip().lower() == "one-arm rear delt fly" or x[2].strip().lower() == "bent over dumbbell lateral raise"); g, t, tour, pl, k = regles.decrire(m)
+    def h(c, q): p = g(c, q); return membres(p, c, bras=(None, (V(.13, .62, p.J[5][2] + .10), GA * .5 - AVANT * .4, BAS, unit(AVANT + BAS * .1))))
+    def b(f, d, m_, p, q, E): z = p.J[5][2] + .16; f.coussin(V(0, .545, z), GA, AVANT, HAUT, (.42, .145, .036)); [(f.tube(V(s * .32, .52, z), V(s * .32, .04, z), .026, f.t["cadre"]), f.tube(V(s * .32, .03, z - .16), V(s * .32, .03, z + .16), .026, f.t["cadre2"])) for s in (-1, 1)]
+    return h, tout(b, M_halteres(seul=D)), tour, pl, k
+R.insert(0, (re.compile("^one-arm dumbbell supported bent over lateral raise$"), None, None, _appui_penche))

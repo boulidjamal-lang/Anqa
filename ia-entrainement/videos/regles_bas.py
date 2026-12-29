@@ -250,7 +250,7 @@ def _(l, n):
 def _(l, n):
     cal = "calf" in n; u = G if re.search("single|one", n) else None
     if "donkey" in n: return None
-    if "smith" in n or "vertical" in n: return g_presse_jambes(88, 6, .13, .15, None, cal, .50), tout(M_presse(88, 6, .13) if "smith" not in n else tout(M_support("tapis", z0=-1.0, z1=.40), lambda f, d, m, p, q, E: (lambda y: (f.tube(V(-.80, y, p.J[10][2]), V(.80, y, p.J[10][2]), .015, f.t["acier"]), [f.disque(V(s * k, y, p.J[10][2]), GA, .17, .04, f.t["poids"]) for s in (-1, 1) for k in (.56, .60)], [f.tube(V(s * .80, 0, p.J[10][2]), V(s * .80, 2.0, p.J[10][2]), .034, f.t["cadre"]) for s in (-1, 1)]))(p.J[10][1] + .10))), -66, 8, {}
+    if "smith" in n or "vertical" in n: return g_presse_jambes(88, 6, .13, .15, None, cal, .50), tout(M_presse(88, 6, .13) if "smith" not in n else tout(M_support("tapis", z0=-1.0, z1=.40), lambda f, d, m, p, q, E: (lambda y: (f.tube(V(-.80, y, p.J[10][2]), V(.80, y, p.J[10][2]), .015, f.t["acier"]), [f.disque(V(s * k, y, p.J[10][2]), GA, .17, .04, f.t["poids"]) for s in (-1, 1) for k in (.56, .60)], [f.tube(V(s * .80, 0, p.J[10][2]), V(s * .80, 2.0, p.J[10][2]), .034, f.t["cadre"]) for s in (-1, 1)]))(p.J[10][1] + .10))), -66, 8, dict(allonge=True)
     h = "horizontal" in n; e = .30 if "wide" in n else .09 if "narrow" in n else .17; a, d_, y = (16, 44, .47) if h else (47, 38, .44); return g_presse_jambes(a, d_, y, e, u, cal), M_presse(a, d_, y, u), -66, 8, dict(vue="dos", ) if False else {}
 @regle(r"leg extension|terminal knee", None)
 def _(l, n):

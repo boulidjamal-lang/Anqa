@@ -74,7 +74,7 @@ class Toile:
 # ---------------------------------------------------------------- les éléments communs
 def colonne(t, x, z, course=0., avant=1, haut=2.12, l=.21, pile=(.30, 1.12)):
     """Une colonne à poulie : deux montants, sa pile de poids (les plaques choisies montent avec le câble)."""
-    c, c2 = t.t["cadre"], t.t["cadre2"]; X = GA; zz = V(0, 0, z); o = V(x, 0, z)
+    c, c2 = t.t["cadre"], t.t["cadre2"]; X = GA; zz = V(0, 0, z); o = V(x, 0, z); course = min(course, max(.02, haut - .10 - pile[1]))      # les plaques ne sortent pas de la colonne
     t.tube(o - X * l + HAUT * .03, o + X * l + HAUT * .03, .028, c2)
     n = 9; h = (pile[1] - pile[0]) / n
     for k in range(n):
