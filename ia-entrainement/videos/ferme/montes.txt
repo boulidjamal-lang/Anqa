@@ -101,6 +101,7 @@ e270
 e275
 e280
 e292
+e297
 e3
 e300
 e300-g5
@@ -184,10 +185,13 @@ e6
 e60
 e61
 e62
+e63
+e64
 e67
 e67-v3
 e68
 e70-g5
+e71-g5
 e72
 e73
 e76-g5
@@ -236,6 +240,7 @@ squat-v3
 sw-abduction-de-la-hanche-a-la-poulie-g8
 sw-abduction-de-la-hanche-assis
 sw-adduction-des-hanches-assis-v3
+sw-around-the-world-couche-avec-halteres
 sw-balancement-avec-haltere
 sw-butterfly-inverse
 sw-coup-de-hache-avec-charge
@@ -323,6 +328,7 @@ sw-developpe-incline-a-la-poulie-basse
 sw-developpe-incline-avec-haltere-a-un-bras
 sw-developpe-incline-avec-halteres-en-prise-neutre
 sw-developpe-incline-marteau
+sw-developpe-landmine-a-deux-mains
 sw-developpe-larsen-avec-halteres
 sw-developpe-poliquin-avec-halteres
 sw-developpe-pousse-avec-halteres
@@ -372,9 +378,11 @@ sw-elevation-laterale-avec-haltere-a-un-bras-en-appui-penche
 sw-elevation-laterale-inclinee-avec-haltere-a-un-bras
 sw-elevation-laterale-inversee-avec-halteres-en-position-penchee
 sw-elevation-laterale-penchee-a-un-bras-avec-cable
+sw-elevation-laterale-poliquin-avec-halteres
 sw-elevation-posterieure-a-un-bras
 sw-elevations-des-mollets-a-la-machine-smith
 sw-elevations-des-mollets-a-la-smith-machine
+sw-elevations-laterales-avec-halteres
 sw-elevations-laterales-incline-avec-support-pour-la-poitrine-et-halteres
 sw-elevations-unilaterales-avec-haltere
 sw-enroulement-de-poignet-debout-a-la-cable
@@ -423,6 +431,7 @@ sw-extension-triceps-unilaterale-en-prise-inversee-a-la-poulie
 sw-extensions-a-la-poulie
 sw-extensions-a-la-poulie-g5
 sw-extensions-triceps
+sw-face-pull-penche-avec-halteres
 sw-fente-arriere-a-la-smith-machine
 sw-fente-arriere-avec-barre-sur-step
 sw-fente-arriere-avec-halteres
@@ -477,6 +486,7 @@ sw-pression-debout-circulaire
 sw-pull-over-avec-halteres-et-jambes-elevees
 sw-pullover-avec-barre
 sw-rameur-a-prise-serree-avec-barre-au-sol
+sw-rameur-assis-a-la-poulie-en-flexion
 sw-rameur-kayak-thibaudeau-a-cable
 sw-rangee-alternee-en-position-de-planche
 sw-rangee-alternee-en-position-de-planche-v2
@@ -532,9 +542,11 @@ sw-squat-avec-barre-basse
 sw-squat-avec-barre-pivotante
 sw-squat-avec-epaule
 sw-squat-avec-halteres
+sw-squat-bulgare-avec-halteres
 sw-squat-chaise-sur-smith-machine
 sw-squat-cosaque-avec-barre-olympique
 sw-squat-cosaque-avec-halteres
+sw-squat-cycliste
 sw-squat-hack-a-la-barre
 sw-squat-hack-a-la-machine-smith
 sw-squat-hack-inverse-a-la-machine
@@ -558,6 +570,7 @@ sw-tirage-bas-a-un-bras-a-la-poulie
 sw-tirage-bas-avec-levier
 sw-tirage-d-x27-arrache
 sw-tirage-haut-a-la-machine
+sw-tirage-haut-a-la-poulie
 sw-tirage-haut-a-un-bras-avec-levier
 sw-tirage-haut-assis-penche-avec-halteres
 sw-tirage-haut-unilateral-a-la-cable-v2
