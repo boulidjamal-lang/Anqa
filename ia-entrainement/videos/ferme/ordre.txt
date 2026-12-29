@@ -1,3 +1,5 @@
+sw-curl-marteau-incline-avec-halteres graine=5
+sw-extension-des-triceps-a-la-poulie-haute graine=5
 e31 v=2
 e384 v=2
 sw-crunch-abdominal-assis-a-la-cable v=2
