@@ -31,9 +31,9 @@ Les 1 540 exercices sont décrits. Quarante ont leur formule à eux (`exos.py`, 
 
 ## La ferme (Kaggle)
 
-`ferme/Videos_exercices_Askesis.ipynb` calcule tout sur les deux cartes graphiques gratuites de Kaggle (T4). Il lance `ferme/ferme.py`, pris dans ce dépôt : le modèle est coupé en deux (17 blocs sur une carte, 23 sur l'autre), trois vidéos s'y croisent. La liste est `ferme/ordre.txt`, faite par `ferme/faire_ordre.py` (les classiques, puis les plus courants ; `<nom> graine=5` pour un autre tirage) ; elle est relue chaque minute, et le programme repart quand il change dans le dépôt. Tout part au fur et à mesure sur Hugging Face, dans `<compte>/gestes` : `images/` (ce que le modèle a dessiné), `grandes/` (quatre fois plus grand), `poses/` (le geste demandé et sa caméra), `planches/`, `journal.txt`, `panne.txt`.
+`ferme/Videos_exercices_Askesis.ipynb` calcule tout sur les deux cartes graphiques gratuites de Kaggle (T4). Il lance `ferme/ferme.py`, pris dans ce dépôt : le modèle est coupé en deux (17 blocs sur une carte, 23 sur l'autre), trois vidéos s'y croisent. La liste est `ferme/ordre.txt`, faite par `ferme/faire_ordre.py` (les classiques, puis les plus courants ; `<nom> graine=5` pour un autre tirage, `<nom> v=3` pour refaire ce que l'ancienne version du calcul avait raté : la clé du fichier devient `<nom>-g5`, `<nom>-v3`) ; elle est relue chaque minute, et le programme repart quand il change dans le dépôt. Tout part au fur et à mesure sur Hugging Face, dans `<compte>/gestes` : `images/` (ce que le modèle a dessiné), `grandes/` (quatre fois plus grand), `poses/` (le geste demandé et sa caméra), `planches/`, `journal.txt`, `panne.txt`.
 
-L'assemblage n'a pas besoin de carte graphique : `monter_lot.py`, ou l'action « Vidéos des exercices » (`.github/workflows/gestes.yml`), qui le partage entre plusieurs machines ; les `.geste` et leurs planches sont dans ses artefacts. Une fois une vidéo jugée, sa clé va dans `ferme/montes.txt`.
+L'assemblage n'a pas besoin de carte graphique : `monter_lot.py`, ou l'action « Vidéos des exercices » (`.github/workflows/gestes.yml`), qui le partage entre plusieurs machines ; les `.geste` et leurs planches sont dans ses artefacts. Une fois une vidéo jugée, sa clé va dans `ferme/montes.txt`. `juger.py` note chaque vidéo toute seule (écart avec le geste demandé, nombre de têtes, stabilité des couleurs) : ce qu'il signale est redemandé avec un autre tirage, le reste est quand même regardé avant d'entrer dans l'app.
 
 `FERME_ESSAI=1 FERME_BLOCS=2 WAN=… SORTIE=… python ferme/ferme.py` : la même chaîne sur processeur, avec deux blocs du modèle ; l'action a son essai aussi (`essai`, sur `ferme/essai`).
 
@@ -52,6 +52,7 @@ Le modèle ne reçoit qu'un squelette à plat : il ne sait pas ce qui est devant
 
 - Des mains derrière la tête, vues de face, sont dessinées devant le visage : prendre le personnage de dos (extension des triceps derrière la nuque).
 - Une main cachée par le buste se dessine quand même par-dessus : `cache=True` enlève du squelette les points que le corps couvre (rotation externe, de dos).
+- Assis, les bras tendus devant et vu de trois quarts dos (`tour=-124`), le modèle retourne le personnage de face et colore la poitrine : tourner à -142 (rowing assis).
 - Un bras pointé vers l'œil ne se lit pas : tourner de 40 à 50° (écarté à la poulie).
 - Une pièce qui passe entre le buste et les bras (le pupitre) : de profil, elle se dessine devant le buste, sous les bras.
 - De dos, le dessin ne montre pas la barbe : dès que la tête est de profil, le modèle invente un visage nu. `profil=True` met sur l'image de départ sa tête de profil (`tete-profil.png`), tournée vers la gauche.

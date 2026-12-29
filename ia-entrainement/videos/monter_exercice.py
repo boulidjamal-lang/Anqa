@@ -104,7 +104,7 @@ def monter(nom):
     droit=lambda x: np.where(x[...,3:]>0,x[...,:3]/np.maximum(x[...,3:]/255,1e-3),0) if PREMUL else x[...,:3]
     E=dict(E0); im=[]
     for t in range(N):
-        p=poses[t]; p2=ex.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); T=[mt.Toile(L,H,pt,prof,m,mt.TEINTES) for _ in range(3)]; mt.MATERIEL[nom](*T,p2,q[t],E)
+        p=poses[t]; p2=ex.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); [setattr(p2,k,x) for k,x in vars(p).items() if k not in vars(p2)]; T=[mt.Toile(L,H,pt,prof,m,mt.TEINTES) for _ in range(3)]; mt.MATERIEL[nom](*T,p2,q[t],E)
         K=[x.image().astype(np.float32) for x in T]; rgb,al=lui[t]; poings=np.zeros((H,L),np.float32)
         for i in ((E0["pres"],) if nom in mt.POING_PROCHE else (0,1)): z=pt(p2.prise[i][0]); poings=np.maximum(poings,np.clip((e.get("poing",.056)*m-np.hypot(xx-z[0],yy-z[1]))/1.5+.5,0,1))
         if e.get("materiel")=="halteres": rgb=eclaircir_fonte(rgb,al,[pt(x[0]) for x in p2.prise],.20*m,yy,xx)
