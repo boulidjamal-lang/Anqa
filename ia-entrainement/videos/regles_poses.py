@@ -608,11 +608,7 @@ revu("Dumbbell Lying Pronation", PRON(100, 8), tout(M_support("tapis", z0=-1.02,
 pareil("Landmine Press", "One-Arm Landmine Half Kneeling Shoulder Press")
 revu("Dumbbell Lying Supination", [COTE_((0, -4, 90, -62, 0), y=.655), COTE_((0, -4, 90, 58, 0), y=.655)], tout(M_banc_plat(.46, -1.0, .75, .17), M_HG), -62, 9, vue="face")
 # ---- couché à plat ventre, les bras devant : vu d'un peu plus de face et de haut, l'image est moins étirée
-def g_rotation_ventre(c, q):
-    """À plat ventre sur un banc, le bras gauche à l'équerre sur le côté : l'avant-bras pend, puis monte vers l'avant (l'épaule tourne) ; la tête repose sur l'autre main."""
-    b = P_ventre(c, 0.); dos, dev = unit(b["dos"]), unit(b["dev"]); nu = b["bassin"] + dos * c.tronc; ep = nu + GA * c.epaule; e = ep + GA * c.bras * .999; a = rad(mel(2, 82, q)); s_ = dev * math.cos(a) + dos * math.sin(a); w = e + s_ * c.avantbras
-    return figure(c, b["bassin"], dos, dev, b["chev"], b["genoux"], [nu + dos * .13 + dev * .075 + GA * .02, w], [-GA + dos * .5 - dev * .1, e - (ep + w) / 2], [dev, -dos * math.cos(a) + dev * math.sin(a)], pointes=b["pointes"], doigts=(unit(GA + dos * .3), None), tete=rad(-6), cou=0., ouvertes=(True, False))
-revu("Dumbbell Lying Pronation", X_.bras_imposes(g_rotation_ventre), tout(M_banc_ventre(0), M_HG), -114, 12); pareil("One-Arm Dumbbell Supination", "Dumbbell Lying Supination")
+for no_, a_, z_ in (("Dumbbell Lying Pronation", 100, 8), ("One-Arm Dumbbell Supination", 8, 100)): revu(no_, PRON(a_, z_), tout(M_support("tapis", z0=-1.02, z1=1.28, l=.36), M_halteres()), -112, 17)      # vu de dos : de face, le modèle le dessine sur le dos
 BOS = lambda r, tl: Z(r, pied(.52, .17), aD=("b", -.02, .155, .055, (-.8, -.5, .5), (0, .3, -1), (.9, .2, 0)), y=.315, tl=tl, tt=20); revu("Bosu Ball Cable Crunch With Side Bends", [BOS(-6, 0), BOS(30, 0), BOS(30, -20)], tout(M_bosu(), M_poulie((0, .30, -1.45), "corde")), -58, 12)
 revu("One-Arm Dumbbell Incline Lateral Raise", [COTE_((4, 0, 6, 0, 0), 32, .67, -.16), COTE_((0, 80, 6, 0, 0), 32, .67, -.16)], tout(M_banc_ventre(32), M_HG), -62, 6, vue="face")
 def _appui_penche(l, n):
