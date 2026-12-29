@@ -1,0 +1,172 @@
+# Les autres exercices de la bibliothèque, par familles : un geste réglable (posture, prise, outil…) et son matériel ; le nom anglais de l'exercice choisit
+# la famille et ses réglages. Chaque exercice ajouté ici s'appelle par son identifiant (« e123 ») dans EXOS, MATERIEL et SCENES.
+import math, os, re, numpy as np
+import exos as X_, materiel as mt
+from exos import (V, unit, mel, arc, rad, HAUT, BAS, AVANT, GA, COTE, D, G, figure, debout, assis, bras_de, vers, deux_os, _buste, _poignet, _hanche_debout, _suspendu, _au_sol, EXOS)
+from materiel import (barre_libre, haltere, colonne, poulie, etrier, tapis, pieds, siege, _course)
+cs, sn = lambda a: math.cos(rad(a)), lambda a: math.sin(rad(a))
+
+# ================================================================ postures : bassin, dos, devant, chevilles, genoux
+def P_debout(c, q=0, penche=3., ecart=.13, avance=(0., 0.), plie=.012): return debout(c, penche, ecart, plie, avance)
+def P_assis(c, dossier=-4., y=.50, pieds_=.43, ecart=.20): return assis(c, dossier, y, [V(-ecart, c.cheville, pieds_), V(ecart, c.cheville, pieds_)])
+def P_allonge(c, incl=0., y=None, sol=False):
+    """Allongé sur le dos : incl > 0, la tête plus haut ; < 0, plus bas ; sol : par terre, genoux pliés."""
+    a = rad(incl); y = (.105 if sol else .555 - .0009 * max(incl, 0) + (.05 if incl < 0 else 0)) if y is None else y
+    ch = [V(-.15, c.cheville, .47), V(.15, c.cheville, .47)] if sol else [V(-.24, c.cheville, .41 + .0008 * max(incl, 0)), V(.24, c.cheville, .41 + .0008 * max(incl, 0))]
+    if incl < 0: ch = [V(-.13, .40, .43), V(.13, .40, .43)]
+    return dict(bassin=V(0, y, 0), dos=HAUT * math.sin(a) - AVANT * math.cos(a), dev=HAUT * math.cos(a) + AVANT * math.sin(a), chev=ch, genoux=[unit(HAUT + AVANT * .6 + X * .22) for X in COTE])
+def P_genoux(c, penche=2., demi=False, z=0.):
+    """À genoux (demi : le pied gauche devant)."""
+    dos, dev = _buste(penche); y = .055 + math.sqrt(c.femur ** 2 - .02 ** 2)
+    g = lambda X: V(X[0] * .13, .055, z)                      # où est le genou au sol
+    ch = [g(-GA) + V(0, .015, -c.tibia * .998), g(GA) + V(0, .015, -c.tibia * .998)]; ge = [BAS + AVANT * .4, BAS + AVANT * .4]; pt = [unit(-AVANT * .9 + BAS * .25) * c.pied] * 2
+    if demi: ch[1] = V(.12, c.cheville, .42); ge[1] = AVANT + HAUT * .2; pt[1] = unit(AVANT * .97 + GA * .12) * c.pied - HAUT * c.cheville * .75
+    return dict(bassin=V(0, y, z + .02), dos=dos, dev=dev, chev=ch, genoux=ge, pointes=pt)
+def P_penche(c, angle=50., plie=1., ecart=.15):
+    """Debout, hanches en arrière, le buste penché de tant de degrés."""
+    dos, dev = _buste(angle); k = angle / 52.; b = V(0, _hanche_debout(c, ecart) - .075 * plie * k, -.27 * min(k, 1.25)); return dict(bassin=b, dos=dos, dev=dev, chev=[V(-ecart, c.cheville, 0), V(ecart, c.cheville, 0)], genoux=[unit(AVANT + X * .2) for X in COTE])
+def P_ventre(c, incl=35., y=None):
+    """À plat ventre sur un banc incliné (la poitrine contre le dossier), pieds au sol derrière."""
+    dos, dev = _buste(90 - incl); yb = .62 if y is None else y; b = V(0, yb, -.16)
+    if incl < 12: return dict(bassin=V(0, .62, -.20), dos=dos, dev=dev, chev=[V(X[0] * .09, .60, -.20 - (c.femur + c.tibia) * .995) for X in COTE], genoux=[BAS, BAS], pointes=[unit(BAS * .8 - AVANT * .3) * c.pied] * 2)
+    return dict(bassin=b, dos=dos, dev=dev, chev=[V(X[0] * .20, c.cheville + .05, -.52) for X in COTE], genoux=[unit(BAS + AVANT * .6 + X * .3) for X in COTE], pointes=[unit(AVANT * .8 - HAUT * .55) * c.pied * .95] * 2)
+def P_penche_assis(c, angle=62.): b = P_assis(c, angle, .48, .30, .12); return b
+
+def epaule(c, b, i, m=(0, 0)): return bras_de(c, b, i, m)
+def _angle(c, b, i, e, a, f, r=0., m=(0, 0)):
+    """Le bras par ses angles, dans le repère du buste : e, levé vers l'avant (0 le long du corps, 90 devant, 180 au-dessus) ; a, écarté ; f, le coude plié ;
+    r, l'avant-bras tourné vers le dehors. -> coude, poignet, sens du pli."""
+    dos, dev = unit(b["dos"]), unit(b["dev"]); X = np.cross(dos, dev) * (-1 if i == D else 1); ep = epaule(c, b, i, m)
+    u = cs(a) * (-dos * cs(e) + dev * sn(e)) + sn(a) * X; w0 = dos * sn(e) + dev * cs(e); w0 = unit(w0 - (w0 @ u) * u); v0 = np.cross(w0, u) * (1 if i == G else -1); w = w0 * cs(r) + v0 * sn(r)
+    co = ep + u * c.bras; fa = u * cs(f) + w * sn(f); k = -u * sn(f) + w * cs(f); v = -w0 * sn(r) + v0 * cs(r); return ep, co, co + fa * c.avantbras, k, v
+def bras_angles(c, b, spec, mont=(0, 0)):
+    """spec par côté : (e, a, f, r, m) ; m : la main, 90 paume vers le pli (supination), 0 paume vers le corps (neutre), −90 pronation. -> ce que `figure` attend."""
+    po, co, pa = [], [], []
+    for i in (D, G): e, a, f, r, m = spec[i]; ep, k_, w, k, v = _angle(c, b, i, e, a, f, r, mont); po.append(w); co.append(vers(ep, k_, w)); pa.append(k * sn(m) - v * cs(m))
+    return dict(poignets=po, coudes=co, paumes=pa, epaules=(mont, mont))
+def melS(a, b, q): return tuple(mel(x, y, q) for x, y in zip(a, b))
+def deux(a, b=None): return (a, b or a)
+
+# ================================================================ matériel réglable
+def tout(*l): return lambda f, d, m, p, q, E: [x(f, d, m, p, q, E) for x in l if x]
+def M_banc(incl=0., y=.555, siege_=True):
+    def x(f, d, m, p, q, E):
+        if abs(incl) < 5: mt.developpe_couche(f, d, m, p, q, E); return
+        a = rad(incl); dos = HAUT * math.sin(a) - AVANT * math.cos(a); dev = HAUT * math.cos(a) + AVANT * math.sin(a); b = V(0, y - .0009 * max(incl, 0) + (.05 if incl < 0 else 0), 0)
+        if incl < 0:
+            f.tube(V(0, .12, .40), V(0, .12, -.70), .026, f.t["cadre2"]); pieds(f, (.36,), .42); pieds(f, (-.66,), .30); f.coussin(b + dos * .36 - dev * .150, GA, dos, dev, (.135, .56, .035)); f.coussin(V(0, b[1] - .02, .30), GA, AVANT, HAUT, (.20, .055, .050)); return
+        z = -.62 * cs(min(incl, 70)) - .12; f.tube(V(0, .12, .20), V(0, .12, z - .06), .026, f.t["cadre2"]); pieds(f, (.18,), .30); pieds(f, (z,), .13); f.tube(V(0, .14, z + .06), b + dos * .60 - dev * .19, .024, f.t["cadre"])
+        f.coussin(b + dos * (.40 if incl < 60 else .36) - dev * .150, GA, dos, dev, (.140, .42 if incl < 60 else .36, .035)); f.coussin(V(0, b[1] - .150, .10), GA, AVANT, HAUT, (.155, .18, .035)); f.tube(V(0, .12, .06), V(0, b[1] - .18, .06), .028, f.t["cadre"])
+    return x
+def M_banc_plat(y=.46, z0=-.36, z1=.52, l=.135):
+    """Un banc plat le long de z (assise à la hauteur y)."""
+    def x(f, d, m, p, q, E): f.tube(V(0, .14, z0 + .10), V(0, .14, z1 - .10), .024, f.t["cadre2"]); pieds(f, (z0 + .10, z1 - .10), y - .06); mt.banc(f, y, z0, z1, l)
+    return x
+def M_banc_ventre(incl=35.):
+    """Le banc incliné vu de l'autre côté : la poitrine s'y appuie."""
+    def x(f, d, m, p, q, E):
+        dos, dev = _buste(90 - incl); b = V(0, .62, -.16) if incl >= 12 else V(0, .62, -.20)
+        if incl < 12: f.coussin(V(0, .62 - .150, .06), GA, AVANT, HAUT, (.135, .62, .035)); f.tube(V(0, .14, -.40), V(0, .14, .52), .024, f.t["cadre2"]); pieds(f, (-.40, .52), .42); return
+        f.coussin(b + dos * .30 + dev * .150, GA, dos, dev, (.135, .40, .035)); ce = b + dos * .30 + dev * .19; f.tube(V(0, .05, ce[2] + .08), ce, .028, f.t["cadre"]); f.tube(V(0, .05, -.30), V(0, .05, .62), .028, f.t["cadre2"]); f.tube(V(-.24, .04, .60), V(.24, .04, .60), .026, f.t["cadre2"]); f.tube(V(-.24, .04, -.28), V(.24, .04, -.28), .026, f.t["cadre2"])
+    return x
+def M_barre(r=.135, x0=.56, demi=.70, ou="fmd", ez=False):
+    """ou : les calques du côté loin, d'entre les mains, du côté proche (« m » devant lui, « f » derrière, « d » devant tout)."""
+    def x(f, d, m, p, q, E): k = dict(f=f, d=d, m=m); barre_libre(p, E, k[ou[0]], k[ou[1]], k[ou[2]], ((x0, r), (x0 + .044, r)) if r > .12 else ((x0, r), (x0 + .040, r)), demi, .040 if r > .12 else .034)
+    return x
+def M_halteres(cache=False, r=.064, seul=None):
+    def x(f, d, m, p, q, E):
+        i = E["pres"]
+        for k in ((1 - i, i) if seul is None else (seul,)):
+            z = p.prise[k][0]; bas = (cache or seul is not None) and k != i and z[2] < .16; haltere(p.prise[k], f if bas else m, f if bas else d, r)
+    return x
+def kettle(prise, m, d, r=.092, bas=None):
+    """Une kettlebell pendue au poing (ou retournée : bas = la direction de la boule)."""
+    g, l, a, n = prise; b = unit(BAS if bas is None else bas); P = m.t["poids"]; ce = g + b * (.055 + r)
+    for s in (-1, 1): m.tube(g + l * s * .052, ce - b * r * .55 + l * s * .062, .0135, P, reflet=False)
+    m.tube(g - l * .055, g + l * .055, .0145, P); ax = np.array([0, 0, 1.]); m.forme(m.cercle(ce, _vers_oeil(m), r), P); m.forme(m.cercle(ce + _vers_oeil(m) * .001, _vers_oeil(m), r * .52), tuple(min(255, v + 26) for v in P), .6)
+def _vers_oeil(t):
+    o = V(0, 1, 0); return unit(np.array([t.prof(o + e) - t.prof(o) for e in (GA, HAUT, AVANT)]))
+def M_kettles(seul=None, bas=None, cache=False, r=.092):
+    def x(f, d, m, p, q, E):
+        i = E["pres"]
+        for k in ((1 - i, i) if seul is None else (seul,)): z = p.prise[k][0]; loin = cache and k != i and z[2] < .16; b = bas(p, q, k) if callable(bas) else bas; kettle(p.prise[k], f if loin else m, f if loin else d, r, b)
+    return x
+def M_poulie(P0, prise="barre", x=0., une=None, devant=False, col=True, haut=2.12, demi=.30):
+    """Un câble depuis la poulie P0 (la colonne derrière elle) jusqu'aux mains. prise : barre, corde, etrier, v ; une : la main qui tient ; deux étriers : P0 par côté."""
+    P0 = np.array(P0, float)
+    def y(f, d, m, p, q, E):
+        T = m if devant else f; deuxp = P0.ndim == 2
+        for i in (D, G):
+            if prise == "etrier" and (une is None or une == i):
+                Pi = P0[i] if deuxp else P0; K = etrier(m, p.prise[i], Pi); c = _course(Pi, K, E, i); m.cable([K, Pi])
+                if col: _col(f, Pi, c, haut)
+        if prise == "corde": K = mt.corde(m, p.prise, P0, 1 if P0[1] > 1.2 else -1); c = _course(P0, K, E, "c"); m.cable([K, P0]); col and _col(f, P0, c, haut)
+        if prise in ("barre", "v"):
+            g0, g1 = p.prise[D][0], p.prise[G][0]; g = (g0 + g1) / 2; u = unit(g1 - g0) if np.linalg.norm(g1 - g0) > .02 else GA; K = g + unit(P0 - g) * (.09 if prise == "barre" else .13); c = _course(P0, K, E, "c"); col and _col(f, P0, c, haut); m.cable([K, P0]); l = max(np.linalg.norm(g1 - g0) / 2 + .09, demi) if prise == "barre" else 0
+            if prise == "barre": m.tube(K, g, .009, m.t["acier"]); m.tube(g - u * l, g + u * l, .0150, m.t["poids"])
+            else:
+                for i in (D, G): h, l_, a, n = p.prise[i]; m.tube(h + l_ * .058, K, .0085, m.t["acier"], reflet=False); m.tube(h - l_ * .058, K, .0085, m.t["acier"], reflet=False); m.tube(h - l_ * .06, h + l_ * .06, .0155, m.t["poids"])
+            m.disque(K, GA, .014, .014, m.t["acier"], trou=False)
+    return y
+def _col(f, P, c, haut):
+    """La colonne de la poulie, du côté opposé au personnage (derrière la poulie)."""
+    z = P[2]; s = 1 if z >= 0 else -1; loin = max(abs(z), abs(P[0]))
+    if abs(P[0]) > abs(z): f.tube(V(P[0] + .07 * np.sign(P[0]), 0, P[2]), V(P[0] + .07 * np.sign(P[0]), haut, P[2]), .036, f.t["cadre"], bouts=False); poulie(f, P, AVANT); return
+    if P[1] > 1.7: colonne(f, P[0], z + s * .40, c, haut=P[1] + .09); f.tube(V(P[0], P[1] + .09, z + s * .40), V(P[0], P[1] + .09, z - s * .02), .030, f.t["cadre"])
+    else: colonne(f, P[0], z + s * .28, c, haut=haut); f.tube(V(P[0], P[1], z + s * .26), P, .020, f.t["cadre2"])
+    poulie(f, P)
+def M_bande(P0=None, sous=False, r=.0068, devant=True):
+    """Un élastique : du point P0 (ou de sous les pieds) aux mains."""
+    def x(f, d, m, p, q, E):
+        T = m if devant else f; C = (196, 92, 74)
+        for i in (D, G):
+            g, l, a, n = p.prise[i]; o = (p.J[10 + 3 * i] + V(0, -.075, .06)) if sous else np.array(P0[i] if np.ndim(P0) == 2 else P0, float); T.tube(o, g - l * .045, r, C, reflet=False); T.tube(g - l * .05, g + l * .05, r * 1.2, C, reflet=False)
+    return x
+def M_smith(z=None):
+    """La barre guidée : deux montants, la barre suit les mains tout droit."""
+    def x(f, d, m, p, q, E):
+        g = (p.prise[D][0] + p.prise[G][0]) / 2
+        for s in (-1, 1): f.tube(V(s * .80, 0, g[2] - .02), V(s * .80, 2.12, g[2] - .02), .034, f.t["cadre"], bouts=False); f.tube(V(s * .80, .03, g[2] - .40), V(s * .80, .03, g[2] + .36), .030, f.t["cadre2"])
+        f.tube(V(-.80, 2.12, g[2] - .02), V(.80, 2.12, g[2] - .02), .032, f.t["cadre"])
+    return x
+def M_landmine(piv=(0, .04, 1.55), au_dela=.10, r=.17):
+    """Une barre dont un bout reste au sol : de piv aux mains, les disques juste après."""
+    piv = np.array(piv, float)
+    def x(f, d, m, p, q, E, mains=None):
+        g = np.mean([p.prise[i][0] for i in (D, G)] if mains is None else [p.prise[i][0] for i in mains], 0); u = unit(g - piv); l = np.linalg.norm(g - piv); f.boite(piv + V(0, -.01, 0), GA, HAUT, AVANT, (.10, .035, .10), f.t["cadre2"]); m.tube(piv, piv + u * (l + au_dela), .0150, m.t["acier"]); m.tube(piv + u * (l - .34), piv + u * (l + .02), .022, m.t["acier"])
+        for k in (-.36, -.41): m.disque(piv + u * (l + k), u, r, .038, m.t["poids"])
+    return x
+
+# ================================================================ inscription : le cadrage de la scène se mesure tout seul
+def cadrer(nom, mat):
+    """Le bonhomme en entier, et le matériel autour jusqu'à trois quarts de mètre."""
+    e = EXOS[nom]; c = _corps(); v = X_.Vue(e, c); x0, x1, y0, y1 = v.cadre; x0, x1, y0, y1 = x0 + .04, x1 - .04, y0 + .02, y1 + .04; m = 60.; L = 300; pt = lambda P: (lambda a: np.array([(a[0] - v.ox) / v.e * m + L / 2, L / 2 - ((v.oy - a[1]) / v.e - v.cy) * m]))(v.voir(P)[0]); prof = lambda P: float(v.profondeur(P)[0]); E = {"pres": 0 if prof(V(-.3, 1, 0)) > prof(V(.3, 1, 0)) else 1}
+    B = []
+    for q in (0, .5, 1):
+        T = [mt.Toile(L, L, pt, prof, m, mt.TEINTES) for _ in range(3)]; mat(*T, e["geste"](c, q), q, E); a = np.maximum.reduce([t.image()[..., 3] for t in T]) > 60; ys, xs = np.where(a)
+        if len(ys): B.append(((xs.min() - L / 2) / m, (xs.max() + 1 - L / 2) / m, v.cy + (L / 2 - ys.max() - 1) / m, v.cy + (L / 2 - ys.min()) / m))
+    if B: B = np.array(B); mx, my = e.get("loin", .72), .60; x0, x1, y0, y1 = max(min(x0, B[:, 0].min() - .06), x0 - mx), min(max(x1, B[:, 1].max() + .06), x1 + mx), max(min(y0, B[:, 2].min() - .05), y0 - my), min(max(y1, B[:, 3].max() + .05), y1 + my)
+    if x1 - x0 < .78 * (y1 - y0): k = (.78 * (y1 - y0) - (x1 - x0)) / 2; x0, x1 = x0 - k, x1 + k
+    if y1 - y0 < .52 * (x1 - x0): k = (.52 * (x1 - x0) - (y1 - y0)); y0, y1 = y0 - k * .35, y1 + k * .65
+    return (x0, x1, y0, y1)
+_C = []
+def _corps():
+    if not _C:
+        import json, mouvement as mv; c = mv.Corps(1.80); f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "corps.json"); f = f if os.path.exists(f) else os.path.join(os.path.dirname(os.path.abspath(__file__)), "prog", "corps.json"); vars(c).update(json.load(open(f))); _C.append(c)
+    return _C[0]
+MUSCLES = dict(pectoraux="chest", epaules="deltoids", triceps="triceps", biceps="biceps", avant_bras="forearm", trapezes="trapezius", dos="upper-back", lombaires="lower-back", abdos="abs", quadriceps="quadriceps", ischios="hamstring", fessiers="gluteal", mollets="calves", adducteurs="adductors")
+FACE = {"chest", "abs", "biceps", "quadriceps", "deltoids", "adductors", "forearm", "triceps", "obliques", "tibialis"}; DOS = {"upper-back", "trapezius", "lower-back", "hamstring", "gluteal", "calves", "triceps", "forearm", "deltoids", "adductors", "omoplate"}
+class Scenes(dict):
+    """Le cadrage d'un exercice de famille : mesuré à la première demande."""
+    def __missing__(s, nom): s[nom] = r = cadrer(nom, mt.MATERIEL[nom]); return r
+if not isinstance(mt.SCENES, Scenes): mt.SCENES = Scenes(mt.SCENES)
+def inscrire(ligne, geste, mat, tour, plongee=4, vue=None, muscles=None, **k):
+    """ligne : (id, français, anglais, muscle, seconds…). vue : d'après l'angle ; muscles : ceux de la bibliothèque qui se voient de ce côté."""
+    nom = ligne[0]; vue = vue or ("dos" if abs(tour) > 95 else "face"); vus = DOS if vue == "dos" else FACE; mu = {}
+    if muscles is None:
+        p = MUSCLES.get(ligne[3]); mu = {p: 1} if p in vus else {}
+        for s in [MUSCLES.get(x) for x in ligne[4].split(",") if x]:
+            if s and s in vus and s not in mu and len(mu) < 3: mu[s] = 0 if mu else 1
+    else: mu = muscles
+    EXOS[nom] = dict(id=nom, geste=geste, vue=vue, muscles=mu, tour=tour, plongee=plongee, **({"profil": True} if vue == "dos" and abs(tour) < 135 else {}), **k); mt.MATERIEL[nom] = mat or (lambda *a: None)
+    if k.get("fondu"): mt.FONDU[nom] = EXOS[nom].pop("fondu")

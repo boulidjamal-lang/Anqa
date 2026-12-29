@@ -1,0 +1,33 @@
+# Toutes les règles : du nom d'un exercice de la bibliothèque à sa vidéo. `charger()` inscrit dans EXOS, MATERIEL et SCENES ceux qu'elles savent décrire.
+import importlib.util
+from regles_haut import *
+from regles_haut import R
+BORNES = {}      # où commencent, dans la liste, les règles de chaque fichier
+for _m in ("regles_bas", "regles_sol", "regles_poses"):
+    BORNES[_m] = len(R)
+    if importlib.util.find_spec(_m): __import__(_m)
+
+def ligne(id_, B=[]):
+    if not B:
+        d = os.path.dirname(os.path.abspath(__file__)); f = next((x for x in (d + "/bibliotheque.tsv", d + "/../../ios-natif/Coeur/Sources/AskesisCoeur/BibliothequeBase.swift") if os.path.exists(x))); B.append({k[0]: k for k in (l.split("\t") for l in open(f, encoding="utf-8").read().split("\n") if re.match(r"^(e\d+|sw-)\S*\t", l) and l.count("\t") >= 7)})
+    return B[0] if id_ is None else B[0][id_]
+def decrire(l):
+    """La première règle qui convient à cette ligne de la bibliothèque. -> (geste, matériel, tour, plongée, options) ou None"""
+    n = l[2].lower()
+    for motif, mus, eq, f in R:
+        if motif.search(n) and (mus is None or l[3] in mus) and (eq is None or l[5] in eq):
+            r = f(l, n)
+            if r is not None and r[0] is not None: return r
+    return None
+def regle_de(l):
+    """Le rang de la règle qui décrit cette ligne."""
+    n = l[2].lower(); return next((k for k, (motif, mus, eq, f) in enumerate(R) if motif.search(n) and (mus is None or l[3] in mus) and (eq is None or l[5] in eq) and (lambda r: r is not None and r[0] is not None)(f(l, n))), len(R))
+def charger(ids=None, sauf=()):
+    """Inscrit les exercices de la bibliothèque qu'une règle sait décrire. -> ceux qui restent"""
+    reste = []; deja = {e["id"] for e in EXOS.values()}
+    for i, l in ligne(None).items():
+        if (ids and i not in ids) or i in deja or i in sauf: continue
+        r = decrire(l)
+        if r is None: reste.append(l); continue
+        g, m, tour, pl, k = r; k = dict(k); k.pop("vue", None) if False else None; inscrire(l, g, m, tour, pl, **k)
+    return reste

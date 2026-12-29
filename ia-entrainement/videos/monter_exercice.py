@@ -75,13 +75,16 @@ def reunir(calques, bord, bas):
     H,L=calques[0][1].shape; va=np.zeros((H,L),np.float32); vc=np.zeros((H,L,3),np.float32)
     for c,a,mat in calques: a=a*bord if mat else a; vc=c*a[...,None]+vc*(1-a[...,None]); va=a+va*(1-a)
     return np.dstack([vc/np.maximum(va[...,None],1e-3),va*bas*255]).round().clip(0,255).astype(np.uint8)
+def famille(nom):
+    """Un exercice décrit par une règle (regles.py) : son geste, son matériel et son cadrage."""
+    import regles; assert not regles.charger({nom}), nom; return exos.EXOS[nom]
 def geste_demande(nom):
     """La formule du geste telle qu'elle était au moment du calcul (preparer) : la vidéo et le matériel vont ensemble."""
     f=f"{W}/prog/{nom}-exos.py"
     if not os.path.exists(f): return exos
     import importlib.util; m=importlib.util.spec_from_file_location("exos_"+nom.replace("-","_"),f); x=importlib.util.module_from_spec(m); m.loader.exec_module(x); return x
 def monter(nom):
-    cle=nom; ex=geste_demande(cle); nom=re.sub(r"-g\d+$","",cle); e=ex.EXOS[nom]; t0=time.time()      # « -g5 » : un autre tirage du même geste
+    cle=nom; ex=geste_demande(cle); nom=re.sub(r"-g\d+$","",cle); e=ex.EXOS[nom] if nom in ex.EXOS else famille(nom); t0=time.time()      # « -g5 » : un autre tirage du même geste
     c=corps_mesure(); v=ex.Vue(e,c); petites=np.load(f"{W}/prog/{cle}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; poses=[e["geste"](c,x) for x in q]
     x0,x1,y0,y1=mt.SCENES[nom]; buste=e.get("buste")
     coupe=buste or nom in mt.BAS_SCENE      # le bas de l'image s'efface dans le fond : ses jambes n'y sont pas, ou ne disent rien du geste
