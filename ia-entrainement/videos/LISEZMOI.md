@@ -20,6 +20,12 @@ L'aperçu : `python apercu.py ~/wan/prog/<nom>.apercu` dès la première étape 
 
 Environ 25 minutes par vidéo sans carte graphique (processeur Intel avec AMX, 15 Go de mémoire) : les poids sont lus du disque couche par couche (`grand.py`, `q8.c`).
 
+## La ferme (Kaggle)
+
+`ferme/Videos_exercices_Askesis.ipynb` calcule tout sur les deux cartes graphiques gratuites de Kaggle (T4), environ une minute par vidéo au lieu de vingt-cinq. Il lance `ferme/ferme.py`, pris dans ce dépôt : le modèle est coupé en deux (17 blocs sur une carte, 23 sur l'autre), trois vidéos s'y croisent, le montage se fait sur le processeur. La liste est `ferme/ordre.txt` (`<nom d'exos.py>`, ou `<nom> graine=5` pour un autre tirage) : elle est relue toutes les minutes, et le programme repart tout seul s'il est corrigé. Tout arrive dans le jeu de données `gestes` du compte Hugging Face : `fini/` (pour l'app), `images/` (le bonhomme seul), `planches/`, `journal.txt`.
+
+`FERME_ESSAI=1 FERME_BLOCS=2 WAN=… SORTIE=… python ferme/ferme.py` : la même chaîne sur processeur, avec deux blocs du modèle.
+
 ## Le poids
 
 Environ 100 Ko par exercice au lieu de 1,2 Mo, à la même netteté (1080 points de large). Ce qui compte, dans l'ordre mesuré :

@@ -49,9 +49,9 @@ def tete_de_profil(im):
     """De dos, le dessin ne montre pas la barbe : le modèle lui invente un visage nu dès qu'on le voit de profil. Sa tête de profil (vers la gauche) remplace la nuque."""
     M=1515.27; t=Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"tete-profil.png")); k=bras("dos")["m"]*im.width/M; t=t.resize((round(t.width*k),round(t.height*k)),Image.LANCZOS)
     y=round(im.height*.1165); g=Image.new("RGBA",im.size,(0,0,0,0)); g.alpha_composite(t,(round(im.width/2-t.width*.60),max(y-round(t.height*.78),0))); b=im.copy(); b.paste((0,0,0,0),(0,0,im.width,y)); g.alpha_composite(b); return g
-def reference(L,H,vue,muscles,fond,part,profil=False):
+def reference(L,H,vue,muscles,fond,part,profil=False,ouvertes=False):
     """part : jusqu'où le corps se voit (1 : en entier, .62 : jusqu'à mi-cuisse) ; profil : de dos, la tête tournée vers la gauche (la barbe se voit)."""
     import personnage
-    im=personnage.corps("homme-"+vue,3.2,couleurs(vue,muscles)); im=poings(im,vue); im=tete_de_profil(im) if profil else im; im=im.crop((0,0,im.width,round(im.height*part)))
+    im=personnage.corps("homme-"+vue,3.2,couleurs(vue,muscles)); im=im if ouvertes else poings(im,vue); im=tete_de_profil(im) if profil else im; im=im.crop((0,0,im.width,round(im.height*part)))
     e=min(H*(.90 if part==1 else .955)/im.height,L*.96/im.width); im=im.resize((round(im.width*e),round(im.height*e)),Image.LANCZOS)
     g=Image.new("RGB",(L,H),fond); g.paste(im,((L-im.width)//2,H-im.height if part<1 else round(H*.955)-im.height),im); return g

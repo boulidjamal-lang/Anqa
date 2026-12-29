@@ -173,16 +173,101 @@ def tirage_une_main(f, d, m, p, q, E):
     P0 = V(.10, .62, 1.18); K = etrier(m, p.prise[G], P0); c = _course(P0, K, E, "c"); colonne(f, 0, 1.36, c, haut=1.60, pile=(.26, .92)); f.tube(V(.10, .62, 1.34), P0, .020, f.t["cadre2"]); poulie(f, P0); m.cable([K, P0])
     f.tube(V(0, .07, 1.36), V(0, .07, -.20), .032, f.t["cadre2"]); pieds(f, (-.12,), .34); f.boite(V(0, .39, .93), GA, unit(V(0, .92, .38)), unit(V(0, .38, -.92)), (.27, .17, .012), f.t["cadre"]); f.tube(V(0, .09, .98), V(0, .34, .95), .026, f.t["cadre"]); f.coussin(V(0, .385, .10), GA, AVANT, HAUT, (.155, .34, .038))
 
+# ---------------------------------------------------------------- barres, haltères, tapis
+def barre_libre(p, E, loin, milieu, pres, disques=((.545, .21), (.592, .21)), demi=.70, ep=.040):
+    """Une barre chargée dans les deux poings : le côté loin de l'œil, entre les mains, le côté proche, chacun sur son calque."""
+    g0, g1 = p.prise[D][0], p.prise[G][0]; u = unit(g1 - g0); c = (g0 + g1) / 2; l = np.linalg.norm(g1 - g0) / 2; r = .0140; a = milieu.t["acier"]; s = -1 if E["pres"] == D else 1
+    def cote(t, o):      # o : vers le dehors ; la face visible des disques est celle du dehors si elle regarde l'œil
+        ext = [lambda: t.tube(c + o * (disques[0][0] - .03), c + o * demi, .020, a)]; x = [(lambda q: (lambda: t.disque(c + o * q[0], o, q[1], ep, t.t["poids"], trou=False)))(q) for q in disques]; inte = [lambda: t.tube(c + o * l * .9, c + o * (disques[0][0] - .02), r, a, bouts=False), lambda: t.tube(c + o * (disques[0][0] - .045), c + o * (disques[0][0] - .02), .026, a)]
+        for z in (inte + x + [lambda: t.tube(c + o * (disques[-1][0] + ep / 2), c + o * demi, .020, a)] if t.prof(c + o) > t.prof(c) else ext + x[::-1] + inte): z()
+    cote(loin, -u * s); milieu.tube(c - u * l, c + u * l, r, a, bouts=False); cote(pres, u * s)
+def haltere(prise, m, d, r=.064):
+    """Un haltère dans un poing : le bout tourné vers l'œil passe devant la main (d), l'autre derrière (m)."""
+    g, l, a, n = prise; l = l if m.prof(g + l) > m.prof(g) else -l; P = m.t["poids"]
+    m.disque(g - l * .143, l, r * .70, .024, P, trou=False); m.disque(g - l * .103, l, r, .056, P, trou=False); m.tube(g - l * .08, g + l * .08, .0135, m.t["acier"], bouts=False)
+    d.disque(g + l * .103, l, r, .056, P, trou=False); d.disque(g + l * .143, l, r * .70, .024, P)
+def halteres(f, d, m, p, q, E, cache=False):
+    """Les deux ; `cache` : celui du bras loin de l'œil passe derrière le corps tant qu'il pend."""
+    i = E["pres"]; loin = 1 - i; z = p.prise[loin][0]; bas = cache and z[2] < .16; haltere(p.prise[loin], f if bas else m, f if bas else d); haltere(p.prise[i], m, d)
+def tapis(f, z0, z1, l=.36): f.boite(V(0, .010, (z0 + z1) / 2), GA, AVANT, HAUT, (l, abs(z1 - z0) / 2, .010), f.t["cadre2"])
+
+# ---------------------------------------------------------------- les 24 grands classiques
+def squat(f, d, m, p, q, E): barre_libre(p, E, f, f, m)
+def developpe_barre(f, d, m, p, q, E): developpe_couche(f, d, m, p, q, E); barre_libre(p, E, f, m, d, ((.560, .135), (.604, .135)), .70)
+def souleve(f, d, m, p, q, E): barre_libre(p, E, f, f, m, ((.530, .205), (.576, .205)), .68)
+def rowing_barre(f, d, m, p, q, E): barre_libre(p, E, f, f, m, ((.540, .165), (.584, .165)), .68)
+def militaire(f, d, m, p, q, E): barre_libre(p, E, m, m, d, ((.545, .165), (.588, .165)), .68)
+def curl_barre(f, d, m, p, q, E): barre_libre(p, E, m, m, d, ((.440, .110), (.480, .110)), .56, .034)
+def traction(f, d, m, p, q, E): barre_fixe(f, d, m, p, q, E)
+def dips(f, d, m, p, q, E):
+    y = 1.12
+    for s in (-1, 1): f.tube(V(s * .275, 0, .66), V(s * .275, 1.46, .66), .032, f.t["cadre"], bouts=False); f.tube(V(s * .275, .03, .92), V(s * .275, .03, .10), .028, f.t["cadre2"])
+    for h in (.36, 1.46): f.tube(V(-.30, h, .66), V(.30, h, .66), .026, f.t["cadre2"])
+    f.coussin(V(0, 1.30, .60), GA, HAUT, AVANT, (.16, .15, .034))
+    for i, s in ((D, -1), (G, 1)):
+        g = p.prise[i][0]; t = m if i == E["pres"] else f; x = V(s * .275, y, .66); t.tube(x, V(g[0], g[1], .12), .0215, t.t["cadre"]); t.tube(V(g[0], g[1], .12), V(g[0], g[1], -.13), .0185, t.t["poids"])
+def presse_cuisses(f, d, m, p, q, E):
+    a = math.radians(38); dos, dev = HAUT * math.sin(a) - AVANT * math.cos(a), HAUT * math.cos(a) + AVANT * math.sin(a); b = V(0, .44, 0); w = math.radians(47); u = unit(HAUT * math.sin(w) + AVANT * math.cos(w)); t = unit(HAUT * math.cos(w) - AVANT * math.sin(w))
+    c = (p.J[10] + p.J[13]) / 2 + u * .088 + t * .055; r0, r1 = b + u * .30 - t * .235, b + u * 1.20 - t * .235; i = E["pres"]; s = 1 if i == G else -1
+    f.tube(V(0, .04, -.62), V(0, .04, 1.02), .032, f.t["cadre2"]); [f.tube(V(-.30, .04, z), V(.30, .04, z), .028, f.t["cadre2"]) for z in (-.60, 1.0)]
+    f.tube(V(0, .05, -.56), b + dos * .60 - dev * .19, .026, f.t["cadre"]); f.tube(V(0, .05, -.10), b - dos * .15 - dev * .02, .028, f.t["cadre"])
+    f.coussin(b + dos * .36 - dev * .150, GA, dos, dev, (.18, .38, .040)); f.coussin(b - dos * .125 + dev * .02, GA, dev, dos, (.18, .15, .036))
+    for k in (-s, s): X = GA * k * .25; f.tube(V(k * .25, .05, 1.0), r1 + X, .026, f.t["cadre"]); f.tube(r0 + X, r1 + X, .024, f.t["acier"])
+    f.disque(c - t * .22 - GA * s * .34 + u * .03, GA, .15, .05, f.t["poids"]); f.boite(c, GA, t, u, (.29, .215, .018), f.t["cadre"]); f.tube(c - t * .22 - GA * .36 + u * .03, c - t * .22 + GA * .36 + u * .03, .020, f.t["acier"]); f.disque(c - t * .22 + GA * s * .34 + u * .03, GA, .15, .05, f.t["poids"])
+    for j in (D, G): g, l, a_, n = p.prise[j]; T = m if j == i else f; k = -1 if j == D else 1; T.tube(V(k * .20, .34, g[2] + .02), g - l * .055, .015, T.t["cadre"]); T.tube(g - l * .058, g + l * .058, .0165, T.t["poids"])
+def hip_thrust(f, d, m, p, q, E):
+    for s in (-1, 1): f.tube(V(s * .36, .36, -.45), V(s * .36, .04, -.45), .026, f.t["cadre"]); f.tube(V(s * .36, .03, -.62), V(s * .36, .03, -.28), .026, f.t["cadre2"])
+    f.coussin(V(0, .378, -.455), GA, AVANT, HAUT, (.50, .145, .038)); barre_libre(p, E, f, m, d, ((.560, .135), (.604, .135)), .70)
+def rowing_assis(f, d, m, p, q, E):
+    g = [p.prise[i][0] for i in (D, G)]; c0 = (g[0] + g[1]) / 2; P0 = V(0, .62, 1.18); K = c0 + unit(P0 - c0) * .15; c = _course(P0, K, E, "c"); colonne(f, 0, 1.36, c, haut=1.60, pile=(.26, .92)); f.tube(V(0, .62, 1.34), P0, .020, f.t["cadre2"]); poulie(f, P0); f.cable([K, P0])
+    for i in (D, G): h, l, a, n = p.prise[i]; t = m if i == E["pres"] else f; t.tube(h + l * .058, K, .0085, t.t["acier"], reflet=False); t.tube(h - l * .058, K, .0085, t.t["acier"], reflet=False); t.tube(h - l * .060, h + l * .060, .0155, t.t["poids"])
+    f.disque(K, GA, .015, .014, f.t["acier"], trou=False)
+    f.tube(V(0, .07, 1.36), V(0, .07, -.20), .032, f.t["cadre2"]); pieds(f, (-.12,), .34); f.boite(V(0, .39, .93), GA, unit(V(0, .92, .38)), unit(V(0, .38, -.92)), (.27, .17, .012), f.t["cadre"]); f.tube(V(0, .09, .98), V(0, .34, .95), .026, f.t["cadre"]); f.coussin(V(0, .385, .10), GA, AVANT, HAUT, (.155, .34, .038))
+def developpe_epaules(f, d, m, p, q, E):
+    a = math.radians(8); dos, dev = HAUT * math.cos(a) - AVANT * math.sin(a), AVANT * math.cos(a) + HAUT * math.sin(a); b = V(0, .50, 0)
+    f.tube(V(0, .10, .20), V(0, .10, -.42), .026, f.t["cadre2"]); pieds(f, (.16, -.42), .10); f.tube(V(0, .10, .05), V(0, .36, .05), .030, f.t["cadre"]); f.tube(V(0, .12, -.36), b + dos * .30 - dev * .19, .024, f.t["cadre"]); f.coussin(b + dos * .34 - dev * .150, GA, dos, dev, (.145, .33, .036)); f.coussin(V(0, .50 - .150, .08), GA, AVANT, HAUT, (.16, .19, .036)); halteres(f, d, m, p, q, E)
+def elevation(f, d, m, p, q, E): halteres(f, d, m, p, q, E, True)
+def kickback(f, d, m, p, q, E):
+    P0 = V(.24, .30, .74); K = etrier(m, p.prise[G], P0); c = _course(P0, K, E, "c"); colonne(f, .12, 1.04, c, haut=1.86); f.tube(V(.24, .30, 1.0), P0, .020, f.t["cadre2"]); poulie(f, P0); m.cable([K, P0])
+def fente_halteres(f, d, m, p, q, E): i = E["pres"]; haltere(p.prise[1 - i], f, f); haltere(p.prise[i], m, d)
+def fente_bulgare(f, d, m, p, q, E):
+    for s in (-1, 1): f.tube(V(s * .32, .37, -.66), V(s * .32, .04, -.66), .026, f.t["cadre"]); f.tube(V(s * .32, .03, -.82), V(s * .32, .03, -.50), .026, f.t["cadre2"])
+    f.coussin(V(0, .378, -.66), GA, AVANT, HAUT, (.42, .150, .038))
+def _machine_jambes(f, d, m, p, q, E, penche, course):
+    y = .64; a = math.radians(-penche); dos, dev = HAUT * math.cos(a) - AVANT * math.sin(a), AVANT * math.cos(a) + HAUT * math.sin(a); b = V(0, y, 0); i = E["pres"]
+    colonne(f, 0, -.66, course, haut=1.52, pile=(.20, .92)); f.tube(V(0, .04, -.60), V(0, .04, .52), .032, f.t["cadre2"]); f.tube(V(-.30, .04, .50), V(.30, .04, .50), .028, f.t["cadre2"]); f.tube(V(0, .05, .08), V(0, .50, .08), .034, f.t["cadre"]); f.tube(V(0, .50, -.20), V(0, 1.10, -.36), .028, f.t["cadre"])
+    f.coussin(b + dos * .36 - dev * .150, GA, dos, dev, (.165, .34, .038)); f.coussin(V(0, y - .125, .13), GA, AVANT, HAUT, (.20, .23, .040))
+    for j in (D, G): g, l, a_, n = p.prise[j]; t = m if j == i else f; k = -1 if j == D else 1; t.tube(V(k * .20, y - .16, g[2] + .02), V(g[0], g[1] - .05, g[2] + .015), .015, t.t["cadre"]); t.tube(g - l * .058, g + l * .058, .0165, t.t["poids"])
+    ge = (p.J[9] + p.J[12]) / 2; ch = (p.J[10] + p.J[13]) / 2; u = unit(ch - ge); v = unit(np.cross(GA, u)); v = v if v @ (AVANT + HAUT) > 0 else -v; return ge, ch, u, v, i
+def extension_jambes(f, d, m, p, q, E):
+    ge, ch, u, v, i = _machine_jambes(f, d, m, p, q, E, -14, .24 * q); piv = V(0, ge[1] - .02, ge[2] - .02); r = ch - u * .055 + v * .085; s = 1 if i == G else -1
+    f.tube(piv - v * .10, r - v * .17, .022, f.t["cadre"]); f.tube(r - v * .17, r - GA * s * .20, .018, f.t["cadre2"]); m.tube(r - GA * .185, r + GA * .185, .046, m.t["coussin"])
+def curl_jambes(f, d, m, p, q, E):
+    ge, ch, u, v, i = _machine_jambes(f, d, m, p, q, E, -16, .24 * q); piv = V(0, ge[1] - .02, ge[2] - .02); r = ch - u * .045 - v * .090; s = 1 if i == G else -1
+    f.tube(V(-s * .25, piv[1], piv[2]), r - GA * s * .25, .022, f.t["cadre"]); f.disque(V(-s * .25, piv[1], piv[2]), GA, .06, .04, f.t["poids"]); f.tube(r - GA * .22, r + GA * .20, .046, f.t["coussin"])
+    f.tube(V(0, .50, .50), V(0, ge[1] + .12, .40), .022, f.t["cadre"]); f.coussin(V(0, ge[1] + .118, .33), GA, AVANT, HAUT, (.21, .065, .045))
+def marche(f, d, m, p, q, E): f.boite(V(0, .080, .215), GA, HAUT, AVANT, (.30, .080, .115), f.t["cadre2"]); f.boite(V(0, .166, .215), GA, HAUT, AVANT, (.30, .006, .115), f.t["coussin"])
+def pompe(f, d, m, p, q, E): tapis(f, -.16, 1.52, .33)
+def planche(f, d, m, p, q, E): tapis(f, -.16, 1.68, .30)
+def crunch(f, d, m, p, q, E): tapis(f, -1.02, .60, .34)
+
 MATERIEL = {"curl-corde": curl_corde, "pousse-corde": pousse_corde, "nuque-corde": nuque_corde, "ecarte-poulie": ecarte_poulie, "rotation-basse": rotation_basse, "rotation-haute": rotation_haute,
             "developpe-couche": developpe_couche, "developpe-incline": developpe_incline, "presse-pecs": presse_pecs, "presse-triceps": presse_triceps, "curl-pupitre": curl_pupitre,
-            "retractions": barre_fixe, "tractions": barre_fixe, "rowing-t": rowing_t, "tirage-vertical": tirage_vertical, "tirage-une-main": tirage_une_main}
+            "retractions": barre_fixe, "tractions": barre_fixe, "rowing-t": rowing_t, "tirage-vertical": tirage_vertical, "tirage-une-main": tirage_une_main,
+            "squat": squat, "developpe-barre": developpe_barre, "souleve-terre": souleve, "souleve-roumain": souleve, "rowing-barre": rowing_barre, "militaire": militaire, "curl-barre": curl_barre, "traction": traction, "dips": dips,
+            "presse-cuisses": presse_cuisses, "hip-thrust": hip_thrust, "rowing-assis": rowing_assis, "developpe-epaules": developpe_epaules, "elevation-laterale": elevation, "curl-marteau": elevation, "kickback": kickback,
+            "fente-halteres": fente_halteres, "fente-bulgare": fente_bulgare, "extension-jambes": extension_jambes, "curl-jambes": curl_jambes, "mollets": marche, "pompe": pompe, "planche": planche, "crunch": crunch}
 # Ce que la scène montre (mètres, dans la vue : gauche, droite, bas, haut), plus large que l'image du bonhomme pour laisser voir la machine.
 SCENES = {"curl-corde": (-.47, .97, .755, 1.955), "pousse-corde": (-.48, 1.05, .74, 2.20), "nuque-corde": (-.62, 1.00, .74, 2.28), "ecarte-poulie": (-.82, 1.08, .70, 2.02), "rotation-basse": (-.98, .66, .74, 2.00), "rotation-haute": (-.66, .98, .74, 2.12),
           "developpe-couche": (-.86, .86, -.225, 1.33), "developpe-incline": (-.88, .92, -.215, 1.64), "presse-pecs": (-.88, .90, -.185, 1.68), "presse-triceps": (-1.14, .60, -.175, 1.54), "curl-pupitre": (-1.02, .50, -.155, 1.50),
-          "retractions": (-.80, .84, .92, 2.40), "tractions": (-.80, .84, .92, 2.56), "rowing-t": (-.84, 1.14, -.08, 1.54), "tirage-vertical": (-.88, .72, .27, 2.20), "tirage-une-main": (-1.38, .60, -.06, 1.68)}
+          "retractions": (-.80, .84, .92, 2.40), "tractions": (-.80, .84, .92, 2.56), "rowing-t": (-.84, 1.14, -.08, 1.54), "tirage-vertical": (-.88, .72, .27, 2.20), "tirage-une-main": (-1.38, .60, -.06, 1.68),
+          "squat": (-.80, .80, -.09, 1.96), "developpe-barre": (-.88, 1.04, -.27, 1.48), "souleve-terre": (-.90, .82, -.27, 1.93), "souleve-roumain": (-.88, .82, -.14, 1.93), "rowing-barre": (-.88, .72, -.10, 1.62), "militaire": (-.80, .86, .74, 2.42),
+          "curl-barre": (-.62, .86, .74, 1.96), "traction": (-.80, .80, .92, 2.56), "dips": (-.94, .66, .10, 2.20), "presse-cuisses": (-1.24, .76, -.20, 1.66), "hip-thrust": (-.86, 1.06, -.08, 1.02), "rowing-assis": (-1.38, .60, -.06, 1.68),
+          "developpe-epaules": (-.78, .78, -.16, 1.86), "elevation-laterale": (-1.06, 1.06, .74, 1.96), "curl-marteau": (-.60, .78, .74, 1.96), "kickback": (-1.22, .72, -.06, 1.94), "fente-halteres": (-.80, .84, -.14, 1.80), "fente-bulgare": (-.76, .96, -.14, 1.84),
+          "extension-jambes": (-1.06, .88, -.14, 1.66), "curl-jambes": (-1.06, .88, -.14, 1.66), "mollets": (-.78, .78, -.10, 2.10), "pompe": (-1.84, .42, -.38, .92), "planche": (-1.80, .40, -.26, .70), "crunch": (-.96, 1.16, -.26, .86)}
 # Le bas d'une image coupée aux hanches se fond dans la couleur de l'écran, sur cette hauteur (mètres) ; moins quand une main descend jusque-là.
-FONDU = {"ecarte-poulie": .07, "rotation-basse": .10}
+FONDU = {"ecarte-poulie": .07, "rotation-basse": .10, "curl-barre": .06, "curl-marteau": .06, "elevation-laterale": .06}
 # Couper la scène plus haut que l'image du bonhomme : à la taille quand tout se passe au-dessus de la tête (mètres).
 BAS_SCENE = {"nuque-corde": 1.0, "rotation-basse": .92, "tirage-vertical": .27}
 # Les machines à deux leviers : le poing proche se referme sur le sien, l'autre est derrière.
-POING_PROCHE = {"presse-triceps"}
+POING_PROCHE = {"presse-triceps", "dips", "presse-cuisses", "extension-jambes", "curl-jambes"}

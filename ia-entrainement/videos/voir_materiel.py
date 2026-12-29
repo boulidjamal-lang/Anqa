@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 import mouvement as mv, exos, materiel as mt
 from corps_encre import corps_mesure
 c=corps_mesure(); B=430; noms=sys.argv[1:] or list(mt.MATERIEL); O=[]
-def scene(nom,q,E,larg=B,teintes=mt.CLAIR,fond=(242,234,219)):
+def scene(nom,q,E,larg=B,teintes=mt.TEINTES,fond=(242,234,219)):
     e=exos.EXOS[nom]; v=exos.Vue(e,c); x0,x1,y0,y1=mt.SCENES[nom]; m=larg/(x1-x0); L,H=larg,round((y1-y0)*m); k=m/v.e
     # la vue du bonhomme donne ses pixels ; la scène garde la même échelle en mètres
     pt=lambda P: (lambda a: np.array([(a[0]-v.ox)/v.e*m-x0*m, y1*m-((v.oy-a[1])/v.e)*m]))(v.voir(P)[0]); prof=lambda P: float(v.profondeur(P)[0])

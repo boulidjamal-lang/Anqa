@@ -1,6 +1,6 @@
 # Le bonhomme (images du modèle) et le matériel (dessiné) réunis, une fois pour toutes : agrandi, détouré, posé avec sa machine, sans fond, dans un seul fichier.
 # usage : monter_exercice.py <nom>…  -> prog/fini/<id>.geste (et prog/<nom>-monte.png : ce que l'iPhone montrera, sur les deux fonds)
-import os, sys, time, json, subprocess, numpy as np, cv2, torch, torch.nn as nn, torch.nn.functional as F
+import os, re, sys, time, json, subprocess, numpy as np, cv2, torch, torch.nn as nn, torch.nn.functional as F
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
 W = os.environ.get("WAN", os.path.expanduser("~/wan"))      # les modèles (telecharger.sh) et, dans prog/, ce qui est calculé
 from PIL import Image
@@ -81,7 +81,8 @@ def geste_demande(nom):
     if not os.path.exists(f): return exos
     import importlib.util; m=importlib.util.spec_from_file_location("exos_"+nom.replace("-","_"),f); x=importlib.util.module_from_spec(m); m.loader.exec_module(x); return x
 def monter(nom):
-    t0=time.time(); ex=geste_demande(nom); e=ex.EXOS[nom]; c=corps_mesure(); v=ex.Vue(e,c); petites=np.load(f"{W}/prog/{nom}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; poses=[e["geste"](c,x) for x in q]
+    cle=nom; ex=geste_demande(cle); nom=re.sub(r"-g\d+$","",cle); e=ex.EXOS[nom]; t0=time.time()      # « -g5 » : un autre tirage du même geste
+    c=corps_mesure(); v=ex.Vue(e,c); petites=np.load(f"{W}/prog/{cle}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; poses=[e["geste"](c,x) for x in q]
     x0,x1,y0,y1=mt.SCENES[nom]; buste=e.get("buste")
     coupe=buste or nom in mt.BAS_SCENE      # le bas de l'image s'efface dans le fond : ses jambes n'y sont pas, ou ne disent rien du geste
     if coupe: y0=max(v.cadre[2]+.006,mt.BAS_SCENE.get(nom,0))
@@ -89,8 +90,8 @@ def monter(nom):
     dec=decalages(petites,None,c,e,v,poses); print(nom,"poings : écart moyen",round(float(np.abs(dec).mean()*100),1),"cm, au plus",round(float(np.abs(dec).max()*100),1),"cm",flush=True)
     ct,st,cp,sp=np.cos(v.t),np.sin(v.t),np.cos(v.p),np.sin(v.p); droite=np.array([ct,0,st]); haut=np.array([st*sp,cp,-ct*sp])      # les axes de l'image, dans le monde
     pt=lambda P: (lambda a: np.array([(a[0]-v.ox)/v.e*m-x0*m,y1*m-((v.oy-a[1])/v.e)*m]))(v.voir(P)[0]); prof=lambda P: float(v.profondeur(P)[0])
-    cache=f"{W}/prog/grandes/{nom}"; os.makedirs(cache,exist_ok=True); noms=[f"{cache}/{i:02d}.png" for i in range(N)]
-    if not all(os.path.exists(f) and os.path.getmtime(f)>os.path.getmtime(f"{W}/prog/{nom}-images.npy") for f in noms): [cv2.imwrite(f,g[...,::-1],[cv2.IMWRITE_PNG_COMPRESSION,1]) for f,g in zip(noms,agrandir(petites))]
+    cache=f"{W}/prog/grandes/{cle}"; os.makedirs(cache,exist_ok=True); noms=[f"{cache}/{i:02d}.png" for i in range(N)]
+    if not all(os.path.exists(f) and os.path.getmtime(f)>os.path.getmtime(f"{W}/prog/{cle}-images.npy") for f in noms): [cv2.imwrite(f,g[...,::-1],[cv2.IMWRITE_PNG_COMPRESSION,1]) for f,g in zip(noms,agrandir(petites))]
     grandes=[cv2.imread(f)[...,::-1].copy() for f in noms]; fond=np.median(np.concatenate([g[:40].reshape(-1,3)[::7] for g in grandes]),0).astype(np.float32); print("  agrandi",round(time.time()-t0),"s, fond",fond,flush=True)
     A=np.array([[k/4,0,(-v.ox)/v.e*m-x0*m],[0,k/4,y1*m-v.oy/v.e*m]],np.float32); lui=[]
     for g in grandes:
@@ -110,10 +111,11 @@ def monter(nom):
     # la vignette : la fin du geste, lui et son matériel, dans un carré (la tête jusqu'aux hanches, ou tout le corps)
     ys,xs=np.where(lui[tv][1]>.5); x0v,x1v,y0v,y1v=xs.min(),xs.max(),ys.min(),ys.max(); cote=(max(x1v-x0v,min(.96*m,y1v-y0v)) if buste else max(x1v-x0v,y1v-y0v))*1.06; cote=min(cote,H,L)
     cx=(x0v+x1v)/2; cx=min(max(cx,cote/2),L-cote/2); hy=max(0,y0v-.04*cote) if buste else (y0v+y1v)/2-cote/2; hy=min(max(hy,0),H-cote); print("  posé",round(time.time()-t0),"s",flush=True)
-    os.makedirs(W+"/prog/fini",exist_ok=True); f=f"{W}/prog/fini/{e['id']}.geste"; poids=compresser.ecrire(f,compresser.stabiliser(np.stack(im)),compresser.reduire(vignette[round(hy):round(hy+cote),round(cx-cote/2):round(cx+cote/2)]))
+    os.makedirs(W+"/prog/fini",exist_ok=True); f=f"{W}/prog/fini/{cle if os.environ.get('PAR_CLE') else e['id']}.geste"; poids=compresser.ecrire(f,compresser.stabiliser(np.stack(im)),compresser.reduire(vignette[round(hy):round(hy+cote),round(cx-cote/2):round(cx+cote/2)]))
     # la planche de contrôle : ce que l'iPhone lira vraiment, sur les deux fonds
+    if not os.path.exists(os.environ.get("LIBGESTE",os.path.join(os.path.dirname(os.path.abspath(compresser.__file__)),"libgeste.so"))): print("  fini",cle,round(time.time()-t0),"s (sans planche)"); return
     r=compresser.relire(f)[::-1]; assert len(r)==N; v=compresser.relire(f,True)[0]; b=np.concatenate([np.concatenate([compresser.poser(r[i],fond) for i in (0,N//3,2*N//3,N-1)]+[cv2.resize(compresser.poser(np.pad(v,((0,max(0,v.shape[0]*H//L-v.shape[0])),(0,0),(0,0))),fond),(L,H))],1) for fond in compresser.FONDS],0)
-    b=Image.fromarray(b.round().clip(0,255).astype(np.uint8)); b.thumbnail((2400,2400)); b.save(f"{W}/prog/{nom}-monte.png"); print("  fini",nom,L,"x",H,round(os.path.getsize(f)/1024),"Ko (dessin, transparence, vignette, la sienne :",[round(p/1024,1) for p in poids],")",round(time.time()-t0),"s",flush=True)
+    b=Image.fromarray(b.round().clip(0,255).astype(np.uint8)); b.thumbnail((2400,2400)); b.save(f"{W}/prog/{cle}-monte.png"); print("  fini",cle,L,"x",H,round(os.path.getsize(f)/1024),"Ko (dessin, transparence, vignette, la sienne :",[round(p/1024,1) for p in poids],")",round(time.time()-t0),"s",flush=True)
 
 # skia rend des couleurs prémultipliées : on le vérifie une fois
 _t=mt.Toile(8,8,None,None,100,mt.TEINTES); _t.c.clear(mt.skia.Color(200,100,50,128)); PREMUL=_t.image()[0,0,0]<150
