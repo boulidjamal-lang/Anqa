@@ -96,7 +96,7 @@ def g_dips_banc(leste=False, pieds_=None, y=.44):
     """Dips au banc : les mains sur le banc derrière soi, le bassin descend devant."""
     def g(c, q):
         yw = y + .04; nu = V(0, mel(yw + L_(c) * .985, yw + .285, q), mel(.09, .13, q)); dos, dev = _buste(mel(-3, 4, q)); b = nu - dos * c.tronc; f = pieds_ or (.085, .80); r = math.hypot(f[0] - b[1], f[1] - b[2]); ch = [V(X[0] * .10, f[0], b[2] + math.sqrt(max(min(((c.femur + c.tibia) * .985) ** 2, r * r) - (f[0] - b[1]) ** 2, .02))) for X in COTE] if pieds_ else [V(X[0] * .11, .085, .66) for X in COTE]
-        return figure(c, b, dos, dev, ch, [HAUT + AVANT * .5] * 2, [V(X[0] * .235, yw, .0) for X in COTE], [-AVANT + X * .2 for X in COTE], [BAS, BAS], pointes=[unit(HAUT * .8 + AVANT * .5) * c.pied] * 2 if pieds_ else None, doigts=[unit(AVANT + X * .2) for X in COTE], cou=.7, ouvertes=True)
+        return figure(c, b, dos, dev, ch, [HAUT + AVANT * .5] * 2, [V(X[0] * .235, yw, .0) for X in COTE], [-AVANT + X * .2 for X in COTE], [BAS, BAS], pointes=[unit(HAUT * .8 + AVANT * .5) * c.pied] * 2 if pieds_ else None, doigts=[unit(AVANT * .85 + X * .2 + BAS * .50) for X in COTE], cou=.7, ouvertes=True)
     return g
 def g_dips(y=1.12, m=.275, penche=(6, 24), droit=False):
     def g(c, q):
@@ -209,7 +209,7 @@ def g_tirage(posture="assis", m=.41, prise="pro", une=None, y1=1.005, nuque=Fals
     def g(c, q):
         b = P_assis(c, mel(*penche, q), .52) if posture == "assis" else dict(_post(c, posture)); hh = mel(*h, q); nu = b["bassin"] + unit(b["dos"]) * c.tronc; b0 = P_assis(c, penche[0], .52) if posture == "assis" else b; y0 = (b0["bassin"] + unit(b0["dos"]) * c.tronc)[1] + h[0] + math.sqrt((L_(c) * .994) ** 2 - (m - c.epaule) ** 2 - z[0] ** 2)
         fin_y = nu[1] - (.02 if m > .3 else .06) if y1 is None else y1
-        def f(i, X, ep): return V(X[0] * m, mel(y0, fin_y, q), nu[2] + mel(z[0], (-.10 if nuque else z[1] + (.04 if m < .25 else 0)), q) + (.02 if posture == "assis" else 0)), X * (.75 if m > .3 else .3) + BAS * .85 - AVANT * mel(.1, .4, q), {"pro": AVANT, "sup": -AVANT, "neutre": -X}[prise], HAUT
+        def f(i, X, ep): return V(X[0] * m, mel(y0, fin_y, q), nu[2] + (mel(z[0], z[1] + (.04 if m < .25 else 0), q) if not nuque else mel(z[0], -.128, X_doux(0, .55, q))) + (.02 if posture == "assis" else 0)), X * (.75 if m > .3 else .3) + BAS * .85 - AVANT * mel(.1, .4, q), {"pro": AVANT, "sup": -AVANT, "neutre": -X}[prise], HAUT
         return mains(c, b, f, une, ep=((hh, 0), (hh, 0)), cou=.6, tete=rad(-3 + (14 * q if nuque else 0)))
     return g
 def g_bras_tendus(posture="debout:22", u0=(0, .55, .80), u1=(.12, -.99, .10), m=.16, une=None, prise="pro"):
