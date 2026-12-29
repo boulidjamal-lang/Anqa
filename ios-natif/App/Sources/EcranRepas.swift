@@ -8,6 +8,8 @@ import AskesisCoeur
 struct EcranRepas: View {
     /// Le + de la barre d'onglets touché (un compteur) : l'ajout du repas du moment s'ouvre.
     var ajoutDemande = 0
+    /// Un autre onglet s'est montré avant lui : il s'ouvre dans le fondu de l'un à l'autre.
+    var apresUnAutre = false
     @Environment(Application.self) private var application
     @Environment(\.scenePhase) private var phase
     @Environment(\.ecranDeDemonstration) private var demonstration
@@ -53,6 +55,8 @@ struct EcranRepas: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .task {
+            // La page attend la fin du fondu, sur le fond de l'app : créée pendant, elle grandissait depuis un coin de l'écran.
+            if modele == nil && apresUnAutre { try? await Task.sleep(for: .milliseconds(350)) }
             if modele == nil {
                 let ecran = ModeleRepas(application: application)
                 // Un jour déjà demandé (l'app s'est ouverte ailleurs) : l'écran commence par lui.

@@ -226,6 +226,8 @@ struct Onglets: View {
     @Environment(\.ecranDeDemonstration) private var demonstration
     @Environment(\.scenePhase) private var phase
     @State private var onglet = "repas"
+    /// Séance ou Progrès s'est montré : Jour, s'il ne l'a pas encore fait, s'ouvrira après lui.
+    @State private var autreOngletVu = false
     /// Le compte n'a pas de nom d'utilisateur : une fois connecté, on le demande (comme le site), puis plus rien
     /// avant la prochaine connexion.
     @State private var demandeDuNom = false
@@ -278,14 +280,16 @@ struct Onglets: View {
     private var ongletsEtBarre: some View {
         TabView(selection: $onglet) {
             // La barre du système est cachée : celle d'Hector (Jour · Séance · Progrès, et le + à part) est posée par-dessus.
-            EcranRepas(ajoutDemande: ajouts["repas", default: 0])
+            EcranRepas(ajoutDemande: ajouts["repas", default: 0], apresUnAutre: autreOngletVu)
                 .avecBarreOlive()
                 .tag("repas")
             EcranSeance(ajoutDemande: ajouts["seance", default: 0])
                 .avecBarreOlive()
+                .onAppear { autreOngletVu = true }
                 .tag("seance")
             EcranProgres(ajoutDemande: ajouts["progres", default: 0], retourDemande: retoursDeProgres, detailOuvert: $detailDeProgres)
                 .avecBarreOlive()
+                .onAppear { autreOngletVu = true }
                 .tag("progres")
         }
         .overlay(alignment: .bottom) {
