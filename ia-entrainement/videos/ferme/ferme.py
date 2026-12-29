@@ -191,20 +191,25 @@ class Ferme:
                 dire("ÉCHEC", t[0], repr(e)[:900], traceback.format_exc()[-500:] if "préparation" not in repr(e) else ""); gc.collect(); ESSAI or torch.cuda.empty_cache(); s.rates[t[0]] = s.rates.get(t[0], 0) + 1
                 if s.rates[t[0]] < 2 and "memory" in repr(e): s.pris.discard(t[0])
     def envoyer(s, message="gestes"):
+        """Ce qui est parti s'efface ici : le dossier reste petit, un envoi fait une seule remise (Hugging Face en compte 128 par heure, puis refuse tout pendant un moment)."""
         if not s.api: return
         L = [f for f in glob.glob(SORTIE + "/*/*") if ".tmp" not in f]
         try: s.api.upload_folder(folder_path=SORTIE, repo_id=s.ou, repo_type="dataset", commit_message=message, ignore_patterns=["*.tmp*"])
         except Exception as e: dire("envoi :", repr(e)[:200]); return
-        [os.remove(f) for f in L if "/grandes/" in f]      # envoyées : elles ne prennent plus de place ici
+        [os.remove(f) for f in L if os.path.exists(f)]
+    def alleger(s):
+        """À l'ouverture : ce que Hugging Face a déjà n'est pas renvoyé."""
+        try: R = set(s.api.list_repo_files(s.ou, repo_type="dataset")); [os.remove(f) for f in glob.glob(SORTIE + "/*/*") if ".tmp" not in f and "/".join(f.split("/")[-2:]) in R]
+        except Exception as e: dire("liste des fichiers déjà envoyés :", repr(e)[:120])
 def principal():
     api = ou = None
     if not ESSAI:
         from huggingface_hub import HfApi
         api = HfApi(token=os.environ["HF_TOKEN"]); ou = api.whoami()["name"] + "/gestes"; api.create_repo(ou, repo_type="dataset", private=False, exist_ok=True); assert torch.cuda.device_count() >= 2, "il faut deux cartes : Settings › Accelerator › GPU T4 x2"
-    f = Ferme(api, ou); dire("ferme ouverte :", sum(c not in f.pris for c, _, _ in travaux()), "gestes à faire,", len(f.pris), "déjà faits"); at = Atelier(); O = [threading.Thread(target=f.ouvrier, args=(at, i)) for i in range(1 if ESSAI else 3)]; [o.start() for o in O]; t = time.time()
+    f = Ferme(api, ou); api and f.alleger(); dire("ferme ouverte :", sum(c not in f.pris for c, _, _ in travaux()), "gestes à faire,", len(f.pris), "déjà faits"); at = Atelier(); O = [threading.Thread(target=f.ouvrier, args=(at, i)) for i in range(1 if ESSAI else 3)]; [o.start() for o in O]; t = time.time()
     while any(o.is_alive() for o in O):
         time.sleep(5)
-        if time.time() - t > 150: t = time.time(); f.envoyer()
+        if time.time() - t > 200: f.envoyer(); t = time.time()
         if time.time() - f.actif > (30 if ESSAI else 2700): f.arret = f.arret or "fini"      # plus rien à faire depuis 45 minutes : on rend les cartes
     [x.join() for x in f.fils]; dire("ferme fermée", f.arret or "(heure)"); f.envoyer("fin"); return 3 if f.arret == "neuf" else 0
 if __name__ == "__main__": sys.exit(principal())
