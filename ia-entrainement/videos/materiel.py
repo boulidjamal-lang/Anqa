@@ -218,6 +218,13 @@ def tirage_une_main(f, d, m, p, q, E):
     f.tube(V(0, .07, 1.36), V(0, .07, -.20), .032, f.t["cadre2"]); pieds(f, (-.12,), .34); f.boite(V(0, .39, .93), GA, unit(V(0, .92, .38)), unit(V(0, .38, -.92)), (.27, .17, .012), f.t["cadre"]); f.tube(V(0, .09, .98), V(0, .34, .95), .026, f.t["cadre"]); f.coussin(V(0, .385, .10), GA, AVANT, HAUT, (.155, .34, .038))
 
 # ---------------------------------------------------------------- barres, haltères, tapis
+_RIEN = skia.Surface(8, 8)
+class Releve(Toile):
+    """Une toile qui ne dessine rien : elle note les barres et les poignées, pour savoir ce que chaque main tient."""
+    def __init__(s): s.L = s.H = 8; s.m = 1.; s.t = TEINTES; s.e = 1.6; s.pt = lambda P: np.array([P[0], P[1]], float); s.prof = lambda P: float(P[2]); s.s = _RIEN; s.c = _RIEN.getCanvas(); s.tubes = []
+    def tube(s, P, Q, r, c, reflet=True, bouts=True): s.tubes.append((np.array(P, float), np.array(Q, float), r))
+    def cable(s, *a, **k): pass
+    boite = coussin = disque = forme = cable
 def barre_libre(p, E, loin, milieu, pres, disques=((.545, .21), (.592, .21)), demi=.70, ep=.040, devant=False):
     """Une barre chargée dans les deux poings : le côté loin de l'œil, entre les mains, le côté proche, chacun sur son calque. `devant` : le côté proche passe devant la main (vue de trois quarts dos : le disque la cache)."""
     g0, g1 = p.prise[D][0], p.prise[G][0]; u = unit(g1 - g0); c = (g0 + g1) / 2

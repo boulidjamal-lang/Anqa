@@ -20,6 +20,8 @@ def etape(nom, x=.27, lat=False, une=None):
     if nom == "hanches": return tenu((0, .885, -.11), 23, .15, .02, tt=-8)
     if nom == "haut":       # debout sur la pointe, la charge tirée haut, coudes au-dessus des poignets
         y = 1.30 if not large else 1.22; return S((0, 1.005, .02), -4, f_(.15, -.02, .155, o=ORP), **_mains(0, x if not lat else .23, y, .17, (-.95, .75, -.15), (0, -.5, -1) if not lat else (.6, 0, -.8), (.25, -1, .1)))
+    if nom == "rotation":   # les coudes passent sous la charge : l'avant-bras à l'horizontale, la main tourne avec lui
+        return S((0, .895, -.07), 4, f_(.17), **(_mains(0, max(x, .245), 1.265, .205, (-.55, -.75, -.60), (0, -1, 0), (-.05, .05, 1)) if not lat else _mains(0, .235, 1.23, .20, (-.40, -.85, -.45), (1, 0, 0), (0, .05, 1))))
     if nom in ("reception", "epaules", "flexion"):
         b, t, e = dict(reception=((0, .80, -.15), 11, .19), epaules=((0, H0, 0), 2, .16), flexion=((0, .855, -.05), 1, .16))[nom]; nu = V(*b) + V(0, cs(t), sn(t)) * TR
         return S(b, t, f_(e), **(_mains(0, max(x, .235), nu[1] + .030, nu[2] + .135, (-.25, -.35, 1), (0, .6, .6), (-.10, .78, -.55)) if not lat else _mains(0, .215, nu[1] + .005, nu[2] + .125, (-.3, -1, .35), (1, 0, .05), (0, 1, .05))))
@@ -27,7 +29,7 @@ def etape(nom, x=.27, lat=False, une=None):
     if nom in ("squat", "tenue", "tenue-basse", "fente"):
         b, t, j, g = dict(squat=((0, .43, -.20), 25, f_(.22, 0, g=(-.45, 0, 1)), None), tenue=((0, H0, 0), 2, f_(.16), None))[nom] if nom in ("squat", "tenue") else ((0, .84, -.10), 7, f_(.19), None) if nom == "tenue-basse" else ((0, .80, .02), 2, f_(.09, .36, g=(-.05, 0, 1)), ("p", .13, .125, -.44, (.1, -.3, 1), (0, -.7, .7))); nu = V(*b) + V(0, cs(t), sn(t)) * TR
         return S(b, t, j, g, **_mains(0, x, nu[1] + dy, nu[2] - .02, *p))
-TM = {3: None, 4: [0, .34, .62, 1], 5: [0, .26, .44, .70, 1], 6: [0, .22, .44, .60, .74, 1]}
+TM = {3: None, 4: [0, .32, .60, 1], 5: [0, .26, .44, .70, 1], 6: [0, .22, .44, .56, .70, 1], 7: [0, .15, .29, .46, .56, .70, 1], 8: [0, .13, .25, .38, .46, .56, .70, 1], 9: [0, .10, .20, .31, .38, .47, .60, .72, 1]}
 def halt(noms, suite, mat, x=.27, lat=False, une=None, tour=-46, equip=None, autre=("b", -.42, .06, .18, (.1, -.4, 1), (0, 0, -1), (-.7, .4, -.4))):
     K = [etape(k, x, lat) for k in suite.split()]
     if une is not None:
@@ -37,14 +39,14 @@ def halt(noms, suite, mat, x=.27, lat=False, une=None, tour=-46, equip=None, aut
             if n in ("sol", "genoux", "hanches", "blocs"): a = list(k["aD"]); a[1] = -.02 if n != "hanches" else -.06; a[3] += .04; k["aD"] = tuple(a)
     ex(noms, K, mat, tour, 4, equip, temps=TM.get(len(K)), **(dict(images=41) if len(K) > 3 else {}))
 MB, HL = M_barre(.21, .545, .70, "mmd"), M_halteres(); KE, KE1 = M_kettles(), M_kettles(seul=D)
-halt("Barbell Clean|Power Clean|Muscle Clean", "sol hanches haut reception epaules", MB); halt("Hang Clean|Hang Power Clean", "genoux hanches haut reception epaules", MB, equip="barre poids_corps")
-halt("Clean from Blocks|Power Clean from Blocks", "blocs hanches haut reception epaules", tout(M_blocs(.12, .27), MB)); halt("Clean and Jerk", "sol hanches reception epaules flexion fente", MB)
-halt("Barbell Clean and Press", "sol hanches reception epaules tenue", MB); halt("Barbell High Pull", "sol hanches haut", MB); halt("Barbell Hang High Pull", "genoux hanches haut", MB)
+halt("Barbell Clean|Power Clean|Muscle Clean", "sol genoux hanches haut rotation reception epaules", MB); halt("Hang Clean|Hang Power Clean", "genoux hanches haut rotation reception epaules", MB, equip="barre poids_corps")
+halt("Clean from Blocks|Power Clean from Blocks", "blocs hanches haut rotation reception epaules", tout(M_blocs(.12, .27), MB)); halt("Clean and Jerk", "sol genoux hanches haut rotation reception epaules flexion fente", MB)
+halt("Barbell Clean and Press", "sol genoux hanches haut rotation reception epaules tenue", MB); halt("Barbell High Pull", "sol genoux hanches haut", MB); halt("Barbell Hang High Pull", "genoux hanches haut", MB)
 halt("Kettlebell Sumo High Pull", "sol hanches haut", M_coupe("kettle"), x=.055, tour=-38)
-halt("Barbell Snatch|Power Snatch|Muscle Snatch", "sol hanches haut tenue-basse tenue", MB, x=.46); halt("Snatch", "sol hanches haut squat tenue", MB, x=.46); halt("Hang Snatch|Hang Snatch - Below Knees", "genoux hanches haut squat tenue", MB, x=.46)
+halt("Barbell Snatch|Power Snatch|Muscle Snatch", "sol genoux hanches haut tenue-basse tenue", MB, x=.46); halt("Snatch", "sol genoux hanches haut squat tenue", MB, x=.46); halt("Hang Snatch|Hang Snatch - Below Knees", "genoux hanches haut squat tenue", MB, x=.46)
 halt("Push Jerk|Power Jerk|Barbell Jerk", "epaules flexion tenue-basse tenue", MB, x=.28, tour=-42); halt("Split Jerk", "epaules flexion fente", MB, x=.28, tour=-50)
 SB = [S((0, H0, 0), 3, f_(.20), aD=("b", .03, -.085, .46, (-.7, -.3, .2), (0, 1, 0), (1, 0, 0))), S((0, .43, -.20), 25, f_(.22, 0, g=(-.45, 0, 1)), aD=("b", .42, -.17, .28, (-.2, -.5, .6), (0, 1, 0), (1, .1, 0)))]; ex("Snatch Balance", SB, MB, -44, 4)
-halt("Dumbbell Clean", "sol hanches haut reception epaules", HL, x=.27, lat=True); halt("Dumbbell Hang Power Clean", "genoux hanches haut reception epaules", HL, x=.27, lat=True); halt("Dumbbell Clean and Press", "sol hanches reception epaules tenue", HL, x=.25, lat=True)
+halt("Dumbbell Clean", "sol genoux hanches haut rotation reception epaules", HL, x=.27, lat=True); halt("Dumbbell Hang Power Clean", "genoux hanches haut rotation reception epaules", HL, x=.27, lat=True); halt("Dumbbell Clean and Press", "sol hanches haut rotation reception epaules tenue", HL, x=.25, lat=True)
 halt("Dumbbell Snatch", "sol hanches haut tenue-basse tenue", M_halteres(seul=D), x=.22, lat=True, une=D); halt("Kettlebell Clean", "sol hanches haut epaules", KE1, x=.22, lat=True, une=D); halt("Kettlebell Snatch", "sol hanches haut tenue", KE1, x=.22, lat=True, une=D)
 halt("Kettlebell Clean and Jerk", "sol hanches epaules flexion tenue", KE1, x=.22, lat=True, une=D); halt("Double Kettlebell Clean|Double Kettlebell Dead Clean", "sol hanches haut epaules", KE, x=.24, lat=True)
 halt("Double Kettlebell Jerk", "epaules flexion tenue-basse tenue", KE, x=.23, lat=True); halt("Double Kettlebell Split Jerk", "epaules flexion fente", KE, x=.23, lat=True, tour=-50); halt("Double Kettlebell Dead Split Snatch", "sol hanches haut fente", KE, x=.23, lat=True, tour=-50)
@@ -197,7 +199,9 @@ def LEV(t, y, zn, jD=(0, 1, 2, 60), m=.24, prise=(0, 0, 1), coude=(-.4, .2, -1),
 ex("Front Lever", [LEV(-90, 1.70, -.24)], FIX, -66, 3); ex("Tuck Front Lever", [LEV(-90, 1.70, -.24, (108, 2, 122, 30))], FIX, -66, 3); ex("Front Lever Pull-Up", [LEV(-90, 1.70, -.24), LEV(-88, 2.02, -.22, coude=(-.7, -.6, -.6))], FIX, -66, 3)
 ex("Back Lever", [LEV(90, 1.71, .24, prise=(0, 0, 1), coude=(-.6, -.4, .2))], FIX, -66, 3)
 def MUP(rings=False, poids_=False):
-    h = 2.174; K = [S((0, NY - TR, .02), 0, (4, 2, 6, 50), aD=("m", -.25, h, -.01, (-.9, -.2, -.35), (0, 0, 1))), S((0, 2.06 - TR * cs(-16), -.24 - TR * sn(-16)), -16, (16, 2, 12, 50), aD=("m", -.25, h, -.01, (-.6, -.7, -.6), (0, 0, 1))), S((0, 2.44 - TR * cs(26), .03 - TR * sn(26)), 26, (30, 2, 18, 50), aD=("m", -.25, h, -.01, (-.3, .75, -1), (0, -.3, 1))), S((0, h + BR * .985 - TR * cs(4), .03 - TR * sn(4)), 4, (10, 2, 4, 50), aD=("m", -.25, h, -.01, (-.4, 0, -1), (0, -.7, 1)))]; return K
+    h = 2.174; ap = ("m", -.25, 2.330, -.017); do, pa = (0, -.84, .55), (0, -.55, -.84)      # sous la barre : le poing au-dessus du poignet ; en appui dessus : l'inverse
+    return [S((0, NY - TR, .02), 0, (4, 2, 6, 50), aD=("m", -.25, h, -.01, (-.9, -.2, -.35), (0, 0, 1), (0, 1, 0))), S((0, 2.06 - TR * cs(-16), -.24 - TR * sn(-16)), -16, (16, 2, 12, 50), aD=("m", -.25, h, -.01, (-.6, -.7, -.6), (0, 0, 1), (0, 1, 0))),
+            S((0, 2.56 - TR * cs(38), .06 - TR * sn(38)), 38, (34, 2, 18, 50), aD=(*ap, (-.3, .55, -1), pa, do)), S((0, 2.330 + BR * .985 - TR * cs(13), -.02 - TR * sn(13)), 13, (16, 2, 8, 50), aD=(*ap, (-.4, 0, -1), pa, do))]
 ex("Muscle Ups|Muscle-up", MUP(), FIX, -56, 2, temps=[0, .42, .66, 1], images=41); ex("Weighted Muscle-Up", MUP(), tout(FIX, lambda f, d, m, p, q, E: (lambda h: (m.tube(h + V(-.13, .03, .04), h + V(.13, .03, .04), .022, NOIR), m.cable([h + V(0, .0, .12), h + V(0, -.36, .14)]), m.disque(h + V(0, -.46, .14), _vers_oeil(m), .13, .04, m.t["poids"])))((p.J[8] + p.J[11]) / 2)), -56, 2, temps=[0, .42, .66, 1], images=41)
 ex("Band Assisted Muscle-Up", MUP(), tout(FIX, lambda f, d, m, p, q, E: [f.tube(V(s * .05, 2.25, 0), (p.J[10] + p.J[13]) / 2 + V(s * .04, -.07, .02), .0075, ROUGE, reflet=False) for s in (-1, 1)]), -56, 2, temps=[0, .42, .66, 1], images=41)
 def M_anneaux(y=3.05, x=.25): return M_sangles(y, 0., x, True)
@@ -418,11 +422,15 @@ ISH = lambda e: S((0, 1.198 + BR * .985 - e - TR * cs(4), -TR * sn(4)), 4, (16, 
 
 # ---------------------------------------------------------------- reprises de règles plus anciennes (elles passent devant)
 def ACC_(x, lat): k = etape("epaules", x, lat); a = etape("squat", x, lat); dy = a["b"][1] - k["b"][1]; dz = a["b"][2]; t = rad(a["t"]); g = k["aD"]; nu0 = V(*k["b"]) + V(0, cs(k["t"]), sn(k["t"])) * TR; nu1 = V(*a["b"]) + V(0, math.cos(t), math.sin(t)) * TR; w = V(*g[1:4]) + nu1 - nu0; m = ("m", *w) + tuple(g[4:]); a.update(aD=m, aG=miroir(m)); return a
-def THR(noms, mat, x, lat, equip): K = [ACC_(x, lat), etape("epaules", x, lat), etape("tenue", x, lat)]; ex(noms, K, mat, -42, 4, equip, avant=True, images=41)
+def pieds_fixes(K, e=.20):
+    """Les pieds ne bougent pas du squat à la fin."""
+    for k in K: k["jD"] = f_(e, 0, g=(-.45, 0, 1)); k["jG"] = miroir(k["jD"])
+    return K
+def THR(noms, mat, x, lat, equip): K = pieds_fixes([ACC_(x, lat), etape("epaules", x, lat), etape("tenue", x, lat)]); ex(noms, K, mat, -42, 4, equip, avant=True, images=41)
 THR("Barbell Thruster", M_barre(.165, .56, .72, "mmd"), .28, False, "barre"); THR("Dumbbell Thruster", HL, .23, True, "haltere"); THR("Kettlebell Thruster|Double Kettlebell Thruster", KE, .23, True, "kettlebell")
 WB = [dict(ACC_(.13, True)), dict(etape("epaules", .13, True)), dict(etape("tenue", .13, True))]
 for k, h, z in zip(WB, (-.16, -.16, 0), (.10, .10, .10)): a = list(k["aD"]); a[1] = -.125; a[2] += h; a[3] += z; k["aD"] = tuple(a); k["aG"] = miroir(tuple(a))
-ex("Wall Ball|Wall Ball Shot", WB, tout(MUR(.95), lambda f, d, m, p, q, E: m.disque((p.prise[D][0] + p.prise[G][0]) / 2 + V(0, .05, .03), _vers_oeil(m), .150, .004, (150, 168, 158), trou=False)), -58, 4, avant=True, images=41)
+ex("Wall Ball|Wall Ball Shot", pieds_fixes(WB), tout(MUR(.95), lambda f, d, m, p, q, E: m.disque((p.prise[D][0] + p.prise[G][0]) / 2 + V(0, .05, .03), _vers_oeil(m), .150, .004, (150, 168, 158), trou=False)), -58, 4, avant=True, images=41)
 ex("Dip Shrugs", [ISH(.062), ISH(-.012)], M_support("dips"), 146, 4, vue="dos", avant=True)
 ex("Band Pass Through Shoulders", [DE(1, .13, aD=("b", -.36, .30, .24, (-.3, -.3, 1), (0, -1, 0), (-.4, .6, .2))), DE(1, .13, aD=("b", .45, .02, .30, (-.2, -.2, 1), (0, 1, 0), (1, 0, .3))), DE(1, .13, aD=("b", -.28, -.36, .28, (-.2, -.2, 1), (0, 1, 0), (-.6, -.5, .2)))], M_bande_mains(), -36, 5, avant=True)
 

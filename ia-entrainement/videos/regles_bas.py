@@ -1,6 +1,6 @@
 # Du nom anglais d'un exercice du bas du corps à son geste, son matériel et sa vue.
 from familles_bas import *
-from familles_bas import _angle, _buste, _bras_squat, _corps, _course, _vers_oeil, _post
+from familles_bas import _angle, _buste, _poignet, _bras_squat, _corps, _course, _vers_oeil, _post
 from regles_haut import *
 from regles_haut import R, _poteau
 from familles import _col
@@ -143,7 +143,7 @@ def _(l, n):
     e = l[5]; bal = "wall ball" in n; t0 = "devant-barre" if e == "barre" else "epaules" if e in ("haltere", "kettlebell") else "coupe"
     def g(c, q):
         if q < .5: return g_squat(t0, .19, .96, 26, .20)(c, 1 - q * 2)
-        p = q * 2 - 1; return g_epaules("debout:2", "barre" if e == "barre" else "kettle" if e == "kettlebell" else "neutre", .27)(c, p)
+        p = q * 2 - 1; return g_epaules("large", "barre" if e == "barre" else "kettle" if e == "kettlebell" else "neutre", .27)(c, p)
     if bal: return (lambda c, q: g_squat("coupe", .19, .96, 26, .20)(c, 1 - q * 2) if q < .5 else g_leve("debout:0", (.05, -.30, .55), (.02, .98, .18), (-1, 0, 0), (-1, 0, 0), l=mel(.62, .97, q * 2 - 1), monde=True, m=.11)(c, q * 2 - 1)), tout(M_support("mur", z=.95), (lambda f, d, m, p, q, E: m.disque((p.prise[D][0] + p.prise[G][0]) / 2 + p.dev * .04, _vers_oeil(m), .155, .004, (150, 168, 158), trou=False))), -62, 4, {}
     return g, M_barre_haut() if e == "barre" else M_halteres() if e == "haltere" else M_kettles(None, lambda p, q, k: -p.prise[k][3] * .8 + BAS * .55), -40, 4, dict(images=33)
 @regle(r"squat", None)
@@ -196,7 +196,7 @@ def M_charge_entre(e):
     return x
 def g_squat_genoux(saut=False):
     def g(c, q):
-        dos, dev = _buste(mel(4, 32, q)); y = .055; k = [V(X[0] * .16, y, 0) for X in COTE]; ch = [V(X[0] * .16, .06, -c.tibia * .995) for X in COTE]; a = rad(mel(3, 74, q)); b = V(0, y + c.femur * math.cos(a) * 1.0, -c.femur * math.sin(a)); po, co, pa, do = _bras_squat(c, b, dos, dev, "dos"); p = figure(c, b, dos, dev, ch, [AVANT + BAS] * 2, po, co, pa, pointes=[unit(-AVANT + BAS * .1) * c.pied] * 2, doigts=do, cou=.7); return p
+        dos, dev = _buste(mel(4, 32, q)); y = .055; k = [V(X[0] * .16, y, 0) for X in COTE]; ch = [V(X[0] * .16, .06, -c.tibia * .995) for X in COTE]; a = rad(mel(3, 63, q)); b = V(0, y + c.femur * math.cos(a) * 1.0, -c.femur * math.sin(a)); po, co, pa, do = _bras_squat(c, b, dos, dev, "dos"); p = figure(c, b, dos, dev, ch, [AVANT + BAS] * 2, po, co, pa, pointes=[unit(-AVANT + BAS * .1) * c.pied] * 2, doigts=do, cou=.7); return p
     return g
 
 # ---------------------------------------------------------------- soulevés, charnières
@@ -212,7 +212,7 @@ def M_barre_dos_poulie(P0):
     P0 = np.array(P0, float)
     def x(f, d, m, p, q, E): c = p.J[1] - p.dev * .105 - p.dos * .01; m.tube(c - p.lat * .32, c + p.lat * .32, .0165, m.t["poids"]); m.disque(c - p.dev * .02, GA, .016, .014, m.t["acier"], trou=False); k = _course(P0, c, E, "c"); _col(f, P0, k, 2.12); m.cable([c - p.dev * .02, P0])
     return x
-def M_bande_nuque(): return lambda f, d, m, p, q, E: [m.tube(p.J[10 + 3 * i] + V(0, -.07, .05), p.J[1] + p.dos * .06 - p.dev * .04 + GA * s * .10, .0085, ROUGE, reflet=False) for i, s in ((D, -1), (G, 1))]
+def M_bande_nuque(): return lambda f, d, m, p, q, E: [m.tube(p.J[10 + 3 * i] + V(0, -.07, .12), p.J[1] - p.dos * .01 + p.dev * .115 + GA * s * .10, .0085, ROUGE, reflet=False) for i, s in ((D, -1), (G, 1))]
 @regle(r"pull[- ]through", None)
 def _(l, n):
     if "plank" in n: return None
@@ -231,11 +231,11 @@ def _(l, n):
     e = l[5]; st = re.search("stiff|straight", n); une = re.search("single", n); ks = re.search("kickstand|b stance", n); k = dict(p1=84 if st else 70, plie=.03 if st else .085, recul=.20 if st else .29)
     if "sumo" in n: k.update(e=.34, m=.16)
     if une or ks: k.update(une=bool(une), appui=bool(ks), p1=76)
-    if e in ("haltere", "kettlebell"): k.update(m=.20 if e == "haltere" else .17, tenue="halt")
+    if e in ("haltere", "kettlebell"): k.update(m=.200 if e == "haltere" else .165, zb=(.165, .155))      # tenus devant les cuisses, paumes vers soi
     if e == "poids_corps": k.update(tenue="hanches" if une else "barre")
     sol = .12 if "deficit" in n else 0.; k["sol"] = sol
     ch = M_barre(.205, .53, .68, "ffd") if e in ("barre",) or "smith" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else M_poulie((0, .16, .90), "barre", demi=.28) if e == "poulie" else M_bande(sous=True) if e == "elastique" else M_levier_squat() if e == "machine" else None
-    if "landmine" in n: ch = M_landmine((0, .04, 1.45), .06); k.update(m=.07)
+    if "landmine" in n: ch = M_landmine((0, .04, 1.45), .06); k.update(m=.045, tenue="halt", zb=(.17, .20))
     if n == "sumo romanian deadlift": ch = M_barre(.205, .53, .68, "ffd")
     return g_charniere(**k), tout(M_smith() if "smith" in n else None, M_estrade(sol) if sol else None, ch), *(SUMO if "sumo" in n else SO), {}
 @regle(r"deadlift|rack pull|clean pull|snatch pull|dead clean pull|suitcase deadlift", None)
@@ -296,19 +296,19 @@ def g_nordique(renverse=False, ghd=False):
     def g(c, q):
         a = mel(3, 62, q) if not renverse else mel(2, -58, q); y = .055
         if ghd: a = mel(94, 8, q); y = .86
-        k = V(0, y, 0); dos, dev = _buste(a); b = k + dos * (c.femur - .001); ch = [V(X[0] * .10, y + (.02 if not ghd else .0), -c.tibia * .998) for X in COTE]; S_ = dict(bassin=b, dos=dos, dev=dev, chev=ch, genoux=[BAS + AVANT * .8] * 2, pointes=[unit(-AVANT * .5 + BAS * .8) * c.pied if not ghd else unit(-AVANT * .3 + BAS * .9) * c.pied] * 2)
+        k = V(0, y, 0); dos, dev = _buste(a); b = k + dos * (c.femur - .001); ch = [V(X[0] * .10, y + (.02 if not ghd else .0), -c.tibia * .998) for X in COTE]; S_ = dict(bassin=b, dos=dos, dev=dev, chev=ch, genoux=[BAS + AVANT * .8] * 2, pointes=[unit(-AVANT * .96 + BAS * .22) * c.pied if not ghd else unit(-AVANT * .3 + BAS * .9) * c.pied] * 2)
         def f(i, X, ep):
             if renverse or ghd: nu = b + dos * c.tronc; return nu - dos * .06 + dev * .17 - X * .10, dev * .8 - dos * .5 + X * .4, -dev, unit(-X + dos * .4)
             return ep + unit(dev * .55 - dos * .75 + X * .1) * L_(c) * .62, -dos + X * .5, dev, None
         return mains(c, S_, f, cou=.2)
     return g
 def M_ghd():
-    def x(f, d, m, p, q, E): f.tube(V(0, .05, -.60), V(0, .05, .50), .032, f.t["cadre2"]); [f.tube(V(-.28, .04, z), V(.28, .04, z), .028, f.t["cadre2"]) for z in (-.58, .48)]; f.tube(V(0, .05, .08), V(0, .72, .08), .034, f.t["cadre"]); f.disque(V(0, .77, .08), GA, .115, .34, f.t["coussin"], trou=False); f.tube(V(0, .05, -.50), V(0, .80, -.50), .030, f.t["cadre"]); [m.tube(V(-.20, .86 + k, -.40), V(.20, .86 + k, -.40), .042, m.t["coussin"]) for k in (.075, -.105)]; f.boite(V(0, .82, -.58), GA, HAUT, AVANT, (.24, .17, .014), f.t["cadre"])
+    def x(f, d, m, p, q, E): f.tube(V(0, .05, -.60), V(0, .05, .50), .032, f.t["cadre2"]); [f.tube(V(-.28, .04, z), V(.28, .04, z), .028, f.t["cadre2"]) for z in (-.58, .48)]; f.tube(V(0, .05, .10), V(0, .62, .10), .034, f.t["cadre"]); f.disque(V(0, .685, .10), GA, .105, .34, f.t["coussin"], trou=False); f.tube(V(0, .05, -.50), V(0, .80, -.50), .030, f.t["cadre"]); [m.tube(V(-.20, .86 + k, -.40), V(.20, .86 + k, -.40), .042, m.t["coussin"]) for k in (.075, -.105)]; f.boite(V(0, .82, -.58), GA, HAUT, AVANT, (.24, .17, .014), f.t["cadre"])
     return x
 def g_pont_curl(yp):
     def g(c, q):
         nu = V(0, .095, -.62); by = mel(.24, .34, q); dz = math.sqrt(c.tronc ** 2 - (by - nu[1]) ** 2); b = V(0, by, nu[2] + dz); dos = unit(nu - b); dev = unit(np.cross(dos, GA)); dev = dev if dev[1] > 0 else -dev; z = mel(b[2] + math.sqrt((c.femur + c.tibia) ** 2 * .985 - (by - yp - .085) ** 2), b[2] + .40, q)
-        return figure(c, b, dos, dev, [V(X[0] * .09, yp + .085, z) for X in COTE], [HAUT + AVANT * .2] * 2, [V(X[0] * .36, .045, -.24) for X in COTE], [X, X] if False else [COTE[0] * .4 + HAUT * .2, COTE[1] * .4 + HAUT * .2], [BAS, BAS], pointes=[unit(HAUT * .85 + AVANT * .45) * c.pied] * 2, tete=rad(6), cou=.0, ouvertes=True)
+        return figure(c, b, dos, dev, [V(X[0] * .09, yp + .085, z) for X in COTE], [HAUT + AVANT * .2] * 2, [V(X[0] * .345, .045, -.145) for X in COTE], [X, X] if False else [COTE[0] * .4 + HAUT * .2, COTE[1] * .4 + HAUT * .2], [BAS, BAS], pointes=[unit(HAUT * .85 + AVANT * .45) * c.pied] * 2, tete=rad(6), cou=.0, ouvertes=True)
     return g
 def M_curl_couche(e):
     def x(f, d, m, p, q, E):
@@ -334,15 +334,17 @@ def _(l, n):
     if "side plank" in n or "bent-knee" in n: return None
     ch = M_hanches("barre" if e == "barre" or "smith" in n else "haltere" if e == "haltere" else "kettle" if e == "kettlebell" else "bande" if e == "elastique" else "disque" if "weighted" in n else None)
     if banc or e == "machine": return (X_.hip_thrust if e in ("barre", "machine") else g_pont(True, bool(u))), tout(M_banc_travers(), M_smith_hanches() if "smith" in n else M_machine_hanches() if e == "machine" else None, ch if "smith" in n or e != "machine" else None), -97, 2, {}
-    g = g_pont(False, bool(u) or "march" in n, "frog" in n, 1.0, "ball" in n, "walkout" in n); return g, tout(M_support("tapis", z0=-.98, z1=.66), (lambda f, d, m, p, q, E: f.disque(V(0, .24, .50), _vers_oeil(f), .24, .004, (150, 168, 158), trou=False)) if "ball" in n else None, ch), -98, 10, {}
-def g_pont(banc=False, une=False, frog=False, amp=1., ballon=False, marche=False):
+    g = g_pont(False, bool(u) or "march" in n, "frog" in n, 1.0, "ball" in n, "walkout" in n, tient=.27 if e == "barre" or "smith" in n else .19 if "weighted" in n and e != "haltere" else .15 if e == "haltere" else .055 if e == "kettlebell" else None); return g, tout(M_support("tapis", z0=-.98, z1=.66), (lambda f, d, m, p, q, E: f.disque(V(0, .24, .50), _vers_oeil(f), .24, .004, (150, 168, 158), trou=False)) if "ball" in n else None, ch), -98, 10, {}
+def g_pont(banc=False, une=False, frog=False, amp=1., ballon=False, marche=False, tient=None):
+    """tient : l'écart des deux mains quand elles gardent la charge posée au pli des hanches (sinon les bras sont à plat le long du corps)."""
     def g(c, q):
         if banc:
             a = rad(mel(34, 0, q)); dos, dev = -AVANT * math.cos(a) + HAUT * math.sin(a), HAUT * math.cos(a) + AVANT * math.sin(a); appui = V(0, .415, -.36); nu = appui + dos * .13 + dev * .115; b = nu - dos * c.tronc; z = .455
         else: nu = V(0, mel(.095, .125, q), -.50); by = mel(.105, .36, q); b = V(0, by, nu[2] + math.sqrt(c.tronc ** 2 - (by - nu[1]) ** 2)); dos = unit(nu - b); dev = unit(np.cross(dos, GA)); dev = dev if dev[1] > 0 else -dev; z = .42 if not frog else .30
         yp = .085 if not ballon else .50; ch = [V(X[0] * (.14 if not frog else .06), yp, z if not marche else mel(z, z + .32, q)) for X in COTE]; ge = [unit(HAUT + AVANT * .4 + X * (.12 if not frog else 1.6)) for X in COTE]; pt = [None, None]; pt = [unit(AVANT * .97 + X * (.2 if not frog else 1.)) * c.pied - HAUT * c.cheville * .75 for X in COTE]
         if une: u = unit(-dos * .9 + dev * mel(.55, .10, q)); ch[D] = b - GA * c.hanche + u * (c.femur + c.tibia) * .985; ge[D] = dev; pt[D] = unit(dev * .9 - dos * .3) * c.pied
-        po = [V(X[0] * .33, .045, b[2] - .14) if not banc else b + dev * .13 + X * .17 + dos * .02 for X in COTE]; return figure(c, b, dos, dev, ch, ge, po, [X * .5 + HAUT * .2 for X in COTE] if not banc else [X * .85 - dev * .3 for X in COTE], [BAS, BAS] if not banc else [-dev, -dev], pointes=pt, tete=rad(mel(18, 38, q)) if banc else rad(4) + 1.12 * math.asin(max(-1., min(1., (b[1] - nu[1]) / c.tronc))), cou=0., ouvertes=not banc)
+        if tient and not banc: a_ = unit(dev * .30 - dos * .95); po = [_poignet(c, b + dev * .150 + X * tient, a_, -dev) for X in COTE]; return figure(c, b, dos, dev, ch, ge, po, [X * .8 - dev * .3 for X in COTE], [-dev, -dev], pointes=pt, doigts=(a_, a_), tete=rad(4) + 1.12 * math.asin(max(-1., min(1., (b[1] - nu[1]) / c.tronc))), cou=0.)
+        po = [V(X[0] * .345, .045, nu[2] + .475) if not banc else b + dev * .13 + X * .17 + dos * .02 for X in COTE]; return figure(c, b, dos, dev, ch, ge, po, [X * .5 + HAUT * .2 for X in COTE] if not banc else [X * .85 - dev * .3 for X in COTE], [BAS, BAS] if not banc else [-dev, -dev], pointes=pt, tete=rad(mel(18, 38, q)) if banc else rad(4) + 1.12 * math.asin(max(-1., min(1., (b[1] - nu[1]) / c.tronc))), cou=0., ouvertes=not banc)
     return g
 def M_banc_travers(): return lambda f, d, m, p, q, E: ([(f.tube(V(s * .36, .36, -.45), V(s * .36, .04, -.45), .026, f.t["cadre"]), f.tube(V(s * .36, .03, -.62), V(s * .36, .03, -.28), .026, f.t["cadre2"])) for s in (-1, 1)], f.coussin(V(0, .378, -.455), GA, AVANT, HAUT, (.50, .145, .038)))
 def M_hanches(quoi):
@@ -360,7 +362,7 @@ def M_machine_hanches():
     def x(f, d, m, p, q, E): b = (p.J[8] + p.J[11]) / 2 + p.dev * .165; m.coussin(b, GA, p.dos, p.dev, (.20, .075, .050)); piv = V(0, .12, -.95); s = 1 if E["pres"] == G else -1; f.tube(V(-s * .34, piv[1], piv[2]), b - GA * s * .34, .024, f.t["cadre"]); f.tube(b - GA * s * .34, b, .022, f.t["cadre"]); f.disque(b - GA * s * .42, GA, .17, .05, f.t["poids"]); f.tube(V(-.40, .04, -.95), V(.40, .04, -.95), .030, f.t["cadre2"])
     return x
 QP = dict(aD=("m", -.18, .04, .50, (0, .3, -1), (0, -1, 0), (0, 0, 1)), mains="ouvertes", tt=-14)
-def _4p(jD=(90, 0, 90, 60), jG=(90, 0, 90, 60), **k): return S((0, .505, 0), 88, jD, jG, **{**QP, **k})
+def _4p(jD=(90, 0, 90, 82), jG=(90, 0, 90, 82), **k): return S((0, .505, 0), 88, jD, jG, **{**QP, **k})
 @regle(r"kickback|donkey kick|hip extension$|leg pull back|glute kickback|standing cable hip", "fessiers")
 def _(l, n):
     e = l[5]
@@ -376,7 +378,7 @@ def _appui_debout(): return lambda f, d, m, p, q, E: (f.tube(V(0, .04, -.20), V(
 def M_smith_pied(): return lambda f, d, m, p, q, E: (lambda y, z: (m.tube(V(-.80, y, z), V(.80, y, z), .015, m.t["acier"]), [f.tube(V(s * .80, 0, z), V(s * .80, 1.7, z), .034, f.t["cadre"]) for s in (-1, 1)]))(p.J[18][1] + .04, p.J[18][2])
 @regle(r"fire hydrant", None)
 def _(l, n): return g_poses(_4p(), _4p(jG=(84, 62, 90, 60))), tout(M_support("tapis", z0=-.75, z1=.75), M_bande_cuisses() if l[5] == "elastique" else None), -166, 14, dict(mains="ouvertes", vue="dos")
-def _cote(jD, jG, aD=None, aG=None, y=.165, **k):
+def _cote(jD, jG, aD=None, aG=None, y=.215, **k):
     """Allongé sur le côté droit, face à la caméra (tour > 0) ou de dos (tour < 0)."""
     return S((0, y, 0), -90, jD, jG, aD or (168, 6, 96, 0, 0), aG or (34, -2, 74, 0, -90), roule=-90., tt=0., **k)
 @regle(r"clam", None)

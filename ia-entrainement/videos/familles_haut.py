@@ -94,7 +94,7 @@ def _pique(c, q, x, hm, hp, pique):
 def g_dips_banc(leste=False, pieds_=None, y=.44):
     """Dips au banc : les mains sur le banc derrière soi, le bassin descend devant."""
     def g(c, q):
-        yw = y + .04; nu = V(0, mel(yw + L_(c) * .985, yw + .245, q), mel(.09, .13, q)); dos, dev = _buste(mel(-3, 4, q)); b = nu - dos * c.tronc; f = pieds_ or (.085, .80); r = math.hypot(f[0] - b[1], f[1] - b[2]); ch = [V(X[0] * .10, f[0], b[2] + math.sqrt(max(min(((c.femur + c.tibia) * .985) ** 2, r * r) - (f[0] - b[1]) ** 2, .02))) for X in COTE] if pieds_ else [V(X[0] * .11, .085, .66) for X in COTE]
+        yw = y + .04; nu = V(0, mel(yw + L_(c) * .985, yw + .285, q), mel(.09, .13, q)); dos, dev = _buste(mel(-3, 4, q)); b = nu - dos * c.tronc; f = pieds_ or (.085, .80); r = math.hypot(f[0] - b[1], f[1] - b[2]); ch = [V(X[0] * .10, f[0], b[2] + math.sqrt(max(min(((c.femur + c.tibia) * .985) ** 2, r * r) - (f[0] - b[1]) ** 2, .02))) for X in COTE] if pieds_ else [V(X[0] * .11, .085, .66) for X in COTE]
         return figure(c, b, dos, dev, ch, [HAUT + AVANT * .5] * 2, [V(X[0] * .235, yw, .0) for X in COTE], [-AVANT + X * .2 for X in COTE], [BAS, BAS], pointes=[unit(HAUT * .8 + AVANT * .5) * c.pied] * 2 if pieds_ else None, doigts=[unit(AVANT + X * .2) for X in COTE], cou=.7, ouvertes=True)
     return g
 def g_dips(y=1.12, m=.275, penche=(6, 24), droit=False):
@@ -104,10 +104,19 @@ def g_dips(y=1.12, m=.275, penche=(6, 24), droit=False):
         return figure(c, b, dos, dev, ch, [AVANT, AVANT], [V(X[0] * m, yw, 0) for X in COTE], [-AVANT + X * .30 for X in COTE], [-X for X in COTE], pointes=[unit(-AVANT * .85 + BAS * .5) * c.pied] * 2, doigts=(BAS, BAS), epaules=((mel(-.012, .03, q), 0),) * 2, cou=.65)
     return g
 
+def g_dips_barre(coreen=False, y=1.10, m=.25):
+    """Dips sur une seule barre : devant soi (la poitrine passe au-dessus) ou derrière soi (coréen)."""
+    def g(c, q):
+        a = unit(AVANT * .55 + BAS * .84); n = unit(BAS * .55 - AVANT * .84); po = [_poignet(c, V(X[0] * m, y, 0), a, n) for X in COTE]; L = L_(c) * .992; yw, zw = po[0][1], po[0][2]
+        dos, dev = _buste(mel(9, 37, q) if not coreen else mel(-3, 4, q)); z = mel(-.005, .10, q) if not coreen else mel(.135, .205, q); h = math.sqrt(L * L - (m - c.epaule) ** 2 - (z - zw) ** 2) - .010; nu = V(0, yw + mel(h, .275 if not coreen else .285, q), z); b = nu - dos * c.tronc; pli = rad(mel(38, 58, q)); ch = []
+        for X in COTE: ge = b + X * (c.hanche * .9) + unit(BAS + AVANT * (mel(.05, .30, q) if not coreen else mel(.16, .24, q))) * c.femur; ch.append(ge + unit(BAS * math.cos(pli) - AVANT * math.sin(pli)) * c.tibia)
+        return figure(c, b, dos, dev, ch, [AVANT, AVANT], po, [-AVANT + X * .30 for X in COTE], [n, n], pointes=[unit(-AVANT * .85 + BAS * .5) * c.pied] * 2, doigts=(a, a), epaules=((mel(-.012, .03, q), 0),) * 2, cou=.65)
+    return g
+
 # ---------------------------------------------------------------- épaules : développés, élévations, tirage menton, haussements, rotations
 def _post(c, p, q=0.):
     k = p.split(":"); a = float(k[1]) if len(k) > 1 else None
-    return {"debout": lambda: P_debout(c, penche=2 if a is None else a, ecart=.14), "assis": lambda: P_assis(c, -8 if a is None else a), "genoux": lambda: P_genoux(c, 2 if a is None else a), "demi": lambda: P_genoux(c, 2, True), "penche": lambda: P_penche(c, a or 72.), "penche-assis": lambda: P_penche_assis(c, a or 62.),
+    return {"debout": lambda: P_debout(c, penche=2 if a is None else a, ecart=.14), "large": lambda: P_debout(c, penche=2 if a is None else a, ecart=.19), "assis": lambda: P_assis(c, -8 if a is None else a), "genoux": lambda: P_genoux(c, 2 if a is None else a), "demi": lambda: P_genoux(c, 2, True), "penche": lambda: P_penche(c, a or 72.), "penche-assis": lambda: P_penche_assis(c, a or 62.),
             "ventre": lambda: P_ventre(c, 35. if a is None else a), "incline": lambda: P_allonge(c, a or 50.), "allonge": lambda: P_allonge(c, a or 0.), "sol": lambda: P_allonge(c, 0., sol=True), "z": lambda: dict(P_assis(c, -2, .11), chev=[V(X[0] * .42, .085, .76) for X in COTE], genoux=[HAUT, HAUT], pointes=[unit(HAUT * .95 + X * .2) * c.pied for X in COTE])}[k[0]]()
 def g_epaules(posture="debout", tenue="barre", m=.275, nuque=False, une=None, elan=0., alterne=False, tourne=False, haut0=0.):
     """tenue : barre, pro (haltères paumes devant), neutre, kettle ; elan : les genoux plient d'abord (m) ; tourne : développé Arnold."""
@@ -134,11 +143,11 @@ def g_leve(posture="debout", u0=(.16, -1, .04), u1=(1, 0, .30), pa0=(-1, 0, 0), 
             return w, r(X, coude0) * (1 - z) + r(X, coude1) * z, r(X, pa0) * math.cos(z * math.pi / 2) + r(X, pa1) * math.sin(z * math.pi / 2), None
         return mains(c, b, f, une, ou, ep=((h, 0), (h, 0)), cou=.35 if "penche" in posture or "ventre" in posture else .5, tete=rad(-6) if "penche" in posture else 0.)
     return g
-def g_menton(m=.11, haut=-.055, tenue="barre", une=None, posture="debout"):
+def g_menton(m=.11, haut=-.12, tenue="barre", une=None, posture="debout"):
     """Tirage menton : les mains montent le long du corps, les coudes plus haut que les mains."""
     def g(c, q):
-        b = _post(c, posture)
-        def f(i, X, ep): w0 = ep + unit(BAS + AVANT * .20 + X * ((m - c.epaule) / L_(c))) * L_(c) * .985; w1 = V(X[0] * m, ep[1] + haut - .04, ep[2] + .155); return mel(w0, w1, q) + AVANT * .02 * math.sin(math.pi * q), X * .9 + HAUT * (.15 + .5 * q) - AVANT * .2 * (1 - q), -AVANT + BAS * .4 * q, unit(BAS + AVANT * .25 * q)
+        b = _post(c, posture); up = 50 + (.20 - m) * 100      # les coudes montent à hauteur d'épaules ; plus la prise est serrée, plus ils montent au lieu de s'ouvrir (sinon le poignet casse)
+        def f(i, X, ep): w0 = ep + unit(BAS + AVANT * .20 + X * ((m - c.epaule) / L_(c))) * L_(c) * .985; w1 = V(X[0] * m, ep[1] + haut - .04, ep[2] + .155); return mel(w0, w1, q) + AVANT * .02 * math.sin(math.pi * q), X * mel(.9, cs(up), q) + HAUT * mel(.15, sn(up), q) - AVANT * .2 * (1 - q), -AVANT + BAS * .4 * q, unit(BAS + AVANT * .25 * q)
         return mains(c, b, f, une, cou=.6)
     return g
 def g_hausse(posture="debout", m=.27, tenue="barre", derriere=False):
@@ -217,13 +226,13 @@ def g_rowing(posture="penche:50", m=.29, prise="pro", ou1=(.17, .165), une=None,
 def g_appui_banc(prise="neutre", ou1=(.16, .13), coude_haut=False, bas=None):
     """Rowing à un bras, le genou et la main droits sur le banc, buste à l'horizontale ; le bras gauche tire."""
     def g(c, q):
-        dos, dev = _buste(76); b = V(0, .845, -.36); X = GA; ep = b + dos * c.tronc + X * c.epaule + dev * mel(.05, -.03, q); w0 = ep + BAS * L_(c) * .985; w1 = b + dos * ou1[0] + dev * ou1[1] + X * .20; ha = b - X * c.hanche; ge = V(-.11, .46 + .055, b[2] + .05); epd = b + dos * c.tronc - X * c.epaule
-        return figure(c, b, dos, dev, [V(-.11, .50, ge[2] - c.tibia * .99), V(.20, c.cheville, -.30)], [AVANT * .4 + BAS, AVANT + GA * .2], [V(-.20, .50, epd[2] + .04), mel(w0, w1, q)], [-AVANT + V(-.4, 0, 0), -dev * .8 - dos * .35 + X * .22], [BAS, {"neutre": -X, "pro": -dos}[prise]], pointes=[unit(-AVANT + BAS * .15) * c.pied, unit(AVANT * .97 + GA * .2) * c.pied - HAUT * c.cheville * .75], doigts=(AVANT, None), epaules=((0, 0), (0, mel(.05, -.03, q))), tete=rad(-8), cou=.25, ouvertes=(True, False))
+        dos, dev = _buste(76); b = V(0, .845, -.36); X = GA; ep = b + dos * c.tronc + X * c.epaule + dev * mel(.05, -.03, q); w0 = ep + BAS * L_(c) * .985; w1 = b + dos * (ou1[0] + .035) + dev * ou1[1] + X * .285; ha = b - X * c.hanche; ge = V(-.11, .46 + .055, b[2] + .05); epd = b + dos * c.tronc - X * c.epaule
+        return figure(c, b, dos, dev, [V(-.11, .50, ge[2] - c.tibia * .99), V(.20, c.cheville, -.30)], [AVANT * .4 + BAS, AVANT + GA * .2], [V(-.20, .50, epd[2] + .04), mel(w0, w1, q)], [-AVANT + V(-.4, 0, 0), -dev * .8 - dos * .35 + X * .34], [BAS, {"neutre": -X, "pro": -dos}[prise]], pointes=[unit(-AVANT + BAS * .15) * c.pied, unit(AVANT * .97 + GA * .2) * c.pied - HAUT * c.cheville * .75], doigts=(AVANT, None), epaules=((0, 0), (0, mel(.05, -.03, q))), tete=rad(-8), cou=.25, ouvertes=(True, False))
     return g
 def g_traction(m=.30, prise="pro", y1=-.165, jambes="plie", penche=(0, -9), nuque=False, y=2.25, amp=1., une=None):
     """Traction : prise (pro, sup, neutre), largeur ; jambes : plie, droites, L, groupe."""
     def g(c, q):
-        q = q * amp; ep0 = y - .076 - math.sqrt((L_(c) * .996) ** 2 - (m - c.epaule) ** 2); ye = mel(ep0, y + y1, q); h = mel(.050, -.015, q); dos, dev = _buste(mel(*penche, q)); z = .02 + .10 * q * (0 if nuque else 1) - (.06 * q if nuque else 0); nu = V(0, ye - h, -z if not nuque else .02 + .05 * q); b = nu - dos * c.tronc
+        q = q * amp; ep0 = y - .076 - math.sqrt((L_(c) * .996) ** 2 - (m - c.epaule) ** 2); ye = mel(ep0, y + y1, q); h = mel(.050, -.015, q); dos, dev = _buste(mel(*penche, q)); z = .02 + .10 * q * (0 if nuque else 1) - (.06 * q if nuque else 0); nu = V(0, ye - h, -z if not nuque else .02 + .115 * q); b = nu - dos * c.tronc
         if jambes == "plie": ch = [b + V(X[0] * .075, -(c.femur * .97 + c.tibia * cs(38)), -c.tibia * sn(38) + .05) for X in COTE]; ge = [AVANT, AVANT]; pt = [unit(BAS * .75 - AVANT * .45) * c.pied] * 2
         elif jambes == "droites": ch = [b + V(X[0] * .07, -(c.femur + c.tibia) * .995, .03) for X in COTE]; ge = [AVANT, AVANT]; pt = [unit(BAS * .9 + AVANT * .3) * c.pied] * 2
         elif jambes == "genoux": ch = [b + V(X[0] * .085, -c.femur * .995 + .03, -c.tibia * .97) for X in COTE]; ge = [BAS + AVANT * .5] * 2; pt = [unit(-AVANT * .9 + BAS * .35) * c.pied] * 2

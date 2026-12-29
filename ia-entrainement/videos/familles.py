@@ -29,7 +29,7 @@ def P_ventre(c, incl=35., y=None):
     """À plat ventre sur un banc incliné (la poitrine contre le dossier), pieds au sol derrière."""
     dos, dev = _buste(90 - incl); yb = .62 if y is None else y; b = V(0, yb, -.16)
     if incl < 12: return dict(bassin=V(0, .62, -.20), dos=dos, dev=dev, chev=[V(X[0] * .09, .60, -.20 - (c.femur + c.tibia) * .995) for X in COTE], genoux=[BAS, BAS], pointes=[unit(BAS * .8 - AVANT * .3) * c.pied] * 2)
-    return dict(bassin=b, dos=dos, dev=dev, chev=[V(X[0] * .20, c.cheville + .05, -.52) for X in COTE], genoux=[unit(BAS + AVANT * .6 + X * .3) for X in COTE], pointes=[unit(AVANT * .8 - HAUT * .55) * c.pied * .95] * 2)
+    return dict(bassin=b, dos=dos, dev=dev, chev=[V(X[0] * .20, c.cheville + .05, -.52) for X in COTE], genoux=[unit(BAS + AVANT * .6 + X * .3) for X in COTE], pointes=[unit(AVANT * .55 - HAUT * .80) * c.pied * .95] * 2)
 def P_penche_assis(c, angle=62.): b = P_assis(c, angle, .48, .30, .12); return b
 
 def epaule(c, b, i, m=(0, 0)): return bras_de(c, b, i, m)
@@ -160,6 +160,30 @@ class Scenes(dict):
     """Le cadrage d'un exercice de famille : mesuré à la première demande."""
     def __missing__(s, nom): s[nom] = r = cadrer(nom, mt.MATERIEL[nom]); return r
 if not isinstance(mt.SCENES, Scenes): mt.SCENES = Scenes(mt.SCENES)
+def accorder(geste, mat):
+    """La main se met dans l'axe de la barre ou de la poignée qu'elle tient : c'est le matériel, dessiné à blanc, qui dit où elle passe."""
+    def h(c, q):
+        p = geste(c, q)
+        if mat is None or X_.BRUT: return p
+        for _ in range(2):
+            r = mt.Releve(); mat(r, r, r, p, q, {"pres": 0}); bouge = False
+            for i, s in ((D, -1), (G, 1)):
+                if getattr(p, "plates", (False, False))[i]: continue
+                g, t, a, n = p.prise[i]; B = []
+                for P, Q, ray in r.tubes:
+                    l = float(np.linalg.norm(Q - P))
+                    if ray > .031 or l < .10: continue
+                    w = (Q - P) / l; k = min(l, max(0., float((g - P) @ w))); e = float(np.linalg.norm(g - P - w * k)); x = math.degrees(math.acos(min(1., abs(float(w @ t)))))
+                    if e < .035 and x < 62: B.append((e * 1000 + x, x, w))
+                if not B: continue
+                _, x, w = min(B, key=lambda z: z[0])
+                if x < 1.5: continue
+                t2 = w if w @ t > 0 else -w; a2 = a - (a @ t2) * t2
+                if np.linalg.norm(a2) < .3: continue
+                a2 = unit(a2); n2 = X_.croix(t2 * -s, a2); po = p.J[4 + 3 * i]; p.prise[i] = (po + c.k * (a2 * .076 + n2 * .030), t2, a2, n2); p.M[i] = X_.poing(po, a2, n2, t2, c.k); bouge = True
+            if not bouge: break
+        return p
+    return h
 def inscrire(ligne, geste, mat, tour, plongee=4, vue=None, muscles=None, **k):
     """ligne : (id, français, anglais, muscle, seconds…). vue : d'après l'angle ; muscles : ceux de la bibliothèque qui se voient de ce côté."""
     nom = ligne[0]; p = MUSCLES.get(ligne[3]); ventre = (lambda q: float(q.dev[1]))(geste(_corps(), .5)) if muscles is None else 0      # où regarde son ventre : 1 en haut, -1 en bas
@@ -172,5 +196,5 @@ def inscrire(ligne, geste, mat, tour, plongee=4, vue=None, muscles=None, **k):
         if vue == "face" and mu.get("abs") and ventre < -.5: mu["obliques"] = mu["abs"]      # à plat ventre, les abdos ne se voient que par le côté
         if vue == "dos" and mu.get("gluteal") and ventre > .5 and "hamstring" not in mu: mu["hamstring"] = 0      # un pont, vu de côté : les fessiers sont dessous, les ischios qui aident se voient
     else: mu = muscles
-    EXOS[nom] = dict(id=nom, geste=geste, vue=vue, muscles=mu, tour=tour, plongee=plongee, **({"profil": True} if vue == "dos" and abs(tour) < 135 else {}), **k); mt.MATERIEL[nom] = mat or (lambda *a: None)
+    EXOS[nom] = dict(id=nom, geste=accorder(geste, mat), vue=vue, muscles=mu, tour=tour, plongee=plongee, **({"profil": True} if vue == "dos" and abs(tour) < 135 else {}), **k); mt.MATERIEL[nom] = mat or (lambda *a: None)
     if k.get("fondu"): mt.FONDU[nom] = EXOS[nom].pop("fondu")

@@ -92,6 +92,7 @@ def figure(c, bassin, dos, dev, chev, genoux, poignets, coudes, paumes, pointes=
     for i, s, oe, oo in ((D, -1, 14, 16), (G, 1, 15, 17)):
         J[oe] = base + hh * c.tete + ff * .085 * c.k + lat * s * .032 * c.k; J[oo] = base + hh * c.tete * .5 - ff * .005 * c.k + lat * s * .077 * c.k
     p = Pose(J, M, prise); p.tete, p.regard, p.lat, p.dos, p.dev = base, ff, lat, dos, dev
+    p.plates = ouvertes if isinstance(ouvertes, tuple) else (ouvertes, ouvertes)
     return p
 
 def debout(c, penche=3., ecart=.13, plie=.012, avance=(0., 0.)):
@@ -257,7 +258,7 @@ def tirer_du_sol(c, q, e=.13, m=.27, yb=.21, zb=(.128, .108), kz=(.150, .038, .0
     L = (c.bras + c.avantbras) * .994; haut = sol + c.cheville + math.sqrt((c.tibia + c.femur - .004) ** 2 - (e - c.hanche) ** 2) + c.tronc * .9998; creux = .076 * c.k; r = .030 * c.k if prise == "pro" else 0.
     bras = lambda zw, zs: math.sqrt(max(.01, L * L - (zw - zs) ** 2 - (m - c.epaule - (.030 * c.k if prise != "pro" else 0)) ** 2)); y1 = haut - bras(zb[1] + r, -.004) - creux; g = sol + c.cheville + c.tibia
     y = mel(yb, y1, q); passe = (g - .02 - yb) / (y1 - yb); x = mel(kz[0], kz[1], _doux(0, max(.25, passe - .06), q)); z_k = mel(x, kz[2], _doux(passe + .05, 1, q)); z_b = mel(*zb, _doux(passe, 1, q)); z_s = mel(z_b + ep, -.004, _doux(max(.12, passe - .12), 1, q))
-    x_k = mel(e * kx, e * .97, q) if e > .2 else mel(e + .02, e, q); y_k = sol + c.cheville + math.sqrt(c.tibia ** 2 - z_k ** 2 - (x_k - e) ** 2); fe = math.sqrt(c.femur ** 2 - (x_k - c.hanche) ** 2); y_s = y + creux + bras(z_b + r, z_s)
+    x_k = mel(e * kx if e > .2 else e + .02, c.hanche + (e - c.hanche) * c.femur / (c.femur + c.tibia), q); y_k = sol + c.cheville + math.sqrt(c.tibia ** 2 - z_k ** 2 - (x_k - e) ** 2); fe = math.sqrt(c.femur ** 2 - (x_k - c.hanche) ** 2); y_s = y + creux + bras(z_b + r, z_s)
     K, S = np.array([z_k, y_k]), np.array([z_s, y_s]); d = np.linalg.norm(S - K); d_ = min(d, (fe + c.tronc) * .9999); u = (S - K) / d; a = (fe * fe - c.tronc ** 2 + d_ * d_) / (2 * d_); H = K + u * a + np.array([-u[1], u[0]]) * math.sqrt(max(0., fe * fe - a * a)); b = V(0, H[1], H[0])
     dos = unit(V(0, S[1] - H[1], S[0] - H[0])); dev = V(0, -dos[2], dos[1]); nu = b + dos * c.tronc; w = [V(X[0] * m, y + creux, z_b + r) if prise == "pro" else V(X[0] * (m + .030 * c.k), y + creux, z_b) for X in COTE]
     ch = [V(X[0] * e, c.cheville + sol, 0) for X in COTE]; ge = [V(X[0] * x_k, y_k, z_k) - (b + X * c.hanche + h) / 2 for X, h in zip(COTE, ch)]

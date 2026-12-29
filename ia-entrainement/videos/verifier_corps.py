@@ -130,7 +130,7 @@ if __name__ == "__main__":
     CORPS.append(corps_mesure()); sortie, quoi, *a = sys.argv[1:]
     if quoi == "app": T = [(l.split()[0], f"{a[1]}/{l.split()[1]}.npz") for l in open(a[0])]; T = [(i, f) for i, f in T if os.path.exists(f)]
     else: T = [(i, None) for i in (a or list(regles.ligne(None)))]
-    regles.charger({i for i, _ in T} - {e['id'] for e in exos.EXOS.values()})      # une fois pour toutes, avant de partager le travail
+    regles.ligne(None)      # chacun inscrit les gestes qu'il mesure : c'est ce qui prend du temps
     with Pool(4) as p, open(sortie, "w") as s:
         for n, x in p.imap_unordered(un, T, 8):
             for k, (e, val, t) in sorted(x.items(), key=lambda z: -z[1][0]): s.write(f"{n}\t{k}\t{e}\t{val}\t{t}\n")

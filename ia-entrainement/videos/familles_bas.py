@@ -73,11 +73,25 @@ def tour_main(n0, d0, n1, d1, q):
     else: k = np.array([R_[2, 1] - R_[1, 2], R_[0, 2] - R_[2, 0], R_[1, 0] - R_[0, 1]]) / (2 * math.sin(a))
     K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]]); M = np.eye(3) + math.sin(q * a) * K + (1 - math.cos(q * a)) * K @ K; return M @ n0, M @ d0
 def g_poses(*K, leve=None, temps=None):
-    """Passe d'une pose clé à la suivante ; leve : (côté, hauteur) du pied qui fait un pas."""
-    T_ = temps or [i / max(len(K) - 1, 1) for i in range(len(K))]; k0 = {k: v for d_ in K for k, v in d_.items()}; Z = [{**{k: 0. if not isinstance(k0[k], (tuple, str)) else k0[k] for k in k0}, **d_} for d_ in K]
+    """Passe d'une pose clé à la suivante, sans s'arrêter en chemin ; leve : (côté, hauteur) du pied qui fait un pas."""
+    n_ = len(K); T_ = temps or [i / max(n_ - 1, 1) for i in range(n_)]; k0 = {k: v for d_ in K for k, v in d_.items()}; Z = [{**{k: 0. if not isinstance(k0[k], (tuple, str)) else k0[k] for k in k0}, **d_} for d_ in K]
     genre = lambda x: x[0] if isinstance(x[0], str) else "angles"; vu, par_os = [], {}
+    def entre(A, B, u):
+        """D'une pose à une autre ; un membre donné par ses os tourne, il ne coupe pas."""
+        s = mix(A, B, u)
+        for n in par_os:
+            a, b = A[n], B[n]; av = AVANT * cs(s["t"]) - HAUT * sn(s["t"])
+            s[n] = ("s", tour_(a[1], b[1], u, av), tour_(a[2], b[2], u, av), unit(np.array(mix(tuple(a[3]), tuple(b[3]), u)))) if n[0] == "j" else ("s", tour_(a[1], b[1], u, av), tour_(a[2], b[2], u, av), *tour_main(a[3], a[4], b[3], b[4], u))
+        return s
+    # où l'on en est dans la suite des poses (0, 1, 2…), à l'avancée q : la vitesse ne tombe jamais à zéro à une pose de passage
+    p_ = [1 / (b - a) for a, b in zip(T_, T_[1:])]; v_cle = [p_[0]] + [2 * a * b / (a + b) for a, b in zip(p_, p_[1:])] + [p_[-1]] if n_ > 1 else []
+    def place(q):
+        i = max(j for j in range(n_ - 1) if q >= T_[j] - 1e-9); h = T_[i + 1] - T_[i]; u = min(1., (q - T_[i]) / h); u2, u3 = u * u, u * u * u
+        return i + (3 * u2 - 2 * u3) + h * (v_cle[i] * (u3 - 2 * u2 + u) + v_cle[i + 1] * (u3 - u2))
+    def droit(x): i = min(int(x + 1e-9), n_ - 2); return entre(Y[i], Y[i + 1], min(1., max(0., x - i)))
+    Y = list(Z); W_ = .24      # W_ : à cette distance d'une pose de passage, le chemin s'arrondit au lieu de tourner d'un coup
     def g(c, q):
-        if len(Z) == 1: return corps(c, **Z[0])
+        if n_ == 1: return corps(c, **Z[0])
         for n in ("jD", "jG", "aD", "aG"):
             if len({genre(z[n]) for z in Z}) > 1: V_ = [absolu(c, z, n) for z in Z]; [z.__setitem__(n, v) for z, v in zip(Z, V_)]
         if not vu:       # un coude, un genou ou une main qui sauterait d'une image à l'autre : ce membre passe d'une pose à la suivante par les angles de ses os
@@ -85,10 +99,12 @@ def g_poses(*K, leve=None, temps=None):
             for n, k_, m_ in (("aD", 3, 0), ("aG", 6, 1), ("jD", 9, None), ("jG", 12, None)):
                 v_ = np.linalg.norm(np.diff(J_[:, k_] - J_[:, k_ - 1], axis=0), axis=1).max(); a_ = 0. if m_ is None else max(math.degrees(math.acos(float(np.clip((x[1:] * x[:-1]).sum(1), -1, 1).min()))) for x in (np.stack([p.prise[m_][3] for p in P]), np.stack([p.prise[m_][2] for p in P])))
                 if v_ > (.10 if m_ is not None else .16 if n in jambes_libres else .24) or a_ > 34: par_os[n] = [segments(c, z, n) for z in Z]
-        i = max(j for j in range(len(T_) - 1) if q >= T_[j] - 1e-9); u = min(1., (q - T_[i]) / (T_[i + 1] - T_[i])); u = u if len(Z) == 2 else .5 - .5 * math.cos(math.pi * u); s = mix(Z[i], Z[i + 1], u)
-        for n, O in par_os.items():
-            a, b = O[i], O[i + 1]; av = AVANT * cs(s["t"]) - HAUT * sn(s["t"]); s[n] = ("s", tour_(a[1], b[1], u, av), tour_(a[2], b[2], u, av), unit(mix(tuple(a[3]), tuple(b[3]), u))) if n[0] == "j" else ("s", tour_(a[1], b[1], u, av), tour_(a[2], b[2], u, av), *tour_main(a[3], a[4], b[3], b[4], u))
-        if leve: n = "jD" if leve[0] == D else "jG"; j = list(s[n]); j[2] += leve[1] * math.sin(math.pi * q); s[n] = tuple(j)
+            for n, O in par_os.items():
+                for k, o in enumerate(O): Y[k] = {**Y[k], n: o}
+        x = place(q) if n_ > 2 else q; j = int(round(x))
+        if n_ > 2 and 0 < j < n_ - 1 and abs(x - j) < W_: A, B = droit(j - W_), droit(j + W_); u = (x - j + W_) / (2 * W_); s = entre(entre(A, Y[j], u), entre(Y[j], B, u), u)
+        else: s = droit(x)
+        if leve: n = "jD" if leve[0] == D else "jG"; k = list(s[n]); k[2] += leve[1] * math.sin(math.pi * q); s[n] = tuple(k)
         return corps(c, **s)
     return g
 def g_tenue(s, souffle=.006):
@@ -103,8 +119,8 @@ def _bras_squat(c, b, dos, dev, tenue, q=0.):
     for i in (D, G):
         X = COTE[i]; ep = nu + X * c.epaule
         if tenue == "dos": a = HAUT * .95 + X * .10 + AVANT * .05; po.append(_poignet(c, nu + dos * .040 - dev * .085 + X * .40, a, dev)); co.append(BAS * .9 - AVANT * .35 + X * .25); pa.append(dev); do.append(a)
-        elif tenue == "devant-barre": a = unit(HAUT * .75 - dev * .55 + X * .1); po.append(_poignet(c, nu + dos * .035 + dev * .115 + X * .27, a, HAUT * .5 + dev * .6)); co.append(dev + X * .25 - dos * .2); pa.append(HAUT * .5 + dev * .6); do.append(a)
-        elif tenue == "coupe": po.append(nu - dos * .20 + dev * .225 + X * .055); co.append(BAS + X * .35); pa.append(-X); do.append(unit(HAUT + dev * .2))
+        elif tenue == "devant-barre": a = unit(HAUT * .75 - dev * .55 + X * .1); po.append(_poignet(c, nu + dos * .035 + dev * .115 + X * .27, a, HAUT * .5 + dev * .6)); co.append(dev + X * .10 - dos * .25); pa.append(HAUT * .5 + dev * .6); do.append(a)
+        elif tenue == "coupe": po.append(nu - dos * .150 + dev * .200 + X * .062); co.append(BAS + X * .30); pa.append(-X); do.append(unit(HAUT + dev * .30 - X * .30))
         elif tenue == "au-dessus": po.append(nu + X * .50 + HAUT * math.sqrt(((c.bras + c.avantbras) * .993) ** 2 - (.50 - c.epaule) ** 2) - AVANT * (.02)); co.append(X * .5 - AVANT); pa.append(AVANT); do.append(None)
         elif tenue == "zercher": e = nu - dos * .21 + dev * .20 + X * .20; po.append(e + unit(HAUT * .9 + dev * .25 - X * .45) * c.avantbras); co.append(e - ep); pa.append(-dev); do.append(None)
         elif tenue == "cotes": po.append(ep + unit(BAS + X * .16 + AVANT * .03) * (c.bras + c.avantbras) * .985); co.append(-AVANT * .9 + X * .3); pa.append(-X); do.append(None)
@@ -119,6 +135,9 @@ def _bras_squat(c, b, dos, dev, tenue, q=0.):
     return po, co, pa, tuple(do)
 def g_squat(tenue="dos", e=.19, fond=.96, penche=37, recul=.25, pointes=.40, saut=0., talons=0., mur=None, pause=False, amplitude=1.):
     """fond : la hauteur des hanches en bas, en longueurs de tibia ; saut : la fin du geste est en l'air ; talons : surélevés."""
+    if tenue == "devant-barre": return X_.bras_imposes(_g_squat(tenue, e, fond, penche, recul, pointes, saut, talons, mur, amplitude))      # la barre sur les épaules : les coudes devant, à leur largeur
+    return _g_squat(tenue, e, fond, penche, recul, pointes, saut, talons, mur, amplitude)
+def _g_squat(tenue, e, fond, penche, recul, pointes, saut, talons, mur, amplitude):
     def g(c, q):
         r = q if not saut else max(0., 1 - q / .62); air = 0. if not saut else saut * max(0., (q - .62) / .38) ** .7; ty = c.cheville + talons
         dos, dev = _buste(mel(4 if mur is None else 0, penche if mur is None else 0, r)); y = mel(ty + math.sqrt((c.tibia + c.femur - .004) ** 2 - (e - c.hanche) ** 2), ty + c.tibia * fond, r * amplitude); b = V(0, y + air, -.02 - recul * r); ch = [V(X[0] * e, ty + air, 0 if mur is None else mur) for X in COTE]
@@ -127,14 +146,17 @@ def g_squat(tenue="dos", e=.19, fond=.96, penche=37, recul=.25, pointes=.40, sau
         return figure(c, b, dos, dev, ch, [unit(AVANT * .9 + X * (.48 + max(0, e - .2) * 1.6)) for X in COTE], po, co, pa, pointes=[unit(AVANT * .92 + X * pointes) * c.pied - HAUT * (c.cheville * .75 + talons * .8) if not bas else unit(BAS * .8 + AVANT * .5) * c.pied for X in COTE], doigts=do, cou=.75)
     return g
 def g_mur_jambe(): return None
+def pointe(c, s, tendu=20.):
+    """Le pied au bout d'un tibia qui va vers s : à angle droit devant, plus ou moins tendu (degrés)."""
+    s = unit(np.array(s, float)); f = unit(np.array([0, s[2], -s[1]])); f = unit(f - (f @ s) * s); return unit(f * cs(tendu) + s * sn(tendu)) * c.pied
 def g_une_jambe(type_="pistolet", tenue="tendus", fond=.42, y0=0.):
     """Squat sur la jambe gauche : l'autre tendue devant (pistolet), pliée derrière (shrimp, patineur), ou le long d'une boîte (step-down)."""
     def g(c, q):
         dos, dev = _buste(mel(3, 34 if type_ != "crevette" else 18, q)); h = y0 + c.cheville + c.femur + c.tibia - .004; b = V(.05, mel(h, y0 + c.cheville + c.tibia * fond, q), mel(-.01, -.20 if type_ == "pistolet" else -.16, q)); ha = b - GA * c.hanche
-        if type_ == "pistolet": u = unit(AVANT * mel(.35, 1, q) + HAUT * mel(-.95, .10, q)); chD = ha + u * (c.femur + c.tibia) * .985; ge = AVANT + HAUT; pt = unit(HAUT * .9 + AVANT * .2) * c.pied
+        if type_ == "pistolet": u = unit(AVANT * mel(.35, 1, q) + HAUT * mel(-.95, .10, q)); chD = ha + u * (c.femur + c.tibia) * .985; ge = AVANT + HAUT; pt = pointe(c, u, 12)
         elif type_ == "boite": chD = ha + V(-.02, -(c.femur + c.tibia) * mel(.97, .93, q), mel(.10, .22, q)); ge = AVANT; pt = unit(AVANT * .95 - HAUT * .3) * c.pied
-        elif type_ == "crevette": k = ha + unit(BAS - AVANT * mel(-.05, .20, q)) * c.femur; chD = k + unit(HAUT - AVANT * mel(.30, .24, q)) * c.tibia; ge = BAS + AVANT * .3; pt = unit(HAUT * .3 - AVANT * .9) * c.pied      # le pied tenu contre la fesse
-        else: k = V(ha[0], 0, 0) + ha * np.array([0, 1, 1]) + unit(BAS * mel(1, .80, q) - AVANT * mel(.0, .75, q)) * c.femur; chD = k + unit(-AVANT * mel(1, .75, q) + HAUT * mel(.25, .60, q)) * c.tibia; ge = BAS + AVANT * .3; pt = unit(-AVANT * .6 + HAUT * .3) * c.pied
+        elif type_ == "crevette": k = ha + unit(BAS - AVANT * mel(-.05, .20, q)) * c.femur; s_ = unit(HAUT - AVANT * mel(.62, .75, q)); chD = k + s_ * c.tibia; ge = BAS + AVANT * .3; pt = pointe(c, s_, 38)      # le pied tenu contre la fesse
+        else: k = V(ha[0], 0, 0) + ha * np.array([0, 1, 1]) + unit(BAS * mel(1, .80, q) - AVANT * mel(.0, .75, q)) * c.femur; s_ = unit(-AVANT * mel(1, .75, q) + HAUT * mel(.25, .60, q)); chD = k + s_ * c.tibia; ge = BAS + AVANT * .3; pt = pointe(c, s_, 35)
         po, co, pa, do = _bras_squat(c, b, dos, dev, tenue, max(q, .0))
         if type_ == "crevette": po = list(po); po[D] = chD + HAUT * .02; co = list(co); co[D] = -AVANT - GA * .3; do = (None, do[1])
         return figure(c, b, dos, dev, [chD, V(.07, y0 + c.cheville, 0)], [ge, AVANT + GA * .12], po, co, pa, pointes=[pt, unit(AVANT * .97 + GA * .1) * c.pied - HAUT * c.cheville * .75], doigts=do, cou=.7)
@@ -152,13 +174,13 @@ def g_fente(type_="statique", tenue="cotes", y_av=0., y_ar=0., saut=0., tourne=0
     def g(c, q):
         av1, ar1 = V(.105, c.cheville + y_av, .36), V(-.105, .185, -.515); hau = c.cheville + math.sqrt((c.tibia + c.femur - .004) ** 2 - .0004); tenu = tenue
         if type_ == "bulgare": return X_.fente_bulgare(c, q) if tenue == "hanches" else _bulgare(c, q, tenue)
-        if type_ == "statique": av, ar = av1, V(-.105, mel(.155, .185, q), mel(-.50, -.515, q)); hy, hz = mel(.785 + y_av * .6, .485 + y_av * .5, q), mel(-.05, -.065, q); pa_ = V(-.01, -.125, .085)
+        if type_ == "statique": av, ar = av1, V(-.105, mel(.155, .185, q), mel(-.50, -.515, q)); hy, hz = mel(.785 + y_av * .6, .485 + y_av * .5, q), mel(-.05, -.065, q); pa_ = V(-.01, -.145, .030)
         else:
             if type_ == "avant": av0, ar0 = V(.105, c.cheville, -.44), V(-.105, c.cheville, -.44)
             else: av0, ar0 = V(.105, c.cheville + y_av, .36), V(-.105, c.cheville + y_av, .36)
             if type_ == "croisee": ar1 = V(.26, .185, -.30); av1 = V(.105, c.cheville + y_av, .30); av0, ar0 = V(.105, c.cheville + y_av, .30), V(-.105, c.cheville + y_av, .30)
-            l = .10 * math.sin(math.pi * q); av = mel(av0, av1, q) + HAUT * (l if type_ == "avant" else 0); ar = mel(ar0, ar1, q) + HAUT * (l if type_ != "avant" else 0); z0 = av0[2]; hy = mel(hau + y_av - .002, .485 + y_av * .5, q ** .9); hz = mel(z0 - .01, -.065 if type_ != "croisee" else .02, q); pa_ = mel(unit(AVANT * .97 - GA * .12) * c.pied - HAUT * c.cheville * .75, V(-.01, -.125, .085), q)
-        if saut: k = 1 - q; hy = mel(.50, 1.02, q); av = V(.105, mel(c.cheville, .30, q), mel(.36, .14, q)); ar = V(-.105, mel(.185, .34, q), mel(-.515, -.20, q)); hz = -.05; pa_ = V(-.01, -.13, .06)
+            l = .10 * math.sin(math.pi * q); av = mel(av0, av1, q) + HAUT * (l if type_ == "avant" else 0); ar = mel(ar0, ar1, q) + HAUT * (l if type_ != "avant" else 0); z0 = av0[2]; hy = mel(hau + y_av - .002, .485 + y_av * .5, q ** .9); hz = mel(z0 - .01, -.065 if type_ != "croisee" else .02, q); pa_ = mel(unit(AVANT * .97 - GA * .12) * c.pied - HAUT * c.cheville * .75, V(-.01, -.145, .030), q)
+        if saut: k = 1 - q; hy = mel(.50, 1.02, q); av = V(.105, mel(c.cheville, .30, q), mel(.36, .14, q)); ar = V(-.105, mel(.185, .34, q), mel(-.515, -.20, q)); hz = -.05; pa_ = V(-.01, -.145, .03)
         dos, dev = _buste(mel(3, 8 if type_ != "croisee" else 14, q)); b = V(0, hy, hz); po, co, pa, do = _bras_squat(c, b, dos, dev, tenu, q)
         if tourne: return _tourne_buste(c, b, dos, dev, [ar, av], [unit(AVANT * .8 + BAS * .5), AVANT + GA * .1], tourne * q, pa_)
         return figure(c, b, dos, dev, [ar, av], [unit(AVANT * .8 + BAS * .5), unit(AVANT + GA * .10)], po, co, pa, pointes=[pa_, unit(AVANT * .97 + GA * .12) * c.pied - HAUT * c.cheville * .75], doigts=do, cou=.6)

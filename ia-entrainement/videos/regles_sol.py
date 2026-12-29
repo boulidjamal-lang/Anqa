@@ -9,7 +9,7 @@ def ex(noms, g, mat=None, tour=-60, pl=14, equip=None, leve=None, temps=None, av
     """Les exercices de ces noms (exacts, séparés par |) : leurs poses clés, leur matériel, leur vue."""
     g = g if callable(g) else g_poses(*g, leve=leve, temps=temps) if len(g) > 1 else g_tenue(g[0]); (R.append if not avant else lambda x: R.insert(0, x))((re.compile("^(?:" + "|".join(re.escape(x.strip().lower()) for x in noms.split("|")) + ")$"), None, equip and set(equip.split()), lambda l, n: (g, mat, tour, pl, dict(k))))
 # ---------------------------------------------------------------- mains et jambes
-TETE = ("b", .055, .02, .118, (.30, .25, .95), (0, -.3, -.8), (.85, -.30, -.25))            # les mains aux tempes, coudes ouverts
+TETE = ("b", .150, .005, .108, (.22, .22, .95), (0, -.3, -.8), (.85, -.22, -.12))            # les mains aux tempes, coudes ouverts
 COUPE = ("b", -.20, .215, .055, (-1, -.1, .45), (0, 0, -1), (1, .2, 0))                      # une charge contre la poitrine
 CROIX = (44, 12, 122, -58, 0); COTES = (-3, 10, 4, 0, -90); HAUTB = (174, 5, 4, 0, 0)
 JOINTES = ("b", -.20, .38, .045, (-.7, -.1, .7), (0, 0, -1))                                  # les deux mains ensemble devant la poitrine
