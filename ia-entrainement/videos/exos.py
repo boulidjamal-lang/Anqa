@@ -403,6 +403,8 @@ EXOS = {
     "crunch":            dict(id="sw-crunchs-abdominaux", geste=crunch, vue="face", muscles={"abs": 1}, tour=-60, plongee=16),
 }
 
+for _k, _d in dict(a=dict(tour=-124, cache=True), b=dict(tour=-112, plongee=6), c=dict(tour=-146, plongee=22, cache=True), d=dict(tour=-102, plongee=5)).items(): EXOS["essai-" + _k] = dict(EXOS["rowing-assis"], **_d)      # quel angle pour le rowing assis ?
+
 class Vue:
     """La caméra d'un exercice : tourne autour du personnage, un peu en plongée ; perspective douce. `voir` rend des pixels de l'image du bonhomme."""
     def cadrer(s, e, c):
