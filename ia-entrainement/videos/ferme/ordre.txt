@@ -1,3 +1,7 @@
+sw-pont-lateral-avec-halteres graine=8
+e242 graine=5
+e108 graine=5
+e201 graine=5
 planche v=5
 presse-cuisses v=5
 e151 graine=5
