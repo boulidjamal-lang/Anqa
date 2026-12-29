@@ -29,7 +29,11 @@ def corps(c, b, t, jD, jG, aD, aG, tl=0., vr=0., tt=0., cou=0., mains="poing", e
             w = np.array(a[1:4], float); v = w - epa; l = np.linalg.norm(v); m = (c.bras + c.avantbras) * .9985; w = epa + v / l * m if l > m else w; co = deux_os(epa, w, c.bras, c.avantbras, np.array(a[4], float)); n = np.array(a[5], float) if len(a) > 5 and a[5] is not None else -X; fa = unit(w - co); do = unit(np.array(a[6], float)) if len(a) > 6 and a[6] is not None else fa
         else:
             e, ec, f, r, m = (tuple(a) + (0, 0, 0, 0, 0))[:5]; u = cs(ec) * (-ds * cs(e) + dv * sn(e)) + sn(ec) * X; w0 = ds * sn(e) + dv * cs(e); w0 = unit(w0 - (w0 @ u) * u); v0 = np.cross(w0, u) * s; q = w0 * cs(r) + v0 * sn(r); co = epa + u * c.bras; do = fa = u * cs(f) + q * sn(f); w = co + fa * c.avantbras; k = -u * sn(f) + q * cs(f); n = k * sn(m) - (-w0 * sn(r) + v0 * cs(r)) * cs(m)
-        n = unit(n - (n @ do) * do) if np.linalg.norm(n - (n @ do) * do) > 1e-3 else unit(np.cross(do, X)); pouce = np.cross(do, n) * (1 if i == D else -1); J[2 + 3 * i:5 + 3 * i] = epa, co, w; M[i] = (main_plate if mains == "ouvertes" else poing)(w, do, n, pouce, c.k); P[i] = (w + c.k * (do * .076 + n * .030), pouce, do, n)
+        n = unit(n - (n @ do) * do) if np.linalg.norm(n - (n @ do) * do) > 1e-3 else unit(np.cross(do, X))
+        if a[0] == "m" and mains != "ouvertes" and not X_.BRUT:
+            libre = len(a) < 7 or a[6] is None; co, do, n = X_.bras_naturel(epa, co, w, do, n, libre, X, ds, dv, s, nu); n = unit(n - (n @ do) * do)
+            if not libre: do, n = X_.poignet_naturel(unit(w - co), do, np.cross(do, n) * -s, s)
+        pouce = np.cross(do, n) * (1 if i == D else -1); J[2 + 3 * i:5 + 3 * i] = epa, co, w; M[i] = (main_plate if mains == "ouvertes" else poing)(w, do, n, pouce, c.k); P[i] = (w + c.k * (do * .076 + n * .030), pouce, do, n)
     hh = unit(ds * (1 - cou) + HAUT * cou) if cou else ds; ff = unit(dv - (dv @ hh) * hh); hh, ff = hh * cs(tt) + ff * sn(tt), ff * cs(tt) - hh * sn(tt); base = nu + ds * c.cou * .45 + hh * c.cou * .55; J[0] = base + ff * .105 * c.k; lt = np.cross(hh, ff)
     for s, oe, oo in ((-1, 14, 16), (1, 15, 17)): J[oe] = base + hh * c.tete + ff * .085 * c.k + lt * s * .032 * c.k; J[oo] = base + hh * c.tete * .5 - ff * .005 * c.k + lt * s * .077 * c.k
     p = Pose(J, M, P); p.tete, p.regard, p.lat, p.dos, p.dev = base, ff, ls, ds, dv
@@ -181,6 +185,7 @@ def g_monte(tenue="cotes", h=.42, genou=False, cote=False):
     return g
 
 # ---------------------------------------------------------------- soulevés
+def g_tire(**k): return lambda c, q: X_.tirer_du_sol(c, q, **k)
 def g_souleve(e=.13, m=.27, y0=.575, z0=-.335, p0=61, zb=(.115, .125), pointes=.25, prise="pro", sol=0., halt=False):
     """Du sol à debout ; sumo : e grand, m petit ; hexagonale ou haltères sur les côtés : zb proche de 0."""
     def g(c, q):

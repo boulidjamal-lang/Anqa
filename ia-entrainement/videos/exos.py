@@ -11,6 +11,7 @@ def arc(a, b, q):
     a, b = unit(a), unit(b); w = math.acos(np.clip(a @ b, -1, 1))
     return a if w < 1e-4 else (math.sin((1 - q) * w) * a + math.sin(q * w) * b) / math.sin(w)
 
+BRUT = False      # vrai : les bras tels que la formule les donne, même impossibles (pour comparer)
 class Pose:
     """J : 20 articulations ; M : les deux mains ; prise[i] : (centre du poing, axe vers le pouce, doigts, paume)."""
     def __init__(s, J, M, prise): s.J, s.M, s.prise = J, M, prise
@@ -19,6 +20,42 @@ def main_plate(poignet, a, n, l, k):
     """21 points d'une main ouverte (à plat par terre) : a vers les doigts, n où regarde la paume, l vers le pouce."""
     P = [(0, 0), (.020, .028), (.045, .048), (.066, .062), (.082, .072)] + [(x, y) for y, X in ((.030, (.088, .122, .145, .163)), (.010, (.092, .132, .157, .176)), (-.010, (.088, .125, .148, .165)), (-.029, (.080, .106, .122, .136))) for x in X]
     return np.array([poignet + k * (a * x + l * y + n * .008) for x, y in P])
+def _tourner(a, b, v):
+    """La plus petite rotation qui mène a sur b, appliquée à v."""
+    x = np.cross(a, b); k = float(a @ b); return -v if k < -.9999 else v + np.cross(x, v) + np.cross(x, np.cross(x, v)) / (1 + k)
+def _angles_bras(ep, co, po, t, out, dos, dev, s):
+    """Combien l'avant-bras est tourné (+ paume vers le haut), et le bras autour de son os (+ vers le dehors), en degrés ; None quand le bras est presque tendu : ça ne se voit pas."""
+    hu, av = unit(co - ep), unit(po - co); fl = math.degrees(math.acos(max(-1, min(1, float(hu @ av)))))
+    if not 38 < fl < 170: return None
+    f = unit(-hu + (hu @ av) * av); e = np.cross(av, f) * -s; main = math.degrees(math.atan2(t @ e, t @ f)); w = unit(av - (av @ hu) * hu)
+    rot = math.degrees(math.atan2(w @ _tourner(-dos, hu, out), w @ _tourner(-dos, hu, dev))) if -hu @ dos > -.62 else None; return main, rot, fl
+def bras_naturel(ep, co, po, a, n, libre, out, dos, dev, s, nuque):
+    """Un bras possible : si la main ou l'épaule tournent plus que le corps ne le permet, le coude pivote autour de la ligne épaule-poignet, juste ce qu'il faut ; si le pouce est à l'envers, la main se retourne.
+    libre : la main suit l'avant-bras (ses doigts n'ont pas de direction imposée)."""
+    k = po - ep; L = np.linalg.norm(k)
+    if L < 1e-6: return co, a, n
+    k = k / L; o = ep + k * ((co - ep) @ k); r = co - o; r2 = np.cross(k, r)
+    def main_de(c_, n_):
+        ab = unit(po - c_); a_ = ab if libre else a; n1 = unit(n_ - (n_ @ a_) * a_); return a_, n1, np.cross(a_, n1) * -s
+    def exces(d, n_):
+        c_ = o + r * math.cos(d) + r2 * math.sin(d); a_, n1, t = main_de(c_, n_); g = _angles_bras(ep, c_, po, t, out, dos, dev, s)
+        if g is None: return 0., c_, a_, n1
+        poids = min(1., (g[2] - 38) / 25); x = max(0., abs(g[0]) - 96) + (max(0., g[1] - 108, -96 - g[1]) if g[1] is not None else 0.)
+        b = c_ - nuque; prof_ = np.linalg.norm(b - dos * (b @ dos)); x += max(0., .12 - prof_) * 400 if -.52 < b @ dos < 0 else 0.; return x * poids, c_, a_, n1
+    e0 = exces(0., n)
+    if e0[0] <= .5: return e0[1:] if libre else (co, a, n)
+    g = _angles_bras(ep, co, po, main_de(co, n)[2], out, dos, dev, s)
+    if g and abs(g[0]) > 138 and exces(0., -n)[0] < e0[0]: n = -n; e0 = exces(0., n)
+    if e0[0] <= .5: return e0[1:]
+    m = min((exces(math.radians(d), n)[0] * 6 + abs(d), d) for d in range(-80, 81, 4))[1]; m = min((exces(math.radians(m + d / 2), n)[0] * 6 + abs(m + d / 2), m + d / 2) for d in range(-7, 8))[1]
+    return exces(math.radians(m), n)[1:]
+def poignet_naturel(ab, a, t, s):
+    """La main ne se plie pas à plus de 62 degrés sur l'avant-bras ; l'axe de ce qu'elle tient ne bouge pas. -> doigts, paume"""
+    p = ab - (ab @ t) * t
+    if np.linalg.norm(p) < .25: return a, np.cross(t * -s, a)
+    p = unit(p); w = math.degrees(math.atan2(np.cross(p, a) @ t, p @ a)); w2 = max(-62., min(62., w))
+    if abs(w - w2) > .5: x = math.radians(w2); a = p * math.cos(x) + np.cross(t, p) * math.sin(x)
+    return a, np.cross(t * -s, a)
 def figure(c, bassin, dos, dev, chev, genoux, poignets, coudes, paumes, pointes=None, doigts=(None, None), epaules=((0, 0), (0, 0)), tete=0., cou=0., ouvertes=False):
     """dos : du bassin vers le cou ; dev : devant le buste ; genoux, coudes : de quel côté ils se plient ; paumes : où elles regardent ;
     epaules : par côté, montée et avancée (m) ; tete : la tête penchée vers l'avant par rapport à la verticale (rad)."""
@@ -31,6 +68,9 @@ def figure(c, bassin, dos, dev, chev, genoux, poignets, coudes, paumes, pointes=
         if l > m: po = ep + u / l * m
         co = deux_os(ep, po, c.bras, c.avantbras, np.array(coudes[i], float)); ge = deux_os(ha, chev[i], c.femur, c.tibia, np.array(genoux[i], float))
         ab = unit(po - co); a = ab if doigts[i] is None else unit(doigts[i]); n = np.array(paumes[i], float); n = unit(n - (n @ a) * a)
+        if not ouvertes and not BRUT:
+            co, a, n = bras_naturel(ep, co, po, a, n, doigts[i] is None, X, dos, dev, s, nuque); n = unit(n - (n @ a) * a)
+            if doigts[i] is not None: a, n = poignet_naturel(unit(po - co), a, np.cross(a, n) * -s, s)
         pouce = np.cross(a, n) * (1 if i == D else -1)
         J[2 + 3 * i:5 + 3 * i] = ep, co, po; J[8 + 3 * i:11 + 3 * i] = ha, ge, chev[i]
         J[19 if i == D else 18] = chev[i] + (pointes[i] if pointes else unit(AVANT * .97 + COTE[i] * .25) * c.pied - HAUT * c.cheville * .75)
@@ -200,6 +240,18 @@ def developpe_barre(c, q):
         w = mel(w0, w1, q); w[2] = mel(w0[2], w1[2], q ** 1.3); po.append(w); co.append(BAS + X * .35)
     return figure(c, b, dos, dev, [V(-.25, c.cheville, .40), V(.25, c.cheville, .40)], [unit(HAUT + AVANT * .6 + X * .25) for X in COTE], po, co, [AVANT, AVANT], tete=rad(4), cou=.08)
 
+def _doux(a, b, x): x = min(1., max(0., (x - a) / (b - a))); return x * x * (3 - 2 * x)
+def tirer_du_sol(c, q, e=.13, m=.27, yb=.21, zb=(.128, .108), kz=(.150, .038, .012), kx=1.06, ep=.055, sol=0., prise="pro", pointes=.25, cou=.45):
+    """Une charge tenue bras tendus, tirée du sol contre les jambes. Les tibias se redressent d'abord : la barre passe les genoux déjà reculés ; puis les hanches avancent jusqu'à elle. q = 1 : debout.
+    e, m : écart des pieds, des mains ; yb : hauteur du poing au départ ; zb : la barre devant les chevilles, en bas et en haut ; kz : les genoux, au départ, quand la barre les passe, debout ; ep : les épaules devant la barre au départ."""
+    L = (c.bras + c.avantbras) * .994; haut = sol + c.cheville + math.sqrt((c.tibia + c.femur - .004) ** 2 - (e - c.hanche) ** 2) + c.tronc * .9998; creux = .076 * c.k; r = .030 * c.k if prise == "pro" else 0.
+    bras = lambda zw, zs: math.sqrt(max(.01, L * L - (zw - zs) ** 2 - (m - c.epaule - (.030 * c.k if prise != "pro" else 0)) ** 2)); y1 = haut - bras(zb[1] + r, -.004) - creux; g = sol + c.cheville + c.tibia
+    y = mel(yb, y1, q); passe = (g - .02 - yb) / (y1 - yb); x = mel(kz[0], kz[1], _doux(0, max(.25, passe - .06), q)); z_k = mel(x, kz[2], _doux(passe + .05, 1, q)); z_b = mel(*zb, _doux(passe, 1, q)); z_s = mel(z_b + ep, -.004, _doux(max(.12, passe - .12), 1, q))
+    x_k = mel(e * kx, e * .97, q) if e > .2 else mel(e + .02, e, q); y_k = sol + c.cheville + math.sqrt(c.tibia ** 2 - z_k ** 2 - (x_k - e) ** 2); fe = math.sqrt(c.femur ** 2 - (x_k - c.hanche) ** 2); y_s = y + creux + bras(z_b + r, z_s)
+    K, S = np.array([z_k, y_k]), np.array([z_s, y_s]); d = np.linalg.norm(S - K); d_ = min(d, (fe + c.tronc) * .9999); u = (S - K) / d; a = (fe * fe - c.tronc ** 2 + d_ * d_) / (2 * d_); H = K + u * a + np.array([-u[1], u[0]]) * math.sqrt(max(0., fe * fe - a * a)); b = V(0, H[1], H[0])
+    dos = unit(V(0, S[1] - H[1], S[0] - H[0])); dev = V(0, -dos[2], dos[1]); nu = b + dos * c.tronc; w = [V(X[0] * m, y + creux, z_b + r) if prise == "pro" else V(X[0] * (m + .030 * c.k), y + creux, z_b) for X in COTE]
+    ch = [V(X[0] * e, c.cheville + sol, 0) for X in COTE]; ge = [V(X[0] * x_k, y_k, z_k) - (b + X * c.hanche + h) / 2 for X, h in zip(COTE, ch)]
+    return figure(c, b, dos, dev, ch, ge, w, [X * .5 - AVANT * .5 for X in COTE], [-AVANT, -AVANT] if prise == "pro" else [-X for X in COTE], pointes=[unit(AVANT + X * pointes) * c.pied - HAUT * c.cheville * .75 for X in COTE], cou=cou)
 def _souleve(c, q, y0, z0, p0, e, m, zb, genoux=.15, cou=.45):
     """Une barre tenue bras tendus qui longe les jambes ; q = 1 : debout. y0, z0, p0 : la hanche et l'inclinaison du buste en bas."""
     h = _hanche_debout(c, e); g = q ** .80; dos, dev = _buste(mel(p0, 1, q ** 1.12)); b = V(0, mel(y0, h, g), z0 * (1 - q) ** 1.05 - .01); nuque = b + dos * c.tronc; L = (c.bras + c.avantbras) * .994; po = []
@@ -208,7 +260,7 @@ def _souleve(c, q, y0, z0, p0, e, m, zb, genoux=.15, cou=.45):
     return figure(c, b, dos, dev, [V(-e, c.cheville, 0), V(e, c.cheville, 0)], [unit(AVANT + X * genoux) for X in COTE], po, [X * .7 - AVANT * .3 for X in COTE], [-AVANT, -AVANT], epaules=((0, .02 * (1 - q)),) * 2, cou=cou)
 def souleve_terre(c, q):
     """Soulevé de terre : la barre part du sol, contre les tibias, monte le long des jambes ; hanches et genoux se déplient ensemble."""
-    return _souleve(c, q, .575, -.335, 61, .13, .27, lambda q: mel(.115, .125, q))
+    return tirer_du_sol(c, q)
 def souleve_roumain(c, q):
     """Soulevé de terre roumain : debout, les hanches reculent, genoux à peine pliés, dos droit, la barre descend jusqu'à mi-tibia. (q = 1 : en bas)"""
     r = 1 - q; h = _hanche_debout(c, .12); dos, dev = _buste(mel(2, 70, q)); b = V(0, h - .085 * q, -.29 * q - .01); nuque = b + dos * c.tronc; L = (c.bras + c.avantbras) * .994; po = []

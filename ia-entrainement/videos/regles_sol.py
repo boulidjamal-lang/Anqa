@@ -54,7 +54,7 @@ M_BLEU = (92, 122, 150)
 # ---------------------------------------------------------------- crunchs au sol
 P0 = pied()
 ex("Crunch|Pulse Crunch", [Z(3, P0, tt=14), Z(33, P0, tt=34)], TAPIS, -60, 16)
-ex("Weighted Ab Crunches", [Z(3, P0, aD=COUPE, tt=12), Z(33, P0, aD=COUPE, tt=26)], tout(TAPIS, M_coupe("haltere")), -60, 16)
+ex("Weighted Ab Crunches", [Z(3, P0, aD=COUPE, tt=12), Z(33, P0, aD=COUPE, tt=26)], tout(TAPIS, M_coupe("haltere-couche")), -60, 16)
 ex("Weighted Straight Arm Crunch", [Z(3, P0, aD=(93, 0, 3, 0, 0), tt=12), Z(33, P0, aD=(123, 0, 3, 0, 0), tt=24)], tout(TAPIS, M_disque_bras()), -60, 14)
 ex("Weighted Wall Crunch", [Z(3, (90, 3, 90), aD=COUPE, tt=12), Z(33, (90, 3, 90), aD=COUPE, tt=26)], tout(TAPIS, M_support("mur", z=.545), M_coupe("disque")), -118, 14, vue="face")
 CD = (24, 4, 92, 25); ex("Decline Crunch", decline([Z(3, CD, tt=12), Z(34, CD, tt=32)]), M_decline(20, .72), -66, 7)
@@ -79,7 +79,7 @@ ex("Cocoons", [Z(1, (4, 2, 2, 55), aD=HAUTB, tt=2), Z(40, (92, 5, 122, 45), aD=(
 TA = lambda s: Z(22, pied(.36, .16), aD=(-2, 6 - 20 * s, 3, 0, 0), aG=(-2, 6 + 20 * s, 3, 0, 0), tt=20, tl=20 * s); ex("Alternate Heel Touchers|Ankle Taps", [TA(-1), TA(1)], TAPIS, -34, 30, mains="ouvertes")
 # ---------------------------------------------------------------- relevés de buste
 ex("Sit Up|Sit-Ups", [Z(3, P0, tt=10), Z(78, P0, tt=14)], TAPIS, -64, 12); ex("Janda Sit Up", [Z(3, P0, aD=CROIX, tt=10), Z(78, P0, aD=CROIX, tt=12)], TAPIS, -64, 12)
-ex("Weighted Sit Up", [Z(3, P0, aD=COUPE, tt=8), Z(78, P0, aD=COUPE, tt=10)], tout(TAPIS, M_coupe("haltere")), -64, 12)
+ex("Weighted Sit Up", [Z(3, P0, aD=COUPE, tt=8), Z(78, P0, aD=COUPE, tt=10)], tout(TAPIS, M_coupe("haltere-couche")), -64, 12)
 ex("Otis-Up", [Z(3, P0, aD=(93, 0, 3, 0, 0), tt=8), Z(80, P0, aD=(170, 0, 3, 0, 0), tt=0)], tout(TAPIS, M_disque_bras()), -64, 10)
 ex("Atomic Sit-Up", [Z(3, (5, 2, 3, 50), tt=8), Z(66, (66, 3, 116, 45), tt=14)], TAPIS, -64, 12)
 ex("V Ups|V-Up|V-Ups", [Z(1, (3, 1, 2, 60), aD=HAUTB, tt=2), Z(56, (60, 1, 3, 60), aD=(76, 3, 4), tt=8)], TAPIS, -68, 12)

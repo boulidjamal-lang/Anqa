@@ -20,8 +20,37 @@ class Toile:
         return p
     def forme(s, pts, c, ep=1.):
         p = s.chemin([tuple(map(float, q)) for q in pts]); s.c.drawPath(p, s.plein(c)); s.c.drawPath(p, s.trait(ep))
+    fond = dessus = None; corps = ()      # le calque derrière le corps, celui devant tout ; le corps en capsules (voir `poser_corps`)
+    def cache(s, P):
+        """Ce point est-il derrière le corps, vu d'ici ? Près d'un poing, le bras qui tient ne compte pas."""
+        q, z = np.asarray(s.pt(P)), s.prof(P); par_un_bras = devant_lui = False
+        for a, b, za, zb, r, poing in s.corps:
+            d = b - a; k = min(1., max(0., float((q - a) @ d) / max(float(d @ d), 1e-9))); e = za + (zb - za) * k - z; loin = float(np.hypot(*(q - a - d * k))) / s.m
+            if e > r + .03 and loin < r * 1.35:
+                if poing is None: return True      # le tronc, la tête ou une jambe le cache
+                if np.linalg.norm(P - poing) > .17: par_un_bras = True
+            elif e < -.02 and poing is None and loin < r * .9: devant_lui = True
+        return par_un_bras and not devant_lui      # entre un bras et la poitrine : il reste devant, sinon la poitrine le cacherait
+    def couper(s, pts):
+        """Une ligne -> ses morceaux que le corps ne cache pas, ou None si rien n'est caché."""
+        if s.fond is None or not s.corps: return None
+        X = [np.asarray(pts[0], float)]
+        for a, b in zip(pts, pts[1:]): n = max(1, int(np.linalg.norm(np.subtract(b, a)) / .02)); X += [np.asarray(a, float) + np.subtract(b, a) * k / n for k in range(1, n + 1)]
+        v = [not s.cache(x) for x in X]; R = []; i = 0
+        if all(v): return None
+        while i < len(X):
+            j = i
+            while j < len(X) and v[j] == v[i]: j += 1
+            if v[i] and j - i > 1: R.append(X[i:j])
+            i = j
+        return R
     def tube(s, P, Q, r, c, reflet=True, bouts=True):
         """Un tube : son rayon en mètres, un reflet le long du haut."""
+        R = s.couper([P, Q])
+        if R is not None:      # le corps en cache un bout : tout le tube derrière lui, et le reste à sa place
+            s.fond.tube(P, Q, r, c, reflet, bouts); [s._tube(x[0], x[-1], r, c, reflet, False) for x in R]; return
+        s._tube(P, Q, r, c, reflet, bouts)
+    def _tube(s, P, Q, r, c, reflet=True, bouts=True):
         a, b = s.pt(P), s.pt(Q); d = b - a; l = np.linalg.norm(d); w = max(r * s.m, 1.2)
         if l < 1e-3: return
         u = d / l; n = np.array([-u[1], u[0]]); n = n if n[1] < 0 or (n[1] == 0 and n[0] < 0) else -n
@@ -33,6 +62,10 @@ class Toile:
             q = skia.Path(); q.moveTo(*(a + n * w * .38 + u * w * .3)); q.lineTo(*(b + n * w * .38 - u * w * .3)); t = s.trait(1, tuple(min(255, v + (255 - v) * .62) for v in c)); t.setStrokeWidth(max(w * .34, 1.)); s.c.drawPath(q, t)
             q = skia.Path(); q.moveTo(*(a - n * w * .62)); q.lineTo(*(b - n * w * .62)); t = s.trait(1, tuple(v * .72 for v in c)); t.setStrokeWidth(max(w * .24, .9)); s.c.drawPath(q, t)
     def cable(s, pts, r=.0036):
+        R = s.couper(pts)
+        if R is not None: s.fond.cable(pts, r); [s._cable(x, r) for x in R]; return
+        s._cable(pts, r)
+    def _cable(s, pts, r=.0036):
         a = [s.pt(P) for P in pts]; p = skia.Path(); p.moveTo(*a[0]); [p.lineTo(*q) for q in a[1:]]; ep = max(2 * r * s.m, 1.6)
         t = s.trait(); t.setStrokeWidth(ep + 1.5 * s.e); t.setStrokeCap(skia.Paint.kButt_Cap); s.c.drawPath(p, t)      # le bord d'encre : le câble se voit aussi devant le corps, et sur le fond clair
         t = s.trait(1, s.t["cable"]); t.setStrokeWidth(ep); s.c.drawPath(p, t)
@@ -61,6 +94,9 @@ class Toile:
         return [s.pt(c + r * (u * math.cos(w) + v * math.sin(w))) for w in np.linspace(0, 2 * math.pi, n, endpoint=False)]
     def disque(s, c, axe, r, ep, col, trou=True):
         """Un disque épais (un poids, une poulie)."""
+        if s.fond is not None and s.corps and s.cache(np.asarray(c, float)): u = unit(np.cross(axe, HAUT if abs(unit(axe) @ HAUT) < .9 else GA)); w = np.cross(unit(axe), u)
+        else: u = None
+        if u is not None and sum(s.cache(c + (u * a + w * b) * r * .7) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 2: s.fond.disque(c, axe, r, ep, col, trou); return
         axe = unit(axe); axe = axe if s.prof(c + axe * .1) > s.prof(c) else -axe; av, ar = c + axe * ep / 2, c - axe * ep / 2
         import cv2; en = cv2.convexHull(np.array(s.cercle(av, axe, r) + s.cercle(ar, axe, r), np.float32))[:, 0]
         s.forme(en, tuple(v * .8 for v in col)); s.forme(s.cercle(av, axe, r), col)
@@ -70,6 +106,14 @@ class Toile:
         """Efface le calque le long d'un membre qui passe devant : une barre entre les jambes, cachée par la jambe la plus proche."""
         t = s.trait(); t.setStrokeWidth(2 * r * s.m); t.setBlendMode(skia.BlendMode.kClear); p = skia.Path(); p.moveTo(*s.pt(P)); p.lineTo(*s.pt(Q)); s.c.drawPath(p, t)
     def image(s): return np.asarray(s.s.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType, alphaType=None) if False else s.s.toarray(colorType=skia.kRGBA_8888_ColorType))
+
+def poser_corps(f, d, m, p):
+    """Les calques de devant connaissent le corps : ce qu'il cache ira sur celui du fond."""
+    J = p.J; ne = J[1]; R = [((J[16] + J[17]) / 2, p.tete, .085, None), (ne, p.tete, .050, None), ((J[8] + J[11]) / 2, ne, .100, None), (J[8], J[11], .105, None)]
+    for i in (D, G): R += [(J[8 + 3 * i], J[2 + 3 * i] + (ne - J[2 + 3 * i]) * .25 + (J[8 + 3 * i] - J[2 + 3 * i]) * .12, .080, None), (J[2 + 3 * i], J[3 + 3 * i], .044, p.prise[i][0]), (J[3 + 3 * i], J[4 + 3 * i], .034, p.prise[i][0]), (J[8 + 3 * i], J[9 + 3 * i], .070, None), (J[9 + 3 * i], J[10 + 3 * i], .046, None)]
+    C = [(np.asarray(f.pt(a), float), np.asarray(f.pt(b), float), f.prof(a), f.prof(b), r, g) for a, b, r, g in R]
+    for x in (d, m): x.fond, x.corps = f, C
+    m.dessus = d
 
 # ---------------------------------------------------------------- les éléments communs
 def colonne(t, x, z, course=0., avant=1, haut=2.12, l=.21, pile=(.30, 1.12)):
@@ -176,7 +220,11 @@ def tirage_une_main(f, d, m, p, q, E):
 # ---------------------------------------------------------------- barres, haltères, tapis
 def barre_libre(p, E, loin, milieu, pres, disques=((.545, .21), (.592, .21)), demi=.70, ep=.040, devant=False):
     """Une barre chargée dans les deux poings : le côté loin de l'œil, entre les mains, le côté proche, chacun sur son calque. `devant` : le côté proche passe devant la main (vue de trois quarts dos : le disque la cache)."""
-    g0, g1 = p.prise[D][0], p.prise[G][0]; u = unit(g1 - g0); c = (g0 + g1) / 2; l = np.linalg.norm(g1 - g0) / 2; u = p.lat * np.sign(u @ p.lat) if l < .21 and getattr(p, "lat", None) is not None and abs(u @ p.lat) > .8 else u      # mains serrées : la barre reste droite, même si un poing dessiné est un peu plus haut
+    g0, g1 = p.prise[D][0], p.prise[G][0]; u = unit(g1 - g0); c = (g0 + g1) / 2
+    if not devant and getattr(pres, "dessus", None) is not None:
+        o, g = (-u, g0) if E["pres"] == D else (u, g1); k = c + o * disques[0][0]
+        if pres.prof(k) > pres.prof(g) + .05 and np.linalg.norm(np.subtract(pres.pt(k), pres.pt(g))) < (disques[0][1] + .03) * pres.m: pres, devant = pres.dessus, True
+    l = np.linalg.norm(g1 - g0) / 2; u = p.lat * np.sign(u @ p.lat) if l < .21 and getattr(p, "lat", None) is not None and abs(u @ p.lat) > .8 else u      # mains serrées : la barre reste droite, même si un poing dessiné est un peu plus haut
     r = .0140; a = milieu.t["acier"]; s = -1 if E["pres"] == D else 1
     def cote(t, o, main=.0):      # o : vers le dehors ; la face visible des disques est celle du dehors si elle regarde l'œil
         ext = [lambda: t.tube(c + o * (disques[0][0] - .03), c + o * demi, .020, a)]; x = [(lambda q: (lambda: t.disque(c + o * q[0], o, q[1], ep, t.t["poids"], trou=False)))(q) for q in disques]; inte = [lambda: t.tube(c + o * (l + main if main else l * .9), c + o * (disques[0][0] - .02), r, a, bouts=False), lambda: t.tube(c + o * (disques[0][0] - .045), c + o * (disques[0][0] - .02), .026, a)]

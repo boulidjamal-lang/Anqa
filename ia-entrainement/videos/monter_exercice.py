@@ -63,7 +63,7 @@ def sans_fils(al,g,m):
     fil=(al>.02)&(plein==0)&(g<.5); return np.where(fil,0,al)
 def couleurs_a_lui(c,al):
     """Une tache d'une couleur qu'il n'a pas (mauve, bleu, vert, rouge vif : un reste des os colorés que le modèle suit) prend la couleur d'autour."""
-    x=np.clip(c,0,255); h=cv2.cvtColor((x/255).astype(np.float32),cv2.COLOR_RGB2HSV)[...,0]; f=((al>.5)&(x.max(2)-x.min(2)>80)&(h>58)&(h<352)).astype(np.uint8); f=cv2.morphologyEx(f,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
+    x=np.clip(c,0,255); h=cv2.cvtColor((x/255).astype(np.float32),cv2.COLOR_RGB2HSV)[...,0]; d=x.max(2)-x.min(2); f=((al>.5)&(((d>80)&(h>58)&(h<352))|((d>120)&(h>27)&(h<=58)&(x.max(2)>170)))).astype(np.uint8); f=cv2.morphologyEx(f,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
     if not f.any(): return c
     f=cv2.dilate(f,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)))*(al>.02).astype(np.uint8); return np.where(f[...,None]>0,cv2.inpaint(x.round().astype(np.uint8),f,5,cv2.INPAINT_TELEA).astype(np.float32),c).astype(np.float32)
 def sans_objet(lui,poses,pt,m,H,L):
@@ -148,7 +148,7 @@ def monter(nom):
     droit=lambda x: np.where(x[...,3:]>0,x[...,:3]/np.maximum(x[...,3:]/255,1e-3),0) if PREMUL else x[...,:3]
     E=dict(E0); im=[]
     for t in range(N):
-        p=poses[t]; p2=ex.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); [setattr(p2,k,x) for k,x in vars(p).items() if k not in vars(p2)]; T=[mt.Toile(L,H,pt,prof,m,mt.TEINTES) for _ in range(3)]; mt.MATERIEL[e.get("comme",nom)](*T,p2,q[t],E)
+        p=poses[t]; p2=ex.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); [setattr(p2,k,x) for k,x in vars(p).items() if k not in vars(p2)]; T=[mt.Toile(L,H,pt,prof,m,mt.TEINTES) for _ in range(3)]; mt.poser_corps(*T,p2); mt.MATERIEL[e.get("comme",nom)](*T,p2,q[t],E)
         K=[x.image().astype(np.float32) for x in T]; rgb,al=lui[t]; poings=np.zeros((H,L),np.float32)
         for i in ((E0["pres"],) if nom in mt.POING_PROCHE else (0,1)): z=pt(p2.prise[i][0]); poings=np.maximum(poings,np.clip((e.get("poing",.056)*m-np.hypot(xx-z[0],yy-z[1]))/1.5+.5,0,1))
         if e.get("materiel")=="halteres": rgb=eclaircir_fonte(rgb,al,[pt(x[0]) for x in p2.prise],.20*m,yy,xx)

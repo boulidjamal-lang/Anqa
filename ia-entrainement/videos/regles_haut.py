@@ -240,11 +240,11 @@ def g_ext_corps():
     return g
 
 # ---------------------------------------------------------------- biceps et avant-bras
-def M_pupitre(simple=True):
+def M_pupitre(une=None):
     """Le pupitre à curl : un siège, un coussin incliné sous les bras."""
     def x(f, d, m, p, q, E):
-        f.tube(V(0, .05, -.18), V(0, .05, .62), .032, f.t["cadre2"]); siege(f, .395); co = (p.J[3] + p.J[6]) / 2; ep = (p.J[2] + p.J[5]) / 2; u = unit(co - ep); u = unit(u * np.array([0, 1, 1])); n = unit(np.cross(u, GA)); n = n if n[1] > 0 else -n; ce = V(0, 0, 0) + ep * np.array([0, 1, 1]) + u * .245 - n * .098; pied = ce - n * .05 + u * .02
-        f.tube(V(0, .07, .54), pied, .030, f.t["cadre"]); f.tube(V(-.24, .04, .56), V(.24, .04, .56), .026, f.t["cadre2"]); m.coussin(ce, GA, u, n, (.25, .135, .036))
+        f.tube(V(0, .05, -.18), V(0, .05, .62), .032, f.t["cadre2"]); siege(f, .395); co, ep = ((p.J[3] + p.J[6]) / 2, (p.J[2] + p.J[5]) / 2) if une is None else (p.J[3 + 3 * une], p.J[2 + 3 * une]); u = unit(co - ep); u = unit(u * np.array([0, 1, 1])); n = unit(np.cross(u, GA)); n = n if n[1] > 0 else -n; ce = V(0, 0, 0) + ep * np.array([0, 1, 1]) + u * .245 - n * .098; pied = ce - n * .05 + u * .02
+        f.tube(V(0, .07, .54), pied, .030, f.t["cadre"]); f.tube(V(-.24, .04, .56), V(.24, .04, .56), .026, f.t["cadre2"]); m.tube(V(0, .52, .54 + (pied[2] - .54) * (.52 - .07) / (pied[1] - .07)), pied, .030, m.t["cadre"], bouts=False); m.coussin(ce, GA, u, n, (.25, .135, .036))
     return x
 def M_ecarte_araignee(incl): return M_banc_ventre(incl)
 def _outil_curl(l, n, u, mx=.235):
@@ -271,7 +271,7 @@ def M_machine_poignets():
     """Les poignets tournent dans l'axe d'un levier chargé de disques, de chaque côté."""
     def x(f, d, m, p, q, E):
         w = (p.J[4] + p.J[7]) / 2; g = (p.prise[D][0] + p.prise[G][0]) / 2; u = unit(V(0, g[1] - w[1], g[2] - w[2])); m.tube(V(-.31, g[1], g[2]), V(.31, g[1], g[2]), .0165, m.t["poids"])
-        for s in (-1, 1): t = m if (s == 1) == (E["pres"] == G) else f; a = V(s * .31, w[1], w[2]); t.tube(V(s * .31, .05, w[2] - .02), a, .030, t.t["cadre"]); t.tube(a, a + u * .21, .022, t.t["cadre"]); t.disque(a + u * .20 + GA * s * .05, GA, .125, .042, t.t["poids"]); t.disque(a, GA, .036, .05, t.t["cadre2"], trou=False); f.tube(V(s * .31, .04, w[2] - .42), V(s * .31, .04, w[2] + .24), .028, f.t["cadre2"])
+        for s in (-1, 1): t = m if (s == 1) == (E["pres"] == G) else f; a = V(s * .31, w[1], w[2]); t.tube(V(s * .31, .05, w[2] - .02), a, .030, t.t["cadre"]); t.tube(a, a + u * .21, .022, t.t["cadre"]); (d if t is m else t).disque(a + u * .20 + GA * s * .05, GA, .125, .042, t.t["poids"]); t.disque(a, GA, .036, .05, t.t["cadre2"], trou=False); f.tube(V(s * .31, .04, w[2] - .42), V(s * .31, .04, w[2] + .24), .028, f.t["cadre2"])
         f.tube(V(-.31, .04, w[2] + .22), V(.31, .04, w[2] + .22), .028, f.t["cadre2"])
     return x
 def _rouleau():
@@ -312,7 +312,7 @@ def _(l, n):
     if "reverse" in n and e == "barre" and "preacher" not in n and "spider" not in n: k["prise"] = "pro"
     post = "debout:2"; br = (3, 6)
     if re.search("preacher|curl machine|machine biceps|scott", n):
-        post, br, th = "assis:17", (50 + 17, 3), (16, 112); b = M_pupitre(); opt, tour, pl = {}, -70, 5
+        post, br, th = "assis:17", (50 + 17, 3), (16, 112); b = M_pupitre(u); opt, tour, pl = {}, -70, 5
         if mach: return (X_.curl_pupitre, mt.curl_pupitre, -74, 4, {}) if u is None else (g_flexion(post, br, th=th, prise="sup", une=u, ou="corps"), tout(b, M_levier_curl()), -70, 5, {})
         if e == "poulie": t = M_poulie((0, .20, 1.15), "barre", demi=.24)
     elif re.search("spider|prone incline|lying against", n): post, br, b = "ventre:45", (47, 2), M_banc_ventre(45); opt, tour, pl = {}, -58, 6; t = M_poulie((0, .20, 1.1), "barre", demi=.24) if e == "poulie" else t; th = (8, 122); k["mx"] = k["mx"] and .15
@@ -518,7 +518,7 @@ def _(l, n):
     else: post = "z" if z else "assis" if s or "smith" in n else "debout"
     if "anti-gravity" in n: return g_leve("ventre:35", (.40, .30, .25), (.30, .95, .10), (0, 0, 1), (0, 0, 1), l=.95), tout(M_banc_ventre(35), M_barre(.11, .44, .56)), -122, 8, {}
     b = M_banc(80) if post == "assis" else None
-    if e == "barre" or "smith" in n: t = tout(M_smith() if "smith" in n else None, M_barre(.165, .545, .68)); g = g_epaules(post, "barre", .30 if nq else .275, nq, elan=el)
+    if e == "barre" or "smith" in n: t = tout(M_smith() if "smith" in n else None, M_barre(.165, .545, .68, "ffd" if nq else "fmd")); g = g_epaules(post, "barre", .30 if nq else .275, nq, elan=el)
     elif e == "haltere": ne = "neutral" in n; g = g_epaules(post, "neutre" if ne else "pro", une=u, alterne=alt, elan=el); t = M_halteres(seul=u)
     elif e == "kettlebell": bu = "bottoms" in n; g = g_epaules(post, "kettle", une=u, elan=el, alterne=alt); t = M_kettles(u, (lambda p, q, k: HAUT) if bu else (lambda p, q, k: -p.prise[k][3] * .8 + BAS * .55 + COTE[k] * .25))
     elif e == "elastique": g = g_epaules(post, "pro"); t = M_bande(sous=True)
@@ -540,11 +540,17 @@ def _(l, n):
         if e == "machine": return g, M_tirage_machine(), 150, 4, {}
         if not sup: return X_.tirage_vertical, mt.tirage_vertical, 152, 3, {}
     if k or e == "elastique": P0 = (0, 2.16, .30); t = M_bande(P0, une=u) if e == "elastique" else M_poulie(P0 if u is None else (.2, 2.16, .30), "etrier" if u is not None else "v" if close else "barre", une=u, demi=.44 if m > .3 else .28); return g, t if u is not None or e == "elastique" else _devant_lui(t), 148 if u is None else -132, 4, {}      # à un bras : du côté du bras qui tire, sinon l'avant-bras passe sur le dos
-    return g, M_tirage_assis("etrier" if u is not None else "v" if m < .1 else "barre", u, m), 148 if u is None else -132, 4, {}
-def M_tirage_assis(prise, une, m):
+    return g, M_tirage_assis("etrier" if u is not None else "v" if m < .1 else "barre", u, m, neu and u is None and m >= .1, nq), 148 if u is None else -132, 4, {}
+def _poignees_neutres(M, h=.085):
+    """La barre passe au-dessus des poings, une poignée parallèle pend sous chaque bout."""
+    def x(f, d, m, p, q, E):
+        P = __import__("exos").Pose(p.J, p.M, [(g + HAUT * h, l, a, n) for g, l, a, n in p.prise]); M(f, d, m, P, q, E)
+        for g, l, a, n in p.prise: k = unit(l * np.array([1, 0, 1])); f.tube(g - k * .062, g + k * .062, .0135, f.t["poids"]); [f.tube(g + k * s * .062, g + k * s * .020 + HAUT * h, .008, f.t["acier"], reflet=False) for s in (-1, 1)]
+    return x
+def M_tirage_assis(prise, une, m, neutre=False, nuque=False):
     """La machine du tirage vertical : la poulie en haut, le siège, le coussin sur les cuisses."""
     def x(f, d, mm, p, q, E):
-        P0 = (.2 if une is not None else 0, 2.10, .30); M_poulie(P0, prise, une=une, demi=m + .08)(f, d, f, p, q, E); f.tube(V(0, .05, .72), V(0, .05, -.10), .030, f.t["cadre2"]); f.tube(V(0, .30, .56), V(0, .72, .56), .026, f.t["cadre"]); f.coussin(V(0, .70, .34), GA, AVANT, HAUT, (.24, .060, .055)); d.tube(V(0, .06, .0), V(0, .36, .0), .032, d.t["cadre"]); d.coussin(V(0, .378, .02), GA, AVANT, HAUT, (.18, .19, .038))
+        P0 = (.2 if une is not None else 0, 2.10, .30); (_poignees_neutres if neutre else lambda z: z)(M_poulie(P0, prise, une=une, demi=m + .08))(f, d, mm if nuque else f, p, q, E); f.tube(V(0, .05, .72), V(0, .05, -.10), .030, f.t["cadre2"]); f.tube(V(0, .30, .56), V(0, .72, .56), .026, f.t["cadre"]); f.coussin(V(0, .70, .34), GA, AVANT, HAUT, (.24, .060, .055)); d.tube(V(0, .06, .0), V(0, .36, .0), .032, d.t["cadre"]); d.coussin(V(0, .378, .02), GA, AVANT, HAUT, (.18, .19, .038))
     return x
 def M_tirage_machine():
     def x(f, d, m, p, q, E):

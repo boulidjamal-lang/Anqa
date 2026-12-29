@@ -66,7 +66,7 @@ def M_banc_ventre(incl=35.):
     """Le banc incliné vu de l'autre côté : la poitrine s'y appuie."""
     def x(f, d, m, p, q, E):
         dos, dev = _buste(90 - incl); b = V(0, .62, -.16) if incl >= 12 else V(0, .62, -.20)
-        if incl < 12: f.coussin(V(0, .62 - .150, .06), GA, AVANT, HAUT, (.135, .62, .035)); f.tube(V(0, .14, -.40), V(0, .14, .52), .024, f.t["cadre2"]); pieds(f, (-.40, .52), .42); return
+        if incl < 12: f.coussin(V(0, .62 - .150, -.19), GA, AVANT, HAUT, (.135, .87, .035)); f.tube(V(0, .14, -.88), V(0, .14, .52), .024, f.t["cadre2"]); pieds(f, (-.88, .52), .42); return      # jusque sous les tibias : ses jambes y reposent
         f.coussin(b + dos * .30 + dev * .150, GA, dos, dev, (.135, .40, .035)); ce = b + dos * .30 + dev * .19; f.tube(V(0, .05, ce[2] + .08), ce, .028, f.t["cadre"]); f.tube(V(0, .05, -.30), V(0, .05, .62), .028, f.t["cadre2"]); f.tube(V(-.24, .04, .60), V(.24, .04, .60), .026, f.t["cadre2"]); f.tube(V(-.24, .04, -.28), V(.24, .04, -.28), .026, f.t["cadre2"])
     return x
 def M_barre(r=.135, x0=.56, demi=.70, ou="fmd", ez=False):
