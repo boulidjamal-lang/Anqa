@@ -82,6 +82,7 @@ def M_halteres(cache=False, r=.064, seul=None):
 def kettle(prise, m, d, r=.092, bas=None):
     """Une kettlebell pendue au poing (ou retournée : bas = la direction de la boule)."""
     g, l, a, n = prise; b = unit(BAS if bas is None else bas); P = m.t["poids"]; ce = g + b * (.055 + r)
+    if getattr(m, "fond", None) is not None and m.cache(ce): m = m.fond      # le corps la cache
     for s in (-1, 1): m.tube(g + l * s * .052, ce - b * r * .55 + l * s * .062, .0135, P, reflet=False)
     m.tube(g - l * .055, g + l * .055, .0145, P); ax = np.array([0, 0, 1.]); m.forme(m.cercle(ce, _vers_oeil(m), r), P); m.forme(m.cercle(ce + _vers_oeil(m) * .001, _vers_oeil(m), r * .52), tuple(min(255, v + 26) for v in P), .6)
 def _vers_oeil(t):
@@ -182,6 +183,18 @@ def accorder(geste, mat):
                 if np.linalg.norm(a2) < .3: continue
                 a2 = unit(a2); n2 = X_.croix(t2 * -s, a2); po = p.J[4 + 3 * i]; p.prise[i] = (po + c.k * (a2 * .076 + n2 * .030), t2, a2, n2); p.M[i] = X_.poing(po, a2, n2, t2, c.k); bouge = True
             if not bouge: break
+        for i, s in ((D, -1), (G, 1)):      # ce qu'elle tient la suit (haltère, poignée souple, pierre) : la main ne casse pas sur le côté
+            if getattr(p, "plates", (False, False))[i]: continue
+            g, t, a, n = p.prise[i]; po = p.J[4 + 3 * i]; av = unit(po - p.J[3 + 3 * i]); dev_ = -math.degrees(math.asin(max(-1., min(1., float(av @ t)))))
+            if -44 <= dev_ <= 36: continue
+            fixe = False
+            for P, Q, ray in r.tubes:
+                l = float(np.linalg.norm(Q - P))
+                if ray > .031 or l < .10: continue
+                w = (Q - P) / l; k = min(l, max(0., float((g - P) @ w)))
+                if np.linalg.norm(g - P - w * k) < .035 and abs(float(w @ t)) > .97 and (l > .30 or np.linalg.norm((P + Q) / 2 - g) > .02): fixe = True
+            if fixe: continue
+            f_ = rad(dev_ - 36 if dev_ > 0 else dev_ + 44); a, t = a * math.cos(f_) - t * math.sin(f_), t * math.cos(f_) + a * math.sin(f_); p.prise[i] = (po + c.k * (a * .076 + n * .030), t, a, n); p.M[i] = X_.poing(po, a, n, t, c.k)
         return p
     return h
 def inscrire(ligne, geste, mat, tour, plongee=4, vue=None, muscles=None, **k):

@@ -73,8 +73,8 @@ def g_pousse_devant(posture="debout", direction=0., une=None, tenue="pro", m=.20
     return g
 
 # ---------------------------------------------------------------- pompes
-def g_pompe(x=.265, hm=0., hp=0., genoux=False, coudes=.62, bas=.215, tourne=0., une=None, pique=0., avance=0., ouvertes=True, assez=1.):
-    """x : l'écart des mains ; hm, hp : la hauteur des mains, des pieds ; genoux : en appui sur les genoux ; pique : les hanches en l'air (m)."""
+def g_pompe(x=.265, hm=0., hp=0., genoux=False, coudes=.62, bas=.215, tourne=0., une=None, pique=0., avance=0., ouvertes=True, assez=1., archer=0.):
+    """archer : de combien le corps glisse vers une main (l'autre bras se tend). x : l'écart des mains ; hm, hp : la hauteur des mains, des pieds ; genoux : en appui sur les genoux ; pique : les hanches en l'air (m)."""
     def g(c, q):
         q = q * assez; lj = 0. if genoux else c.tibia; l = c.tronc + c.femur + lj - .0008; y0 = (.06 if genoux else .125) + hp; ye = mel(hm + .040 + L_(c) * .992 * (1 if x < .3 else .95), hm + bas, q)
         if pique: return _pique(c, q, x, hm, hp, pique)
@@ -83,6 +83,7 @@ def g_pompe(x=.265, hm=0., hp=0., genoux=False, coudes=.62, bas=.215, tourne=0.,
         for X in COTE: po.append(V(X[0] * x, hm + .040, z - .015 - avance)); co.append(X * coudes - AVANT * .75 + HAUT * .35)
         do = [unit(AVANT * cs(tourne) - X * sn(tourne)) for X in COTE]; pa = [BAS, BAS]
         if une is not None: j = 1 - une; po[une][0] = COTE[une][0] * .10; po[j] = b + dos * .10 - dev * .13 + COTE[j] * .06; co[j] = COTE[j] + HAUT * .5; do[j] = unit(-dos * .3 - COTE[j]); pa[j] = dev; ch = [piv + X * .24 for X in COTE]
+        if archer: b = b + GA * archer * q; piv = piv + GA * archer * q * .10; ch = [piv + X * .16 for X in COTE]; co = [COTE[0] * .8 - AVANT * (.75 - .5 * q) + HAUT * .3, co[1]]
         if not ouvertes: do = [None if abs(tourne) < 1 else d for d in do]; do = [BAS, BAS]; pa = [-X for X in COTE]; po = [w + HAUT * .055 for w in po]
         return figure(c, b, dos, dev, ch, [BAS, BAS] if not genoux else [BAS + AVANT * .3] * 2, po, co, pa, pointes=[V(0, -.105, .055)] * 2 if not genoux else [unit(-AVANT + HAUT * .3) * c.pied] * 2, doigts=do, tete=rad(-28), ouvertes=ouvertes)
     return g
@@ -229,10 +230,10 @@ def g_appui_banc(prise="neutre", ou1=(.16, .13), coude_haut=False, bas=None):
         dos, dev = _buste(76); b = V(0, .845, -.36); X = GA; ep = b + dos * c.tronc + X * c.epaule + dev * mel(.05, -.03, q); w0 = ep + BAS * L_(c) * .985; w1 = b + dos * (ou1[0] + .035) + dev * ou1[1] + X * .285; ha = b - X * c.hanche; ge = V(-.11, .46 + .055, b[2] + .05); epd = b + dos * c.tronc - X * c.epaule
         return figure(c, b, dos, dev, [V(-.11, .50, ge[2] - c.tibia * .99), V(.20, c.cheville, -.30)], [AVANT * .4 + BAS, AVANT + GA * .2], [V(-.20, .50, epd[2] + .04), mel(w0, w1, q)], [-AVANT + V(-.4, 0, 0), -dev * .8 - dos * .35 + X * .34], [BAS, {"neutre": -X, "pro": -dos}[prise]], pointes=[unit(-AVANT + BAS * .15) * c.pied, unit(AVANT * .97 + GA * .2) * c.pied - HAUT * c.cheville * .75], doigts=(AVANT, None), epaules=((0, 0), (0, mel(.05, -.03, q))), tete=rad(-8), cou=.25, ouvertes=(True, False))
     return g
-def g_traction(m=.30, prise="pro", y1=-.165, jambes="plie", penche=(0, -9), nuque=False, y=2.25, amp=1., une=None):
-    """Traction : prise (pro, sup, neutre), largeur ; jambes : plie, droites, L, groupe."""
+def g_traction(m=.30, prise="pro", y1=-.165, jambes="plie", penche=(0, -9), nuque=False, y=2.25, amp=1., une=None, archer=0.):
+    """Traction : prise (pro, sup, neutre), largeur ; jambes : plie, droites, L, groupe ; archer : le corps monte vers une main, l'autre bras se tend."""
     def g(c, q):
-        q = q * amp; ep0 = y - .076 - math.sqrt((L_(c) * .996) ** 2 - (m - c.epaule) ** 2); ye = mel(ep0, y + y1, q); h = mel(.050, -.015, q); dos, dev = _buste(mel(*penche, q)); z = .02 + .10 * q * (0 if nuque else 1) - (.06 * q if nuque else 0); nu = V(0, ye - h, -z if not nuque else .02 + .115 * q); b = nu - dos * c.tronc
+        q = q * amp; ep0 = y - .076 - math.sqrt((L_(c) * .996) ** 2 - (m - c.epaule) ** 2); ye = mel(ep0, y + y1, q); h = mel(.050, -.015, q); dos, dev = _buste(mel(*penche, q)); z = .02 + .10 * q * (0 if nuque else 1) - (.06 * q if nuque else 0); nu = V(archer * q, ye - h, -z if not nuque else .02 + .115 * q); b = nu - dos * c.tronc
         if jambes == "plie": ch = [b + V(X[0] * .075, -(c.femur * .97 + c.tibia * cs(38)), -c.tibia * sn(38) + .05) for X in COTE]; ge = [AVANT, AVANT]; pt = [unit(BAS * .75 - AVANT * .45) * c.pied] * 2
         elif jambes == "droites": ch = [b + V(X[0] * .07, -(c.femur + c.tibia) * .995, .03) for X in COTE]; ge = [AVANT, AVANT]; pt = [unit(BAS * .9 + AVANT * .3) * c.pied] * 2
         elif jambes == "genoux": ch = [b + V(X[0] * .085, -c.femur * .995 + .03, -c.tibia * .97) for X in COTE]; ge = [BAS + AVANT * .5] * 2; pt = [unit(-AVANT * .9 + BAS * .35) * c.pied] * 2
@@ -245,6 +246,9 @@ def g_traction(m=.30, prise="pro", y1=-.165, jambes="plie", penche=(0, -9), nuqu
 def g_inverse(m=.30, prise="pro", yb=.98, pieds_=0., genoux=False):
     """Traction australienne : le corps droit, talons au sol, la poitrine monte jusqu'à la barre."""
     def g(c, q):
-        l = c.tronc + c.femur + c.tibia - .002; P = V(0, .06 + pieds_, .98); ye = mel(yb - .076 - L_(c) * .99, yb - .165, q); s_ = (ye - P[1]) / l; dos = -AVANT * math.sqrt(1 - s_ * s_) + HAUT * s_; dev = HAUT * math.sqrt(1 - s_ * s_) + AVANT * s_; b = P + dos * (c.femur + c.tibia - .002); z = (P + dos * l)[2] + (.02 if q < .5 else .02); z0 = P[2] - l * math.sqrt(1 - ((yb - .076 - L_(c) * .99 - P[1]) / l) ** 2)
-        return figure(c, b, dos, dev, [P + X * .08 for X in COTE], [HAUT, HAUT], [V(X[0] * m, yb - .076, z0 + .06) for X in COTE], [X * .7 - dev * .7 - dos * .4 for X in COTE], {"pro": [-dos * .2 + AVANT] * 2, "sup": [-AVANT] * 2, "neutre": [-X for X in COTE]}[prise], pointes=[unit(HAUT * .95 + AVANT * .25) * c.pied] * 2, doigts=(HAUT, HAUT), tete=rad(6), cou=.1)
+        l = c.tronc + c.femur + c.tibia - .002; P = V(0, .06 + pieds_, .98); yf = yb - .165; zh = P[2] - l * math.sqrt(1 - ((yf - P[1]) / l) ** 2) + .115; yh = yb - .076; D_ = math.sqrt((L_(c) * .99) ** 2 - (m - c.epaule) ** 2)      # les mains finissent contre le bas de la poitrine
+        y0, y1_ = .02, yf
+        for _ in range(26): y_ = (y0 + y1_) / 2; y0, y1_ = (y_, y1_) if math.hypot(yh - y_, zh - P[2] + l * math.sqrt(1 - ((y_ - P[1]) / l) ** 2)) > D_ else (y0, y_)
+        ye = mel(y1_, yf, q); s_ = (ye - P[1]) / l; dos = -AVANT * math.sqrt(1 - s_ * s_) + HAUT * s_; dev = HAUT * math.sqrt(1 - s_ * s_) + AVANT * s_; b = P + dos * (c.femur + c.tibia - .002)
+        return figure(c, b, dos, dev, [P + X * .08 for X in COTE], [HAUT, HAUT], [V(X[0] * m, yh, zh) for X in COTE], [X * .7 - dev * .7 - dos * .4 for X in COTE], {"pro": [-dos * .2 + AVANT] * 2, "sup": [-AVANT] * 2, "neutre": [-X for X in COTE]}[prise], pointes=[unit(HAUT * .95 + AVANT * .25) * c.pied] * 2, doigts=(HAUT, HAUT), tete=rad(6), cou=.1)
     return g

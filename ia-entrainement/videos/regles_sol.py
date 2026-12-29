@@ -133,10 +133,10 @@ ex("Seated Barbell Twist", [AB(-42, DOSB), AB(42, DOSB)], tout(BP, lambda f, d, 
 ex("Band Seated Twist", [AB(-40, JOINTES), AB(40, JOINTES)], tout(BP, M_bande((-1.45, 1.05, .10))), 28, 8)
 # ================================================================ gainage : le corps droit au-dessus du sol
 def _pl(ye, yc=.125, l=TR + JB - .001): s = (ye - yc) / l; return s, math.sqrt(1 - s * s)
-def NZ(ye, yc=.125): return _pl(ye, yc)[1] * (TR + JB - .001)
+def NZ(ye, yc=.160): return _pl(ye, yc)[1] * (TR + JB - .001)
 def au_sol(z, x=.195, y=.045): return ("m", -x, y, z, (-.45, .15, -1), (0, -1, 0), (.08, 0, 1))
 def avant_bras(z, x=.150, y=.045): return ("m", -x, y, z, (-.1, -1, -.2), (1, 0, 0))
-def PL(ye=.575, jD=(0, 1.5, .5, 6), jG=None, aD=None, aG=None, yc=.125, z=0., bx=0., by=0., tt=-22, h=None, **k):
+def PL(ye=.575, jD=(0, 1.5, .5, 6), jG=None, aD=None, aG=None, yc=.160, z=0., bx=0., by=0., tt=-22, h=None, **k):
     """Gainé, face au sol, les orteils posés ; ye : la hauteur des épaules. h : où sont les mains (z)."""
     s, r = _pl(ye, yc); nz = z + r * (TR + JB - .001); a = aD or (au_sol((h or nz) + .015) if ye > .45 else avant_bras((h or nz) + .245)); return S((bx, yc + JB * s + by, z + JB * r), math.degrees(math.acos(s)), jD, jG, a, aG, tt=tt, **k)
 SOLP = M_support("tapis", z0=-.18, z1=1.62, l=.33); O_ = dict(mains="ouvertes"); PV = (-60, 11)
@@ -148,12 +148,12 @@ KP = math.degrees(math.asin((.325 - .055) / (TR + c_.femur))); ex("Kneeling Plan
 QP = lambda dz=0, **k: S((0, .555, .0), 84, ("p", -.12, .125, -.42, (0, -1, .4), (0, -.72, .69)), aD=au_sol(.53), tt=-18, **k); ex("Bear Plank", [QP()], M_support("tapis", z0=-.72, z1=.95, l=.33), -58, 11, **O_)
 def OU(s): A_, B_ = ("p", -.12, .115, -.30, (0, -1, .5), (0, -.8, .6)), ("p", .12, .115, -.62, (0, -1, .5), (0, -.85, .5)); return dict(S((0, .545, .02 * s), 84, A_ if s > 0 else miroir(B_), B_ if s > 0 else miroir(A_), aD=au_sol(.40 if s > 0 else .70), aG=miroir(au_sol(.70 if s > 0 else .40)), tt=-18))
 ex("Bear Crawl", [OU(1), OU(-1)], M_support("tapis", z0=-.72, z1=1.05, l=.33), -56, 11, **O_)
-QG = lambda aD, jG, **k: S((0, .496, 0), 80, (80, 3, 88, 62), jG, aD=aD, aG=miroir(au_sol(.52)), tt=-16, **k)
-ex("Bird Dog", [QG((94, 3, 14, 0, -90), (80, 3, 88, 62)), QG((172, 3, 4, 0, -90), (-9, 2, 4, 40))], M_support("tapis", z0=-1.05, z1=1.02, l=.33), -62, 10, **O_)
+QG = lambda aD, jG, **k: S((0, .496, 0), 80, (80, 3, 88, 82), jG, aD=aD, aG=miroir(au_sol(.52)), tt=-16, **k)
+ex("Bird Dog", [QG((94, 3, 14, 0, -90), (80, 3, 88, 82)), QG((172, 3, 4, 0, -90), (-9, 2, 4, 40))], M_support("tapis", z0=-1.05, z1=1.02, l=.33), -62, 10, **O_)
 def BP2(a, e, **k): return PL(jG=(e, 1.5, .5, 6 if e > -3 else 40), aD=(a, 4, 4, 0, -90), aG=miroir(au_sol(NZ(.575) + .015)), **k)
 ex("Bird Dog Plank", [BP2(104, 0), BP2(168, -14)], SOLP, *PV, **O_)
 ex("TRX Single Leg Bird Dog", [PL(yc=.36, jD=(88, 2, 104, 20), jG=(0, 1.5, .5, 20), aD=(98, 4, 6, 0, -90), aG=miroir(au_sol(NZ(.575, .36) + .015))), PL(yc=.36, jD=(-14, 2, 3, 40), jG=(0, 1.5, .5, 20), aD=(168, 4, 4, 0, -90), aG=miroir(au_sol(NZ(.575, .36) + .015)))], tout(SOLP, lambda f, d, m, p, q, E: (lambda k, h: (f.tube(h, k + V(0, .09, 0), .0065, (196, 156, 60), reflet=False), m.tube(k + V(0, .09, 0), k + V(0, -.05, .02), .012, m.t["coussin"], reflet=False), f.tube(h - GA * .22, h + GA * .22, .018, f.t["cadre"])))(p.J[13] * .6 + p.J[18] * .4, V(.09, 2.1, -.12))), -60, 9, **O_)
-ORT = (0, -.85, .5); PF = lambda x=.085, y=.125, z=0.: ("p", -x, y, z, (-.1, -1, .2), ORT)
+ORT = (0, -.85, .5); PF = lambda x=.085, y=.155, z=0.: ("p", -x, y, z, (-.1, -1, .2), ORT)
 HD_ = lambda s: PL(.325, jD=PF(), bx=.05 * s, by=-.055, vh=26 * s); ex("Plank Hip Dips", [HD_(-1), HD_(1)], SOLP, -46, 13)
 ex("Plank Jack", [PL(jD=(0, 1.5, .5, 6)), PL(jD=(0, 19, .5, 6))], SOLP, -44, 16, **O_)
 NB, NH = NZ(.325), NZ(.575); ex("Plank Up-Down", [PL(.325), PL(.45, aD=au_sol(NB), aG=miroir(avant_bras(NB + .225))), PL(aD=au_sol(NB), aG=miroir(au_sol(NB)))], SOLP, *PV)
@@ -235,7 +235,7 @@ ex("Cable Woodchopper|Cable Twist (up down)", BU, M_poulie((-1.20, 2.02, .06), "
 ex("Cable Judo Flip", CP((-.34, 1.50, .13), (.42, .62, .42), K0=dict(t=-2, e=.20, plie=.03, vr=-44), K1=dict(t=40, e=.20, plie=.06, z=-.12, vr=40)), M_poulie((-1.10, 1.95, -.25), "corde"), 28, 5)
 HT = CP((-.52, 1.24, .28), (.52, 1.24, .28), K0=dict(t=2, e=.20, plie=.02, vr=-52), K1=dict(t=2, e=.20, plie=.02, vr=52)); ex("Cable Twist (horizontal)", HT, M_poulie((-1.30, 1.24, .06), "etrier", une=D), 24, 6); ex("Band Twist (horizontal)", HT, M_bande((-1.35, 1.24, .06)), 24, 6)
 GH = lambda **k: GN(0, k.pop("t", 2), k.pop("aD"), k.pop("aG"), **k); KW = CP((-.42, 1.36, .20), (.42, .46, .32), base=GH, K0=dict(t=0, vr=-34), K1=dict(t=22, vr=34)); ex("Kneeling Cable Woodchop", KW, tout(TPG, M_poulie((-1.15, 1.85, .06), "etrier", une=D)), 24, 7)
-def DG_(**k): return S((0, .505, 0), k.pop("t", 2), (90, 4, 88, 0), (k.get("t", 2), 3, 88, 62), **{x: v for x, v in k.items()})
+def DG_(**k): return S((0, .505, 0), k.pop("t", 2), (90, 4, 88, 0), (k.get("t", 2), 3, 88, 82), **{x: v for x, v in k.items()})
 ex("Band Half Kneeling Chop", CP((-.42, 1.36, .20), (.42, .50, .34), base=DG_, K0=dict(t=0, vr=-32), K1=dict(t=14, vr=32)), tout(TPG, M_bande((-1.20, 1.85, .06))), 26, 7)
 RB = lambda v: Z(4, pied(.40, .20), y=.50, z=.10, vr=v, tt=2, aD=("b", -.02, .48, .045, (-.2, -.6, .8), (0, 0, -1), (0, 1, 0))); ex("Cable Russian Twists", [RB(-50), RB(50)], tout(M_balle(.27, c=(0, .275, -.34)), M_poulie((-1.35, 1.0, -.38), "etrier", une=D)), -32, 12)
 LT = lambda x, y, z, v: DE(5, .22, plie=.05, z=-.04, vr=v, aD=("m", x - .045, y, z, (-.8, -.6, -.1), (.6, 0, -.8), None), aG=("m", x + .045, y, z, (.8, -.6, -.1), (-.6, 0, -.8), None))

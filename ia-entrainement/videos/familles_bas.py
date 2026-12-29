@@ -99,6 +99,8 @@ def g_poses(*K, leve=None, temps=None):
             for n, k_, m_ in (("aD", 3, 0), ("aG", 6, 1), ("jD", 9, None), ("jG", 12, None)):
                 v_ = np.linalg.norm(np.diff(J_[:, k_] - J_[:, k_ - 1], axis=0), axis=1).max(); a_ = 0. if m_ is None else max(math.degrees(math.acos(float(np.clip((x[1:] * x[:-1]).sum(1), -1, 1).min()))) for x in (np.stack([p.prise[m_][3] for p in P]), np.stack([p.prise[m_][2] for p in P])))
                 if v_ > (.10 if m_ is not None else .16 if n in jambes_libres else .24) or a_ > 34: par_os[n] = [segments(c, z, n) for z in Z]
+            for a, b in (("aD", "aG"), ("jD", "jG")):      # les deux côtés d'un geste symétrique passent par le même chemin
+                if (a in par_os) != (b in par_os) and np.abs(J_[[0, -1], 2 if a == "aD" else 8:5 if a == "aD" else 11] * [-1, 1, 1] - J_[[0, -1], 5 if a == "aD" else 11:8 if a == "aD" else 14]).max() < .012: n = a if b in par_os else b; par_os[n] = [segments(c, z, n) for z in Z]
             for n, O in par_os.items():
                 for k, o in enumerate(O): Y[k] = {**Y[k], n: o}
         x = place(q) if n_ > 2 else q; j = int(round(x))

@@ -22,6 +22,8 @@ def etape(nom, x=.27, lat=False, une=None):
         y = 1.30 if not large else 1.22; return S((0, 1.005, .02), -4, f_(.15, -.02, .155, o=ORP), **_mains(0, x if not lat else .23, y, .17, (-.95, .75, -.15), (0, -.5, -1) if not lat else (.6, 0, -.8), (.25, -1, .1)))
     if nom == "rotation":   # les coudes passent sous la charge : l'avant-bras à l'horizontale, la main tourne avec lui
         return S((0, .895, -.07), 4, f_(.17), **(_mains(0, max(x, .245), 1.265, .205, (-.55, -.75, -.60), (0, -1, 0), (-.05, .05, 1)) if not lat else _mains(0, .235, 1.23, .20, (-.40, -.85, -.45), (1, 0, 0), (0, .05, 1))))
+    if nom == "bascule":    # l'arraché : à hauteur du visage, la main passe au-dessus du coude
+        return S((0, .955, -.04), 1, f_(.17, 0, .115), **(_mains(0, x, 1.50, .17, (-.35, -.85, -.45), (0, -1, .15), (0, .15, 1)) if not lat else _mains(0, .215, 1.49, .20, (-.55, -.75, -.40), (.55, -.85, .1), (0, .10, 1))))
     if nom in ("reception", "epaules", "flexion"):
         b, t, e = dict(reception=((0, .80, -.15), 11, .19), epaules=((0, H0, 0), 2, .16), flexion=((0, .855, -.05), 1, .16))[nom]; nu = V(*b) + V(0, cs(t), sn(t)) * TR
         return S(b, t, f_(e), **(_mains(0, max(x, .235), nu[1] + .030, nu[2] + .135, (-.25, -.35, 1), (0, .6, .6), (-.10, .78, -.55)) if not lat else _mains(0, .215, nu[1] + .005, nu[2] + .125, (-.3, -1, .35), (1, 0, .05), (0, 1, .05))))
@@ -30,26 +32,28 @@ def etape(nom, x=.27, lat=False, une=None):
         b, t, j, g = dict(squat=((0, .43, -.20), 25, f_(.22, 0, g=(-.45, 0, 1)), None), tenue=((0, H0, 0), 2, f_(.16), None))[nom] if nom in ("squat", "tenue") else ((0, .84, -.10), 7, f_(.19), None) if nom == "tenue-basse" else ((0, .80, .02), 2, f_(.09, .36, g=(-.05, 0, 1)), ("p", .13, .125, -.44, (.1, -.3, 1), (0, -.7, .7))); nu = V(*b) + V(0, cs(t), sn(t)) * TR
         return S(b, t, j, g, **_mains(0, x, nu[1] + dy, nu[2] - .02, *p))
 TM = {3: None, 4: [0, .32, .60, 1], 5: [0, .26, .44, .70, 1], 6: [0, .22, .44, .56, .70, 1], 7: [0, .15, .29, .46, .56, .70, 1], 8: [0, .13, .25, .38, .46, .56, .70, 1], 9: [0, .10, .20, .31, .38, .47, .60, .72, 1]}
-def halt(noms, suite, mat, x=.27, lat=False, une=None, tour=-46, equip=None, autre=("b", -.42, .06, .18, (.1, -.4, 1), (0, 0, -1), (-.7, .4, -.4))):
+def halt(noms, suite, mat, x=.27, lat=False, une=None, tour=-46, equip=None, vue=None, autre=("b", -.42, .06, .18, (.1, -.4, 1), (0, 0, -1), (-.7, .4, -.4))):
     K = [etape(k, x, lat) for k in suite.split()]
     if une is not None:
         for k in K: k["aG"] = autre
     if lat and une is not None:       # une seule charge, ramassée entre les pieds
         for k, n in zip(K, suite.split()):
             if n in ("sol", "genoux", "hanches", "blocs"): a = list(k["aD"]); a[1] = -.02 if n != "hanches" else -.06; a[3] += .04; k["aD"] = tuple(a)
-    ex(noms, K, mat, tour, 4, equip, temps=TM.get(len(K)), **(dict(images=41) if len(K) > 3 else {}))
-MB, HL = M_barre(.21, .545, .70, "mmd"), M_halteres(); KE, KE1 = M_kettles(), M_kettles(seul=D)
+    if une == G:                      # le bras qui travaille est du côté de l'œil : on voit la charge du début à la fin
+        for k in K: k["aD"], k["aG"] = k["aG"], miroir(k["aD"])
+    ex(noms, K, mat, tour, 4, equip, temps=TM.get(len(K)), **(dict(images=41) if len(K) > 3 else {}), **(dict(vue="face") if lat or vue else {}))
+MB, HL = M_barre(.21, .545, .70, "mmd"), M_halteres(); KE, KE1, KEG = M_kettles(), M_kettles(seul=D), M_kettles(seul=G)
 halt("Barbell Clean|Power Clean|Muscle Clean", "sol genoux hanches haut rotation reception epaules", MB); halt("Hang Clean|Hang Power Clean", "genoux hanches haut rotation reception epaules", MB, equip="barre poids_corps")
 halt("Clean from Blocks|Power Clean from Blocks", "blocs hanches haut rotation reception epaules", tout(M_blocs(.12, .27), MB)); halt("Clean and Jerk", "sol genoux hanches haut rotation reception epaules flexion fente", MB)
 halt("Barbell Clean and Press", "sol genoux hanches haut rotation reception epaules tenue", MB); halt("Barbell High Pull", "sol genoux hanches haut", MB); halt("Barbell Hang High Pull", "genoux hanches haut", MB)
-halt("Kettlebell Sumo High Pull", "sol hanches haut", M_coupe("kettle"), x=.055, tour=-38)
-halt("Barbell Snatch|Power Snatch|Muscle Snatch", "sol genoux hanches haut tenue-basse tenue", MB, x=.46); halt("Snatch", "sol genoux hanches haut squat tenue", MB, x=.46); halt("Hang Snatch|Hang Snatch - Below Knees", "genoux hanches haut squat tenue", MB, x=.46)
+halt("Kettlebell Sumo High Pull", "sol hanches haut", M_coupe("kettle"), x=.055, tour=-38, vue="face")
+halt("Barbell Snatch|Power Snatch|Muscle Snatch", "sol genoux hanches haut bascule tenue-basse tenue", MB, x=.46); halt("Snatch", "sol genoux hanches haut bascule squat tenue", MB, x=.46); halt("Hang Snatch|Hang Snatch - Below Knees", "genoux hanches haut bascule squat tenue", MB, x=.46)
 halt("Push Jerk|Power Jerk|Barbell Jerk", "epaules flexion tenue-basse tenue", MB, x=.28, tour=-42); halt("Split Jerk", "epaules flexion fente", MB, x=.28, tour=-50)
 SB = [S((0, H0, 0), 3, f_(.20), aD=("b", .03, -.085, .46, (-.7, -.3, .2), (0, 1, 0), (1, 0, 0))), S((0, .43, -.20), 25, f_(.22, 0, g=(-.45, 0, 1)), aD=("b", .42, -.17, .28, (-.2, -.5, .6), (0, 1, 0), (1, .1, 0)))]; ex("Snatch Balance", SB, MB, -44, 4)
 halt("Dumbbell Clean", "sol genoux hanches haut rotation reception epaules", HL, x=.27, lat=True); halt("Dumbbell Hang Power Clean", "genoux hanches haut rotation reception epaules", HL, x=.27, lat=True); halt("Dumbbell Clean and Press", "sol hanches haut rotation reception epaules tenue", HL, x=.25, lat=True)
-halt("Dumbbell Snatch", "sol hanches haut tenue-basse tenue", M_halteres(seul=D), x=.22, lat=True, une=D); halt("Kettlebell Clean", "sol hanches haut epaules", KE1, x=.22, lat=True, une=D); halt("Kettlebell Snatch", "sol hanches haut tenue", KE1, x=.22, lat=True, une=D)
-halt("Kettlebell Clean and Jerk", "sol hanches epaules flexion tenue", KE1, x=.22, lat=True, une=D); halt("Double Kettlebell Clean|Double Kettlebell Dead Clean", "sol hanches haut epaules", KE, x=.24, lat=True)
-halt("Double Kettlebell Jerk", "epaules flexion tenue-basse tenue", KE, x=.23, lat=True); halt("Double Kettlebell Split Jerk", "epaules flexion fente", KE, x=.23, lat=True, tour=-50); halt("Double Kettlebell Dead Split Snatch", "sol hanches haut fente", KE, x=.23, lat=True, tour=-50)
+halt("Dumbbell Snatch", "sol hanches haut bascule tenue-basse tenue", M_halteres(seul=G), x=.22, lat=True, une=G); halt("Kettlebell Clean", "sol hanches haut rotation epaules", KEG, x=.22, lat=True, une=G); halt("Kettlebell Snatch", "sol hanches haut bascule tenue", KEG, x=.22, lat=True, une=G)
+halt("Kettlebell Clean and Jerk", "sol hanches haut rotation epaules flexion tenue", KEG, x=.22, lat=True, une=G); halt("Double Kettlebell Clean|Double Kettlebell Dead Clean", "sol hanches haut rotation epaules", KE, x=.24, lat=True)
+halt("Double Kettlebell Jerk", "epaules flexion tenue-basse tenue", KE, x=.23, lat=True); halt("Double Kettlebell Split Jerk", "epaules flexion fente", KE, x=.23, lat=True, tour=-50); halt("Double Kettlebell Dead Split Snatch", "sol hanches haut bascule fente", KE, x=.23, lat=True, tour=-50)
 def M_buche(): return lambda f, d, m, p, q, E: (lambda c: (m.tube(c - GA * .52, c + GA * .52, .115, (150, 124, 92)), [m.disque(c + GA * s * k, GA, .19, .04, m.t["poids"]) for s in (-1, 1) for k in (.58, .63)]))((p.prise[D][0] + p.prise[G][0]) / 2 + p.dev * .03)
 halt("Log Clean and Press", "sol hanches reception epaules tenue", M_buche(), x=.20, lat=True)
 # ================================================================ marcher, courir, porter
@@ -61,10 +65,10 @@ def MAR(s, aD=(6, 6, 10), aG=None, t=3, pas=.26, x=.10, dy=0., bal=0, **k):
     return S(b, t, av(-1) if s > 0 else ar(-1), ar(1) if s > 0 else av(1), aD=aD, aG=aG, **k)
 def marche(noms, mat=None, tour=-34, pl=4, equip=None, **k): ex(noms, [MAR(1, **k), MAR(0, **k), MAR(-1, **k)], mat, tour, pl, equip)
 PEND = (3, 7, 4, 0, 0); marche("Walking Cardio|Walking", bal=22, aD=(4, 6, 14)); marche("Dumbbell Farmer Carry|Farmer's Walk|Farmer Walk", HL, aD=PEND)
-marche("Unilateral Farmer Walk", KE1, aD=PEND, aG=(4, 10, 10)); marche("Suitcase Carry", M_halteres(seul=D, r=.074), aD=PEND, aG=(4, 10, 10))
+marche("Unilateral Farmer Walk", KEG, aD=(4, 10, 10), aG=PEND); marche("Suitcase Carry", M_halteres(seul=G, r=.074), aD=(4, 10, 10), aG=PEND)
 def M_cadre_porte(): return lambda f, d, m, p, q, E: [((m if i == E["pres"] else f).tube(p.prise[i][0] - AVANT * .62 + V(0, -.02, 0), p.prise[i][0] + AVANT * .62 + V(0, -.02, 0), .042, (150, 124, 92))) for i in (D, G)] + [f.tube(p.prise[D][0] * .5 + p.prise[G][0] * .5 + V(-.30, -.02, z), p.prise[D][0] * .5 + p.prise[G][0] * .5 + V(.30, -.02, z), .036, (150, 124, 92)) for z in (-.56, .56)]
 marche("Timber Frame Carry", M_cadre_porte(), aD=(3, 10, 4, 0, 0), pas=.20); TOP = lambda x=.02: ("b", BR * .985, .0, x, (0, -1, .3), (0, 0, -1))
-marche("Dumbbell Single-Arm Overhead Carry", M_halteres(seul=D), aD=TOP(), aG=("b", -.52, .0, .05, (0, -1, .3), (0, 0, -1))); marche("Double Dumbbell Overhead Carry", HL, aD=TOP()); marche("Overhead Kettlebell Carry", KE1, aD=TOP(), aG=("b", -.52, .0, .05, (0, -1, .3), (0, 0, -1)))
+marche("Dumbbell Single-Arm Overhead Carry", M_halteres(seul=G), aG=TOP(), aD=("b", -.52, .0, .05, (0, -1, .3), (0, 0, -1))); marche("Double Dumbbell Overhead Carry", HL, aD=TOP()); marche("Overhead Kettlebell Carry", KEG, aG=TOP(), aD=("b", -.52, .0, .05, (0, -1, .3), (0, 0, -1)))
 marche("Sandbag Bear Hug Carry", M_coupe("sac"), aD=("b", -.22, .245, .02, (-.6, .1, .9), (0, -1, 0), (0, .1, -1)), t=-2)
 def M_sac_dos(): return lambda f, d, m, p, q, E: (f.coussin(p.J[1] - p.dos * .21 - p.dev * .185, p.lat, p.dos, p.dev, (.145, .215, .085), (92, 104, 84)), [m.tube(p.J[1] + p.lat * s * .115 + p.dos * .045 - p.dev * .03, p.J[1] + p.lat * s * .125 - p.dos * .20 + p.dev * .115, .015, (70, 78, 64)) for s in (-1, 1)])
 marche("Rucking", M_sac_dos(), aD=(4, 6, 14), bal=18, tour=-52); marche("Heel-to-Toe Walk", aD=(8, 38, 6), pas=.115, x=.02, tour=-46)
@@ -216,7 +220,7 @@ YP = lambda lean, yh=.045: yh + math.sqrt((BR * .985) ** 2 - lean ** 2)
 SOLG = M_support("tapis", z0=-1.55, z1=.30, l=.40); ex("Full Planche|Planche", [PLAN(YP(.30), .30, (0, 1, 1, 60))], SOLG, -66, 7, mains="ouvertes"); ex("Straddle Planche", [PLAN(YP(.24), .24, (0, 40, 1, 60))], SOLG, -50, 14, mains="ouvertes")
 ex("Lean Planche", [PL(h=NH), PL(.535, z=.21, h=NH)], SOLP, *PV, mains="ouvertes")
 ex("Frog Planche|Crow Pose", [S((0, .56, -.40), 104, (122, 24, 128, 40), aD=("m", -.22, .045, -.02, (-.5, .6, -1), (0, -1, 0), (.1, 0, 1)), tt=-34)], SOLG, -58, 7, mains="ouvertes")
-ex("Ring Tuck Planche", [S((0, 1.38, -TR), 88, (112, 3, 124, 40), aD=("m", -.23, 1.38 - .47, -.24, (-.5, .3, -1), (1, 0, 0), (0, -.6, 1)), tt=-24)], M_anneaux(2.45, .23), -60, 4)
+ex("Ring Tuck Planche", [S((0, 1.38, -TR), 88, (112, 3, 124, 40), aD=("m", -.23, 1.38 - .47, -.24, (-.5, .3, -1), (1, 0, 0)), tt=-24)], M_anneaux(2.45, .23), -60, 4)
 ex("Elbow Lever", [S((0, .355, -.30), 88, (0, 2, 1, 60), aD=("m", -.13, .045, -.02, (-.15, .1, -1), (0, -1, 0), (-1, 0, .1)), tt=-24)], SOLG, -62, 8, mains="ouvertes")
 def ATR(e=1., h=0., jD=(0, 1, 1, 62), jG=None, penche=0, mur=False, tete=False, x=.21):
     """L'équilibre : la tête en bas ; e = 1 : bras tendus ; h : descendu vers le sol."""
@@ -290,10 +294,10 @@ yo("Kneeling Lat Stretch|Puppy Pose", [ENF(0, 96, .92), ENF(-4, 118, .86)], M_su
 BCP = lambda t, a: GEN(a, t, MS(.15, .515, .60, (-.6, -.9, .2), (0, -1, 0)), tt=8); yo("Bench Child's Pose|Bench Lat Stretch", [BCP(66, -2), BCP(94, -18)], (lambda f, d, m, p, q, E: (f.coussin(V(0, .425, .72), GA, AVANT, HAUT, (.52, .145, .036)), [(f.tube(V(s * .40, .40, .72), V(s * .40, .04, .72), .026, f.t["cadre"]), f.tube(V(s * .40, .03, .56), V(s * .40, .03, .88), .026, f.t["cadre2"])) for s in (-1, 1)])), -58, 8)
 yo("Banded Lat Stretch", [S((0, .92, -.02), 40, f_(.13), aD=("m", -.09, 1.62, .55, (-.5, -.3, -.6), (.3, 0, 1), (0, .6, .8))), S((0, .84, -.34), 66, f_(.13), aD=("m", -.09, 1.42, .52, (-.5, -.3, -.6), (.3, 0, 1), (0, .4, .9)))], M_bande((0, 1.95, 1.30)), -60, 4, mains="poing")
 yo("Standing Side Lat Stretch", [DE(0, .12, aD=("b", .50, .02, -.02, (0, .2, 1)), aG=("b", .46, .03, .02, (0, .2, 1))), DE(0, .12, x=-.05, aD=("b", .50, .02, -.02, (0, .2, 1)), aG=("b", .46, .03, .02, (0, .2, 1)), tl=30)], None, 10, 3)
-CATV = lambda t, tt, y: S((0, .496, 0), t, (t, 3, 88, 62), aD=MS(.19, .045, .50), tt=tt); yo("Cat Cow|Cat Stretch", [CATV(74, 40, 0), CATV(88, -34, 0)], M_support("tapis", z0=-.68, z1=.95, l=.34), -60, 10)
+CATV = lambda t, tt, y: S((0, .496, 0), t, (t, 3, 88, 82), aD=MS(.19, .045, .50), tt=tt); yo("Cat Cow|Cat Stretch", [CATV(74, 40, 0), CATV(88, -34, 0)], M_support("tapis", z0=-.68, z1=.95, l=.34), -60, 10)
 yo("Corpse Pose", [Z(0, (2, 9, 2, 40), aD=(-3, 24, 5, 0, 90), tt=0), Z(0, (2, 10, 2, 44), aD=(-3, 26, 5, 0, 90), tt=1)], TPY, -52, 20)
 yo("Mountain Pose", [DE(0, .07, aD=(1, 9, 3, 0, 90)), DE(-1, .07, aD=(0, 11, 2, 0, 90), tt=-4)], None, -18, 4)
-def QPR(vr, aD, t=80, **k): return S((0, .496, 0), t, (t, 4, 88, 62), aD=aD, aG=("m", .19, .045, .50, (.45, .15, -1), (0, -1, 0), (-.08, 0, 1)), vr=vr, tt=-12, **k)
+def QPR(vr, aD, t=80, **k): return S((0, .496, 0), t, (t, 4, 88, 82), aD=aD, aG=("m", .19, .045, .50, (.45, .15, -1), (0, -1, 0), (-.08, 0, 1)), vr=vr, tt=-12, **k)
 yo("Kneeling Back Rotation Stretch", [QPR(26, TETE), QPR(-46, TETE)], M_support("tapis", z0=-.68, z1=.95, l=.34), 44, 10); yo("Thread the Needle|Thread the Needle Flow", [QPR(-44, ("b", -.02, .02, .52, (0, -.2, .3), (0, 1, 0))), QPR(34, ("m", .46, .06, .34, (-.6, .2, .4), (0, 1, 0), (1, 0, 0)), 96)], M_support("tapis", z0=-.68, z1=.95, l=.40), 40, 11)
 # ---------------------------------------------------------------- à plat ventre : le haut du dos
 VE = lambda aD, t=84, tt=-8: S((0, .115, 0), t, (t - 92, 4, 3, 45), aD=aD, tt=tt); AVT = lambda h, dv, x, n=(0, 1, 0): ("b", h, dv, x, (-.1, -.4, 1), n)
@@ -373,7 +377,7 @@ yo("Sphinx Pose", [S((0, .105, 0), 78, (-13, 3, 2, 45), aD=("m", -.18, .045, .66
 RP_ = lambda e=0, jG=None: (lambda s_, r_: S((0, .105 + JB * s_ * 1.0, -JB * r_), -(90 - math.degrees(math.asin(s_))), (0, 2, 2, 45), jG, aD=("m", -.20, .045, -(JB + TR) * r_ - .02, (-.5, .1, -1), (0, -1, 0), (-.2, 0, 1)), tt=4))((.575 - .105) / (TR + JB), math.sqrt(1 - ((.575 - .105) / (TR + JB)) ** 2)); LV = lambda z: M_support("tapis", z0=-1.62, z1=.22, l=.34)
 yo("Reverse Plank", [dict(RP_(), b=(0, .16, -.70), t=-40, jD=("p", -.09, .085, 0, (0, 1, .1), (0, .8, .6)), jG=("p", .09, .085, 0, (0, 1, .1), (0, .8, .6))), dict(RP_(), jD=("p", -.09, .085, 0, (0, 1, .1), (0, .2, 1)), jG=("p", .09, .085, 0, (0, 1, .1), (0, .2, 1)))], LV(0), -62, 9); yo("Pilates Leg Pull Back", [RP_(), RP_(0, (62, 2, 3, 45))], LV(0), -62, 9)
 yo("Reverse Tabletop Hold|Reverse Tabletop Hip Pulses", [CR(.38, -70), CR(.47, -81)], M_support("tapis", z0=-.90, z1=.80, l=.33), -62, 9)
-yo("Pilates Kneeling Side Kick", [S((0, .497, 0), 2, (2, -6, 88, 62), (-14, 70, 3, 40), aD=("m", -.50, .045, .02, (-.4, -.3, -1), (0, -1, 0), (-1, 0, .1)), aG=TETE, tl=-44), S((0, .497, 0), 2, (2, -6, 88, 62), (52, 64, 3, 10), aD=("m", -.50, .045, .02, (-.4, -.3, -1), (0, -1, 0), (-1, 0, .1)), aG=TETE, tl=-44)], M_support("tapis", z0=-.60, z1=.50, l=.62), 24, 9)
+yo("Pilates Kneeling Side Kick", [S((0, .497, 0), 2, (2, -6, 88, 82), (-14, 70, 3, 40), aD=("m", -.50, .045, .02, (-.4, -.3, -1), (0, -1, 0), (-1, 0, .1)), aG=TETE, tl=-44), S((0, .497, 0), 2, (2, -6, 88, 82), (52, 64, 3, 10), aD=("m", -.50, .045, .02, (-.4, -.3, -1), (0, -1, 0), (-1, 0, .1)), aG=TETE, tl=-44)], M_support("tapis", z0=-.60, z1=.50, l=.62), 24, 9)
 def COQ(ouvre): k = COT(HB0); k.update(b=(0, .32, .80), t=66, jD=(30, -9, 84, 62), jG=(30, -4 + ouvre, 84, 62)); return k
 yo("Side Plank Clamshell", [COQ(0), COQ(40)], M_support("tapis", z0=.10, z1=1.75, l=.40), -58, 11)
 HCH = lambda jD, jG=None, aG=("m", .62, 1.02, .05, (.5, -.6, -.4), (0, -1, 0), (.3, 0, 1)), t=2, **k: S((.03, H0 - .008, 0), t, jD, jG or ("p", .09, CH, 0, (0, 0, 1)), aD=("b", -.42, .05, .175, (.1, -.4, 1), (0, 0, -1), (-.7, .4, -.4)), aG=aG, **k)
@@ -407,7 +411,7 @@ yo("Roll Foot", [S((.03, H0 - .012, 0), 4, ("p", -.10, CH + .065, z, (-.1, .1, 1
 def M_porte(): return lambda f, d, m, p, q, E: ([f.boite(V(s * .47, 1.05, .10), GA, HAUT, AVANT, (.045, 1.05, .07), (206, 184, 150)) for s in (-1, 1)], f.boite(V(0, 2.14, .10), GA, HAUT, AVANT, (.515, .045, .07), (206, 184, 150)))
 POR = lambda z, t: S((0, H0 - .03, z), t, ("p", -.10, CH, .22, (0, .1, 1)), ("p", .11, CH, -.20, (.05, 0, 1)), aD=("m", -.43, 1.66, .03, (-1, -1.3, .1), (0, 0, 1), (0, 1, 0)), tt=-4); yo("Doorway Chest Stretch", [POR(-.06, 2), POR(.10, 4)], M_porte(), -28, 4)
 MU1 = lambda vr, h, x: S((0, H0 - .01, 0), 1, ("p", -.12, CH, .06, (0, 0, 1)), ("p", .12, CH, -.06, (0, 0, 1)), aD=("m", -.60, h, x, (-.4, -.6, .3), (-1, 0, 0), (0, .8, -.6)), vr=vr); yo("Bent Arm Chest Stretch", [MU1(6, 1.62, .06), MU1(34, 1.62, -.02)], lambda f, d, m, p, q, E: f.boite(V(-.66, 1.05, .02), GA, HAUT, AVANT, (.03, 1.05, .20), f.t["cadre"]), 26, 4)
-yo("Banded Chest Stretch", [DE(1, .13, aD=("b", -.10, -.05, .50, (-.3, -.3, .6), (0, 1, 0), None)), DE(-2, .13, aD=("b", -.08, -.30, .40, (-.3, -.2, .8), (0, 1, 0), None))], lambda f, d, m, p, q, E: (lambda a, b: f.tube(a, b, .0085, ROUGE, reflet=False))(p.prise[D][0], p.prise[G][0]), 22, 4, mains="poing"); yo("Standing Chest Opener|Standing Biceps Stretch", [DE(1, .13, aD=("b", -.50, -.12, -.03, (.1, -.5, 1), (0, 0, -1), (-1, -.1, 0))), DE(-2, .13, aD=("b", -.36, -.40, -.03, (.1, .1, 1), (0, 0, -1), (-.6, -.8, 0)), tt=-6)], None, -58, 4)
+yo("Banded Chest Stretch", [DE(1, .13, aD=("b", -.04, -.165, .49, (-.3, -.3, .6), (0, 1, 0), None)), DE(-2, .13, aD=("b", -.05, -.34, .40, (-.3, -.2, .8), (0, 1, 0), None))], lambda f, d, m, p, q, E: (lambda a, b: f.tube(a, b, .0085, ROUGE, reflet=False))(p.prise[D][0], p.prise[G][0]), 22, 4, mains="poing"); yo("Standing Chest Opener|Standing Biceps Stretch", [DE(1, .13, aD=("b", -.50, -.12, -.03, (.1, -.5, 1), (0, 0, -1), (-1, -.1, 0))), DE(-2, .13, aD=("b", -.36, -.40, -.03, (.1, .1, 1), (0, 0, -1), (-.6, -.8, 0)), tt=-6)], None, -58, 4)
 yo("Elbow Out Chest Stretch", [DE(1, .13, aD=("b", .10, .05, .14, (.1, .8, .8), (0, -.3, -.8), (.8, -.2, -.3))), DE(-2, .13, aD=("b", .10, -.03, .15, (.15, -.35, 1), (0, -.3, -.8), (.8, -.2, -.3)), tt=-4)], None, -30, 4); yo("Seated Chest Clam", [ASS(("b", .10, .05, .12, (.1, 1, .1), (0, -.3, -.8), (.8, -.2, -.3))), ASS(("b", .10, -.02, .15, (.15, -.3, 1), (0, -.3, -.8), (.8, -.2, -.3)))], TPM, -26, 14)
 yo("Bench Chest Stretch", [Z(0, pied(.36, .20), aD=(70, 34, 10, 0, 90), y=.565), Z(0, pied(.36, .20), aD=(-12, 84, 12, 0, 90), y=.565)], M_banc_plat(.46, -.80, .14), -52, 9)
 OBK = lambda aG, vr: S((0, .20, 0), 90, (82, 0, 86, 20), (82, 0, 86, 20), aD=(88, 2, 5, 0, 0), aG=aG, roule=90, vr=vr); yo("Open Book Stretch", [OBK((90, -14, 5, 0, 0), 0), OBK((60, 74, 5, 0, 0), 26), OBK((20, 96, 5, 0, 0), 62)], TPY, -46, 16)
@@ -455,7 +459,7 @@ def membres(p, c, bras=(None, None), jambes=(None, None)):
 def RENE(s, y=.105, ye=.640):
     n = NZ(ye); sol = ("m", -.20, y, n + .015, (-.45, .15, -1), (1, 0, 0), (0, -1, 0)); haut = ("m", -.245, ye - .15, n - .27, (-.35, 1, -.55), (1, 0, 0), (0, -1, 0)); return PL(ye, jD=(0, 12, .5, 6), aD=haut if s < 0 else sol, aG=miroir(haut if s > 0 else sol))
 revu("Renegade Row|Alternate Renegade Row", [RENE(-1), RENE(0), RENE(1)], tout(SOLP, M_halteres()), -52, 13); revu("Kettlebell Renegade Row", [RENE(s, .245, .775) for s in (-1, 0, 1)], tout(SOLP, M_kettles()), -52, 13)
-def BDR(q): y = .46; k = S((0, .496 + y, 0), 80, (80, 3, 88, 62), (-9, 2, 4, 40), aG=("m", .10, .045 + y, .52, (.45, .15, -1), (0, -1, 0), (-.08, 0, 1)), tt=-14); k["aD"] = ("m", -.24, .50, .47, (-.3, .5, -1), (1, 0, 0), (0, -1, 0)) if q == 0 else ("m", -.25, .87, .19, (-.35, 1, -.55), (1, 0, 0), (0, -1, 0)); return k
+def BDR(q): y = .46; k = S((0, .496 + y, 0), 80, (80, 3, 88, 82), (-9, 2, 4, 40), aG=("m", .10, .045 + y, .52, (.45, .15, -1), (0, -1, 0), (-.08, 0, 1)), tt=-14); k["aD"] = ("m", -.24, .50, .47, (-.3, .5, -1), (1, 0, 0), (0, -1, 0)) if q == 0 else ("m", -.25, .87, .19, (-.35, 1, -.55), (1, 0, 0), (0, -1, 0)); return k
 revu("Dumbbell Bird Dog Row", [BDR(0), BDR(1)], tout(M_banc_plat(.46, -.62, .74, .16), M_halteres(seul=D)), -62, 9)
 
 # ---- étirements
@@ -579,7 +583,7 @@ revu("Prone Y Raise", [VE((150, 24, 4, 0, 0), 87), VE((176, 26, 4, 0, 0), 79)], 
 
 # ---- kettlebells : fente et développé, une seule cloche
 RACK_ = ("b", -.10, .145, .105, (-.1, -1, .45), (-.35, 0, -1), (.75, .5, -.25)); HAUT_ = ("b", .535, .02, .20, (0, .2, 1), (0, 1, 0), (1, 0, 0)); HANCHE_ = ("b", -.42, .06, .18, (.1, -.4, 1), (0, 0, -1), (-.7, .4, -.4))
-def FEN(bas, pousse, z): return S((0, .505, 0), 3, (90, 4, 88, 0), (3, 3, 88, 62), aD=HANCHE_, aG=HAUT_ if pousse else RACK_) if bas else S((0, .905, z), 2, ("p", -.10, CH, z, (-.1, 0, 1)), aD=HANCHE_, aG=HAUT_ if pousse else RACK_)
+def FEN(bas, pousse, z): return S((0, .505, 0), 3, (90, 4, 88, 0), (3, 3, 88, 82), aD=HANCHE_, aG=HAUT_ if pousse else RACK_) if bas else S((0, .905, z), 2, ("p", -.10, CH, z, (-.1, 0, 1)), aD=HANCHE_, aG=HAUT_ if pousse else RACK_)
 revu("Kettlebell Lunge Press", [FEN(0, 0, -.42), FEN(1, 1, 0)], M_kettles(G), -44, 5, leve=(D, .10)); revu("Kettlebell Offset Reverse Lunge and Press", [FEN(0, 0, .42), FEN(1, 0, 0), FEN(1, 1, 0)], M_kettles(G), -44, 5, temps=[0, .6, 1], images=37)
 def _front_une(l, n):
     import regles; m = next(x for x in regles.ligne(None).values() if x[2].strip().lower() == "double kettlebell front squat"); g, t, tour, pl, k = regles.decrire(m)
