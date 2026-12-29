@@ -20,6 +20,9 @@ def loin_du_corps(im, v, p):
     for i, j in OS: cv2.line(g, J[i], J[j], 0, 1)
     cv2.circle(g, xy([p.tete])[0], int(.10 * v.e), 0, -1); [cv2.circle(g, x, 2, 0, -1) for M in p.M for x in xy(M)]
     k = (m & (cv2.distanceTransform(g, cv2.DIST_L2, 5) > .23 * v.e)).astype(np.uint8); return float(cv2.morphologyEx(k, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).sum() / v.e ** 2 * 1e4)
+def gris_lisse(im):
+    """La part du bonhomme remplie de gris uni : le nôtre est blanc à traits d'encre ; au-delà de 2 %, l'IA a changé de dessin, et souvent de personnage."""
+    a = im.astype(np.float32); m = np.abs(a - np.median(a[:12].reshape(-1, 3), 0)).max(2) > 18; g = a.mean(2); y = cv2.blur(g, (5, 5)); lisse = cv2.blur(g * g, (5, 5)) - y * y < 120; return float((m & lisse & (a.max(2) - a.min(2) < 26) & (g > 70) & (g < 222)).sum() / max(m.sum(), 1))
 def noter(images, v, poses):
     """images : ce que le modèle a dessiné ; v, poses : ce qui était demandé. -> l'écart moyen des articulations (cm), la pire, le contour blanc, la couleur qui change."""
     N = len(images); E = []; pire = (0, "")
@@ -31,7 +34,7 @@ def noter(images, v, poses):
             e = float(np.linalg.norm(q[k][:2] - w[k][:2]) / v.e * 100); E.append(e); pire = max(pire, (e, f"{NOMS[k]} image {t}"))
     coul = lambda im: float(((im[..., 0].astype(int) - im[..., 2]) > 60).mean()); c0, c1 = coul(images[0]), coul(images[-1])
     return dict(ecart=round(float(np.mean(E)), 1) if E else None, vus=len(E), pire=round(pire[0], 1), ou=pire[1], blanc=round(max(contour_blanc(images[t]) for t in (0, N // 2, N - 1)), 2), couleur=round(c1 / max(c0, 1e-4), 2), tetes=min(tetes(images[t], v.e) for t in (0, N // 2, N - 1)),
-                rouge=round(max(rouge(images[t]).sum() for t in (0, N // 2, N - 1)) / v.e ** 2 * 1e4), loin=round(float(np.median([loin_du_corps(images[t], v, poses[t]) for t in (0, N // 2, N - 1)]))))
+                rouge=round(max(rouge(images[t]).sum() for t in (0, N // 2, N - 1)) / v.e ** 2 * 1e4), loin=round(float(np.median([loin_du_corps(images[t], v, poses[t]) for t in (0, N // 2, N - 1)]))), gris=round(float(np.median([gris_lisse(images[t]) for t in (0, N // 2, N - 1)])), 3))
 def douteuse(n):
     """Ce qui cloche dans une note, ou rien."""
-    r = []; n["tetes"] > 1 and r.append(f"{n['tetes']} têtes"); n["vus"] < 24 and r.append("corps méconnaissable"); (n["ecart"] or 0) > 11 and r.append(f"geste à {n['ecart']} cm"); n["blanc"] > .10 and r.append("contour blanc"); not .3 < n["couleur"] < 4 and r.append("couleur qui change"); n.get("rouge", 99) < 60 and r.append("muscle sans couleur"); n.get("loin", 0) > 150 and r.append("objet en trop"); return ", ".join(r)
+    r = []; n["tetes"] > 1 and r.append(f"{n['tetes']} têtes"); n["vus"] < 24 and r.append("corps méconnaissable"); (n["ecart"] or 0) > 11 and r.append(f"geste à {n['ecart']} cm"); n["blanc"] > .10 and r.append("contour blanc"); not .3 < n["couleur"] < 4 and r.append("couleur qui change"); n.get("rouge", 99) < 60 and r.append("muscle sans couleur"); n.get("loin", 0) > 150 and r.append("objet en trop"); n.get("gris", 0) > .02 and r.append("autre dessin"); return ", ".join(r)
