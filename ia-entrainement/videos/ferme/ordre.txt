@@ -1,3 +1,6 @@
+sw-extension-triceps-a-un-haltere-debout graine=8
+e384 graine=5
+sw-extension-des-triceps-assis-a-la-barre-ez graine=5
 sw-presse-a-cuisses-avec-ceinture graine=5
 sw-extension-triceps-a-un-haltere-debout graine=5
 sw-haussement-d-x27-epaules-a-la-smith-machine graine=5
