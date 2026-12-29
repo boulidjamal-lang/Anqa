@@ -595,3 +595,6 @@ def PRON(t0, t1): return [S((0, .112, 0), 88, (-2, 3, 3, 45), aD=("m", -.19, .16
 revu("Dumbbell Lying Pronation", PRON(100, 8), tout(M_support("tapis", z0=-1.02, z1=1.28, l=.36), M_halteres()), -58, 14); revu("One-Arm Dumbbell Supination", PRON(8, 100), tout(M_support("tapis", z0=-1.02, z1=1.28, l=.36), M_halteres()), -58, 14)
 pareil("Landmine Press", "One-Arm Landmine Half Kneeling Shoulder Press")
 revu("Dumbbell Lying Supination", [COTE_((0, -4, 90, -62, 0), y=.655), COTE_((0, -4, 90, 58, 0), y=.655)], tout(M_banc_plat(.46, -1.0, .75, .17), M_HG), -62, 9, vue="face")
+# ---- couché à plat ventre, les bras devant : vu d'un peu plus de face et de haut, l'image est moins étirée
+for no_, a_, z_ in (("Dumbbell Lying Pronation", 100, 8), ("One-Arm Dumbbell Supination", 8, 100)): revu(no_, PRON(a_, z_), tout(M_support("tapis", z0=-1.02, z1=1.28, l=.36), M_halteres()), -30, 24)
+BOS = lambda r, tl: Z(r, pied(.52, .17), aD=("b", -.02, .155, .055, (-.8, -.5, .5), (0, .3, -1), (.9, .2, 0)), y=.315, tl=tl, tt=20); revu("Bosu Ball Cable Crunch With Side Bends", [BOS(-6, 0), BOS(30, 0), BOS(30, -20)], tout(M_bosu(), M_poulie((0, .30, -1.45), "corde")), -58, 12)

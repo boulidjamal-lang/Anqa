@@ -71,7 +71,7 @@ def M_banc_ventre(incl=35.):
     return x
 def M_barre(r=.135, x0=.56, demi=.70, ou="fmd", ez=False):
     """ou : les calques du côté loin, d'entre les mains, du côté proche (« m » devant lui, « f » derrière, « d » devant tout)."""
-    def x(f, d, m, p, q, E): k = dict(f=f, d=d, m=m); barre_libre(p, E, k[ou[0]], k[ou[1]], k[ou[2]], ((x0, r), (x0 + .044, r)) if r > .12 else ((x0, r), (x0 + .040, r)), demi, .040 if r > .12 else .034)
+    def x(f, d, m, p, q, E): k = dict(f=f, d=d, m=m); barre_libre(p, E, k[ou[0]], k[ou[1]], k[ou[2]], ((x0, r), (x0 + .044, r)) if r > .12 else ((x0, r), (x0 + .040, r)), demi, .040 if r > .12 else .034, devant=ou == "ffd")
     return x
 def M_halteres(cache=False, r=.064, seul=None):
     def x(f, d, m, p, q, E):

@@ -404,7 +404,7 @@ def _(l, n):
     e = l[5]
     if re.search("dip|inverted|kelso", n): return (g_rowing("ventre:35", .22, "neutre", (.17, .165)) if False else _kelso(), tout(M_banc_ventre(35), M_halteres()), -122, 7, {}) if "kelso" in n else None
     s = "seated" in n; der = "behind" in n; bar = e in ("barre", "machine") and not re.search("trap bar", n) or n == "low-cable shrug" or n == "cable shrug"; g = g_hausse("assis:0" if s else "debout:3", .27, "barre" if bar else "halt", der)
-    t = M_barre(.205, .53, .68, "ffm") if e == "barre" and "trap" not in n and "landmine" not in n else M_trap() if "trap" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else tout(M_smith(), M_barre(.205, .53, .68, "ffm")) if "smith" in n else _devant_lui(M_poulie((0, .12, .55), "barre", demi=.34)) if e == "poulie" else M_epaules_mollets() if "calf-machine" in n else M_leviers_bas() if e == "machine" else M_barre(.205, .53, .68)
+    t = M_barre(.205, .53, .68, "ffd") if e == "barre" and "trap" not in n and "landmine" not in n else M_trap() if "trap" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else tout(M_smith(), M_barre(.205, .53, .68, "ffd")) if "smith" in n else _devant_lui(M_poulie((0, .12, .55), "barre", demi=.34)) if e == "poulie" else M_epaules_mollets() if "calf-machine" in n else M_leviers_bas() if e == "machine" else M_barre(.205, .53, .68)
     if der: t = _derriere(t)
     return g, tout(M_banc_plat(.42, -.28, .26, .17) if s else None, t), 150 if not s else -128, 5, dict(buste=not s and "smith" not in n)
 def M_epaules_mollets():
@@ -438,7 +438,7 @@ def M_leviers_bas():
     return x
 @regle(r"rear delt (row|rows)|high row$", "epaules")
 def _(l, n):
-    e = l[5]; t = M_barre(.135, .56, .70, "ffm") if e == "barre" else M_halteres() if e == "haltere" else M_poulie((0, .30, .95), "corde")
+    e = l[5]; t = M_barre(.135, .56, .70, "ffd") if e == "barre" else M_halteres() if e == "haltere" else M_poulie((0, .30, .95), "corde")
     return g_rowing("penche:68" if "seated" not in n else "penche-assis:64", .34, "pro", (.36, .16), coude=1.3), tout(M_banc_plat(.42, -.28, .26, .17) if "seated" in n else None, t), -122, 9, {}
 @regle(r"reverse fl(y|ye|yes)|rear (delt|lateral)|bent[- ]over.*(lateral|raise|side)|rear-delt|low-pulley side|\bt raise|rear delt fly", "epaules dos")
 def _(l, n):
@@ -449,7 +449,7 @@ def _(l, n):
     if e == "poids_corps" and "prone" in n: return None
     g = g_leve(post, (.10, -.28, .95) if post != "penche:74" else (.06, -.22, .97), (1, .06, .04), (-1, 0, 0), (0, 0, 1), une=u, ou="hanche", alterne=alt, l=.96, coude0=(.3, .2, -.9), coude1=(0, 0, -1))
     if e == "poulie": P0 = [(.85, .22, .28), (-.85, .22, .28)] if post != "debout" else None; t = M_poulie(P0, "etrier", une=u)
-    else: t = M_halteres(seul=u) if e == "haltere" else M_barre(.11, .44, .56, "ffm") if e == "barre" else None
+    else: t = M_halteres(seul=u) if e == "haltere" else M_barre(.11, .44, .56, "ffd") if e == "barre" else None
     if e == "poulie" and re.search("cable rear delt fly|cable reverse flye|one-arm cable rear", n): g = g_leve("debout:0", (-.45, .02, .90), (1, 0, .05), (-1, 0, 0), (-1, 0, 0), une=u, l=.95, coude0=(.8, -.4, 0), coude1=(0, -.4, -.8)); return g, M_poulie([(.95, 1.55, .35), (-.95, 1.55, .35)], "etrier", une=u), 150, 4, dict(buste=True)
     return g, tout(b, t), -124, 12, {}
 @regle(r"y[- ]?raise|y raise|y press|trap y", "epaules trapezes dos")
@@ -593,7 +593,7 @@ def _(l, n):
     if re.search("chest[- ]supported|incline|seal|bench pull", n):
         flat = "seal" in n; i = 0 if flat else 35; m = .40 if "wide" in n else .22 if neu or e == "haltere" and "wide" not in n else .29; pr = "neutre" if neu or (e == "haltere" and "wide" not in n) else "pro"
         if e == "machine": return g_rowing_machine(u), M_rowing_machine(u), -122, 6, {}
-        return g_rowing(f"ventre:{i}", m, pr, (.16, .13), une=u, coude=.9 if m > .35 else .35), tout(M_banc_ventre(i), M_barre(.165, .54, .68, "ffm") if e == "barre" else M_halteres(seul=u)), -118, 8, {}
+        return g_rowing(f"ventre:{i}", m, pr, (.16, .13), une=u, coude=.9 if m > .35 else .35), tout(M_banc_ventre(i), M_barre(.165, .54, .68, "ffd") if e == "barre" else M_halteres(seul=u)), -118, 8, {}
     if e == "machine" and "smith" not in n: hr = "high" in n; return g_rowing_machine(u, haut=hr, bas="low" in n), M_rowing_machine(u, hr), -122, 6, {}
     if e == "poulie":
         if re.search("high", n) and re.search("kneel|high row|pulley", n): k = "kneeling" in n; return g_tirage("genoux" if k else "assis", .20 if u is not None or neu else .30, "neutre" if u is not None else "pro", u, y1=None, z=(.42, .12), penche=(4, -10)), tout(None if k else M_banc_plat(.42, -.28, .26, .17), M_poulie((0 if u is None else .2, 1.95, 1.05), "etrier" if u is not None else "barre", une=u, demi=.30)), -140 if u is not None else -122, 5, {}
@@ -604,7 +604,7 @@ def _(l, n):
     if "sled" in n: return None
     m = .40 if "wide" in n else .24 if sup else .29; deg = 68 if "pendlay" in n else 34 if "yates" in n else 52; pr = "sup" if sup else "pro"
     if e in ("haltere", "kettlebell", "elastique"): pr = "neutre" if e != "elastique" or True else pr; m = .22
-    t = tout(M_smith() if "smith" in n else None, M_barre(.205 if "pendlay" in n else .165, .54, .68, "ffm")) if e in ("barre", "machine") else M_halteres(seul=u) if e == "haltere" else M_kettles(u) if e == "kettlebell" else M_bande(sous=True)
+    t = tout(M_smith() if "smith" in n else None, M_barre(.205 if "pendlay" in n else .165, .54, .68, "ffd")) if e in ("barre", "machine") else M_halteres(seul=u) if e == "haltere" else M_kettles(u) if e == "kettlebell" else M_bande(sous=True)
     return g_rowing(f"penche:{deg}", m, pr, (.17, .165), une=u, coude=.9 if m > .35 else .45 if pr != "neutre" else .25), t, -116, 8, {}
 def g_rowing_assis2(m, prise, dep=10):
     def g(c, q):

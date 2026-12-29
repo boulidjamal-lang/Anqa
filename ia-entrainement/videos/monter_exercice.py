@@ -57,6 +57,10 @@ def autour(p,pt,m,H,L,large):
     S=[(J[a],J[b],(R if large else juste)*m) for (a,b),R,juste in CHAIR]+[(pt(t),pt(t),(.21 if large else .27)*m)]+[(pt(M.mean(0)),pt(M.mean(0)),(.12 if large else .09)*m) for M in p.M]
     for a,b,R in S: u=b-a; k=np.clip(((xx-a[0])*u[0]+(yy-a[1])*u[1])/max(float(u@u),1e-6),0,1); ok|=(xx-a[0]-k*u[0])**2+(yy-a[1]-k*u[1])**2<R*R
     return cv2.resize(ok.astype(np.float32),(yy.shape[1]*r,yy.shape[0]*r),interpolation=cv2.INTER_LINEAR)[:H,:L]
+def sans_fils(al,g,m):
+    """Des filets ou des gouttes que le modèle laisse sous lui (les pieds d'un tabouret) : ce qui est fin, et hors de sa chair (g), s'en va."""
+    r=max(2,int(.015*m)); k=lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*n+1,2*n+1)); plein=cv2.dilate(cv2.morphologyEx((al>.5).astype(np.uint8),cv2.MORPH_OPEN,k(r)),k(r//2+3))
+    fil=(al>.02)&(plein==0)&(g<.5); return np.where(fil,0,al)
 def sans_objet(lui,poses,pt,m,H,L):
     """Un tabouret, une caisse que le modèle a glissés sous lui : si, sur la moitié des images, son dessin s'étend loin de ses os, on coupe tout ce qui en est loin, et ce qui touche sa peau sans être de ses couleurs."""
     loin=[]
@@ -132,7 +136,7 @@ def monter(nom):
     A=np.array([[k/4,0,(-v.ox)/v.e*m-x0*m],[0,k/4,y1*m-v.oy/v.e*m]],np.float32); lui=[]
     for g in grandes:
         z=cv2.warpAffine(g,A,(L,H),flags=cv2.INTER_AREA if k<4 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT,borderValue=tuple(float(x) for x in fond)); c_,al_=detourer(z,fond); lui.append((c_,sans_taches(al_)))
-    lui=sans_objet(lui,poses,pt,m,H,L)
+    lui=[(c_,sans_taches(sans_fils(al_,autour(p,pt,m,H,L,True),m))) for (c_,al_),p in zip(sans_objet(lui,poses,pt,m,H,L),poses)]
     yy,xx=np.mgrid[0:H,0:L].astype(np.float32); bas=np.clip((H-1-yy)/(mt.FONDU.get(nom,.15)*m),0,1) if coupe else 1.; bord=np.clip(np.minimum(xx,L-1-xx)/(.05*m),0,1)*np.clip(yy/(.05*m),0,1); bas=bas*bas*(3-2*bas) if coupe else 1.
     E0={"pres":0 if prof(np.array([-.3,1,0]))>prof(np.array([.3,1,0])) else 1}; tv=e.get("vignette",N-1)
     droit=lambda x: np.where(x[...,3:]>0,x[...,:3]/np.maximum(x[...,3:]/255,1e-3),0) if PREMUL else x[...,:3]

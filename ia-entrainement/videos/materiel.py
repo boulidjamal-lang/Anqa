@@ -174,14 +174,14 @@ def tirage_une_main(f, d, m, p, q, E):
     f.tube(V(0, .07, 1.36), V(0, .07, -.20), .032, f.t["cadre2"]); pieds(f, (-.12,), .34); f.boite(V(0, .39, .93), GA, unit(V(0, .92, .38)), unit(V(0, .38, -.92)), (.27, .17, .012), f.t["cadre"]); f.tube(V(0, .09, .98), V(0, .34, .95), .026, f.t["cadre"]); f.coussin(V(0, .385, .10), GA, AVANT, HAUT, (.155, .34, .038))
 
 # ---------------------------------------------------------------- barres, haltères, tapis
-def barre_libre(p, E, loin, milieu, pres, disques=((.545, .21), (.592, .21)), demi=.70, ep=.040):
-    """Une barre chargée dans les deux poings : le côté loin de l'œil, entre les mains, le côté proche, chacun sur son calque."""
+def barre_libre(p, E, loin, milieu, pres, disques=((.545, .21), (.592, .21)), demi=.70, ep=.040, devant=False):
+    """Une barre chargée dans les deux poings : le côté loin de l'œil, entre les mains, le côté proche, chacun sur son calque. `devant` : le côté proche passe devant la main (vue de trois quarts dos : le disque la cache)."""
     g0, g1 = p.prise[D][0], p.prise[G][0]; u = unit(g1 - g0); c = (g0 + g1) / 2; l = np.linalg.norm(g1 - g0) / 2; u = p.lat * np.sign(u @ p.lat) if l < .21 and getattr(p, "lat", None) is not None and abs(u @ p.lat) > .8 else u      # mains serrées : la barre reste droite, même si un poing dessiné est un peu plus haut
     r = .0140; a = milieu.t["acier"]; s = -1 if E["pres"] == D else 1
-    def cote(t, o):      # o : vers le dehors ; la face visible des disques est celle du dehors si elle regarde l'œil
-        ext = [lambda: t.tube(c + o * (disques[0][0] - .03), c + o * demi, .020, a)]; x = [(lambda q: (lambda: t.disque(c + o * q[0], o, q[1], ep, t.t["poids"], trou=False)))(q) for q in disques]; inte = [lambda: t.tube(c + o * l * .9, c + o * (disques[0][0] - .02), r, a, bouts=False), lambda: t.tube(c + o * (disques[0][0] - .045), c + o * (disques[0][0] - .02), .026, a)]
+    def cote(t, o, main=.0):      # o : vers le dehors ; la face visible des disques est celle du dehors si elle regarde l'œil
+        ext = [lambda: t.tube(c + o * (disques[0][0] - .03), c + o * demi, .020, a)]; x = [(lambda q: (lambda: t.disque(c + o * q[0], o, q[1], ep, t.t["poids"], trou=False)))(q) for q in disques]; inte = [lambda: t.tube(c + o * (l + main if main else l * .9), c + o * (disques[0][0] - .02), r, a, bouts=False), lambda: t.tube(c + o * (disques[0][0] - .045), c + o * (disques[0][0] - .02), .026, a)]
         for z in (inte + x + [lambda: t.tube(c + o * (disques[-1][0] + ep / 2), c + o * demi, .020, a)] if t.prof(c + o) > t.prof(c) else ext + x[::-1] + inte): z()
-    cote(loin, -u * s); milieu.tube(c - u * l, c + u * l, r, a, bouts=False); cote(pres, u * s)
+    cote(loin, -u * s); milieu.tube(c - u * l, c + u * l, r, a, bouts=False); milieu.tube(c + u * s * l, c + u * s * (l + .06), r, a, bouts=False) if devant else None; cote(pres, u * s, .058 if devant else .0)
 def haltere(prise, m, d, r=.064):
     """Un haltère dans un poing : le bout tourné vers l'œil passe devant la main (d), l'autre derrière (m)."""
     g, l, a, n = prise; l = l if m.prof(g + l) > m.prof(g) else -l; P = m.t["poids"]
