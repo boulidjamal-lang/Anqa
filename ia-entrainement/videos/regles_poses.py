@@ -589,3 +589,4 @@ def _scapula(l, n):
         p = g(c, 0); i = min((D, G), key=lambda j: p.prise[j][0][1]); p.J[2 + 3 * i] = p.J[2 + 3 * i] + HAUT * mel(-.035, .060, q) - unit(p.dos) * .0; b = [None, None]; b[i] = (p.J[2 + 3 * i] + BAS * L_(c) * .985, AVANT * -1 + BAS * .2, p.prise[i][3], BAS); return membres(p, c, bras=b)
     return h, t, tour, pl, k
 R.insert(0, (re.compile("^one-arm dumbbell bent over scapula row$"), None, None, _scapula))
+revu("Dumbbell Side Bridge", [COT(.185), COT(HB0 + .03)], tout(SOLC, M_halteres(seul=G)), -66, 9)

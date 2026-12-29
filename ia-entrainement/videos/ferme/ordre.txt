@@ -1,3 +1,5 @@
+sw-pont-lateral-avec-halteres v=5
+sw-elevation-des-mollets-a-la-machine v=2
 e300 graine=5
 sw-ecarte-a-la-poulie-haute-vers-basse-a-un-bras v=2
 sw-ecartes-a-la-poulie v=4
@@ -38,7 +40,6 @@ sw-presse-a-cuisses-avec-ceinture graine=5
 sw-extension-triceps-a-un-haltere-debout graine=5
 sw-extension-des-triceps-allonge-a-la-barre-ez graine=5
 sw-souleve-de-terre-sumo-avec-deux-halteres graine=5
-sw-pont-lateral-avec-halteres graine=8
 e108 graine=5
 e201 graine=5
 planche v=5
@@ -47,7 +48,6 @@ e151 graine=5
 sw-abduction-de-la-hanche-a-la-poulie graine=8
 e1157 graine=5
 sw-extension-des-triceps-a-la-poulie-inclinee
-sw-pont-lateral-avec-halteres
 e239
 sw-curl-haltere-a-un-bras-en-prise-neutre
 e323
@@ -110,7 +110,6 @@ sw-elevation-frontale-a-la-poulie
 e31
 sw-souleve-de-terre-a-partir-de-blocs
 e329
-sw-elevation-des-mollets-a-la-machine
 sw-developpe-debout-a-la-poulie-pour-les-pectoraux
 sw-squat-anderson
 sw-haussements-d-x27-epaules-avec-halteres-en-position-assise

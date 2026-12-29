@@ -404,9 +404,16 @@ def _(l, n):
     e = l[5]
     if re.search("dip|inverted|kelso", n): return (g_rowing("ventre:35", .22, "neutre", (.17, .165)) if False else _kelso(), tout(M_banc_ventre(35), M_halteres()), -122, 7, {}) if "kelso" in n else None
     s = "seated" in n; der = "behind" in n; bar = e in ("barre", "machine") and not re.search("trap bar", n) or n == "low-cable shrug" or n == "cable shrug"; g = g_hausse("assis:0" if s else "debout:3", .27, "barre" if bar else "halt", der)
-    t = M_barre(.205, .53, .68, "ffm") if e == "barre" and "trap" not in n and "landmine" not in n else M_trap() if "trap" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else tout(M_smith(), M_barre(.205, .53, .68, "ffm")) if "smith" in n else _devant_lui(M_poulie((0, .12, .55), "barre", demi=.34)) if e == "poulie" else M_leviers_bas() if e == "machine" else M_barre(.205, .53, .68)
+    t = M_barre(.205, .53, .68, "ffm") if e == "barre" and "trap" not in n and "landmine" not in n else M_trap() if "trap" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else tout(M_smith(), M_barre(.205, .53, .68, "ffm")) if "smith" in n else _devant_lui(M_poulie((0, .12, .55), "barre", demi=.34)) if e == "poulie" else M_epaules_mollets() if "calf-machine" in n else M_leviers_bas() if e == "machine" else M_barre(.205, .53, .68)
     if der: t = _derriere(t)
     return g, tout(M_banc_plat(.42, -.28, .26, .17) if s else None, t), 150 if not s else -128, 5, dict(buste=not s and "smith" not in n)
+def M_epaules_mollets():
+    """La machine à mollets, pour hausser les épaules : ses coussins posés dessus montent avec elles."""
+    def x(f, d, m, p, q, E):
+        e = [p.J[2 + 3 * i] for i in (D, G)]; h = (e[0] + e[1]) / 2
+        for i, s in ((D, -1), (G, 1)): m.coussin(e[i] + V(-s * .020, .092, .01), GA, AVANT, HAUT, (.062, .115, .032)); f.tube(e[i] + V(-s * .035, .125, .10), V(s * .10, h[1] + .16, .42), .022, f.t["cadre"])
+        f.tube(V(-.12, h[1] + .16, .42), V(.12, h[1] + .16, .42), .024, f.t["cadre"]); colonne(f, 0, .62, h[1] - 1.36, haut=2.0)
+    return x
 def _devant_lui(t):
     """Vu de dos, ce qu'il tient devant lui passe derrière son corps."""
     return lambda f, d, m, p, q, E: t(f, f, f, p, q, E)
