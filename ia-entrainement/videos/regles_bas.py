@@ -154,7 +154,7 @@ def _(l, n):
     if "belt" in n: t = "poignees"
     if re.search("trx|suspension", n): t = "sangles"
     if "jefferson" in n: return g_souleve(.30, .05, .60, -.08, 14, (.02, .02), 1.0, "neutre"), (lambda f, d, m, p, q, E: (lambda c: barre_libre(__import__("exos").Pose(p.J, p.M, [(c + V(0, 0, -.12), AVANT, BAS, GA), (c + V(0, 0, .12), AVANT, BAS, GA)]), E, m, m, d, ((.50, .205), (.546, .205)), .66))((p.prise[D][0] + p.prise[G][0]) / 2)), 40, 5, {}
-    if "kneeling" in n: return g_squat_genoux("jump" in n), M_barre_dos() if e == "barre" else None, -48 if e == "barre" else -58, 5, {}
+    if "kneeling" in n: return g_squat_genoux("jump" in n), tout(M_smith() if "smith" in n else None, M_barre_dos()) if e in ("barre", "machine") else None, -48 if e in ("barre", "machine") else -58, 5, {}
     if sumo: k.update(e=.36, fond=1.0, pointes=1.0); t = "entre" if e in ("haltere", "kettlebell") or "stepbox" in n else t; k.update(penche=20, recul=.14)
     if "wide" in n: k.update(e=.32, pointes=.8)
     if "narrow" in n or "cyclist" in n: k.update(e=.10, pointes=.2)
@@ -318,7 +318,7 @@ def M_curl_debout():
 @regle(r"hip thrust|glute bridge|butt lift|bridge$|hip lift|glute drive|hip raise$|hip extension with bands|frog pump|glute bridge.*(walkout|march)|bridge on bench|stability ball hip bridge", "fessiers quadriceps abdos ischios")
 def _(l, n):
     e = l[5]; u = re.search("single", n); banc = re.search("thrust|on bench", n) and "kneeling" not in n
-    if "kneeling" in n: return g_squat_genoux(), (M_barre_dos() if e in ("barre", "machine") else (lambda f, d, m, p, q, E: m.tube((p.J[8] + p.J[11]) / 2 + p.dev * .10, V(0, .5, -1.05), .010, ROUGE, reflet=False))), -134 if e in ("barre", "machine") else -108, 5, {}
+    if "kneeling" in n: return g_squat_genoux(), (tout(M_smith() if "smith" in n else None, M_barre_dos()) if e in ("barre", "machine") else (lambda f, d, m, p, q, E: m.tube((p.J[8] + p.J[11]) / 2 + p.dev * .10, V(0, .5, -1.05), .010, ROUGE, reflet=False))), -134 if e in ("barre", "machine") else -108, 5, {}
     if "side plank" in n or "bent-knee" in n: return None
     ch = M_hanches("barre" if e == "barre" or "smith" in n else "haltere" if e == "haltere" else "kettle" if e == "kettlebell" else "bande" if e == "elastique" else "disque" if "weighted" in n else None)
     if banc or e == "machine": return (X_.hip_thrust if e in ("barre", "machine") else g_pont(True, bool(u))), tout(M_banc_travers(), M_smith_hanches() if "smith" in n else M_machine_hanches() if e == "machine" else None, ch if "smith" in n or e != "machine" else None), -97, 2, {}

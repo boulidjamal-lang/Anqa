@@ -115,11 +115,11 @@ def _col(f, P, c, haut):
     if P[1] > 1.7: colonne(f, P[0], z + s * .40, c, haut=P[1] + .09); f.tube(V(P[0], P[1] + .09, z + s * .40), V(P[0], P[1] + .09, z - s * .02), .030, f.t["cadre"])
     else: colonne(f, P[0], z + s * .28, c, haut=haut); f.tube(V(P[0], P[1], z + s * .26), P, .020, f.t["cadre2"])
     poulie(f, P)
-def M_bande(P0=None, sous=False, r=.0068, devant=True):
+def M_bande(P0=None, sous=False, r=.0068, devant=True, une=None):
     """Un élastique : du point P0 (ou de sous les pieds) aux mains."""
     def x(f, d, m, p, q, E):
         T = m if devant else f; C = (196, 92, 74)
-        for i in (D, G):
+        for i in ((D, G) if une is None else (une,)):
             g, l, a, n = p.prise[i]; o = (p.J[10 + 3 * i] + V(0, -.075, .06)) if sous else np.array(P0[i] if np.ndim(P0) == 2 else P0, float); T.tube(o, g - l * .045, r, C, reflet=False); T.tube(g - l * .05, g + l * .05, r * 1.2, C, reflet=False)
     return x
 def M_smith(z=None):
@@ -142,7 +142,7 @@ def cadrer(nom, mat):
     """Le bonhomme en entier, et le matériel autour jusqu'à trois quarts de mètre."""
     e = EXOS[nom]; c = _corps(); v = X_.Vue(e, c); x0, x1, y0, y1 = v.cadre; x0, x1, y0, y1 = x0 + .04, x1 - .04, y0 + .01, y1 + .04; m = 60.; L = 300; pt = lambda P: (lambda a: np.array([(a[0] - v.ox) / v.e * m + L / 2, L / 2 - ((v.oy - a[1]) / v.e - v.cy) * m]))(v.voir(P)[0]); prof = lambda P: float(v.profondeur(P)[0]); E = {"pres": 0 if prof(V(-.3, 1, 0)) > prof(V(.3, 1, 0)) else 1}
     B = []
-    for q in (0, .5, 1):
+    for q in (0, .17, .33, .5, .67, .83, 1):
         T = [mt.Toile(L, L, pt, prof, m, mt.TEINTES) for _ in range(3)]; mat(*T, e["geste"](c, q), q, E); a = np.maximum.reduce([t.image()[..., 3] for t in T]) > 60; ys, xs = np.where(a)
         if len(ys): B.append(((xs.min() - L / 2) / m, (xs.max() + 1 - L / 2) / m, v.cy + (L / 2 - ys.max() - 1) / m, v.cy + (L / 2 - ys.min()) / m))
     if B: B = np.array(B); mx, my = e.get("loin", .72), .60; x0, x1, y0, y1 = max(min(x0, B[:, 0].min() - .06), x0 - mx), min(max(x1, B[:, 1].max() + .06), x1 + mx), max(min(y0, B[:, 2].min() - .05), y0 - my), min(max(y1, B[:, 3].max() + .05), y1 + my)

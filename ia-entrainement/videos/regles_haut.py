@@ -253,7 +253,7 @@ def _outil_curl(l, n, u, mx=.235):
     if e == "barre": return M_barre(.110, max(mx + .20, .40), max(mx + .32, .52)), "pro" if inv else "sup", mx
     if e in ("haltere",): return M_halteres(True, seul=u), "marteau" if "hammer" in n else "pro" if "reverse" in n else "sup", None
     if e == "kettlebell": return M_kettles(u, cache=True), "sup", None
-    if e == "elastique": return M_bande(sous=True), "marteau" if "hammer" in n else "sup", None
+    if e == "elastique": return M_bande(sous=True, une=u), "marteau" if "hammer" in n else "sup", None
     return None, "sup", mx
 @regle(r"wrist (curl|roll|roller)|finger curl|forearm curl|wrist twist|reverse wrist", "avant_bras")
 def _(l, n):
@@ -521,8 +521,8 @@ def _(l, n):
     if not k and u is None and not neu and not nq and e != "elastique": 
         if e == "machine": return g, M_tirage_machine(), 150, 4, {}
         if not sup: return X_.tirage_vertical, mt.tirage_vertical, 152, 3, {}
-    if k or e == "elastique": P0 = (0, 2.16, .30); t = M_bande(P0) if e == "elastique" else M_poulie(P0 if u is None else (.2, 2.16, .30), "etrier" if u is not None else "v" if close else "barre", une=u, demi=.44 if m > .3 else .28); return g, t, 148, 4, {}
-    return g, M_tirage_assis("etrier" if u is not None else "v" if m < .1 else "barre", u, m), 148, 4, {}
+    if k or e == "elastique": P0 = (0, 2.16, .30); t = M_bande(P0, une=u) if e == "elastique" else M_poulie(P0 if u is None else (.2, 2.16, .30), "etrier" if u is not None else "v" if close else "barre", une=u, demi=.44 if m > .3 else .28); return g, t if u is not None or e == "elastique" else _devant_lui(t), 148 if u is None else -132, 4, {}      # à un bras : du côté du bras qui tire, sinon l'avant-bras passe sur le dos
+    return g, M_tirage_assis("etrier" if u is not None else "v" if m < .1 else "barre", u, m), 148 if u is None else -132, 4, {}
 def M_tirage_assis(prise, une, m):
     """La machine du tirage vertical : la poulie en haut, le siège, le coussin sur les cuisses."""
     def x(f, d, mm, p, q, E):

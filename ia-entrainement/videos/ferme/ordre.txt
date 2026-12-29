@@ -1,4 +1,5 @@
-sw-tirage-a-la-poulie-unilateral-en-demi-genou graine=5
+sw-tirage-a-la-poulie-unilateral-en-demi-genou v=2
+sw-crunch-abdominal-assis-a-la-cable graine=5 v=2
 sw-curl-ischio-jambier-unilateral-couche graine=5
 sw-curl-marteau-incline-avec-halteres graine=5
 sw-extension-des-triceps-a-la-poulie-haute graine=5

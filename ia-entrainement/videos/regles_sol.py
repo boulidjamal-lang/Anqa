@@ -227,7 +227,7 @@ AS_ = lambda t, **k: S((0, .555, -.06), t, ("p", -.18, CH, .40, (0, 1, .5)), aD=
 def BB(v, y, z, x=0.): return ("m", x - .045, y, z, (-.6, -.7, .1), (1, 0, 0), (0, .35, 1))
 def BB2(v, y, z, x=0.): return dict(aD=("m", x - .045, y, z, (-.7, -.8, -.1), (1, 0, 0), (0, .2, 1)), aG=("m", x + .045, y, z, (.7, -.8, -.1), (-1, 0, 0), (0, .2, 1)))
 PF_ = lambda z, y=1.22: DE(3, .17, plie=.02, **BB2(0, y, z)); PALLOF = [PF_(.26), PF_(.60)]
-ex("Pallof Press|Cable Horizontal Pallof Press", PALLOF, M_poulie((-1.25, 1.22, .10), "etrier", une=D), 34, 6); ex("Low Cable Horizontal Pallof Press", PALLOF, M_poulie((-1.25, .35, .10), "etrier", une=D), 34, 6); ex("Band Pallof Press", PALLOF, M_bande((-1.35, 1.22, .10)), 34, 6)
+ex("Pallof Press|Cable Horizontal Pallof Press", PALLOF, M_poulie((-.92, 1.22, .10), "etrier", une=D), 34, 6); ex("Low Cable Horizontal Pallof Press", PALLOF, M_poulie((-.92, .35, .10), "etrier", une=D), 34, 6); ex("Band Pallof Press", PALLOF, M_bande((-1.35, 1.22, .10)), 34, 6)
 ex("Wall Pallof Hold", [DE(3, .17, plie=.02, vr=-8, **BB2(0, 1.22, .50, -.16))], lambda f, d, m, p, q, E: f.boite(V(-.42, 1.05, .22), GA, HAUT, AVANT, (.03, 1.05, .62), f.t["cadre"]), 26, 6)
 def CP(a, b, base=DE, K0=None, K1=None, **o): return [base(**{**dict(K0 or {}), **BB2(0, a[1], a[2], a[0])}), base(**{**dict(K1 or {}), **BB2(0, b[1], b[2], b[0])})]
 BU = CP((-.44, 1.72, .20), (.46, .72, .34), K0=dict(t=0, e=.20, plie=.02, vr=-34), K1=dict(t=22, e=.20, plie=.05, z=-.06, vr=36))
