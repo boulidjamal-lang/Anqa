@@ -84,7 +84,7 @@ def incline_(n): return 20 if "low incline" in n else 36 if "incline" in n else 
 COUCHE = (-62, 18)
 
 # ---------------------------------------------------------------- pectoraux
-@regle(r"landmine press|two-arm landmine|viking press", "pectoraux epaules")
+@regle(r"landmine press|landmine.*(shoulder )?press|two-arm landmine|viking press", "pectoraux epaules")
 def _(l, n):
     u = une_(n); post = "demi" if "kneeling" in n else "debout"; piv = (.10 if u else 0, .04, 1.62 if post == "debout" else 1.35)
     g = g_pousse_devant(post, 52, G if u else None, "neutre", .20 if u else .07, .12); return g, (lambda f, d, m, p, q, E: M_landmine(piv, .12)(f, d, m, p, q, E, [G] if u else [D, G])), -46, 4, {}
@@ -191,6 +191,7 @@ def _presse(l, n):
     smith = "smith" in n or e == "machine"; return g_presse(i, m, "barre", inv, s, None, d, "larsen" in n, bas=.165 if re.search("spoto|board|pin", n) else .135), tout(sol, M_smith() if smith else None, M_barre(), *acc), *COUCHE, {}
 @regle(r"bench press|floor press|board press|spoto|larsen press|bench \(|california press|jm press|dumbbell press|poliquin press|dumbbell.*press|chest press|ez-bar press|glute bridge press|incline press|decline bench", "pectoraux triceps")
 def _(l, n):
+    if "french press" in n and re.search("seated|standing", n): return _tete(l, n)      # derrière la tête, pas couché
     if re.search("california|jm press", n): return g_extension("allonge", (74, 4), (118, 12), "pro", .19, bras1=(92, 4)), tout(M_banc(0), M_smith() if "smith" in n else None, M_barre(.11, .44, .56)), -62, 14, {}
     return _presse(l, n)
 
@@ -336,7 +337,7 @@ def g_curl_sangles():
     return g
 
 # ---------------------------------------------------------------- épaules et trapèzes
-@regle(r"face pull", None)
+@regle(r"face pull|^cable (rope )?rear[- ]delt rows?$", None)
 def _(l, n):
     e = l[5]; P = {"seated": "assis:-4", "bent over": "penche:75", "lying": "allonge"}; post = next((v for k, v in P.items() if k in n), "debout:-3"); lie = post == "allonge"; h = 1.62
     def g(c, q):
@@ -391,7 +392,7 @@ def _(l, n):
     e = l[5]
     if re.search("dip|inverted|kelso", n): return (g_rowing("ventre:35", .22, "neutre", (.17, .165)) if False else _kelso(), tout(M_banc_ventre(35), M_halteres()), -122, 7, {}) if "kelso" in n else None
     s = "seated" in n; der = "behind" in n; bar = e in ("barre", "machine") and not re.search("trap bar", n) or n == "low-cable shrug" or n == "cable shrug"; g = g_hausse("assis:0" if s else "debout:3", .27, "barre" if bar else "halt", der)
-    t = M_barre(.205, .53, .68) if e == "barre" and "trap" not in n and "landmine" not in n else M_trap() if "trap" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else tout(M_smith(), M_barre(.205, .53, .68)) if "smith" in n else M_poulie((0, .12, .55), "barre", demi=.34) if e == "poulie" else M_leviers_bas() if e == "machine" else M_barre(.205, .53, .68)
+    t = M_barre(.205, .53, .68, "ffm") if e == "barre" and "trap" not in n and "landmine" not in n else M_trap() if "trap" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else tout(M_smith(), M_barre(.205, .53, .68, "ffm")) if "smith" in n else M_poulie((0, .12, .55), "barre", demi=.34) if e == "poulie" else M_leviers_bas() if e == "machine" else M_barre(.205, .53, .68)
     if der: t = _derriere(t)
     return g, tout(M_banc_plat(.42, -.28, .26, .17) if s else None, t), 150 if not s else -128, 5, dict(buste=not s and "smith" not in n)
 def _derriere(t):

@@ -88,11 +88,11 @@ def _(l, n):
     return g_une_jambe(ty, t if ty != "crevette" else "tendus", .42 if not box else .98 if ty == "pistolet" else .9), tout(*mat), -58, 5, {}
 @regle(r"sissy", None)
 def _(l, n): return g_sissy("croises" if "weighted" in n else "hanches"), M_coupe("disque") if "weighted" in n else None, -66, 4, {}
-@regle(r"wall sit|chair pose|chair squat$", "quadriceps")
+@regle(r"wall sit|chair pose", "quadriceps")
 def _(l, n):
     if "smith" in n: return g_squat("dos", .16, 1.0, 4, .0), tout(M_smith(), M_barre_dos()), *SQ, {}
     g0 = g_squat("croises", .15, 1.0, 0, 0, mur=.44); return (lambda c, q: g0(c, .985 + .015 * q)), M_support("mur", z=-.18), -58, 5, {}
-@regle(r"sit-to-stand", None)
+@regle(r"sit-to-stand|^chair squat$", None)
 def _(l, n): return (lambda c, q: g_squat("croises", .16, 1.02, 34, .36)(c, 1 - q)), M_support("banc", y=.42, z=-.42, l=.30), -58, 5, {}
 @regle(r"cossack|lateral lunge|side lunge|side split squat|plyo side", "quadriceps adducteurs fessiers")
 def _(l, n):
@@ -133,7 +133,7 @@ def _(l, n):
 @regle(r"squat", None)
 def _(l, n):
     e = l[5]; k = dict(e=.19, fond=.96); mat = []; tour, pl = SQ
-    if re.search("thrust$|jack|atlas|calf", n): return None
+    if re.search("thrust$|jack|atlas|calf|deadlift", n): return None
     sumo = re.search("sumo|plate pinch|stepbox", n); av = re.search("front squat|clean squat|bench front", n); t = "dos" if e in ("barre", "machine") else "coupe" if "goblet" in n or e in ("kettlebell",) else "cotes" if e == "haltere" else "tendus"
     if av: t = "devant-barre" if e in ("barre", "machine") else "epaules"
     if "overhead" in n: t = "au-dessus"; k.update(e=.24)
@@ -370,7 +370,7 @@ def _(l, n):
 @regle(r"abduct|adduct", None)
 def _(l, n):
     e = l[5]; ad = "adduct" in n
-    if "copenhagen" in n: return None
+    if "copenhagen" in n or n == "lying adductor stretch": return None
     if e == "machine" or "seated" in n:
         a0, a1 = (40, 4) if ad else (5, 40); f0 = lambda a: S((0, .56, 0), -10, (84, a, 84, 0), aD=("m", -.29, .56, .02, (-.4, 0, -1), (1, 0, 0), (0, -.7, .7)), cou=.6); return g_poses(f0(a0), f0(a1)), tout(M_ecarteur(ad) if e == "machine" else M_banc_plat(.42, -.28, .26, .17), M_bande_cuisses() if e == "elastique" else None), 24, 9, {}
     dr = ("p", -.08, .085, 0); m0 = ("m", -.45, 1.02, .12, (-1, -.3, 0), (0, -1, 0)) if e != "poids_corps" else None; ar = (("m", -.47, 1.08, .10, (-.6, -1, 0), (0, -1, 0)), ("m", c_x(.21), 1.03, .035, (1, 0, -.5), (-1, -.3, -.2), (-.3, -.5, .75)))
