@@ -20,11 +20,22 @@ L'aperçu : `python apercu.py ~/wan/prog/<nom>.apercu` dès la première étape 
 
 Environ 25 minutes par vidéo sans carte graphique (processeur Intel avec AMX, 15 Go de mémoire) : les poids sont lus du disque couche par couche (`grand.py`, `q8.c`).
 
+## Toute la bibliothèque
+
+Les 1 540 exercices sont décrits. Quarante ont leur formule à eux (`exos.py`, `materiel.py`) ; les autres viennent de règles, d'après leur nom anglais, leur muscle et leur matériel :
+
+- `familles.py`, `familles_haut.py`, `familles_bas.py` : les gestes (développé, tirage, squat…), les poses libres (`corps`, `S`, `g_poses` : des poses clés mélangées) et le matériel qui les accompagne ; le cadrage se mesure tout seul (`cadrer`).
+- `regles_haut.py`, `regles_bas.py`, `regles_sol.py` (abdos, gainage, poulies), `regles_poses.py` (haltérophilie, cardio, gymnastique, étirements, yoga) : qui prend quel geste. La première règle qui convient l'emporte. `regles.charger({id})` inscrit un exercice comme s'il était dans `exos.py`.
+- `verifier_familles.py [id…]` : rien sous le sol, pas de coude ni de main qui se retourne d'une image à l'autre. `voir_familles.py 1900 planche.png "/motif du nom/"` : début, milieu et fin, pour l'œil.
+- `memes_gestes.tsv` : les exercices en double, qui prennent la vidéo de l'autre.
+
 ## La ferme (Kaggle)
 
-`ferme/Videos_exercices_Askesis.ipynb` calcule tout sur les deux cartes graphiques gratuites de Kaggle (T4), environ une minute par vidéo au lieu de vingt-cinq. Il lance `ferme/ferme.py`, pris dans ce dépôt : le modèle est coupé en deux (17 blocs sur une carte, 23 sur l'autre), trois vidéos s'y croisent, le montage se fait sur le processeur. La liste est `ferme/ordre.txt` (`<nom d'exos.py>`, ou `<nom> graine=5` pour un autre tirage) : elle est relue toutes les minutes, et le programme repart tout seul s'il est corrigé. Tout arrive dans le jeu de données `gestes` du compte Hugging Face : `fini/` (pour l'app), `images/` (le bonhomme seul), `planches/`, `journal.txt`.
+`ferme/Videos_exercices_Askesis.ipynb` calcule tout sur les deux cartes graphiques gratuites de Kaggle (T4). Il lance `ferme/ferme.py`, pris dans ce dépôt : le modèle est coupé en deux (17 blocs sur une carte, 23 sur l'autre), trois vidéos s'y croisent. La liste est `ferme/ordre.txt`, faite par `ferme/faire_ordre.py` (les classiques, puis les plus courants ; `<nom> graine=5` pour un autre tirage) ; elle est relue chaque minute, et le programme repart quand il change dans le dépôt. Tout part au fur et à mesure sur Hugging Face, dans `<compte>/gestes` : `images/` (ce que le modèle a dessiné), `grandes/` (quatre fois plus grand), `poses/` (le geste demandé et sa caméra), `planches/`, `journal.txt`, `panne.txt`.
 
-`FERME_ESSAI=1 FERME_BLOCS=2 WAN=… SORTIE=… python ferme/ferme.py` : la même chaîne sur processeur, avec deux blocs du modèle.
+L'assemblage n'a pas besoin de carte graphique : `monter_lot.py`, ou l'action « Vidéos des exercices » (`.github/workflows/gestes.yml`), qui le partage entre plusieurs machines ; les `.geste` et leurs planches sont dans ses artefacts. Une fois une vidéo jugée, sa clé va dans `ferme/montes.txt`.
+
+`FERME_ESSAI=1 FERME_BLOCS=2 WAN=… SORTIE=… python ferme/ferme.py` : la même chaîne sur processeur, avec deux blocs du modèle ; l'action a son essai aussi (`essai`, sur `ferme/essai`).
 
 ## Le poids
 
