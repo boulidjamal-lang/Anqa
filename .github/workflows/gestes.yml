@@ -13,6 +13,10 @@ on:
         description: "Seulement ces gestes (séparés par des espaces) ; vide : tout ce que la ferme a fini et qui n'est pas dans ferme/montes.txt"
         type: string
         default: ''
+      essai:
+        description: "Essai de la chaîne : la petite vidéo gardée dans ferme/essai, au lieu de celles de la ferme"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,6 +46,7 @@ jobs:
     env:
       WAN: ${{ github.workspace }}/wan
       CLES: ${{ inputs.cles }}
+      GESTES: ${{ inputs.essai && format('{0}/ia-entrainement/videos/ferme/essai', github.workspace) || 'Askesis/gestes' }}
     steps:
       - uses: actions/checkout@v4
         with:
