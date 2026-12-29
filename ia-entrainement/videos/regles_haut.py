@@ -576,8 +576,8 @@ def _(l, n):
         if re.search("high", n) and re.search("kneel|high row|pulley", n): k = "kneeling" in n; return g_tirage("genoux" if k else "assis", .20 if u is not None or neu else .30, "neutre" if u is not None else "pro", u, y1=None, z=(.42, .12), penche=(4, -10)), tout(None if k else M_banc_plat(.42, -.28, .26, .17), M_poulie((0 if u is None else .2, 1.95, 1.05), "etrier" if u is not None else "barre", une=u, demi=.30)), -122, 5, {}
         if re.search("standing|low row|rear delt row|one-arm cable row|elevated", n) and "seated" not in n: return g_rowing("debout:12", .20, "neutre" if u is not None else "pro", (.20, .15), une=u, dir0=(-.25, .95)), M_poulie((.2 if u is not None else 0, .75, 1.15), "etrier" if u is not None else "barre", une=u, demi=.28), -122, 5, {}
         if u is not None: return X_.tirage_une_main, mt.tirage_une_main, -124, 6, {}
-        if neu or n in ("seated cable row",): return X_.rowing_assis, mt.rowing_assis, -124, 7, {}
-        w = "wide" in n; return g_rowing_assis2(.40 if w else .22, "sup" if sup else "pro"), M_rowing_assis2(.48 if w else .30), -124, 7, {}
+        if neu or n in ("seated cable row",): return X_.rowing_assis, mt.rowing_assis, -142, 7, {}
+        w = "wide" in n; return g_rowing_assis2(.40 if w else .22, "sup" if sup else "pro"), M_rowing_assis2(.48 if w else .30), -142, 7, {}
     if "sled" in n: return None
     m = .40 if "wide" in n else .24 if sup else .29; deg = 68 if "pendlay" in n else 34 if "yates" in n else 52; pr = "sup" if sup else "pro"
     if e in ("haltere", "kettlebell", "elastique"): pr = "neutre" if e != "elastique" or True else pr; m = .22

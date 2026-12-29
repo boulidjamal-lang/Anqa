@@ -386,7 +386,7 @@ EXOS = {
     "dips":              dict(id="sw-dips", geste=dips, vue="face", muscles={"triceps": 1, "chest": 0, "deltoids": 0}, tour=-52, plongee=2),
     "presse-cuisses":    dict(id="e82", geste=presse_cuisses, vue="face", muscles={"quadriceps": 1, "adductors": 0}, tour=-66, plongee=8),
     "hip-thrust":        dict(id="e99", geste=hip_thrust, vue="dos", muscles={"gluteal": 1, "hamstring": 0}, tour=-97, plongee=1, profil=True),
-    "rowing-assis":      dict(id="e27", geste=rowing_assis, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0}, tour=-124, plongee=7, profil=True),
+    "rowing-assis":      dict(id="e27", geste=rowing_assis, vue="dos", muscles={"upper-back": 1, "trapezius": 0, "deltoids": 0}, tour=-142, plongee=7, profil=True),
     "developpe-epaules": dict(id="e40", geste=developpe_epaules, vue="face", muscles={"deltoids": 1, "triceps": 0}, tour=-40, plongee=5),
     "elevation-laterale": dict(id="e42", geste=elevation_laterale, vue="face", muscles={"deltoids": 1}, tour=24, plongee=3, buste=True),
     "curl-barre":        dict(id="sw-curl-a-la-barre", geste=curl_barre, vue="face", muscles={"biceps": 1, "forearm": 0}, tour=42, plongee=3, buste=True),
