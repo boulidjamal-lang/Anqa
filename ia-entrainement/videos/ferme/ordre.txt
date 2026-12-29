@@ -1,3 +1,5 @@
+curl-corde
+pousse-corde
 squat
 traction
 rowing-barre
