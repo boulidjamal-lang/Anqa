@@ -1,3 +1,8 @@
+presse-cuisses graine=5
+presse-cuisses graine=8
+souleve-terre graine=5
+mollets graine=5
+rowing-assis graine=5
 curl-corde v=3
 pousse-corde v=3
 squat v=3
