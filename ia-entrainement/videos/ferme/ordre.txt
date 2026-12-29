@@ -1,7 +1,10 @@
-rowing-assis graine=8
+planche v=4
+sw-pont-lateral-avec-halteres v=4
+presse-cuisses v=4
+pompe v=4
+crunch v=4
 sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc graine=8
 sw-extension-dorsale-sur-machine graine=5
-sw-pont-lateral-avec-halteres graine=5
 sw-abduction-de-la-hanche-a-la-poulie graine=5
 sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc graine=5
 e36 graine=5
