@@ -412,7 +412,7 @@ class Vue:
             p = e["geste"](c, q); a = s.camera(p.J); g = s.d / (s.d - a[:, 2]); x, y = a[:, 0] * g, s.cy + a[:, 1] * g; bas.append(min(y[8], y[11]))
             k = [i for i in range(20) if not (e.get("buste") and i in (9, 10, 12, 13, 18, 19))]; X += list(x[k]); Y += list(y[k] + np.array([.24 if i == 0 else .03 for i in k]))
             for m in p.M: a = s.camera(m); g = s.d / (s.d - a[:, 2]); X += list(a[:, 0] * g); Y += list(s.cy + a[:, 1] * g + .04); bas.append(min(s.cy + a[:, 1] * g) + .02)
-        return min(X) - .12, max(X) + .12, (min(bas) - .11 if e.get("buste") else min(Y) - .10), max(Y) + .02
+        return min(X) - .12, max(X) + .12, (min(bas) - .11 if e.get("buste") else min(Y) - .13), max(Y) + .02
     def __init__(s, e, c, px=236000):
         s.t, s.p, s.d, s.cy = rad(e["tour"]), rad(e["plongee"]), 4.6, 1.; s.cache, s.c = e.get("cache"), c
         for _ in range(3): x0, x1, y0, y1 = s.cadrer(e, c); s.cy = (y0 + y1) / 2

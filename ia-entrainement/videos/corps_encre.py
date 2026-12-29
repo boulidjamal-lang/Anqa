@@ -1,5 +1,6 @@
 # Le bonhomme à l'encre : ses proportions (mesurées une fois sur le dessin de face) et l'image de départ d'un exercice.
 import os, sys, json, numpy as np
+ICI=os.path.dirname(os.path.abspath(__file__))
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
 W = os.environ.get("WAN", os.path.expanduser("~/wan"))      # les modèles (telecharger.sh) et, dans prog/, ce qui est calculé
 import pose, mouvement as mv
@@ -7,7 +8,8 @@ from PIL import Image
 FORT, DOUX = (0xEB, 0x7A, 0x5F), (0xF4, 0xBB, 0xA4)
 def corps_mesure():
     f=W+"/prog/corps.json"; c=mv.Corps(1.80)
-    if os.path.exists(f): vars(c).update(json.load(open(f))); return c
+    for g in (ICI+"/corps.json",f):      # mesuré une fois pour toutes, gardé avec le code
+        if os.path.exists(g): vars(c).update(json.load(open(g))); return c
     import personnage, pose
     L,H=768,1344; a=np.asarray(personnage.dessiner(L,H,"rien","squat",K=2)); ref=pose.corps20(pose.points(a))
     sol=(ref[10][1]+ref[13][1])/2; ech=(sol-ref[0][1])/(1.80*.93-.085); s=sol+c.cheville*ech
@@ -20,7 +22,8 @@ def couleurs(vue,muscles):
 def bras(vue):
     """Où sont ses coudes et ses poignets sur le dessin (parts de la largeur et de la hauteur), et combien de largeurs fait un mètre. Mesuré une fois."""
     f=f"{W}/prog/bras-{vue}.json"
-    if os.path.exists(f): return json.load(open(f))
+    for g in (f"{ICI}/bras-{vue}.json",f):
+        if os.path.exists(g): return json.load(open(g))
     import personnage; im=personnage.corps("homme-"+vue,1.2,{}); H=1200; l=round(im.width*H/im.height); g=Image.new("RGB",(l+200,H+120),(242,234,219)); im=im.resize((l,H),Image.LANCZOS); g.paste(im,(100,60),im)
     c=pose.corps20(pose.points(np.asarray(g))); r=lambda q: [(float(q[0])-100)/l,(float(q[1])-60)/H]
     d=dict(m=float(np.linalg.norm(c[2][:2]-c[5][:2]))/.372/l,bras=[[r(c[k]),r(c[k+1])] for k in (3,6)]); json.dump(d,open(f,"w")); return d
@@ -52,6 +55,6 @@ def tete_de_profil(im):
 def reference(L,H,vue,muscles,fond,part,profil=False,ouvertes=False):
     """part : jusqu'où le corps se voit (1 : en entier, .62 : jusqu'à mi-cuisse) ; profil : de dos, la tête tournée vers la gauche (la barbe se voit)."""
     import personnage
-    im=personnage.corps("homme-"+vue,3.2,couleurs(vue,muscles)); im=im if ouvertes else poings(im,vue); im=tete_de_profil(im) if profil else im; im=im.crop((0,0,im.width,round(im.height*part)))
+    im=personnage.corps("homme-"+vue,1.3,couleurs(vue,muscles)); im=im if ouvertes else poings(im,vue); im=tete_de_profil(im) if profil else im; im=im.crop((0,0,im.width,round(im.height*part)))
     e=min(H*(.90 if part==1 else .955)/im.height,L*.96/im.width); im=im.resize((round(im.width*e),round(im.height*e)),Image.LANCZOS)
     g=Image.new("RGB",(L,H),fond); g.paste(im,((L-im.width)//2,H-im.height if part<1 else round(H*.955)-im.height),im); return g

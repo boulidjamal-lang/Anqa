@@ -4,7 +4,7 @@ import os, re, sys, time, json, subprocess, numpy as np, cv2, torch, torch.nn as
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
 W = os.environ.get("WAN", os.path.expanduser("~/wan"))      # les modèles (telecharger.sh) et, dans prog/, ce qui est calculé
 from PIL import Image
-import mouvement as mv, exos, materiel as mt, pose, compresser
+import mouvement as mv, exos, materiel as mt, pose, compresser, poses_fichier
 from corps_encre import corps_mesure
 torch.set_num_threads(int(os.environ.get("FILS","2"))); LARGE=1080; ENCRE=np.array(mt.ENCRE,np.float32)
 
@@ -85,7 +85,7 @@ def geste_demande(nom):
     import importlib.util; m=importlib.util.spec_from_file_location("exos_"+nom.replace("-","_"),f); x=importlib.util.module_from_spec(m); m.loader.exec_module(x); return x
 def monter(nom):
     cle=nom; ex=geste_demande(cle); nom=re.sub(r"-g\d+$","",cle); e=ex.EXOS[nom] if nom in ex.EXOS else famille(nom); t0=time.time()      # « -g5 » : un autre tirage du même geste
-    c=corps_mesure(); v=ex.Vue(e,c); petites=np.load(f"{W}/prog/{cle}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; poses=[e["geste"](c,x) for x in q]
+    c=corps_mesure(); v=ex.Vue(e,c); petites=np.load(f"{W}/prog/{cle}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; f=f"{W}/prog/poses/{cle}.npz"; v,poses,q=poses_fichier.lire(f,ex) if os.path.exists(f) else (v,[e["geste"](c,x) for x in q],q); assert len(poses)==N
     x0,x1,y0,y1=mt.SCENES[nom]; buste=e.get("buste")
     coupe=buste or nom in mt.BAS_SCENE      # le bas de l'image s'efface dans le fond : ses jambes n'y sont pas, ou ne disent rien du geste
     if coupe: y0=max(v.cadre[2]+.006,mt.BAS_SCENE.get(nom,0))
