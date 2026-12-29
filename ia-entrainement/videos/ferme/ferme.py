@@ -13,13 +13,12 @@ def dire(*a):
 # ---------------------------------------------------------------- le modèle : poids en entiers (Q8) sur les cartes, dépliés en f16 juste avant de servir
 class Lineaire(nn.Module):
     def __init__(s, brut, biais, dev):
-        super().__init__(); b = torch.from_numpy(np.array(brut)).to(dev).view(brut.shape[0], -1, 34); s.d = b[..., :2].contiguous().view(torch.float16)[..., 0].clone(); s.q = b[..., 2:].contiguous().view(torch.int8).clone(); s.biais = None if biais is None else biais.to(dev, torch.float32)
+        super().__init__(); b = torch.from_numpy(np.array(brut)).to(dev).view(brut.shape[0], -1, 34); s.d = b[..., :2].contiguous().view(torch.float16)[..., 0].clone(); s.q = b[..., 2:].contiguous().view(torch.int8).clone(); s.biais = None if biais is None else biais.to(dev, torch.float32); s.A = s.B = None
     def poids(s, dt): return (s.q.to(dt) * s.d.to(dt)[..., None]).flatten(1)
-    def fondre(s, A, B):
-        """La LoRA entre dans les poids, qui redeviennent des entiers."""
-        for i in range(0, len(s.q), 2048):
-            w = (s.q[i:i + 2048].float() * s.d[i:i + 2048].float()[..., None]).flatten(1) + B[i:i + 2048].to(s.q.device).float() @ A.to(s.q.device).float(); w = w.view(len(w), -1, 32); d = (w.abs().amax(-1) / 127).to(torch.float16); s.d[i:i + 2048] = d; s.q[i:i + 2048] = (w / d.float().clamp_min(1e-10)[..., None]).round().clamp(-127, 127).to(torch.int8)
-    def forward(s, x): return F.linear(x.to(DT), s.poids(DT), None if s.biais is None else s.biais.to(DT))
+    def poser(s, A, B):
+        """La LoRA reste à côté des poids. La fondre et les réécrire en entiers ajoutait 3 % d'erreur à chaque bloc : dessins flous et pâles."""
+        s.A, s.B = A.to(s.q.device, DT), B.to(s.q.device, DT)
+    def forward(s, x): x = x.to(DT); y = F.linear(x, s.poids(DT), None if s.biais is None else s.biais.to(DT)); return y if s.A is None else y + F.linear(F.linear(x, s.A.to(DT)), s.B.to(DT))
 def nom_diffusers(base):
     hors = {"img_emb.proj.0": "condition_embedder.image_embedder.norm1", "img_emb.proj.1": "condition_embedder.image_embedder.ff.net.0.proj", "img_emb.proj.3": "condition_embedder.image_embedder.ff.net.2", "img_emb.proj.4": "condition_embedder.image_embedder.norm2",
             "text_embedding.0": "condition_embedder.text_embedder.linear_1", "text_embedding.2": "condition_embedder.text_embedder.linear_2", "time_embedding.0": "condition_embedder.time_embedder.linear_1", "time_embedding.2": "condition_embedder.time_embedder.linear_2",
@@ -71,7 +70,7 @@ def charger():
         mod = modules[n]; dev = carte(n)
         if ".lora_down.weight" in d:
             A, B = d[".lora_down.weight"], d[".lora_up.weight"]; e = float(d[".alpha"]) / A.shape[0] if ".alpha" in d else 1.
-            if isinstance(mod, Lineaire): mod.fondre(A, B * e)
+            if isinstance(mod, Lineaire): mod.poser(A, B * e)
             else: mod.weight.data = (mod.weight.data.float() + e * (B @ A).to(dev)).to(mod.weight.dtype)
         if ".diff_b" in d:
             if isinstance(mod, Lineaire): mod.biais = mod.biais + d[".diff_b"].to(dev)
