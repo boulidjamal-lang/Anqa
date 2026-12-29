@@ -1,7 +1,7 @@
-essai-a
-essai-b
-essai-c
-essai-d
+rowing-assis graine=8
+sw-extension-dorsale-sur-machine graine=5
+sw-pont-lateral-avec-halteres graine=5
+sw-abduction-de-la-hanche-a-la-poulie graine=5
 sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc graine=5
 e36 graine=5
 presse-cuisses graine=5
