@@ -232,25 +232,40 @@ struct ResumeRepas: View {
 /// date dans l'en-tête, avec le retour (`SalutDemarrage`).
 struct SemaineRepas: View {
     static let hauteur: CGFloat = 80
+    /// Les jours dessinés de chaque côté du milieu (trois et demi se voient). Les autres n'ont que leur place.
+    private static let autour = 8
     let modele: ModeleRepas
     @State private var centre: String?
     @State private var attente: Task<Void, Never>?
     @Environment(\.colorScheme) private var schema
     @Environment(Application.self) private var application
 
+    init(modele: ModeleRepas) {
+        self.modele = modele
+        // Le jour est connu avant la première mise en page. Demandé juste après, il se perdait quand Jour s'ouvrait depuis un autre
+        // onglet : la roulette restait au début, six mois plus tôt.
+        _centre = State(initialValue: modele.jour)
+    }
+
     var body: some View {
         GeometryReader { g in
-            let largeurJour = g.size.width / 7
+            let largeurJour = g.size.width / 7, jours = modele.joursDeLaRoulette()
+            let milieu = jours.firstIndex { $0.jour == (centre ?? modele.jour) } ?? jours.count
             ZStack(alignment: .bottom) {
                 // Le trait fixe au centre : le jour au-dessus est le jour affiché.
                 Capsule()
                     .fill(Theme.encre)
                     .frame(width: 18, height: 4)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 0) {
-                        ForEach(modele.joursDeLaRoulette()) { j in
-                            cellule(j, largeur: largeurJour)
-                                .id(j.jour)
+                    // Toutes les places d'un coup, pas de « Lazy » : iOS devinait celle d'un jour pas encore dessiné, et la roulette
+                    // s'arrêtait à côté du jour demandé quand elle était cachée ou à peine posée.
+                    HStack(spacing: 0) {
+                        ForEach(Array(jours.enumerated()), id: \.element.jour) { rang, j in
+                            ZStack {
+                                if abs(rang - milieu) <= Self.autour { cellule(j, largeur: largeurJour) }
+                            }
+                            .frame(width: largeurJour)
+                            .id(j.jour)
                         }
                     }
                     .scrollTargetLayout()
@@ -265,9 +280,11 @@ struct SemaineRepas: View {
         }
         .frame(height: Self.hauteur)
         .sensoryFeedback(.selection, trigger: centre)
-        .onAppear { if centre == nil { centre = modele.jour } }
         .onChange(of: modele.jour) { _, jour in
-            if centre != jour { withAnimation { centre = jour } }
+            guard centre != jour else { return }
+            // Elle roule jusqu'à un jour proche ; pour un autre, elle y est déjà : rien n'est dessiné entre les deux.
+            let loin = centre.flatMap { Jours.ecart(de: $0, a: jour) }.map { abs($0) > Self.autour } ?? true
+            withAnimation(loin ? nil : .default) { centre = jour }
         }
         .onChange(of: centre) { _, nouveau in
             // Le défilement s'est arrêté : le jour sous la fenêtre devient le jour affiché ; un jour à venir ramène au jour affiché.
