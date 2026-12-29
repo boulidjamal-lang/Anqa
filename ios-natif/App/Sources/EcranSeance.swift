@@ -62,7 +62,7 @@ struct EcranSeance: View {
                 if let modele {
                     contenu(modele)
                 } else {
-                    ProgressView()
+                    AttenteDePage()
                 }
             }
             .navigationTitle("Séance")

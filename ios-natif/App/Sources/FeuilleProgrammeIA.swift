@@ -13,7 +13,7 @@ struct FeuilleProgrammeIA: View {
     var body: some View {
         NavigationStack {
             Group {
-                if let modele { contenu(modele) } else { ProgressView() }
+                if let modele { contenu(modele) } else { AttenteDePage() }
             }
             .background(Theme.fond)
             .navigationTitle("Programme par IA")

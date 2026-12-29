@@ -268,8 +268,8 @@ struct SemaineRepas: View {
                 Capsule()
                     .fill(Theme.encre)
                     .frame(width: 18, height: 4)
-                // Pas avant d'avoir une largeur : à zéro, toutes les places se valent, et la roulette restait au début, six mois plus tôt.
-                if largeurJour > 1 {
+                // Pas avant d'avoir sa largeur : posée pendant que la page s'ouvre encore, la roulette restait à des jours de là.
+                if largeurJour > 20 {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: 0) {
                             ForEach(modele.joursDeLaRoulette()) { j in
@@ -288,6 +288,7 @@ struct SemaineRepas: View {
                                          startPoint: .leading, endPoint: .trailing))
                 }
             }
+            .onChange(of: largeurJour) { _, _ in sePoser(apres: .milliseconds(50)) }
         }
         .frame(height: Self.hauteur)
         .sensoryFeedback(trigger: centre) { avant, apres in avant == nil || apres == nil ? nil : .selection }

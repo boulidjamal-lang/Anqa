@@ -82,7 +82,7 @@ struct EcranAdmin: View {
     var body: some View {
         NavigationStack(path: $chemin) {
             Group {
-                if let modele { AccueilAdmin(modele: modele, feuille: $feuille) } else { ProgressView() }
+                if let modele { AccueilAdmin(modele: modele, feuille: $feuille) } else { AttenteDePage() }
             }
             .navigationTitle("Administration")
             .toolbar {

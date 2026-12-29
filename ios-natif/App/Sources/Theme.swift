@@ -159,6 +159,16 @@ extension View {
     }
 }
 
+/// Une page qui se prépare : le fond de l'app, sur toute sa place. Un rond d'attente laissait voir un fond blanc derrière lui, et la page
+/// grandissait à partir de lui au premier passage sur son onglet.
+struct AttenteDePage: View {
+    var body: some View {
+        Theme.fond
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea()
+    }
+}
+
 /// Un menu qui reste en place. Le chrono et les repos redessinent la séance chaque seconde : un menu ouvert se refaisait avec
 /// elle, et un toucher tombé à ce moment-là ne faisait rien. Celui-ci n'est refait que si `cle` change : elle dit tout ce que
 /// montrent ses lignes et son bouton, et tout ce que ses actions retiennent.

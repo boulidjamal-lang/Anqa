@@ -39,7 +39,7 @@ struct EcranProgres: View {
                     PageProgres(reperes: reperes, astuce: application.astuce(ecran: "stats", presentes: ["stats-onglets"]), ouvrir: { ouvrir($0.rawValue) },
                                 agir: { agir($0, modele) }, hectorRepond: application.iaPourTexte)
                 } else {
-                    ProgressView()
+                    AttenteDePage()
                 }
             }
             .navigationTitle("Progrès")

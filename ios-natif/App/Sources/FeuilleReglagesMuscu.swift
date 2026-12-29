@@ -36,7 +36,7 @@ struct FeuilleReglagesMuscu: View {
                     }
                     .listStyle(.insetGrouped)
                 } else {
-                    ProgressView()
+                    AttenteDePage()
                 }
             }
             .navigationTitle("Réglages musculation")

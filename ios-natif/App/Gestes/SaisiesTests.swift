@@ -411,45 +411,13 @@ final class SaisiesTests: TestAvecLApp {
             attendre(1)
             // Dans la marge de gauche de la ligne : rien que son fond.
             let point = CGPoint(x: 24, y: ligne.frame.midY)
-            let avant = couleur(XCUIScreen.main.screenshot(), point)
-            let vues = photosPendant { ligne.press(forDuration: 1.5) }.map { couleur($0, point) }
+            let largeur = app.frame.width
+            let avant = couleur(XCUIScreen.main.screenshot(), point, largeur)
+            let vues = photosPendant { ligne.press(forDuration: 1.5) }.map { couleur($0, point, largeur) }
             let ecart = vues.map { zip($0, avant).map { abs($0 - $1) }.max() ?? 0 }.max() ?? 0
             print("LIGNE|\(theme)|avant \(avant)|pendant \(vues)")
             photo("ligne-\(theme)")
             XCTAssertGreaterThan(ecart, 6, "en \(theme), la ligne ne montre pas qu'on la touche : \(avant), \(vues)")
         }
-    }
-
-    /// Des photos prises pendant un geste : il occupe le fil principal, elles viennent d'un autre.
-    private func photosPendant(_ geste: () -> Void) -> [XCUIScreenshot] {
-        final class Pellicule: @unchecked Sendable {
-            var photos: [XCUIScreenshot] = []
-            var arret = false, finie = false
-        }
-        let p = Pellicule(), ecran = XCUIScreen.main as NSObject
-        DispatchQueue.global(qos: .userInitiated).async {
-            while !p.arret && p.photos.count < 40 {
-                if let vue = ecran.perform(NSSelectorFromString("screenshot"))?.takeUnretainedValue() as? XCUIScreenshot { p.photos.append(vue) }
-                usleep(120_000)
-            }
-            p.finie = true
-        }
-        geste()
-        p.arret = true
-        for _ in 0..<100 where !p.finie { attendre(0.05) }
-        return p.photos
-    }
-
-    /// La couleur d'un point de l'écran sur une photo.
-    private func couleur(_ vue: XCUIScreenshot, _ point: CGPoint) -> [Int] {
-        guard let entiere = vue.image.cgImage else { return [0, 0, 0] }
-        let echelle = CGFloat(entiere.width) / app.frame.width
-        guard let bout = entiere.cropping(to: CGRect(x: (point.x * echelle).rounded(), y: (point.y * echelle).rounded(), width: 1, height: 1)) else { return [0, 0, 0] }
-        var octets = [UInt8](repeating: 0, count: 4)
-        octets.withUnsafeMutableBytes { place in
-            let toile = CGContext(data: place.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-            toile?.draw(bout, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        }
-        return octets.prefix(3).map(Int.init)
     }
 }

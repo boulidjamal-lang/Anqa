@@ -152,7 +152,7 @@ struct EcranGymbro: View {
     var body: some View {
         NavigationStack {
             Group {
-                if let modele { contenu(modele) } else { ProgressView() }
+                if let modele { contenu(modele) } else { AttenteDePage() }
             }
             .navigationTitle("Gymbro")
             .navigationBarTitleDisplayMode(.inline)

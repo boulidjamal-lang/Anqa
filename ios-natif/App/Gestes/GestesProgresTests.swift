@@ -251,6 +251,30 @@ final class GestesProgresTests: TestAvecLApp {
         }
     }
 
+    /// Au premier passage sur un onglet, la page arrive sur le fond de l'app : elle passait par un écran blanc, et grandissait depuis un coin.
+    func testLePremierPassageSurUnOnglet() {
+        for (ecran, repere, nom) in [("repas", "Palier", "Séance"), ("repas", "Palier", "Progrès"), ("progres-enorme", "Un repas m'étonne", "Jour")] {
+            ouvrir(ecran, repere)
+            let largeur = app.frame.width
+            let vues = photosPendant { onglet(nom).tap(); attendre(0.5) }
+            // Le bleu le plus fort du bord gauche, à trois hauteurs : 219 sur le fond clair de l'app, 255 sur du blanc.
+            let hauteurs: [CGFloat] = [335, 480, 620]
+            let bords: [Int] = vues.map { vue in
+                hauteurs.map { couleur(vue, CGPoint(x: 3, y: $0), largeur)[2] }.max() ?? 255
+            }
+            print("ONGLET|\(nom)|\(bords)")
+            if let pire = bords.indices.max(by: { bords[$0] < bords[$1] }) {
+                let piece = XCTAttachment(screenshot: vues[pire])
+                piece.name = "onglet-\(nom)"
+                piece.lifetime = .keepAlways
+                add(piece)
+            }
+            XCTAssertGreaterThan(vues.count, 3)
+            XCTAssertLessThan(bords.max() ?? 255, 236, "\(nom) passe par un écran blanc")
+            XCTAssertTrue(onglet(nom).isSelected)
+        }
+    }
+
     /// Le bouton du conseil, dans chaque cas, ouvre ce qu'il dit.
     func testLeConseilFaitCeQuIlDit() {
         ouvrir("progres-rien", "Commence par te peser")

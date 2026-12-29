@@ -47,7 +47,7 @@ struct EcranRepas: View {
                 if let modele {
                     contenu(modele)
                 } else {
-                    ProgressView()
+                    AttenteDePage()
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
