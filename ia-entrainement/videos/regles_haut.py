@@ -150,8 +150,8 @@ def M_bande_dips():
 def _(l, n):
     u = G if une_(n) else None
     if re.search("lying|flat bench|incline", n): i = incline_(n); return g_ecarte(i, une=u), tout(M_banc(i), M_poulie([(-.92, .42, -.40), (.92, .42, -.40)], "etrier", une=u, col=True, haut=1.5)), -40, 20, {}
-    h, f_ = (2.0, -.34) if re.search("high|cross", n) and not re.search("low-to-high|low cable", n) else (.42, .10) if re.search("low", n) else (1.28, -.10)
-    if "low-to-high" in n or "low cable" in n: h, f_ = .42, .10
+    h, f_ = (2.0, -.34) if re.search("high|cross", n) and not re.search("low-to-high|^low cable", n) else (.42, .10) if re.search("low", n) else (1.28, -.10)
+    if re.search("low-to-high|^low cable", n): h, f_ = .42, .10
     if "seated" in n: return g_ecarte_poulie(1.05, -.06, u, "assis"), tout(M_banc(82), M_poulie([(-.95, 1.05, -.32), (.95, 1.05, -.32)], "etrier", une=u)), -40, 6, {}
     return g_ecarte_poulie(h, f_, u, "genoux" if "kneeling" in n else "debout"), M_poulie([(-.95, h, -.32), (.95, h, -.32)], "etrier", une=u), -42, 4, dict(buste="kneeling" not in n)
 @regle(r"butterfly$|pec deck|machine chest fly", "pectoraux")
