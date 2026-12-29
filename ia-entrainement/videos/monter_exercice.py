@@ -44,6 +44,29 @@ def detourer(im, fond):
     dedans=cv2.dilate(((al>.92)&~fondsur).astype(np.uint8),np.ones((3,3),np.uint8)); al=np.where((dist>=3)&(dedans>0),1,al); al=cv2.GaussianBlur(al,(0,0),.55)*(~fondsur|(cv2.dilate((al>.2).astype(np.uint8),np.ones((3,3),np.uint8))>0))
     c=np.where((al>.03)[...,None],(a-(1-al[...,None])*fond)/np.maximum(al[...,None],.03),a); return np.clip(c,0,255), al
 
+def sans_taches(al):
+    """Le bonhomme est d'un seul tenant : une tache ou un trait isolé, laissé par le modèle à côté de lui, s'en va."""
+    n,et,st,_=cv2.connectedComponentsWithStats((al>.12).astype(np.uint8),connectivity=8)
+    if n<3: return al
+    k=1+int(np.argmax(st[1:,4])); petit=np.zeros(n,bool); petit[1:]=st[1:,4]<.03*st[k,4]; return np.where(cv2.dilate(petit[et].astype(np.uint8),np.ones((5,5),np.uint8))*(et!=k)>0,0,al)
+# la chair autour de chaque os, en mètres : au large (rien du bonhomme n'en sort), et au plus juste
+CHAIR=[((1,8),.20,.13),((1,11),.20,.13),((8,11),.135,.095),((8,9),.105,.07),((11,12),.105,.07),((9,10),.085,.055),((12,13),.085,.055),((10,19),.08,.05),((13,18),.08,.05),((2,3),.09,.05),((5,6),.09,.05),((3,4),.075,.045),((6,7),.075,.045)]
+def autour(p,pt,m,H,L,large):
+    """Vrai où le bonhomme peut être, d'après ses os (au quart de la taille, puis agrandi)."""
+    r=4; yy,xx=np.mgrid[0:H//r+1,0:L//r+1].astype(np.float32)*r; ok=np.zeros(yy.shape,bool); J=[pt(j) for j in p.J]; t=(p.J[16]+p.J[17])/2
+    S=[(J[a],J[b],(R if large else juste)*m) for (a,b),R,juste in CHAIR]+[(pt(t),pt(t),(.21 if large else .15)*m)]+[(pt(M.mean(0)),pt(M.mean(0)),(.12 if large else .09)*m) for M in p.M]
+    for a,b,R in S: u=b-a; k=np.clip(((xx-a[0])*u[0]+(yy-a[1])*u[1])/max(float(u@u),1e-6),0,1); ok|=(xx-a[0]-k*u[0])**2+(yy-a[1]-k*u[1])**2<R*R
+    return cv2.resize(ok.astype(np.float32),(yy.shape[1]*r,yy.shape[0]*r),interpolation=cv2.INTER_LINEAR)[:H,:L]
+def sans_objet(lui,poses,pt,m,H,L):
+    """Un tabouret, une caisse que le modèle a glissés sous lui : si, sur la moitié des images, son dessin s'étend loin de ses os, on coupe tout ce qui en est loin, et ce qui touche sa peau sans être de ses couleurs."""
+    loin=[]
+    for (c,al),p in zip(lui,poses): g=autour(p,pt,m*1.0,H,L,True); loin.append(float(((al>.5)&(cv2.erode((g<.5).astype(np.uint8),np.ones((3,3),np.uint8),iterations=max(1,int(.07*m/2)))>0)).sum())/m**2*1e4)
+    if np.median(loin)<25: return lui
+    print("  un objet en trop, coupé :",round(float(np.median(loin))),"cm²",flush=True); r=[]
+    for (c,al),p in zip(lui,poses):
+        g=autour(p,pt,m,H,L,True); j=autour(p,pt,m,H,L,False); h=cv2.cvtColor(np.clip(c,0,255).astype(np.uint8),cv2.COLOR_RGB2HSV).astype(np.float32); autre=((h[...,1]>46)&(h[...,2]>70)&(h[...,0]*2>24)&(h[...,0]*2<330)).astype(np.uint8)      # ni blanc, ni encre, ni corail
+        autre=cv2.dilate(cv2.morphologyEx(autre,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)),np.ones((9,9),np.uint8)); al=al*np.clip(g*2-.5,0,1)*(1-cv2.GaussianBlur(((autre>0)&(j<.5)).astype(np.float32),(0,0),1.)); r.append((c,sans_taches(al)))
+    return r
 def eclaircir_fonte(rgb, al, centres, rayon, yy, xx):
     """La fonte des haltères (dessinés par le modèle, dans les mains) s'éclaircit comme le reste du matériel, pour se voir aussi sur le fond sombre ; ni l'encre, ni les cheveux."""
     pas=lambda x,a,b: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); pres=np.zeros(al.shape,np.float32)
@@ -98,7 +121,8 @@ def monter(nom):
     grandes=[cv2.imread(f)[...,::-1].copy() for f in noms]; fond=np.median(np.concatenate([g[:40].reshape(-1,3)[::7] for g in grandes]),0).astype(np.float32); print("  agrandi",round(time.time()-t0),"s, fond",fond,flush=True)
     A=np.array([[k/4,0,(-v.ox)/v.e*m-x0*m],[0,k/4,y1*m-v.oy/v.e*m]],np.float32); lui=[]
     for g in grandes:
-        z=cv2.warpAffine(g,A,(L,H),flags=cv2.INTER_AREA if k<4 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT,borderValue=tuple(float(x) for x in fond)); lui.append(detourer(z,fond))
+        z=cv2.warpAffine(g,A,(L,H),flags=cv2.INTER_AREA if k<4 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT,borderValue=tuple(float(x) for x in fond)); c_,al_=detourer(z,fond); lui.append((c_,sans_taches(al_)))
+    lui=sans_objet(lui,poses,pt,m,H,L)
     yy,xx=np.mgrid[0:H,0:L].astype(np.float32); bas=np.clip((H-1-yy)/(mt.FONDU.get(nom,.15)*m),0,1) if coupe else 1.; bord=np.clip(np.minimum(xx,L-1-xx)/(.05*m),0,1)*np.clip(yy/(.05*m),0,1); bas=bas*bas*(3-2*bas) if coupe else 1.
     E0={"pres":0 if prof(np.array([-.3,1,0]))>prof(np.array([.3,1,0])) else 1}; tv=e.get("vignette",N-1)
     droit=lambda x: np.where(x[...,3:]>0,x[...,:3]/np.maximum(x[...,3:]/255,1e-3),0) if PREMUL else x[...,:3]

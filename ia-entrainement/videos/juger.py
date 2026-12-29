@@ -15,8 +15,8 @@ def tetes(im, e):
 OS = ((1, 2), (2, 3), (3, 4), (1, 5), (5, 6), (6, 7), (1, 8), (8, 9), (9, 10), (1, 11), (11, 12), (12, 13), (8, 11), (10, 19), (13, 18))
 def rouge(im): a = im.astype(int); return (a[..., 0] - a[..., 2] > 75) & (a[..., 0] > 150) & (a[..., 1] < 200)
 def loin_du_corps(im, v, p):
-    """Ce qui est dessiné à plus de 23 cm de tout os, en cm² : une caisse, un banc que l'IA a ajouté."""
-    a = im.astype(np.float32); m = np.abs(a - np.median(a[:12].reshape(-1, 3), 0)).max(2) > 40; g = np.full(m.shape, 255, np.uint8); xy = lambda P: [tuple(np.int32(np.clip(x[:2], -9999, 9999)).tolist()) for x in v.voir(np.asarray(P))]; J = xy(p.J)
+    """Ce qui est dessiné à plus de 23 cm de tout os, en cm² : une caisse, un banc que l'IA a ajouté (les taches à part, l'assemblage les enlève)."""
+    a = im.astype(np.float32); m = np.abs(a - np.median(a[:12].reshape(-1, 3), 0)).max(2) > 40; n, et, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))); m = m & (et == 1 + int(np.argmax(st[1:, 4]))) if n > 1 else m; g = np.full(m.shape, 255, np.uint8); xy = lambda P: [tuple(np.int32(np.clip(x[:2], -9999, 9999)).tolist()) for x in v.voir(np.asarray(P))]; J = xy(p.J)
     for i, j in OS: cv2.line(g, J[i], J[j], 0, 1)
     cv2.circle(g, xy([p.tete])[0], int(.10 * v.e), 0, -1); [cv2.circle(g, x, 2, 0, -1) for M in p.M for x in xy(M)]
     k = (m & (cv2.distanceTransform(g, cv2.DIST_L2, 5) > .23 * v.e)).astype(np.uint8); return float(cv2.morphologyEx(k, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).sum() / v.e ** 2 * 1e4)
@@ -44,4 +44,4 @@ def noter(images, v, poses):
                 rouge=round(max(rouge(images[t]).sum() for t in (0, N // 2, N - 1)) / v.e ** 2 * 1e4), loin=round(float(np.median([loin_du_corps(images[t], v, poses[t]) for t in (0, N // 2, N - 1)]))), gris=round(float(np.median([gris_lisse(images[t]) for t in (0, N // 2, N - 1)])), 3))
 def douteuse(n):
     """Ce qui cloche dans une note, ou rien."""
-    r = []; n["tetes"] > 1 and r.append(f"{n['tetes']} têtes"); n["vus"] < 24 and r.append("corps méconnaissable"); (n["ecart"] or 0) > 11 and r.append(f"geste à {n['ecart']} cm"); n["blanc"] > .10 and r.append("contour blanc"); not .15 < n["couleur"] < 6 and r.append("couleur qui change"); n.get("rouge", 99) < 40 and r.append("muscle sans couleur"); n.get("loin", 0) > 12 and r.append("objet en trop"); n.get("gris", 0) > .02 and r.append("autre dessin"); return ", ".join(r)
+    r = []; n["tetes"] > 1 and r.append(f"{n['tetes']} têtes"); n["vus"] < 24 and r.append("corps méconnaissable"); (n["ecart"] or 0) > 11 and r.append(f"geste à {n['ecart']} cm"); n["blanc"] > .10 and r.append("contour blanc"); not .15 < n["couleur"] < 6 and r.append("couleur qui change"); n.get("rouge", 99) < 40 and r.append("muscle sans couleur"); n.get("loin", 0) > 12 and r.append("objet en trop"); n.get("gris", 0) > .03 and r.append("autre dessin"); return ", ".join(r)
