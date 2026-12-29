@@ -223,7 +223,7 @@ def M_bosu(): return lambda f, d, m, p, q, E: (f.coussin(V(0, .115, -.12), GA, A
 BO = lambda r, tl: Z(r, pied(.52, .17), aD=("b", .10, -.02, .10, (.2, .3, 1), (0, -.2, -1), (1, 0, 0)), y=.315, tl=tl, tt=18); ex("Bosu Ball Cable Crunch With Side Bends", [BO(-10, 0), BO(24, 0), BO(24, -20)], tout(M_bosu(), M_poulie((0, .30, -1.55), "corde")), -58, 14)
 ex("Standing Cable Ab Crunch|Standing Cable Crunch", [DE(8, z=-.02, plie=.02, aD=HK, tt=6), DE(66, z=-.13, plie=.02, aD=HK, tt=18)], M_poulie((0, 2.05, -.55), "corde"), -62, 4)
 ex("Band Standing Crunches", [DE(8, z=-.02, plie=.02, aD=HK, tt=6), DE(64, z=-.13, plie=.02, aD=HK, tt=18)], M_bande((0, 2.10, -.60)), -62, 4); ex("Band Standing Twisting Crunches", [DE(8, z=-.02, plie=.02, aD=HK, tt=6), DE(58, z=-.12, plie=.02, aD=HK, tt=18, vr=-38)], M_bande((0, 2.10, -.60)), -52, 5)
-AS_ = lambda t, **k: S((0, .555, -.06), t, ("p", -.18, CH, .40), aD=HK, **k); ex("Seated Ab Cable Crunch|Cable Seated Crunch", [AS_(-4, tt=6), AS_(58, tt=20)], tout(M_banc_plat(.46, -.36, .22, .16), M_poulie((0, 1.95, -.72), "corde")), -62, 5)
+AS_ = lambda t, **k: S((0, .555, -.06), t, ("p", -.18, CH, .40, (0, 1, .5)), aD=HK, **k); ex("Seated Ab Cable Crunch|Cable Seated Crunch", [AS_(-4, tt=6), AS_(58, tt=20)], tout(M_banc_plat(.46, -.36, .22, .16), M_poulie((0, 1.95, -.72), "corde")), -62, 5)
 def BB(v, y, z, x=0.): return ("m", x - .045, y, z, (-.6, -.7, .1), (1, 0, 0), (0, .35, 1))
 def BB2(v, y, z, x=0.): return dict(aD=("m", x - .045, y, z, (-.7, -.8, -.1), (1, 0, 0), (0, .2, 1)), aG=("m", x + .045, y, z, (.7, -.8, -.1), (-1, 0, 0), (0, .2, 1)))
 PF_ = lambda z, y=1.22: DE(3, .17, plie=.02, **BB2(0, y, z)); PALLOF = [PF_(.26), PF_(.60)]

@@ -125,9 +125,10 @@ def g_mur_jambe(): return None
 def g_une_jambe(type_="pistolet", tenue="tendus", fond=.42, y0=0.):
     """Squat sur la jambe gauche : l'autre tendue devant (pistolet), pliée derrière (shrimp, patineur), ou le long d'une boîte (step-down)."""
     def g(c, q):
-        dos, dev = _buste(mel(3, 34 if type_ != "crevette" else 30, q)); h = y0 + c.cheville + c.femur + c.tibia - .004; b = V(.05, mel(h, y0 + c.cheville + c.tibia * fond, q), mel(-.01, -.20 if type_ == "pistolet" else -.16, q)); ha = b - GA * c.hanche
+        dos, dev = _buste(mel(3, 34 if type_ != "crevette" else 18, q)); h = y0 + c.cheville + c.femur + c.tibia - .004; b = V(.05, mel(h, y0 + c.cheville + c.tibia * fond, q), mel(-.01, -.20 if type_ == "pistolet" else -.16, q)); ha = b - GA * c.hanche
         if type_ == "pistolet": u = unit(AVANT * mel(.35, 1, q) + HAUT * mel(-.95, .10, q)); chD = ha + u * (c.femur + c.tibia) * .985; ge = AVANT + HAUT; pt = unit(HAUT * .9 + AVANT * .2) * c.pied
         elif type_ == "boite": chD = ha + V(-.02, -(c.femur + c.tibia) * mel(.97, .93, q), mel(.10, .22, q)); ge = AVANT; pt = unit(AVANT * .95 - HAUT * .3) * c.pied
+        elif type_ == "crevette": k = ha + unit(BAS - AVANT * mel(-.05, .20, q)) * c.femur; chD = k + unit(HAUT - AVANT * mel(.30, .24, q)) * c.tibia; ge = BAS + AVANT * .3; pt = unit(HAUT * .3 - AVANT * .9) * c.pied      # le pied tenu contre la fesse
         else: k = V(ha[0], 0, 0) + ha * np.array([0, 1, 1]) + unit(BAS * mel(1, .80, q) - AVANT * mel(.0, .75, q)) * c.femur; chD = k + unit(-AVANT * mel(1, .75, q) + HAUT * mel(.25, .60, q)) * c.tibia; ge = BAS + AVANT * .3; pt = unit(-AVANT * .6 + HAUT * .3) * c.pied
         po, co, pa, do = _bras_squat(c, b, dos, dev, tenue, max(q, .0))
         if type_ == "crevette": po = list(po); po[D] = chD + HAUT * .02; co = list(co); co[D] = -AVANT - GA * .3; do = (None, do[1])

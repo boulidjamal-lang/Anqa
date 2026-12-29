@@ -34,6 +34,15 @@ def M_cable_cheville(P0, i=G, bande=False, col=True):
     def x(f, d, m, p, q, E): ch = p.J[10 + 3 * i] + (p.J[9 + 3 * i] - p.J[10 + 3 * i]) * .10; m.tube(ch - unit(p.J[9 + 3 * i] - p.J[10 + 3 * i]) * .025, ch + unit(p.J[9 + 3 * i] - p.J[10 + 3 * i]) * .025, .058, m.t["coussin"], bouts=False); (m.tube(ch, P0, .0075, ROUGE, reflet=False) if bande else m.cable([ch, P0])); (col and not bande) and __import__("familles")._col(f, P0, _course(P0, ch, E, "c"), 2.12); bande and f.tube(V(P0[0], .0, P0[2]), V(P0[0], .5, P0[2]), .03, f.t["cadre"])
     return x
 def M_ceinture(P0=(0, .06, .02)): return lambda f, d, m, p, q, E: (lambda h: (m.tube(h + V(-.13, .03, .04), h + V(.13, .03, .04), .024, m.t["coussin"]), m.tube(h + V(0, .0, .06), V(*P0), .008, m.t["acier"]), f.boite(V(0, .06, .02), GA, HAUT, AVANT, (.42, .06, .26), f.t["cadre2"]), f.disque(V(0, .02, -.55), GA, .17, .05, f.t["poids"])))((p.J[8] + p.J[11]) / 2)
+def M_levier_squat():
+    """La machine à squat à la ceinture : le levier chargé passe entre les pieds, une sangle le relie à la poignée en V."""
+    def x(f, d, m, p, q, E):
+        a, b = p.prise[D], p.prise[G]; g = (a[0] + b[0]) / 2; k = g + BAS * .13; z = -.02; bout = V(0, max(.10, k[1] - .22), z); piv = V(0, .20, 1.15); u = bout - piv
+        f.tube(V(-.34, .04, 1.15), V(.34, .04, 1.15), .030, f.t["cadre2"]); f.tube(V(0, .04, -.30), V(0, .04, 1.15), .030, f.t["cadre2"]); f.tube(V(0, .04, 1.15), piv, .034, f.t["cadre"]); f.tube(piv, bout, .026, f.t["cadre"])
+        for s in (-E_s(E), E_s(E)): f.disque(piv + u * .42 + GA * s * .07, GA, .17, .045, f.t["poids"])
+        m.tube(k, bout, .013, m.t["coussin"], reflet=False); [m.tube(h + l * .055, k, .0085, m.t["acier"], reflet=False) for h, l, _, _ in (a, b)]; [m.tube(h - l * .06, h + l * .06, .0155, m.t["poids"]) for h, l, _, _ in (a, b)]
+    return x
+def E_s(E): return 1 if E["pres"] == G else -1
 def M_presse(angle, dos_, y, une=None):
     """La presse : le dossier, le chariot sur ses rails, dans la direction de la poussée."""
     def x(f, d, m, p, q, E):
@@ -85,7 +94,7 @@ def _(l, n):
     if "jump" in n: return None
     if "patrick" in n or "poliquin" in n: return g_une_jambe("boite", "hanches", 1.25, .18), M_caisse((.12, .09, .02), (.18, .085, .20)), -52, 5, {}
     box = "box" in n; t = "tendus" if "weighted" not in n else "coupe"; ty = "crevette" if "shrimp" in n else "patineur" if "skater" in n else "pistolet"; mat = [M_support("banc", y=.42, z=-.42, l=.36) if box else None, M_coupe("kettle") if "weighted" in n else None, _poteau(.55) if "assisted" in n else None]
-    return g_une_jambe(ty, t if ty != "crevette" else "tendus", .42 if not box else .98 if ty == "pistolet" else .9), tout(*mat), -58, 5, {}
+    return g_une_jambe(ty, t if ty != "crevette" else "tendus", (.42 if ty == "pistolet" else .68 if ty == "patineur" else .97) if not box else .98 if ty == "pistolet" else .9), tout(*mat), -58, 5, {}
 @regle(r"sissy", None)
 def _(l, n): return g_sissy("croises" if "weighted" in n else "hanches"), M_coupe("disque") if "weighted" in n else None, -66, 4, {}
 @regle(r"wall sit|chair pose", "quadriceps")
@@ -184,13 +193,13 @@ def g_squat_genoux(saut=False):
     return g
 
 # ---------------------------------------------------------------- soulevés, charnières
-SO = (-118, 7)
+SO = (-118, 7); SUMO = (-155, 7)      # les pieds très écartés ne se voient que de dos
 @regle(r"jefferson curl", None)
 def _(l, n): return g_charniere(112, .02, .16, m=.10, zb=(.12, .16)), tout(M_caisse((0, .10, .02), (.36, .10, .22)) if False else None, M_halteres()), *SO, {}
 @regle(r"good morning|hip hinge", None)
 def _(l, n):
     e = l[5]; s = "seated" in n; t = "dos" if e in ("barre", "machine") else "croises" if e in ("haltere", "poulie") else "hanches"
-    if s: return g_poses(S((0, .50, 0), -2, ("p", -.24, .085, .40), aD=("m", -.40, 1.02, -.12, (-.2, -1, -.2), (0, 0, 1), (0, 1, 0))), S((0, .50, 0), 58, ("p", -.24, .085, .40), aD=("m", -.40, .84, .42, (-.2, -1, -.6), (0, -.8, .5), (0, .5, .8)))), tout(M_banc_plat(.42, -.28, .26, .17), M_barre_dos()), -136, 7, {}
+    if s: return g_poses(S((0, .50, 0), -2, ("p", -.24, .085, .40, (0, 1, .5)), aD=("m", -.40, 1.02, -.12, (-.2, -1, -.2), (0, 0, 1), (0, 1, 0))), S((0, .50, 0), 58, ("p", -.24, .085, .40, (0, 1, .5)), aD=("m", -.40, .84, .42, (-.2, -1, -.6), (0, -.8, .5), (0, .5, .8)))), tout(M_banc_plat(.42, -.28, .26, .17), M_barre_dos()), -136, 7, {}
     return g_charniere(72, .06, .28, tenue=t), tout(M_smith() if "smith" in n else None, M_barre_dos() if t == "dos" else M_coupe() if e == "haltere" else M_bande_nuque() if e == "elastique" else M_poulie((0, .16, -.80), "corde") if e == "poulie" else None), -136 if t == "dos" else SO[0], SO[1], {}      # de profil, le disque cacherait la tête
 def M_bande_nuque(): return lambda f, d, m, p, q, E: [m.tube(p.J[10 + 3 * i] + V(0, -.07, .05), p.J[1] + p.dos * .06 - p.dev * .04 + GA * s * .10, .0085, ROUGE, reflet=False) for i, s in ((D, -1), (G, 1))]
 @regle(r"pull[- ]through", None)
@@ -214,10 +223,10 @@ def _(l, n):
     if e in ("haltere", "kettlebell"): k.update(m=.20 if e == "haltere" else .17, tenue="halt")
     if e == "poids_corps": k.update(tenue="hanches" if une else "barre")
     sol = .12 if "deficit" in n else 0.; k["sol"] = sol
-    ch = M_barre(.205, .53, .68, "ffm") if e in ("barre",) or "smith" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else M_poulie((0, .16, .90), "barre", demi=.28) if e == "poulie" else M_bande(sous=True) if e == "elastique" else M_poulie((0, .10, .05), "v", col=False) if e == "machine" else None
+    ch = M_barre(.205, .53, .68, "ffm") if e in ("barre",) or "smith" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else M_poulie((0, .16, .90), "barre", demi=.28) if e == "poulie" else M_bande(sous=True) if e == "elastique" else M_levier_squat() if e == "machine" else None
     if "landmine" in n: ch = M_landmine((0, .04, 1.45), .06); k.update(m=.07)
     if n == "sumo romanian deadlift": ch = M_barre(.205, .53, .68, "ffm")
-    return g_charniere(**k), tout(M_smith() if "smith" in n else None, M_estrade(sol) if sol else None, ch), *SO, {}
+    return g_charniere(**k), tout(M_smith() if "smith" in n else None, M_estrade(sol) if sol else None, ch), *(SUMO if "sumo" in n else SO), {}
 @regle(r"deadlift|rack pull|clean pull|snatch pull|dead clean pull|suitcase deadlift", None)
 def _(l, n):
     e = l[5]; k = {}; mat = []; ch = M_barre(.205, .53, .68, "ffm")
@@ -235,7 +244,7 @@ def _(l, n):
     if "trap" in n: return g_souleve(.17, .33, .62, -.22, 38, (.02, .02), .3, "neutre"), M_trap(), -118 if l[3] != "quadriceps" else 38, 6, {}
     if "band" in n and e == "barre": mat.append(M_bandes_barre(.46, "reverse" not in n))
     if "chain" in n: mat.append(M_chaines(.60))
-    return g_souleve(**k), tout(*mat, ch), *SO, dict(vignette=11)
+    return g_souleve(**k), tout(*mat, ch), *(SUMO if "sumo" in n else SO), dict(vignette=11)
 # ---------------------------------------------------------------- machines à jambes
 @regle(r"leg press|vertical leg press|donkey calf|calf (leg )?press", None)
 def _(l, n):

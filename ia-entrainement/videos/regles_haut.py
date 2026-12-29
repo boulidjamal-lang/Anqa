@@ -313,7 +313,8 @@ def _(l, n):
     if "cross body" in n: return g_leve("debout:2", (.12, -1, .06), (-.42, -.05, .40), (-1, 0, 0), (-.4, 0, -.9), une=G, l=.60) if False else g_flexion("debout:2", (6, 6), th=(12, 124), prise="marteau", une=G, bras1=(16, -16)), M_halteres(seul=G), -30, 4, dict(buste=True)
     g = g_flexion(post, br, th=th, **k); return g, tout(b, t), tour, pl, opt
 def M_levier_curl():
-    def x(f, d, m, p, q, E): co, g = p.J[6], p.prise[G][0]; a = V(.36, co[1], co[2]); f.disque(a, GA, .05, .05, f.t["acier"], trou=False); k = V(.36, g[1], g[2]); m.tube(a, k, .020, m.t["cadre"]); m.tube(k, g - GA * .06, .0165, m.t["poids"]); m.disque(a + (k - a) * .55 + GA * .05, GA, .12, .045, m.t["poids"])
+    """Le bras de la machine, à l'intérieur du bras (derrière lui, vu de ce côté) : on voit l'avant-bras et la main sur sa poignée."""
+    def x(f, d, m, p, q, E): co, g = p.J[6], p.prise[G][0]; x_ = g[0] - .12; a = V(x_, co[1], co[2]); k = V(x_, g[1], g[2]); f.disque(a, GA, .05, .05, f.t["acier"], trou=False); f.tube(a, k, .020, f.t["cadre"]); f.disque(a + (k - a) * .52 - GA * .05, GA, .13, .045, f.t["poids"]); f.tube(k, g + GA * .07, .0165, f.t["poids"]); m.tube(g + GA * .045, g + GA * .075, .0165, m.t["poids"])
     return x
 def g_concentration(prise="sup"):
     """Curl concentré : assis, penché, le coude gauche contre l'intérieur de la cuisse."""
@@ -392,9 +393,12 @@ def _(l, n):
     e = l[5]
     if re.search("dip|inverted|kelso", n): return (g_rowing("ventre:35", .22, "neutre", (.17, .165)) if False else _kelso(), tout(M_banc_ventre(35), M_halteres()), -122, 7, {}) if "kelso" in n else None
     s = "seated" in n; der = "behind" in n; bar = e in ("barre", "machine") and not re.search("trap bar", n) or n == "low-cable shrug" or n == "cable shrug"; g = g_hausse("assis:0" if s else "debout:3", .27, "barre" if bar else "halt", der)
-    t = M_barre(.205, .53, .68, "ffm") if e == "barre" and "trap" not in n and "landmine" not in n else M_trap() if "trap" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else tout(M_smith(), M_barre(.205, .53, .68, "ffm")) if "smith" in n else M_poulie((0, .12, .55), "barre", demi=.34) if e == "poulie" else M_leviers_bas() if e == "machine" else M_barre(.205, .53, .68)
+    t = M_barre(.205, .53, .68, "ffm") if e == "barre" and "trap" not in n and "landmine" not in n else M_trap() if "trap" in n else M_halteres() if e == "haltere" else M_kettles() if e == "kettlebell" else tout(M_smith(), M_barre(.205, .53, .68, "ffm")) if "smith" in n else _devant_lui(M_poulie((0, .12, .55), "barre", demi=.34)) if e == "poulie" else M_leviers_bas() if e == "machine" else M_barre(.205, .53, .68)
     if der: t = _derriere(t)
     return g, tout(M_banc_plat(.42, -.28, .26, .17) if s else None, t), 150 if not s else -128, 5, dict(buste=not s and "smith" not in n)
+def _devant_lui(t):
+    """Vu de dos, ce qu'il tient devant lui passe derrière son corps."""
+    return lambda f, d, m, p, q, E: t(f, f, f, p, q, E)
 def _derriere(t):
     return lambda f, d, m, p, q, E: t(m, d, m, p, q, E)
 def _kelso():
