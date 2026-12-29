@@ -264,7 +264,7 @@ SCENES = {"curl-corde": (-.47, .97, .755, 1.955), "pousse-corde": (-.48, 1.05, .
           "squat": (-.80, .80, -.13, 1.96), "developpe-barre": (-.88, 1.04, -.27, 1.48), "souleve-terre": (-.90, .82, -.27, 1.93), "souleve-roumain": (-.88, .82, -.14, 1.93), "rowing-barre": (-.88, .72, -.10, 1.62), "militaire": (-.80, .86, .74, 2.42),
           "curl-barre": (-.62, .86, .74, 1.96), "traction": (-.80, .80, .92, 2.56), "dips": (-.94, .66, .10, 2.20), "presse-cuisses": (-1.24, .76, -.20, 1.66), "hip-thrust": (-.86, 1.06, -.08, 1.02), "rowing-assis": (-1.38, .60, -.06, 1.68),
           "developpe-epaules": (-.78, .78, -.23, 1.86), "elevation-laterale": (-1.06, 1.06, .74, 1.96), "curl-marteau": (-.60, .78, .74, 1.96), "kickback": (-1.22, .72, -.10, 1.94), "fente-halteres": (-.80, .84, -.14, 1.80), "fente-bulgare": (-.76, .96, -.14, 1.84),
-          "extension-jambes": (-1.06, .88, -.14, 1.66), "curl-jambes": (-1.06, .88, -.14, 1.66), "mollets": (-.78, .78, -.10, 2.10), "pompe": (-1.84, .42, -.38, .92), "planche": (-1.80, .40, -.26, .70), "crunch": (-.96, 1.16, -.26, .86)}
+          "extension-jambes": (-1.06, .88, -.14, 1.66), "curl-jambes": (-1.06, .88, -.14, 1.66), "mollets": (-.78, .78, -.10, 2.10), "pompe": (-1.84, .42, -.38, .92), "planche": (-2.06, .40, -.26, .70), "crunch": (-.96, 1.16, -.26, .86)}
 # Le bas d'une image coupée aux hanches se fond dans la couleur de l'écran, sur cette hauteur (mètres) ; moins quand une main descend jusque-là.
 FONDU = {"ecarte-poulie": .07, "rotation-basse": .10, "curl-barre": .06, "curl-marteau": .06, "elevation-laterale": .06}
 # Couper la scène plus haut que l'image du bonhomme : à la taille quand tout se passe au-dessus de la tête (mètres).

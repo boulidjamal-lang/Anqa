@@ -411,6 +411,8 @@ class Vue:
         for q in np.linspace(0, 1, 9):
             p = e["geste"](c, q); a = s.camera(p.J); g = s.d / (s.d - a[:, 2]); x, y = a[:, 0] * g, s.cy + a[:, 1] * g; bas.append(min(y[8], y[11]))
             k = [i for i in range(20) if not (e.get("buste") and i in (9, 10, 12, 13, 18, 19))]; X += list(x[k]); Y += list(y[k] + np.array([.24 if i == 0 else .03 for i in k]))
+            if getattr(p, "tete", None) is not None:      # le haut du crâne : penché ou couché, il dépasse de côté
+                h = (p.J[16] + p.J[17]) / 2 - p.tete + p.regard * .005; h = h / max(np.linalg.norm(h), 1e-6); a = s.camera(p.tete + h * .235); g = s.d / (s.d - a[:, 2]); X += list(a[:, 0] * g); Y += list(s.cy + a[:, 1] * g)
             for m in p.M: a = s.camera(m); g = s.d / (s.d - a[:, 2]); X += list(a[:, 0] * g); Y += list(s.cy + a[:, 1] * g + .04); bas.append(min(s.cy + a[:, 1] * g) + .02)
         return min(X) - .12, max(X) + .12, (min(bas) - .11 if e.get("buste") else min(Y) - .13), max(Y) + .02
     def __init__(s, e, c, px=236000):
