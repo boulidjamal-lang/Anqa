@@ -40,6 +40,9 @@ struct AskesisApp: App {
             .task {
                 TelechargementGemma.effacerAnciens()
                 await demarrage.preparer()
+                #if DEBUG
+                MesureFluidite.partagee.commencer()
+                #endif
             }
             .onAppear { ThemeChoisi.appliquer(theme) }
             .onChange(of: theme) { _, choix in ThemeChoisi.appliquer(choix) }

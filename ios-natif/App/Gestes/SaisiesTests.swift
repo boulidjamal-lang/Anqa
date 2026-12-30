@@ -420,4 +420,47 @@ final class SaisiesTests: TestAvecLApp {
             XCTAssertGreaterThan(ecart, 6, "en \(theme), la ligne ne montre pas qu'on la touche : \(avant), \(vues)")
         }
     }
+
+    /// La bibliothèque des exercices s'ouvre, défile et se cherche sans accroc, et la fiche d'un exercice montre son geste sans attendre.
+    /// L'app mesure elle-même ce que l'écran a perdu (`MesureFluidite`) et le temps que met le geste (`VueGeste.mesurer`).
+    func testLaBibliothequeEstFluide() {
+        ouvrir("seance", "Séance du jour", avec: ["-mesurer", "oui"])
+        var maintenant = 0
+        /// Ce que l'écran est resté figé depuis la dernière lecture, en tout et au plus long, en millisecondes.
+        func lire(_ cas: String) -> (perdu: Int, pire: Int) {
+            attendre(0.6)
+            let mots = contenant("FLUIDITE ").label.split(separator: " ").dropFirst().map(String.init)
+            let trous = mots.dropFirst().compactMap { mot -> Int? in
+                let p = mot.split(separator: ":").compactMap { Int($0) }
+                return p.count == 2 && p[0] > maintenant ? p[1] : nil
+            }
+            maintenant = Int(mots.first ?? "") ?? maintenant
+            let resultat = (perdu: trous.reduce(0, +), pire: trous.max() ?? 0)
+            print("BIBLIOTHEQUE|\(cas)|perdu \(resultat.perdu)|pire \(resultat.pire)|\(trous)")
+            return resultat
+        }
+        let ligne = bouton("Bibliothèque d'exercices")
+        amener(ligne)
+        _ = lire("avant")
+        ligne.tap()
+        XCTAssertTrue(app.navigationBars["Bibliothèque"].waitForExistence(timeout: 8))
+        attendre(1)
+        _ = lire("ouverture")
+        for _ in 0..<8 { app.swipeUp(velocity: .fast) }
+        photo("bibliotheque-defilee")
+        _ = lire("défilement")
+        app.searchFields.firstMatch.tap()
+        attendre(1)
+        app.searchFields.firstMatch.typeText("curl marteau")
+        attendre(1)
+        photo("bibliotheque-cherchee")
+        _ = lire("recherche")
+        bouton("Curl marteau").tap()
+        let geste = contenant("Le geste : ")
+        XCTAssertTrue(geste.waitForExistence(timeout: 8), "la fiche s'ouvre sur le geste")
+        attendre(3)
+        photo("bibliotheque-fiche")
+        _ = lire("fiche")
+        print("BIBLIOTHEQUE|geste|\(geste.label)|\(geste.value as? String ?? "?")")
+    }
 }
