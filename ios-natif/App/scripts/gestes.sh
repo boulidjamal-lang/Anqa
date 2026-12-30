@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Les tests de gestes (dossier Gestes) dans un simulateur : ils touchent l'app de démonstration comme un doigt, et gardent
 # le journal et les photos prises en route.
-# Usage : scripts/gestes.sh <dossier de sortie> « gestes [fois:N] [journal] [iphone:Modèle] [parts:4] [tests…] » [part sur parts] :
+# Usage : scripts/gestes.sh <dossier de sortie> « gestes [fois:N] [journal] [iphone:Modèle] [parts:4] [vite] [profil] [tests…] » [part sur parts] :
 #         « fois:N » rejoue ces tests sur une app fraîchement installée (les questions de l'iPhone sont reposées) ; « journal » garde
 #         ce que l'iPhone a noté des notifications (gardé aussi quand un test échoue) ; « iphone:iPhone_17_Pro » les passe sur ce
 #         modèle (sinon, le plus grand) ; « parts:4 » : la chaîne prend quatre Mac, chacun un test sur quatre ;
-#         « lot:2 » : la chaîne le fait en plus d'une autre vérification en cours.
+#         « lot:2 » : la chaîne le fait en plus d'une autre vérification en cours ; « vite » : le Swift compilé comme dans l'app envoyée,
+#         pour mesurer des temps vrais ; « profil » : ce que l'app fait pendant le test, à partir de sa première mesure (`profil-*.txt`).
 #         scripts/gestes.sh <dossier de sortie> « robot [écrans…] » [part sur parts] : chaque bouton de chaque écran.
 set -uo pipefail
 SORTIE="$1"
@@ -16,6 +17,8 @@ mkdir -p "$SORTIE"
 FOIS=1
 JOURNAL=
 MODELE=
+PROFIL=
+REGLAGES=()
 CHOISIS=()
 SUITES=(-only-testing:AskesisGestes/GestesSeanceTests -only-testing:AskesisGestes/EnchainementsTests -only-testing:AskesisGestes/SaisiesTests -only-testing:AskesisGestes/FenetreAjoutTests -only-testing:AskesisGestes/GestesProgresTests -only-testing:AskesisGestes/NotificationsTests)
 # « gestes testUn testDeux » : seulement ces tests-là, pour vérifier vite une correction.
@@ -24,6 +27,8 @@ if [[ "$QUOI" == "gestes "* ]]; then
     case "$t" in
       fois:*) FOIS="${t#fois:}"; continue ;;
       journal) JOURNAL=oui; continue ;;
+      vite) REGLAGES=(SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule); continue ;;
+      profil) PROFIL=oui; continue ;;
       iphone:*) MODELE="${t#iphone:}"; continue ;;
       parts:*|lot:*) continue ;;
     esac
@@ -79,8 +84,14 @@ xcrun simctl bootstatus "$UDID" -b >/dev/null
 passe() {
   xcodebuild -skipMacroValidation -skipPackagePluginValidation -project AskesisNatif.xcodeproj -scheme AskesisGestes -configuration Debug \
     -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build -resultBundlePath "$SORTIE/gestes$2.xcresult" \
-    "${SUITES[@]}" -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO "$1" >> "$SORTIE/gestes.log" 2>&1
+    "${SUITES[@]}" -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO ${REGLAGES[@]+"${REGLAGES[@]}"} "$1" >> "$SORTIE/gestes.log" 2>&1
 }
+if [ -n "$PROFIL" ]; then
+  (
+    until grep -q "|avant|" "$SORTIE/gestes.log" 2>/dev/null; do sleep 1; done
+    for i in 1 2 3 4 5; do sample "$(pgrep -f 'Askesis.app/Askesis' | head -1)" 10 2 -mayDie -file "$SORTIE/profil-$i.txt" >/dev/null 2>&1; done
+  ) &
+fi
 passe test ""
 code=$?
 for ((n = 2; n <= FOIS; n++)); do
