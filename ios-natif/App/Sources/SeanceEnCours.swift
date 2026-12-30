@@ -281,11 +281,26 @@ struct ChoixExercice: View {
     @State private var perso: ModeleSeance.ExercicePerso?
     /// Monte quand un exercice vient d'être créé ou modifié : la liste se relit.
     @State private var version = 0
+    /// La liste déjà faite, et ce qui l'a faite : ouvrir une fiche ne la recalcule pas (mille exercices, et tout l'historique relu).
+    @State private var memoire = Memoire()
+    @Environment(Application.self) private var application
+
+    private final class Memoire {
+        var cle: [String] = []
+        var liste: Carnet.ChoixExercices?
+    }
+
+    private var resultats: Carnet.ChoixExercices {
+        let cle = [recherche, groupe, materiel, onglet.rawValue, "\(version)", "\(application.version)"]
+        if let liste = memoire.liste, memoire.cle == cle { return liste }
+        let liste = modele.choix(recherche: recherche, groupe: groupe, materiel: materiel, onglet: onglet)
+        (memoire.cle, memoire.liste) = (cle, liste)
+        return liste
+    }
 
     var body: some View {
         NavigationStack {
-            let _ = version
-            let resultats = modele.choix(recherche: recherche, groupe: groupe, materiel: materiel, onglet: onglet)
+            let resultats = self.resultats
             let proches = remplace != nil && recherche.isEmpty && groupe.isEmpty && materiel.isEmpty && onglet == .tous ? modele.similaires(remplace ?? "") : []
             List {
                 Section {
