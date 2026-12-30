@@ -208,15 +208,26 @@ struct GesteEncre: View {
     let exerciceId: String
     let nom: String
     @Environment(\.accessibilityReduceMotion) private var sansMouvement
+    #if DEBUG
+    @Environment(\.ecranDeDemonstration) private var demonstration
+    @State private var mesure = ""
+    #endif
 
     var body: some View {
         Group {
             if let url = GestesEncre.geste(exerciceId, nom: nom) {
+                #if DEBUG
+                GesteEnBoucle(url: url, immobile: sansMouvement, mesurer: demonstration == nil ? nil : { mesure = $0 }).allowsHitTesting(false)
+                #else
                 GesteEnBoucle(url: url, immobile: sansMouvement).allowsHitTesting(false)
+                #endif
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Le geste : \(nom)")
+        #if DEBUG
+        .accessibilityValue(mesure)
+        #endif
     }
 }
 

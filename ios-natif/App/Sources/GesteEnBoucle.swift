@@ -70,9 +70,16 @@ final class ImagesGeste: @unchecked Sendable {
 struct GesteEnBoucle: UIViewRepresentable {
     let url: URL
     var immobile = false
+    #if DEBUG
+    /// Pour les tests : `VueGeste.mesurer`.
+    var mesurer: ((String) -> Void)?
+    #endif
 
     func makeUIView(context: Context) -> VueGeste {
         let vue = VueGeste()
+        #if DEBUG
+        vue.mesurer = mesurer
+        #endif
         vue.configurer(url, immobile: immobile)
         return vue
     }
@@ -96,9 +103,25 @@ final class VueGeste: UIView {
     private var suivante: (numero: Int, image: CGImage)?
     private var enPreparation = false
     private static let atelier = DispatchQueue(label: "geste", qos: .userInitiated, attributes: .concurrent)
+    #if DEBUG
+    /// Pour les tests, deux secondes après l'ouverture : quand la première image s'est posée et quand tout était lu (en millisecondes), et
+    /// combien d'images sont passées.
+    var mesurer: ((String) -> Void)?
+    private var ouverture = 0.0, premiere = 0, lu = 0, passees = 0
+    private var depuis: Int { Int((CACurrentMediaTime() - ouverture) * 1000) }
+    #endif
 
     func configurer(_ url: URL, immobile: Bool) {
         arreter()
+        #if DEBUG
+        (ouverture, premiere, lu, passees) = (CACurrentMediaTime(), 0, 0, 0)
+        if mesurer != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard let self, self.url == url else { return }
+                self.mesurer?("premiere \(self.premiere) tout \(self.lu) passees \(self.passees)")
+            }
+        }
+        #endif
         self.url = url
         self.immobile = immobile
         backgroundColor = .clear
@@ -111,6 +134,9 @@ final class VueGeste: UIView {
             images.lire(seulementLaPremiere: immobile) { image in
                 DispatchQueue.main.async { if let self, self.images === images { self.poser(image, 0) } }
             }
+            #if DEBUG
+            DispatchQueue.main.async { if let self, self.images === images { self.lu = self.depuis } }
+            #endif
         }
         reveiller()
     }
@@ -154,6 +180,10 @@ final class VueGeste: UIView {
     }
 
     private func poser(_ image: CGImage, _ i: Int) {
+        #if DEBUG
+        if montree == -1 { premiere = depuis }
+        passees += 1
+        #endif
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         layer.contents = image

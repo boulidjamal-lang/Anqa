@@ -1027,6 +1027,39 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertGreaterThanOrEqual(retour.tous.count, 7)
     }
 
+    /// Le geste d'un exercice est là tout de suite et bouge sans attendre : en passant d'un exercice à l'autre pendant la séance, et dans la
+    /// fiche. L'app le mesure elle-même (`VueGeste.mesurer`) : en millisecondes, la première image posée, puis tout le geste lu.
+    func testLeGesteEstLaToutDeSuite() {
+        var mesures: [(String, [Int])] = []
+        func mesurer(_ cas: String) {
+            let geste = contenant("Le geste : ")
+            guard geste.waitForExistence(timeout: 8) else { return XCTFail("\(cas) : pas de geste") }
+            for _ in 0..<20 where (geste.value as? String ?? "").isEmpty { attendre(0.5) }
+            let nombres = (geste.value as? String ?? "").split(separator: " ").compactMap { Int($0) }
+            print("GESTE|\(cas)|\(geste.label)|\(geste.value as? String ?? "?")")
+            guard nombres.count == 3 else { return XCTFail("\(cas) : pas de mesure") }
+            mesures.append((cas, nombres))
+        }
+        ouvrir("encours", "Développé couché avec barre")
+        mesurer("séance 1")
+        for n in 2...4 {
+            let suivant = bouton("Exercice suivant : ")
+            guard suivant.exists else { break }
+            suivant.tap()
+            attendre(2.5)
+            mesurer("séance \(n)")
+        }
+        ouvrir("consignes-geste", "Le geste : ")
+        mesurer("fiche")
+        photo("geste-fiche")
+        for (cas, m) in mesures {
+            XCTAssertGreaterThan(m[0], 0, "\(cas) : rien à l'écran deux secondes après")
+            XCTAssertLessThan(m[0], 400, "\(cas) : la première image se fait attendre")
+            XCTAssertGreaterThan(m[1], 0, "\(cas) : le geste n'est pas lu deux secondes après")
+            XCTAssertGreaterThan(m[2], 24, "\(cas) : le geste ne bouge pas à sa vitesse")
+        }
+    }
+
     /// La même barre pour tous : trois onglets de la même largeur dans leur capsule, le + à part, à droite, à la même hauteur.
     /// Le compte administrateur (« annonce ») n'a pas d'onglet de plus.
     func testLaMemeBarrePourTous() {
