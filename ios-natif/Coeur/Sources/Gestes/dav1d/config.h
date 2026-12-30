@@ -1,11 +1,31 @@
-/* dav1d 1.6.0, en C seulement, pour nos vidéos (10 bits) : ce que meson écrirait pour iOS, macOS et Linux. */
+/* dav1d 1.6.0 pour nos vidéos (10 bits) : ce que meson écrirait pour iOS, macOS et Linux. Sur les puces ARM (l'iPhone, le simulateur et
+   le Mac), avec son assembleur NEON, celui que toutes ont ; ailleurs, en C seulement. Lu aussi par l'assembleur : rien que des #define. */
 #ifndef DAV1D_CONFIG_H
 #define DAV1D_CONFIG_H
 #define CONFIG_8BPC 0
 #define CONFIG_16BPC 1
 #define CONFIG_LOG 0
 #define CONFIG_ASM_DEBUG 0
+#if defined(__aarch64__)
+#define HAVE_ASM 1
+#define ARCH_AARCH64 1
+#else
 #define HAVE_ASM 0
+#define ARCH_AARCH64 0
+#endif
+#if defined(__APPLE__)
+#define PREFIX 1
+#endif
+#define HAVE_AS_FUNC 0
+#define HAVE_AS_ARCH_DIRECTIVE 0
+#define HAVE_AS_ARCHEXT_DOTPROD_DIRECTIVE 0
+#define HAVE_AS_ARCHEXT_I8MM_DIRECTIVE 0
+#define HAVE_AS_ARCHEXT_SVE_DIRECTIVE 0
+#define HAVE_AS_ARCHEXT_SVE2_DIRECTIVE 0
+#define HAVE_DOTPROD 0
+#define HAVE_I8MM 0
+#define HAVE_SVE 0
+#define HAVE_SVE2 0
 #define TRIM_DSP_FUNCTIONS 0
 #define ENDIANNESS_BIG 0
 #define HAVE_C11_GENERIC 1
@@ -25,7 +45,6 @@
 #define HAVE_PTHREAD_SETAFFINITY_NP 0
 #define HAVE_PTHREAD_SETNAME_NP 0
 #define HAVE_PTHREAD_SET_NAME_NP 0
-#define ARCH_AARCH64 0
 #define ARCH_ARM 0
 #define ARCH_X86 0
 #define ARCH_X86_32 0

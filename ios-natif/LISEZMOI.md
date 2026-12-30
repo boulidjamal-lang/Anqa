@@ -599,8 +599,8 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   pour un exercice de la table des vidéos) : le poser suffit, il passe avant la vidéo SmartWorkout. Tout est dans l'app, rien ne se télécharge.
   Le fichier est complet et ne se refait pas : le bonhomme et sa machine ensemble, sans fond (le même en clair et en sombre), l'aller du geste seulement
   (l'app le rejoue à l'envers), et la petite image des listes. C'est de l'AV1 en 10 bits, environ douze fois plus léger que les deux vidéos H.264 d'avant ;
-  tous les iPhone ne le lisent pas d'eux-mêmes, alors le cœur porte son décodeur : la cible C `Gestes` (dav1d 1.6.0, licence BSD, en C seulement, et `geste.c`,
-  qui remet les couleurs), `LecteurGeste.swift` par-dessus, essayée aussi hors d'un Mac et sur des fichiers abîmés (`LecteurGesteTests`). À l'écran,
+  tous les iPhone ne le lisent pas d'eux-mêmes, alors le cœur porte son décodeur : la cible C `Gestes` (dav1d 1.6.0, licence BSD, avec son assembleur pour les puces ARM, et `geste.c`,
+  qui remet les couleurs, sans calculer le vide autour du dessin, et lit la transparence sur un autre cœur), `LecteurGeste.swift` par-dessus, essayée aussi hors d'un Mac et sur des fichiers abîmés (`LecteurGesteTests`). À l'écran,
   `GesteEnBoucle.swift` : la première image tout de suite, les autres lues en tâche de fond et gardées serrées en mémoire (LZ4), aucune n'est sautée.
 - **La musique continue** (`MusiqueDeFond`, `MediasExercice.swift`) : une vidéo, même muette, coupe ce qui joue dans une autre app, sauf si l'app a dit qu'elle se mélangeait aux autres. C'est dit au
   lancement, et `captures.sh` le vérifie à chaque écran photographié.

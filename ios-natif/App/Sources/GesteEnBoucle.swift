@@ -27,32 +27,51 @@ final class ImagesGeste: @unchecked Sendable {
     let entete: LecteurGeste.Entete
     private let lecteur: LecteurGeste
     private let verrou = NSLock()
-    private var serrees: [Data] = []
+    private var serrees: [Data?]
+    private var pretesDeSuite = 0
     private var annule = false
+    /// On serre à côté de la lecture, sur d'autres cœurs : la lecture n'attend pas.
+    private static let serrage = DispatchQueue(label: "geste-serrage", qos: .userInitiated, attributes: .concurrent)
 
     init?(_ url: URL) {
-        guard let octets = try? Data(contentsOf: url), let lecteur = LecteurGeste(octets) else { return nil }
+        guard let octets = try? Data(contentsOf: url, options: .mappedIfSafe), let lecteur = LecteurGeste(octets) else { return nil }
         self.lecteur = lecteur
         entete = lecteur.entete
+        serrees = Array(repeating: nil, count: lecteur.entete.images)
     }
 
-    /// Combien d'images sont là.
-    var pretes: Int { verrou.withLock { serrees.count } }
+    /// Combien d'images sont là, depuis la première, sans trou.
+    var pretes: Int { verrou.withLock { pretesDeSuite } }
 
     func annuler() { verrou.withLock { annule = true } }
 
     /// Lit tout le geste, ou seulement sa première image. À appeler une fois, hors du fil principal.
     func lire(seulementLaPremiere: Bool, premiere: (CGImage) -> Void) {
-        let taille = lecteur.taille
-        // Une image qui ne se serre pas est gardée telle quelle (la même taille : `image` la reconnaît).
-        let serre = UnsafeMutablePointer<UInt8>.allocate(capacity: taille)
-        defer { serre.deallocate() }
-        while !verrou.withLock({ annule }), let octets = NSMutableData(length: taille), lecteur.suivante(octets.mutableBytes) {
-            if pretes == 0, let image = CGImage.geste(octets, lecteur.largeur, lecteur.hauteur) { premiere(image) }
+        // Trois images en route au plus : chacune prend six mégaoctets avant d'être serrée.
+        let taille = lecteur.taille, places = DispatchSemaphore(value: 3), fini = DispatchGroup()
+        for i in serrees.indices {
+            guard !verrou.withLock({ annule }), let octets = NSMutableData(length: taille), lecteur.suivante(octets.mutableBytes) else { break }
+            if i == 0, let image = CGImage.geste(octets, lecteur.largeur, lecteur.hauteur) { premiere(image) }
             if seulementLaPremiere { return }
-            let n = compression_encode_buffer(serre, taille, octets.bytes.assumingMemoryBound(to: UInt8.self), taille, nil, COMPRESSION_LZ4)
-            let garde = n > 0 && n < taille ? Data(bytes: serre, count: n) : octets as Data
-            verrou.withLock { serrees.append(garde) }
+            places.wait()
+            Self.serrage.async(group: fini) { [self] in
+                garder(octets, i)
+                places.signal()
+            }
+        }
+        fini.wait()
+    }
+
+    /// Serre une image et la range à sa place.
+    private func garder(_ octets: NSData, _ i: Int) {
+        let taille = octets.length, serre = UnsafeMutablePointer<UInt8>.allocate(capacity: taille)
+        defer { serre.deallocate() }
+        let n = compression_encode_buffer(serre, taille, octets.bytes.assumingMemoryBound(to: UInt8.self), taille, nil, COMPRESSION_LZ4)
+        // Une image qui ne se serre pas est gardée telle quelle (la même taille : `image` la reconnaît).
+        let garde = n > 0 && n < taille ? Data(bytes: serre, count: n) : octets as Data
+        verrou.withLock {
+            serrees[i] = garde
+            while pretesDeSuite < serrees.count, serrees[pretesDeSuite] != nil { pretesDeSuite += 1 }
         }
     }
 

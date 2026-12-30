@@ -3,6 +3,19 @@ import UIKit
 import AVFoundation
 import AskesisCoeur
 
+/// Un dossier livré avec l'app, sa liste lue une fois : `Bundle` y refaisait une recherche à chaque ligne d'une liste.
+struct DossierDeLApp {
+    private let dossier: URL?
+    private let noms: Set<String>
+
+    init(_ nom: String) {
+        dossier = Bundle.main.url(forResource: nom, withExtension: nil)
+        noms = Set(dossier.flatMap { try? FileManager.default.contentsOfDirectory(atPath: $0.path) } ?? [])
+    }
+
+    subscript(_ fichier: String) -> URL? { noms.contains(fichier) ? dossier?.appendingPathComponent(fichier) : nil }
+}
+
 /// Les copies des vidéos de démonstration (bêta) : le dossier `VideosSW` que la chaîne de compilation pose dans l'app, avec
 /// pour chaque exercice une vidéo `<identifiant>.mp4` et son aperçu `<identifiant>.jpg`. Sans ce dossier (compilation locale),
 /// les exercices montrent leur corps.
@@ -13,9 +26,9 @@ enum MediasSW {
         return c
     }()
 
-    static func url(_ identifiant: String, _ ext: String) -> URL? {
-        Bundle.main.url(forResource: identifiant, withExtension: ext, subdirectory: "VideosSW")
-    }
+    private static let fichiers = DossierDeLApp("VideosSW")
+
+    static func url(_ identifiant: String, _ ext: String) -> URL? { fichiers["\(identifiant).\(ext)"] }
 
     static func apercu(_ identifiant: String) -> UIImage? {
         if let deja = apercus.object(forKey: identifiant as NSString) { return deja }
@@ -29,26 +42,64 @@ enum MediasSW {
 /// (`<identifiant>.geste`, lu par `LecteurGeste`), sans fond : le même sur l'écran clair et sur l'écran sombre, avec sa vignette dedans.
 /// Ils passent devant les vidéos de démonstration ; les autres exercices les gardent.
 enum GestesEncre {
-    private static let apercus: NSCache<NSString, UIImage> = {
-        let c = NSCache<NSString, UIImage>()
-        c.countLimit = 400
-        return c
-    }()
+    private static let fichiers = DossierDeLApp("GestesEncre")
 
     /// Le fichier de l'exercice : le sien (selon le nom affiché : `GestesDessines`), ou celui de l'exercice dans lequel il a été fusionné.
     static func geste(_ exercice: String, nom: @autoclosure () -> String?) -> URL? {
         VideosSW.suites(GestesDessines.exercice(exercice, nom: nom())).lazy
-            .compactMap { Bundle.main.url(forResource: $0, withExtension: "geste", subdirectory: "GestesEncre") }.first
+            .compactMap { fichiers["\($0).geste"] }.first
     }
 
     static func existe(_ exercice: String, nom: String) -> Bool { geste(exercice, nom: nom) != nil }
 
-    static func apercu(_ exercice: String, nom: @autoclosure () -> String?) -> UIImage? {
-        guard let url = geste(exercice, nom: nom()) else { return nil }
-        if let deja = apercus.object(forKey: url.lastPathComponent as NSString) { return deja }
-        guard let octets = try? Data(contentsOf: url), let image = LecteurGeste(octets, vignette: true)?.imageSuivante().map({ UIImage(cgImage: $0) }) else { return nil }
-        apercus.setObject(image, forKey: url.lastPathComponent as NSString)
+    /// Sa petite image pour les listes.
+    static func apercu(_ url: URL) -> UIImage? {
+        guard let octets = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+        return LecteurGeste(octets, vignette: true)?.imageSuivante().map { UIImage(cgImage: $0) }
+    }
+}
+
+/// Les petites images des exercices, lues hors du fil principal et gardées : la bibliothèque et ses mille exercices défilent sans les attendre.
+enum PetitesImages {
+    private static let gardees: NSCache<NSURL, UIImage> = {
+        let c = NSCache<NSURL, UIImage>()
+        c.totalCostLimit = 80 << 20
+        return c
+    }()
+
+    static func deja(_ url: URL) -> UIImage? { gardees.object(forKey: url as NSURL) }
+
+    /// Lit l'image d'un geste (`.geste`), ou l'aperçu d'une vidéo réduit à la taille des listes. Rien si la ligne est déjà partie de l'écran.
+    static func lire(_ url: URL) async -> UIImage? {
+        if let image = deja(url) { return image }
+        guard !Task.isCancelled else { return nil }
+        let image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
+            if url.pathExtension == "geste" { return GestesEncre.apercu(url) }
+            guard let entiere = UIImage(contentsOfFile: url.path) else { return nil }
+            let k = 176 / max(1, min(entiere.size.width, entiere.size.height))
+            return entiere.preparingThumbnail(of: CGSize(width: entiere.size.width * k, height: entiere.size.height * k)) ?? entiere
+        }.value
+        if let image { gardees.setObject(image, forKey: url as NSURL, cost: Int(image.size.width * image.size.height * image.scale * image.scale) * 4) }
         return image
+    }
+}
+
+/// Une petite image : tout de suite si elle est déjà lue, sinon dès qu'elle l'est.
+private struct PetiteImage: View {
+    let url: URL
+    @State private var lue: (url: URL, image: UIImage)?
+
+    var body: some View {
+        Theme.creux
+            .overlay {
+                if let image = PetitesImages.deja(url) ?? (lue?.url == url ? lue?.image : nil) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                }
+            }
+            .task(id: url) {
+                guard PetitesImages.deja(url) == nil, let image = await PetitesImages.lire(url) else { return }
+                lue = (url, image)
+            }
     }
 }
 
@@ -61,20 +112,16 @@ struct VignetteExercice: View {
     @Environment(Application.self) private var application
     @Environment(\.colorScheme) private var schema
 
-    private var apercu: UIImage? {
-        guard let id = exerciceId, let video = VideosSW.video(id) else { return nil }
-        return MediasSW.apercu(video)
+    /// Son geste à l'encre, sinon l'aperçu de sa vidéo.
+    private var image: URL? {
+        guard let id = exerciceId else { return nil }
+        return GestesEncre.geste(id, nom: application.entrainement?.carnet.trouver(.texte(id))?.nom) ?? VideosSW.video(id).flatMap { MediasSW.url($0, "jpg") }
     }
 
     var body: some View {
         Group {
-            if let encre = exerciceId.flatMap({ id in GestesEncre.apercu(id, nom: application.entrainement?.carnet.trouver(.texte(id))?.nom) }) {
-                Image(uiImage: encre).resizable().scaledToFill().background(Theme.creux)
-            } else if let image = apercu {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .background(Color(uiColor: UIColor(hexa: 0x2B2C30)))
+            if let image {
+                PetiteImage(url: image)
             } else {
                 PictoGroupe(groupe: groupe, femme: application.sexeFeminin)
                     .padding(4)

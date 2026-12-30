@@ -1,5 +1,7 @@
 dav1d 1.6.0, le décodeur AV1 de VideoLAN (licence BSD à deux clauses : COPYING), tel que publié sur
 https://downloads.videolan.org/pub/videolan/dav1d/1.6.0/ (sha256 de l'archive : bf6e056c1260cd0de03bacc41a49c738809750c7c3544ec2629070dc512562b7).
 
-Gardé : les sources en C (sans l'assembleur, sans les essais ni les outils). Ajouté : config.h et vcs_version.h, que meson écrirait.
-Seulement les images en 10 bits : ../seize compile les gabarits (*_tmpl.c) une fois, avec BITDEPTH = 16.
+Gardé : les sources en C et l'assembleur des puces ARM 64 bits (src/arm : l'iPhone, le simulateur, le Mac), sans les essais ni les outils,
+tels quels. Ajouté : config.h et vcs_version.h, que meson écrirait. Seulement les images en 10 bits : ../seize compile les gabarits
+(*_tmpl.c) une fois, avec BITDEPTH = 16, et l'assembleur (neon_*.S), vide sur une autre puce. Les images sont les mêmes au bit près avec
+et sans l'assembleur, qui va plusieurs fois plus vite.

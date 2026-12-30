@@ -12,10 +12,11 @@ let package = Package(
     ],
     targets: [
         // Les gestes à l'encre : le décodeur AV1 dav1d (BSD) et le petit lecteur de nos fichiers `.geste`. Toujours optimisé, même en
-        // mise au point : sinon une image prend dix fois plus de temps. Les gabarits (`_tmpl.c`) sont compilés par `seize/`.
+        // mise au point : sinon une image prend dix fois plus de temps. Les gabarits (`_tmpl.c`) et l'assembleur des puces ARM (`arm/`) sont
+        // compilés par `seize/`.
         .target(
             name: "Gestes",
-            exclude: ["dav1d/COPYING", "dav1d/LISEZMOI.txt"] + ["cdef_apply", "cdef", "fg_apply", "filmgrain", "ipred_prepare", "ipred", "itx", "lf_apply", "loopfilter", "looprestoration", "lr_apply", "mc", "recon"].map { "dav1d/src/\($0)_tmpl.c" },
+            exclude: ["dav1d/COPYING", "dav1d/LISEZMOI.txt", "dav1d/src/arm/64", "dav1d/src/arm/asm.S", "dav1d/src/arm/cpu.c"] + ["cdef_apply", "cdef", "fg_apply", "filmgrain", "ipred_prepare", "ipred", "itx", "lf_apply", "loopfilter", "looprestoration", "lr_apply", "mc", "recon"].map { "dav1d/src/\($0)_tmpl.c" },
             cSettings: [
                 .headerSearchPath("."), .headerSearchPath("dav1d"),
                 .define("_GNU_SOURCE", .when(platforms: [.linux])),

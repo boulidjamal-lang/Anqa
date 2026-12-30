@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
 @testable import AskesisCoeur
 
 /// Les gestes à l'encre se relisent-ils ? `Vecteurs/essai.geste` est un petit geste connu d'avance (ia-entrainement/videos/essai_geste.py) : un disque
@@ -71,6 +74,27 @@ final class LecteurGesteTests: XCTestCase {
             }
         }
     }
+
+    #if canImport(CryptoKit)
+    /// Un vrai geste de l'app (il ne se refera pas) : l'assembleur des puces ARM rend les mêmes images, au bit près, que le C (l'empreinte vient
+    /// d'un processeur Intel), et il les lit bien plus vite qu'elles ne passent.
+    func testUnVraiGesteBienLuEtVite() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../App/GestesEncre").standardizedFileURL
+        let lecteur = try XCTUnwrap(LecteurGeste(Data(contentsOf: app.appendingPathComponent("e10.geste"))))
+        var octets = [UInt8](repeating: 0, count: lecteur.taille), empreinte = SHA256(), durees: [Double] = []
+        while true {
+            let debut = Date()
+            guard octets.withUnsafeMutableBytes({ lecteur.suivante($0.baseAddress!) }) else { break }
+            durees.append(Date().timeIntervalSince(debut) * 1000)
+            octets.withUnsafeBytes { empreinte.update(bufferPointer: $0) }
+        }
+        XCTAssertEqual(durees.count, lecteur.entete.images)
+        XCTAssertEqual(empreinte.finalize().map { String(format: "%02x", $0) }.joined(), "679f82d1b9a37f57f95bd722d8f00b27c06bdb4b83e6a15f70b8d6f44e80056f")
+        let moyenne = durees.reduce(0, +) / Double(max(1, durees.count))
+        print("GESTE|première \(Int(durees.first ?? 0)) ms|moyenne \((moyenne * 10).rounded() / 10) ms|pire \(Int(durees.max() ?? 0)) ms")
+        XCTAssertLessThan(moyenne, 1000 / Double(lecteur.entete.cadence) / 2, "trop lent : \(durees)")
+    }
+    #endif
 
     /// La boucle : la fin tenue un instant, le retour, le début tenu un instant, l'aller ; aucune image deux fois de trop.
     func testBoucle() {
