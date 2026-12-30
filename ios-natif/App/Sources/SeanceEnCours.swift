@@ -273,10 +273,15 @@ struct ChoixExercice: View {
     /// Ce qu'on fait de l'exercice choisi ; rien : on feuillette la bibliothèque, un toucher ouvre la fiche.
     let choisir: ((String) -> Void)?
     @Environment(\.dismiss) private var fermer
+    /// Ce qu'on tape, puis ce qui est cherché, une fois les doigts posés un instant : la liste ne se refait pas à chaque lettre.
     @State private var recherche = ""
+    @State private var cherche = ""
     @State private var groupe = ""
     @State private var materiel = ""
     @State private var onglet: Carnet.ChoixExercices.Onglet = .tous
+    /// Combien de lignes la liste porte : elle s'allonge en défilant. Les mille d'un coup la rendaient longue à ouvrir et à chercher.
+    @State private var portees = Self.depart
+    private static let depart = 60
     @State private var fiche: ExerciceOuvert?
     @State private var perso: ModeleSeance.ExercicePerso?
     /// Monte quand un exercice vient d'être créé ou modifié : la liste se relit.
@@ -293,7 +298,7 @@ struct ChoixExercice: View {
 
     /// Ceux qui peuvent remplacer l'exercice, tant qu'on ne cherche rien.
     private var proches: [Carnet.ChoixExercices.Ligne] {
-        guard let remplace, recherche.isEmpty && groupe.isEmpty && materiel.isEmpty && onglet == .tous else { return [] }
+        guard let remplace, cherche.isEmpty && groupe.isEmpty && materiel.isEmpty && onglet == .tous else { return [] }
         if let proches = memoire.proches { return proches }
         let proches = modele.similaires(remplace)
         memoire.proches = proches
@@ -301,9 +306,9 @@ struct ChoixExercice: View {
     }
 
     private var resultats: Carnet.ChoixExercices {
-        let cle = [recherche, groupe, materiel, onglet.rawValue, "\(version)", "\(application.version)"]
+        let cle = [cherche, groupe, materiel, onglet.rawValue, "\(version)", "\(application.version)"]
         if let liste = memoire.liste, memoire.cle == cle { return liste }
-        let liste = modele.choix(recherche: recherche, groupe: groupe, materiel: materiel, onglet: onglet)
+        let liste = modele.choix(recherche: cherche, groupe: groupe, materiel: materiel, onglet: onglet)
         (memoire.cle, memoire.liste) = (cle, liste)
         return liste
     }
@@ -311,7 +316,8 @@ struct ChoixExercice: View {
     var body: some View {
         NavigationStack {
             let resultats = self.resultats
-            let proches = self.proches
+            let proches = self.proches, principaux = resultats.principaux.prefix(portees)
+            let secondaires = resultats.secondaires.prefix(max(0, portees - resultats.principaux.count))
             ScrollViewReader { defilement in
             List {
                 Section {
@@ -348,26 +354,39 @@ struct ChoixExercice: View {
                     if let vide = resultats.vide {
                         Text(vide).foregroundStyle(Theme.gris)
                     }
-                    ForEach(resultats.principaux) { ligne($0) }
+                    ForEach(principaux) { ligne($0) }
                 }
-                if !resultats.secondaires.isEmpty {
+                if !secondaires.isEmpty {
                     Section {
                         titre(resultats.titreSecondaires)
-                        ForEach(resultats.secondaires) { ligne($0) }
+                        ForEach(secondaires) { ligne($0) }
                     }
                 }
                 Section {
-                    Button {
-                        perso = ModeleSeance.ExercicePerso()
-                    } label: {
-                        Label("Créer un exercice personnalisé", systemImage: "plus")
+                    if principaux.count + secondaires.count < resultats.principaux.count + resultats.secondaires.count {
+                        // Le bas de ce que la liste porte : la suite.
+                        ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden).id("suite-\(portees)").onAppear { portees += 2 * Self.depart }
+                    } else {
+                        Button {
+                            perso = ModeleSeance.ExercicePerso()
+                        } label: {
+                            Label("Créer un exercice personnalisé", systemImage: "plus")
+                        }
                     }
                 }
             }
             .listStyle(.plain)
-            // Une recherche ou un filtre montre ses premiers résultats, où qu'on en était dans la liste.
-            .onChange(of: recherche) { _, _ in defilement.scrollTo("resultats", anchor: .top) }
-            .onChange(of: materiel) { _, _ in defilement.scrollTo("resultats", anchor: .top) }
+            .task(id: recherche) {
+                guard cherche != recherche else { return }
+                if !recherche.isEmpty { try? await Task.sleep(for: .milliseconds(180)) }
+                guard !Task.isCancelled else { return }
+                cherche = recherche
+            }
+            // Une recherche ou un filtre repart de ses premiers résultats, où qu'on en était dans la liste.
+            .onChange(of: [cherche, groupe, materiel, onglet.rawValue]) { avant, apres in
+                portees = Self.depart
+                if avant[0] != apres[0] || avant[2] != apres[2] { defilement.scrollTo("resultats", anchor: .top) }
+            }
             }
             .searchable(text: $recherche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chercher un exercice")
             .navigationTitle(choisir == nil ? "Bibliothèque" : "Exercices")
