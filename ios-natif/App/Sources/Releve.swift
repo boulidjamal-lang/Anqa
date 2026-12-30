@@ -72,15 +72,18 @@ final class Releve: @unchecked Sendable {
     }
 
     private func ecrire(_ vues: [[UInt]], _ de: Int, _ a: Int) {
-        var tout: [String: Int] = [:], feuilles: [String: Int] = [:], occupees = 0
+        var tout: [String: Int] = [:], feuilles: [String: Int] = [:], occupees = 0, duTest = 0
         for vue in vues {
             let feuille = nom(vue[0])
             if feuille.contains("mach_msg") { continue }
+            let chemin = Set(vue.enumerated().filter { $0.offset != 1 }.map { nom($0.offset == 0 ? $0.element : $0.element - 4) })
+            // Les questions du test sur ce qu'il y a à l'écran : pas le travail de l'app.
+            if chemin.contains(where: { $0.hasPrefix("XCT") }) { duTest += 1; continue }
             occupees += 1
             feuilles[feuille, default: 0] += 1
-            for n in Set(vue.enumerated().filter { $0.offset != 1 }.map { nom($0.offset == 0 ? $0.element : $0.element - 4) }) { tout[n, default: 0] += 1 }
+            for n in chemin { tout[n, default: 0] += 1 }
         }
-        var texte = "=== \(de)-\(a) ms : \(vues.count) regards, \(occupees) au travail\n"
+        var texte = "=== \(de)-\(a) ms : \(vues.count) regards, \(occupees) au travail, \(duTest) pour le test\n"
         for (n, k) in tout.sorted(by: { $0.value > $1.value }).prefix(140) where k * 50 > occupees { texte += "\(k)\t\(n)\n" }
         texte += "--- au bout\n"
         for (n, k) in feuilles.sorted(by: { $0.value > $1.value }).prefix(25) { texte += "\(k)\t\(n)\n" }

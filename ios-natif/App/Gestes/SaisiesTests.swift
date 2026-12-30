@@ -442,6 +442,7 @@ final class SaisiesTests: TestAvecLApp {
         let ligne = bouton("Bibliothèque d'exercices")
         amener(ligne)
         _ = lire("avant")
+        print("BIBLIOTHEQUE|vingt lignes|\(contenant("FLUIDITE ").value as? String ?? "?")")
         ligne.tap()
         XCTAssertTrue(app.navigationBars["Bibliothèque"].waitForExistence(timeout: 8))
         attendre(1)
