@@ -86,10 +86,15 @@ passe() {
     -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build -resultBundlePath "$SORTIE/gestes$2.xcresult" \
     "${SUITES[@]}" -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO ${REGLAGES[@]+"${REGLAGES[@]}"} "$1" >> "$SORTIE/gestes.log" 2>&1
 }
+# L'app qui se mesure (`-mesurer`) est suivie de son ouverture à sa fermeture, par tranches de dix secondes.
 if [ -n "$PROFIL" ]; then
   (
-    until grep -q "|avant|" "$SORTIE/gestes.log" 2>/dev/null; do sleep 1; done
-    for i in 1 2 3 4 5; do sample "$(pgrep -f 'Askesis.app/Askesis' | head -1)" 10 2 -mayDie -file "$SORTIE/profil-$i.txt" >/dev/null 2>&1; done
+    until P=$(pgrep -f -- '-mesurer oui' | head -1); [ -n "$P" ]; do sleep 1; done
+    for i in 01 02 03 04 05 06 07 08 09 10 11 12; do
+      kill -0 "$P" 2>/dev/null || break
+      sudo sample "$P" 10 2 -mayDie -file "$PWD/$SORTIE/profil-$i.txt" > "$SORTIE/profil-$i.log" 2>&1
+    done
+    sudo chmod a+r "$SORTIE"/profil-*
   ) &
 fi
 passe test ""
