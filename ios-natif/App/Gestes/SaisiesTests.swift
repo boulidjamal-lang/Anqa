@@ -455,7 +455,10 @@ final class SaisiesTests: TestAvecLApp {
         attendre(1)
         photo("bibliotheque-cherchee")
         _ = lire("recherche")
-        bouton("Curl marteau").tap()
+        // La recherche ramène à ses premiers résultats, même du milieu de la liste.
+        let premier = bouton("Curl marteau")
+        XCTAssertGreaterThan(premier.frame.minY, app.searchFields.firstMatch.frame.maxY, "le premier résultat est sous la barre de recherche")
+        premier.tap()
         let geste = contenant("Le geste : ")
         XCTAssertTrue(geste.waitForExistence(timeout: 8), "la fiche s'ouvre sur le geste")
         attendre(3)

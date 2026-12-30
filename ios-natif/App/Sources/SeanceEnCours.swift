@@ -288,6 +288,16 @@ struct ChoixExercice: View {
     private final class Memoire {
         var cle: [String] = []
         var liste: Carnet.ChoixExercices?
+        var proches: [Carnet.ChoixExercices.Ligne]?
+    }
+
+    /// Ceux qui peuvent remplacer l'exercice, tant qu'on ne cherche rien.
+    private var proches: [Carnet.ChoixExercices.Ligne] {
+        guard let remplace, recherche.isEmpty && groupe.isEmpty && materiel.isEmpty && onglet == .tous else { return [] }
+        if let proches = memoire.proches { return proches }
+        let proches = modele.similaires(remplace)
+        memoire.proches = proches
+        return proches
     }
 
     private var resultats: Carnet.ChoixExercices {
@@ -301,7 +311,8 @@ struct ChoixExercice: View {
     var body: some View {
         NavigationStack {
             let resultats = self.resultats
-            let proches = remplace != nil && recherche.isEmpty && groupe.isEmpty && materiel.isEmpty && onglet == .tous ? modele.similaires(remplace ?? "") : []
+            let proches = self.proches
+            ScrollViewReader { defilement in
             List {
                 Section {
                     Picker("Afficher", selection: $onglet) {
@@ -325,21 +336,23 @@ struct ChoixExercice: View {
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                 }
+                // Les titres défilent avec la liste : épinglés, ils s'écrivaient par-dessus les noms des exercices.
                 if !proches.isEmpty {
-                    Section("Exercices similaires") {
+                    Section {
+                        titre("Exercices similaires")
                         ForEach(proches) { ligne($0) }
                     }
                 }
                 Section {
+                    titre(proches.isEmpty ? resultats.compte : "Toute la bibliothèque").id("resultats")
                     if let vide = resultats.vide {
                         Text(vide).foregroundStyle(Theme.gris)
                     }
                     ForEach(resultats.principaux) { ligne($0) }
-                } header: {
-                    Text(proches.isEmpty ? resultats.compte : "Toute la bibliothèque")
                 }
                 if !resultats.secondaires.isEmpty {
-                    Section(resultats.titreSecondaires) {
+                    Section {
+                        titre(resultats.titreSecondaires)
                         ForEach(resultats.secondaires) { ligne($0) }
                     }
                 }
@@ -352,6 +365,10 @@ struct ChoixExercice: View {
                 }
             }
             .listStyle(.plain)
+            // Une recherche ou un filtre montre ses premiers résultats, où qu'on en était dans la liste.
+            .onChange(of: recherche) { _, _ in defilement.scrollTo("resultats", anchor: .top) }
+            .onChange(of: materiel) { _, _ in defilement.scrollTo("resultats", anchor: .top) }
+            }
             .searchable(text: $recherche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chercher un exercice")
             .navigationTitle(choisir == nil ? "Bibliothèque" : "Exercices")
             .navigationBarTitleDisplayMode(.inline)
@@ -386,6 +403,15 @@ struct ChoixExercice: View {
                 FeuilleExercicePerso(modele: modele, exercice: exercice)
             }
         }
+    }
+
+    private func titre(_ texte: String) -> some View {
+        Text(texte)
+            .font(.headline)
+            .foregroundStyle(Theme.encre)
+            .padding(.top, 6)
+            .listRowSeparator(.hidden)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func puce(_ nom: String, active: Bool, _ action: @escaping () -> Void) -> some View {

@@ -238,13 +238,9 @@ private struct LecteurSW: View {
     var body: some View {
         ZStack {
             Color(uiColor: UIColor(hexa: 0x2B2C30))
-            if sansMouvement || MediasSW.url(video, "mp4") == nil {
-                if let image = MediasSW.apercu(video) {
-                    Image(uiImage: image).resizable().scaledToFit()
-                }
-            } else if let url = MediasSW.url(video, "mp4") {
-                VideoEnBoucle(url: url)
-            }
+            // Son aperçu tout de suite ; la vidéo passe par-dessus dès que sa première image est prête.
+            if let image = MediasSW.apercu(video) { Image(uiImage: image).resizable().scaledToFit() }
+            if !sansMouvement, let url = MediasSW.url(video, "mp4") { VideoEnBoucle(url: url, fond: .clear) }
         }
         .aspectRatio(4 / 3, contentMode: .fit)
     }
