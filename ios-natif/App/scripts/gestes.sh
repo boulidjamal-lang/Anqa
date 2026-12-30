@@ -6,7 +6,7 @@
 #         ce que l'iPhone a noté des notifications (gardé aussi quand un test échoue) ; « iphone:iPhone_17_Pro » les passe sur ce
 #         modèle (sinon, le plus grand) ; « parts:4 » : la chaîne prend quatre Mac, chacun un test sur quatre ;
 #         « lot:2 » : la chaîne le fait en plus d'une autre vérification en cours ; « vite » : le Swift compilé comme dans l'app envoyée,
-#         pour mesurer des temps vrais ; « profil » : ce que l'app fait pendant le test, à partir de sa première mesure (`profil-*.txt`).
+#         pour mesurer des temps vrais ; « profil » : ce que l'app fait pendant un test qui l'ouvre avec « -mesurer » (`profil.txt`).
 #         scripts/gestes.sh <dossier de sortie> « robot [écrans…] » [part sur parts] : chaque bouton de chaque écran.
 set -uo pipefail
 SORTIE="$1"
@@ -86,17 +86,6 @@ passe() {
     -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build -resultBundlePath "$SORTIE/gestes$2.xcresult" \
     "${SUITES[@]}" -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO ${REGLAGES[@]+"${REGLAGES[@]}"} "$1" >> "$SORTIE/gestes.log" 2>&1
 }
-# L'app qui se mesure (`-mesurer`) est suivie de son ouverture à sa fermeture, par tranches de dix secondes.
-if [ -n "$PROFIL" ]; then
-  (
-    until P=$(pgrep -f -- '-mesurer oui' | head -1); [ -n "$P" ]; do sleep 1; done
-    for i in 01 02 03 04 05 06 07 08 09 10 11 12; do
-      kill -0 "$P" 2>/dev/null || break
-      sudo sample "$P" 10 2 -mayDie -file "$PWD/$SORTIE/profil-$i.txt" > "$SORTIE/profil-$i.log" 2>&1
-    done
-    sudo chmod a+r "$SORTIE"/profil-*
-  ) &
-fi
 passe test ""
 code=$?
 for ((n = 2; n <= FOIS; n++)); do
@@ -113,6 +102,11 @@ fi
 grep -E "error:|Test Case .*(passed|failed)|TEST (EXECUTE )?(SUCCEEDED|FAILED)|Executed|^Passe " "$SORTIE/gestes.log" | awk '!deja[$0]++' | cut -c1-400 | head -120
 grep -aoE "ROBOT\|.*" "$SORTIE/gestes.log" > "$SORTIE/robot.txt" || true
 wc -l "$SORTIE/robot.txt"
+# Ce que l'app a noté d'elle-même (`Releve.swift`), quand un test l'ouvre avec « -mesurer ».
+if [ -n "$PROFIL" ]; then
+  cp /tmp/askesis-profil.txt "$SORTIE/profil.txt" 2>/dev/null || find "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data" -name askesis-profil.txt -exec cp {} "$SORTIE/profil.txt" \; 2>/dev/null
+  wc -l "$SORTIE/profil.txt"
+fi
 xcrun xcresulttool export attachments --path "$SORTIE/gestes.xcresult" --output-path "$SORTIE/photos" >/dev/null 2>&1 || true
 rm -rf "$SORTIE/gestes.xcresult"
 if [ $code -ne 0 ]; then tail -40 "$SORTIE/gestes.log" | cut -c1-400; fi

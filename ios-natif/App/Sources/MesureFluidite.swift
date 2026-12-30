@@ -26,6 +26,9 @@ final class MesureFluidite: NSObject {
         f.isHidden = false
         fenetre = f
         debut = CACurrentMediaTime()
+        #if arch(arm64)
+        Releve.partage.commencer()
+        #endif
         let h = CADisplayLink(target: self, selector: #selector(passer))
         h.add(to: .main, forMode: .common)
         horloge = h
