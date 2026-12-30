@@ -1017,7 +1017,8 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertGreaterThanOrEqual(tous.count, 7, "les jours à l'écran sont dessinés")
         XCTAssertEqual(choisi?.frame.midX ?? 0, app.frame.midX, accuracy: 4, "un jour pile au milieu")
         let numero = String((choisi?.label ?? "?").prefix { $0.isNumber })
-        XCTAssertTrue(contenant(". \(numero) ").exists, "l'en-tête montre le \(numero)")
+        // « Dim. 29 nov. », et « Dim. 1er nov. » pour le premier du mois.
+        XCTAssertTrue(contenant(". \(numero)\(numero == "1" ? "er" : "") ").exists, "l'en-tête montre le \(numero)")
         app.buttons["Aujourd'hui"].firstMatch.tap()
         attendre(1.5)
         photo("roulette-aujourd-hui")
