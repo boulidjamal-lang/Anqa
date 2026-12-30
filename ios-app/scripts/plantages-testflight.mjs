@@ -52,6 +52,21 @@ for (const b of builds.data) {
   console.log(`  build ${a.version} — envoyé ${a.uploadedDate} — ${a.processingState}${a.expired ? ' (expiré)' : ''} — iOS ${a.minOsVersion} minimum`);
 }
 
+// Les derniers envois, y compris ceux qu'Apple n'a pas (encore) transformés en build :
+// état du traitement et, s'il a refusé un envoi, ses raisons.
+try {
+  const envois = await api(`/apps/${app.id}/buildUploads?limit=4&sort=-uploadedDate`
+    + '&fields[buildUploads]=cfBundleVersion,cfBundleShortVersionString,createdDate,uploadedDate,state');
+  console.log('Derniers envois :');
+  for (const e of envois.data) {
+    const a = e.attributes, etat = a.state || {};
+    console.log(`  envoi ${a.cfBundleShortVersionString} (${a.cfBundleVersion}) — ${a.uploadedDate || a.createdDate} — ${etat.state || '?'}`);
+    for (const [quoi, notes] of [['erreur', etat.errors], ['avertissement', etat.warnings], ['info', etat.infos]]) {
+      for (const n of notes || []) console.log(`    ${quoi} ${n.code || ''} : ${n.description || ''}`);
+    }
+  }
+} catch (e) { console.log('Envois non lus : ' + e.message); }
+
 // Les rapports de plantage partagés par les testeurs, du plus récent au plus ancien.
 const CHAMPS = 'createdDate,comment,deviceModel,osVersion,appUptimeInMilliseconds,architecture,connectionType,batteryPercentage,diskBytesAvailable,locale,build';
 let liste;
