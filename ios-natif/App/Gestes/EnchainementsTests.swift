@@ -1190,6 +1190,59 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertTrue(champ.waitForExistence(timeout: 8) && champ.isHittable, "l'écran de connexion, sans rien par-dessus")
     }
 
+    /// Les jours de séance et le programme de chacun se choisissent dans le profil ; l'onglet Séance suit. Le compte de démonstration
+    /// s'entraîne le mardi (aujourd'hui), le jeudi et le samedi.
+    func testLesJoursDeSeanceSeChoisissent() {
+        ouvrir("seances-prevues", "Repérés sur tes")
+        /// La ligne d'un jour, sous « Programme de chaque jour » (la roulette de Jour, dessous, écrit aussi la date).
+        func ligne(_ jour: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (label MATCHES '.*[0-9].*')", jour)).firstMatch
+        }
+        photo("jours-reperes")
+        XCTAssertTrue(contenant("mardi (Haut du corps)").exists, "les jours repérés, avec leur programme")
+        // Choisir ses jours : ceux repérés sont déjà cochés, on ajoute le lundi.
+        app.buttons["Choisis"].firstMatch.tap()
+        attendre(1)
+        for (jour, coche) in [("lundi", false), ("mardi", true), ("jeudi", true), ("samedi", true), ("dimanche", false)] {
+            XCTAssertEqual(app.buttons[jour].firstMatch.isSelected, coche, "\(jour) mal coché")
+        }
+        app.buttons["lundi"].firstMatch.tap()
+        attendre(1)
+        XCTAssertTrue(app.buttons["lundi"].firstMatch.isSelected, "le lundi est choisi")
+        photo("jours-choisis")
+        // Le programme du mardi : les jambes à la place du haut du corps.
+        let mardi = ligne("Mardi")
+        amener(mardi)
+        XCTAssertTrue(ligne("Lundi").exists, "le lundi a sa ligne")
+        mardi.tap()
+        let jambes = app.buttons["Jambes"].firstMatch
+        XCTAssertTrue(jambes.waitForExistence(timeout: 5), "le menu des programmes")
+        photo("programme-du-mardi")
+        jambes.tap()
+        attendre(1.5)
+        photo("programme-choisi")
+        app.buttons["Fermer"].firstMatch.tap()
+        attendre(1.5)
+        app.buttons["Séance"].firstMatch.tap()
+        XCTAssertTrue(bouton("Commencer Jambes").waitForExistence(timeout: 8), "la séance du jour suit le programme choisi")
+        XCTAssertTrue(contenant("Séance du jour").exists)
+        photo("seance-du-jour-suit")
+        // Pas de séance aujourd'hui : l'onglet Séance passe à la prochaine, le jeudi. Et retour.
+        for (geste, titre) in [("Pas de séance aujourd'hui", "Prochaine séance"), ("J'ai une séance aujourd'hui", "Séance du jour")] {
+            app.buttons["Mon profil"].tap()
+            XCTAssertTrue(contenant("Ma vitrine").waitForExistence(timeout: 5))
+            attendre(1)
+            let b = app.buttons[geste].firstMatch
+            amener(b)
+            b.tap()
+            attendre(1)
+            app.buttons["Fermer"].firstMatch.tap()
+            attendre(1.5)
+            XCTAssertTrue(contenant(titre).waitForExistence(timeout: 5), "« \(geste) » : \(titre)")
+        }
+        photo("seance-du-jour-remise")
+    }
+
     /// Le halo de la photo de profil tient dans l'en-tête, sans être coupé.
     func testLeHaloDeLaPhotoEstEntier() {
         ouvrir("repas", "Mon profil")

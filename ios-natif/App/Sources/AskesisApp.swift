@@ -482,7 +482,7 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
+            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "seances-prevues", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
             if EcranProgres.demonstration(demonstration ?? "") { onglet = "progres" }
             if ["seance", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saisiecardio-fin", "seance-corps", "seance-femme", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "encours-repos", "encours-tout", "encours-geste", "consignes-geste", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
         }

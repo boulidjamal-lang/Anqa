@@ -2,7 +2,7 @@ import SwiftUI
 import AskesisCoeur
 import UniformTypeIdentifiers
 
-/// « Mon profil », ouvert par le rond en haut à droite des onglets : toi d'abord (vitrine, objectif, corps ; les badges sont sous le palier de l'écran du jour), puis une seule
+/// « Mon profil », ouvert par le rond en haut à droite des onglets : toi d'abord (vitrine, objectif, corps, jours de séance ; les badges sont sous le palier de l'écran du jour), puis une seule
 /// section de réglages qui ouvre une page par sujet (rappels, santé, IA, affichage, compte).
 struct EcranProfil: View {
     private enum Champ: Hashable {
@@ -15,6 +15,8 @@ struct EcranProfil: View {
     /// Ouvert pour changer d'objectif (le conseil de Progrès) : il vient à l'écran.
     var surObjectif = false
     @State private var modele: ModeleProfil?
+    /// Les jours de séance et le programme de chacun.
+    @State private var seances: ModeleSeancesPrevues?
     @State private var administration = false
     /// La page de réglages ouverte (« rappels », « sante », « ia », « affichage », « compte »).
     @State private var chemin: [String] = []
@@ -41,6 +43,7 @@ struct EcranProfil: View {
                     objectif(modele)
                     corps(modele)
                 }
+                if let seances { SectionsJoursDeSeance(modele: seances) }
                 SectionAstuce(affichee: astuce, id: "profil-reglages", defiler: defiler)
                 reglages
             }
@@ -79,6 +82,13 @@ struct EcranProfil: View {
                     }
                     return
                 }
+                if demonstration == "seances-prevues" {
+                    for _ in 0..<3 {
+                        try? await Task.sleep(for: .milliseconds(350))
+                        proxy.scrollTo("section-seances", anchor: .center)
+                    }
+                    return
+                }
                 if ["profil-ia", "ia-serveur", "ia-absente"].contains(demonstration ?? "") {
                     try? await Task.sleep(for: .milliseconds(400))
                     chemin = ["ia"]
@@ -89,10 +99,12 @@ struct EcranProfil: View {
         .fullScreenCover(isPresented: $administration) { EcranAdmin() }
         .task {
             if modele == nil { modele = ModeleProfil(application: application) }
+            if seances == nil { seances = ModeleSeancesPrevues(application: application) }
         }
         // Ce qui arrive d'un autre appareil se voit ici — sauf dans un champ en cours de saisie.
         .onChange(of: application.version) { _, _ in
             if champ == nil { modele?.rafraichir() }
+            seances?.relire()
         }
         // L'âge et la taille s'enregistrent quand on quitte leur champ.
         .onChange(of: champ) { ancien, _ in

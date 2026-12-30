@@ -132,7 +132,7 @@ onglets soient prêts : l'app peut être en train de se lancer.
 ### « Mon profil »
 
 Il n'a pas d'onglet : le rond en haut à droite (`RondProfil` : ma photo, le halo de synchronisation) l'ouvre en feuille, par-dessus l'onglet où l'on est ; « Fermer » y revient. C'est le même rond pour Jour, Séance et Progrès, posé une seule fois par-dessus les onglets : même taille, même place. À sa gauche, le haut de Séance et de Progrès tient en une rangée, comme celui de Jour (`rangeeDuHaut`, `SalutDemarrage.swift`) : Musculation / Cardio et les réglages dans Séance ; la période, ses dates et sa comparaison dans Progrès. Pas de grand titre ni de barre du système : la rangée reste en place quand la page défile, et les cartes sont rapprochées (`EcartOnglet`).
-Toi d'abord (vitrine, Administration — pour le compte administrateur seulement —, objectif, corps), puis une seule section « Réglages ». Les badges sont dans la fenêtre « Palier et badges » (toucher le palier de l'écran du jour), la grille de régularité dans Progrès › Résumé. Les réglages :
+Toi d'abord (vitrine, Administration — pour le compte administrateur seulement —, objectif, corps, jours de séance), puis une seule section « Réglages ». Les badges sont dans la fenêtre « Palier et badges » (toucher le palier de l'écran du jour), la grille de régularité dans Progrès › Résumé. Les réglages :
 une page par sujet (les réglages de la musculation sont dans l'onglet Séance, le passe de saison s'ouvre par les défis de la semaine, en haut de Jour) ; dans Affichage et aide, « Signaler un problème » (une ligne « signalement » dans `erreurs_appli`, lue dans
 Administration › Erreurs) ; dans Compte, « Exporter mes données » (un fichier JSON, `Application.exportDonnees`) (Rappels, Santé et appareils, Intelligence artificielle,
 Affichage et aide, Compte — avec la synchronisation, la déconnexion, la suppression du compte et la version). Dans Affichage et aide (et au bas de « Ta journée »), « D'où viennent les
@@ -635,8 +635,8 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
 
 ## Séances prévues, corps de la séance en cours, première connexion
 
-- **Mes séances prévues** (`SeancesPrevues.swift` ; plus affichées dans le profil depuis décembre 2026, redondantes avec l'onglet Séance — les jours restent repérés d'après les habitudes) : la séance d'aujourd'hui (avec « Pas de séance aujourd'hui » / « J'ai une séance
-  aujourd'hui »), celles des six jours suivants, les jours repérés / choisis / aucun, le programme de chaque jour. Les textes et les réglages du profil après chaque geste sont
+- **Jours de séance** (Mon profil ; `SeancesPrevues.swift`, App : `JoursDeSeanceVues.swift`) : les jours repérés / choisis / aucun, « Pas de séance aujourd'hui » / « J'ai une séance
+  aujourd'hui », et le programme de chaque jour. La liste des séances à venir, redondante avec l'onglet Séance, n'est plus affichée depuis décembre 2026 (le cœur la calcule toujours). Les textes et les réglages du profil après chaque geste sont
   ceux de l'appli web (360 cas, 397 gestes : `SeancesPrevuesTests`, `Tests/generer-seances-prevues.js`).
 - **Corps de la séance en cours** (`CorpsSeance.swift`, App : `CorpsDeLaSeance`) : les muscles de la semaine — séance en cours comprise — dans la couleur de leur zone, la planche et la
   liste de tous les muscles avec ce qu'il manque à chacun, l'alerte au-delà de 10 séries d'un muscle dans une séance.
