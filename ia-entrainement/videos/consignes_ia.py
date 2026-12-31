@@ -212,6 +212,11 @@ def consigne(id_):
     elif not (pl[D] or pl[G]) and mo is None: L.append(libres(p0, so))
     if mo is not None: L.append(f"His {'right' if mo == D else 'left'} hand holds the steel upright of the machine for support." + ("" if act else " His other hand rests on his hip."))
     if len(act) == 1 and so[1 - act[0]] and mo is None and not e.get("aussi") and not e.get("tenue"): L.append(f"His other hand is empty, open and relaxed, {ou(p0, 1 - act[0])}.")
+    if l[5] == "barre" or "smith" in n or n.strip() == "chair squat":      # où la barre repose, quand ce ne sont pas ses mains qui la portent
+        g = (p0.prise[D][0] + p0.prise[G][0]) / 2; h_, f_ = float((g - p0.J[1]) @ p0.dos), float((g - p0.J[1]) @ p0.dev); b_ = (p0.J[8] + p0.J[11]) / 2
+        if abs(h_) < .15 and -.24 < f_ < -.015 and abs(p0.dos[1]) > .5 or "safety bar" in n: L.append("The bar lies across his upper back, just behind his neck.")
+        elif re.search(r"front squat|clean and press|thruster|(front|devant)", n) and abs(h_) < .16 and .015 < f_ < .24 and not re.search("raise", n): L.append("The bar rests on the front of his two shoulders, under his chin.")
+        elif re.search(r"hip thrust|glute bridge", n) and "kneeling" not in n and np.linalg.norm(g - b_) < .30: L.append("The bar lies across the front of his hips.")
     if e.get("aussi"): L.append(e["aussi"])
     if (pl[D] or pl[G]) and not e.get("tenue"): L.append(("Both hands are" if pl[D] and pl[G] else f"His {'right' if pl[D] else 'left'} hand is") + " open and flat, fingers spread, pressing on the surface.")
     A = [np.array([f(p0), f(pm), f(p1)]) for f in (coudes, genoux, hanches)]; dire = []
@@ -226,6 +231,7 @@ def consigne(id_):
     for i in (D, G) if len(act) != 2 or np.linalg.norm((p0.prise[D][0] - p0.J[1]) * [-1, 1, 1] - (p0.prise[G][0] - p0.J[1])) > .12 else (G,):      # d'où à où va la main
         x, y, z = (ou(p, i) for p in (p0, pm, p1)); d = np.linalg.norm((p1.prise[i][0] - p1.J[1]) - (p0.prise[i][0] - p0.J[1])); qui = "both hands go" if len(act) == 2 and i == G and len(dire) >= 0 and abs(float((p0.prise[D][0] - p0.prise[G][0])[1])) < .10 else f"his {'right' if i == D else 'left'} hand goes"
         if d > .16 and not pl[i] and np.linalg.norm(p1.prise[i][0] - p0.prise[i][0]) > .06 and (x != z or y != x): dire.append(f"{qui} from {x}" + (f", through {y}," if y not in (x, z) and len(L) else "") + f" to {z}")
+    if any(x.startswith("hips go") for x in dire): dire = [x.replace(", his hips stay still", "") for x in dire]
     if dire: L.append("Movement, slow and controlled: " + ", ".join(dire) + ".")
     L.append("Anatomically correct: exactly two arms, two hands with five fingers each, two legs and two bare feet. Static camera, nothing else in the picture."); return " ".join(x for x in L if x)
 if __name__ == "__main__":
