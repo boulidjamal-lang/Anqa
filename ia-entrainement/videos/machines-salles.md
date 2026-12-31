@@ -2,8 +2,35 @@
 
 Relevé du 31 décembre 2026, pour dessiner chaque machine avec sa vraie forme. Aucune des deux chaînes ne publie la liste de ses modèles : leurs sites donnent les marques, les modèles viennent des catalogues des fabricants. Un club peut en avoir d'autres, ou ne pas toutes les avoir.
 
-- **Basic-Fit** : Matrix (<https://www.basic-fit.com/en-nl/newestequipment>) ; Technogym aussi, selon d'autres pages du même site.
-- **Fitness Park** : Technogym, Hammer Strength, Eleiko, Gym80 (<https://www.fitnesspark.fr/>).
+Relevé complété le même jour : les machines réelles de trois clubs Fitness Park (visites 3D) et les modèles nommés par le site de Basic-Fit. Ces deux listes priment sur les catalogues, plus bas.
+
+## Basic-Fit : Matrix (machines orange)
+
+Nommées par son site (<https://www.basic-fit.com/fr-fr/zones-dentrainement/musculation-assistee>, <https://www.basic-fit.com/fr-be/zones-dentrainement/level-up-your-strength>, <https://www.basic-fit.com/en-lu/blog/fitness-machines-101>) :
+
+- à pile de poids, gamme G3 : presse à pectoraux (G3-S13), développé épaules (G3-S20), tirage vertical (G3-S30), crunch abdominal (G3-S51), presse à jambes (G3-S70), extension des jambes (G3-S71) ; aussi, sans modèle : rowing assis, pec fly, adducteurs, tractions assistées
+- à disques et charges libres, gamme Magnum : presse à 45°, développé couché olympique, demi-rack avec plateforme ; rack d'haltères ZIVA
+- poulies : tour à quatre postes (Aura 4-stack)
+- selon les clubs, d'après un guide non officiel (<https://gymdb.io/fr/guides/programme-basic-fit>) : hack squat, Smith machine
+
+## Fitness Park : Technogym, Hammer Strength, Gym80, Eleiko
+
+Machines présentes dans les clubs de Romainville, Montpellier Comédie et Montpellier Vendargues (<https://fitnesspark-romainville.prodecta.fr/club/musculation>, <https://fitnesspark-comedie.prodecta.fr/club/musculation-guidee>, <https://fitnesspark-vendargues.prodecta.fr/club/musculation-guidee>) :
+
+- Pectoraux : Chest Press, Wide Chest Press, Incline Chest Press, Pectoral / Pec Deck (Technogym) ; Chest Press, Iso-Lateral Horizontal Bench Press, Pectoral Fly / Rear Deltoid (Hammer Strength) ; Standing Chest Press, Butterfly Dual, Incline Bench Press Dual (Gym80)
+- Dos : Vertical Traction, Lat Pulldown, Pulldown, Low Row, Row, Multi Grip Row, Upper Back, banc à lombaires 45° (Technogym) ; Iso-Lateral Front Lat Pulldown, Iso-Lateral High Row (Hammer Strength) ; 55° Rowing Machine, Chest Supported Row (Gym80)
+- Épaules : Shoulder Press, Delts Machine (Technogym) ; Iso-Lateral Shoulder Press, Seated Lateral Raise (Hammer Strength) ; Viking Press, Standing Lateral Raise (Gym80)
+- Bras : Biceps Curl, Arm Curl, Arm Extension, Triceps Press, Seated Dip (Technogym)
+- Quadriceps : Leg Press, Linear Leg Press, presse horizontale, Leg Extension, Hack Squat, Belt Squat (Technogym) ; V-Squat, Ground Base Squat Lunge, Iso-Lateral Leg Press, Iso-Lateral Leg Extension (Hammer Strength) ; Hack Squat, Pendulum Squat (Gym80)
+- Ischios : Leg Curl, Prone Leg Curl, Standing Leg Curl, Glute Ham Developer (Technogym) ; Iso-Lateral Kneeling Leg Curl, Glute Ham / Reverse Hyper (Hammer Strength)
+- Fessiers et hanches : Hip Thrust (Technogym, Hammer Strength), Standing Glute, Abductor, Standing Abductor, Adductor (Technogym)
+- Mollets : Seated Calf Raise (Technogym, Hammer Strength), Calf Machine (Technogym)
+- Abdominaux : Total Abdominal, Rotary Torso (Technogym), Abdominal Crunch à disques (Hammer Strength)
+- Charges libres : Smith Machine, demi-racks, bancs plat, incliné et décliné, poulies à quatre têtes (Technogym) ; racks et barre hexagonale ouverte (Eleiko)
+
+## Absentes de la bibliothèque de l'app
+
+V-Squat, Viking Press (seulement à la landmine), Standing Chest Press (seulement poulie et élastique), Wide Chest Press, Ground Base Squat Lunge, Kneeling Leg Curl, Standing Abductor (seulement à l'élastique).
 
 ## Hammer Strength, à disques
 
