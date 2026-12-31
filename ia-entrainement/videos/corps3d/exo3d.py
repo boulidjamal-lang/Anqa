@@ -13,7 +13,7 @@ def cadrer(X,co,marge=.035,qs=(0.,.5,1.)):
             b=X.r.a.data.bones[n]; m=X.r.M[n]; e=.10 if n.startswith(("upper","spine","pelvis","head","neck")) else .045
             for p in (m.translation,m@V((0,b.length,0))): P+=[p+V((a*e,0,c*e*(.35 if n.startswith("toe") else 1))) for a in (-1,1) for c in (-1,1)]+[p+V((0,a*e,0)) for a in (-1,1)]
         for o in bpy.data.objects:
-            if o.type=="MESH" and o.name not in ("Corps","Short","Cheveux","Yeux") and not o.hide_render: P+=[o.matrix_world@V(k) for k in o.bound_box]
+            if o.type=="MESH" and o.name not in ("Corps","Peau","Yeux") and not o.hide_render: P+=[o.matrix_world@V(k) for k in o.bound_box]
     P=np.array([p[:] for p in P]); P=P[P[:,2]>-.02]; az,el=X.vue[0],X.vue[1]; f=X.vue[4]; W,H=X.taille; v=np.array(X.vue[3],float); d=float(X.vue[2]); sx=36./f; k=max(W,H); tx,ty=sx/2*W/k,sx/2*H/k; tx*=1-2*marge; ty*=1-2*marge
     for _ in range(30):
         camera(co,az,el,d,tuple(v),f); bpy.context.view_layer.update(); R=np.array(co.matrix_world.to_3x3()); c=np.array(co.location); q=(P-c)@R; u,w=q[:,0]/-q[:,2],q[:,1]/-q[:,2]; v=v+R[:,0]*(u.max()+u.min())/2*d*.9+R[:,1]*(w.max()+w.min())/2*d*.9; d*=max((u.max()-u.min())/2/tx,(w.max()-w.min())/2/ty)**.9

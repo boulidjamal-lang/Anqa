@@ -34,8 +34,9 @@ sill=-.0020*np.exp(-(Bv/.0032)**2)*(np.abs(Bv)<.012)*np.clip(H[Lv]/4,.10,1)*np.c
 # la bouche est fermée : le fond de la cavité est ramené juste derrière les lèvres
 b_=np.nonzero((np.abs(new[:,0])<.032)&(new[:,2]>1.598)&(new[:,2]<1.642)&(new[:,1]>-.172)&(new[:,1]<-.01))[0]; av_=np.full(len(b_),9.)
 for q,i in enumerate(b_):
-    r=[bvh.ray_cast(V((co[i,0],-1.,z_)),V((0,1,0)))[0] for z_ in (1.6275,1.6110)]; av_[q]=max(k[1] for k in r) if all(r) else 9.
+    r=[bvh.ray_cast(V((co[i,0],-1.,z_)),V((0,1,0)))[0] for z_ in (1.6275,1.6110)]; l_=bvh.ray_cast(V((co[i,0],-1.,co[i,2])),V((0,1,0)))[0]; av_[q]=max([k[1] for k in r]+([l_[1]] if l_ and l_[1]<-.10 else [])) if all(r) else 9.
 f_=(new[b_,1]-av_>.0035)&(av_<0); new[b_[f_],1]=av_[f_]+.0035; dit("bouche",int(f_.sum()))
+at_=me.attributes.get("relief_mm") or me.attributes.new("relief_mm","FLOAT","POINT"); at_.data.foreach_set("value",(dep*1000).astype(np.float32))
 me.vertices.foreach_set("co",new.astype(np.float32).ravel()); me.update(); dit("relief","moyen",(dep[dans].mean()*1000).round(1),"max",(dep.max()*1000).round(1),"mm")
 # --- volume et étiquette dessinés dans le dépliage
 tl=np.empty(nt*3,np.int32); me.loop_triangles.foreach_get("loops",tl); tl=tl.reshape(-1,3); T2=2048; vol=np.zeros((T2,T2),np.float32); pl=np.clip(np.clip(h/.018,0,1)**.8*.38+rel*.30+relf*.32,0,1)

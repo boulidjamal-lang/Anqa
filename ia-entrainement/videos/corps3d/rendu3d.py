@@ -3,7 +3,8 @@ os.environ["OPENCV_IO_ENABLE_OPENEXR"]="1"
 sys.path.insert(0,os.getcwd())
 import bpy,numpy as np,cv2
 from mathutils import Vector as V
-import rig3d, mat3d
+import rig3d, mat3d, peau3d
+PEAU=None
 def lin(h): h=h.lstrip("#"); return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 if int(h[i:i+2],16)>10 else int(h[i:i+2],16)/255/12.92 for i in (0,2,4))
 CORAIL,PALE=lin("CF5438"),lin("E3A48F")
 def cote_de():
@@ -12,7 +13,8 @@ def cote_de():
         me=bpy.data.objects["Corps"].data; T=2048; nl=len(me.loops); uv=np.empty(nl*2,np.float32); me.uv_layers[0].data.foreach_get("uv",uv); uv=uv.reshape(-1,2); im=np.zeros((T,T),np.uint8); X=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get("co",X); X=X.reshape(-1,3)[:,0]
         for p in me.polygons:
             q=np.round(uv[p.loop_start:p.loop_start+p.loop_total]*T).astype(np.int32); q[:,1]=T-1-q[:,1]; cv2.fillConvexPoly(im,q,255 if X[list(p.vertices)].mean()>=0 else 90)
-        cv2.imwrite("cote.png",im)
+        from scipy import ndimage as ndi
+        _,(iy,ix)=ndi.distance_transform_edt(im==0,return_indices=True); cv2.imwrite("cote.png",im[iy,ix])      # débordé hors des îlots : pas de couture claire
     return cv2.resize(cv2.imread("cote.png",0),(4096,4096),interpolation=cv2.INTER_NEAREST)
 def carte_muscles(fort,aide,f="actif.png",cote=None):
     """carte des muscles qui travaillent : R fort, G aidant"""
@@ -54,7 +56,7 @@ def peau(actif):
     tendon=ma("MAXIMUM",ma("SUBTRACT",1.,fac(bt,.0,.13)),fac(bt,.87,1.))      # attaches : la couleur s'éteint vers le tendon
     def muscle(b,m,h): x=mel(fac(vo,.0,.34),lin(b),lin(m)); x=mel(fac(vo,.34,1.),x,lin(h)); return mel(ma("MULTIPLY",fin,1.25),x,lin(b))
     fort=muscle("A32F1B","D34E32","EE8B69"); doux=muscle("CC7F69","E6A28E","F5CFC0"); eteint=ma("SUBTRACT",1.,ma("MULTIPLY",tendon,.55))
-    base=mel(ma("MULTIPLY",a.outputs[1],ma("MULTIPLY",dans,eteint)),base,doux); base=mel(ma("MULTIPLY",a.outputs[0],ma("MULTIPLY",dans,eteint)),base,fort); base=mel(tend,base,lin("F8F3EC"))
+    base=mel(ma("MULTIPLY",a.outputs[1],eteint),base,doux); base=mel(ma("MULTIPLY",a.outputs[0],eteint),base,fort); base=mel(tend,base,lin("F8F3EC"))
     base=mel(ma("MULTIPLY",levre,.55),base,lin("D9B3A2")); base=mel(ma("MULTIPLY",ma("MULTIPLY",creux,.50),cou),base,lin("6E5F54")); base=mel(ma("MULTIPLY",ma("MULTIPLY",trait,.92),cou),base,lin("2E221C"))
     base=mel(ma("MULTIPLY",sourcil,.86),base,lin("54402F"))
     lw=N.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=.5; base=mel(ma("MULTIPLY",ma("POWER",lw.outputs[1],3.2),.62),base,lin("5E5047"))      # modelé au crayon : la peau fonce en tournant
@@ -87,7 +89,7 @@ def scene(fort,aide,ech=24,taille=(520,900),cote=None,actif="actif.png"):
     R=sc.render; R.engine="CYCLES"; sc.cycles.samples=ech; sc.cycles.use_denoising=True; R.resolution_x,R.resolution_y=taille; R.film_transparent=True; R.image_settings.file_format="PNG"; R.image_settings.color_mode="RGBA"; sc.view_settings.view_transform="Standard"; R.use_persistent_data=True; sc.cycles.max_bounces=4
     # la profondeur, à part : elle sert à tirer les traits d'encre
     sc.view_layers[0].use_pass_z=True; sc.use_nodes=True; t=sc.node_tree; t.nodes.clear(); rl=t.nodes.new("CompositorNodeRLayers"); cp=t.nodes.new("CompositorNodeComposite"); t.links.new(rl.outputs["Image"],cp.inputs[0]); fo=t.nodes.new("CompositorNodeOutputFile"); fo.name="prof"; fo.base_path=os.path.abspath("."); fo.format.file_format="OPEN_EXR"; fo.format.color_mode="RGB"; fo.format.color_depth="32"; fo.file_slots[0].path=f"prof-{os.getpid()}-"; t.links.new(rl.outputs["Depth"],fo.inputs[0])
-    return sc,co,rig3d.Rig(a)
+    global PEAU; rg=rig3d.Rig(a); PEAU=peau3d.Peau(O["Corps"],rg); return sc,co,rg
 def lampes(sc,az,vise):
     """éclairage attaché à la caméra : clé haute de côté, contre-jour, léger débouchage"""
     a=math.radians(az)
@@ -106,6 +108,6 @@ def encre(f,prof,force=float(os.environ.get("ENCRE","1"))):
     E=cv2.GaussianBlur(E,(0,0),1.0*max(k,.7)); E=np.clip(E*2.3,0,1)*force*.84
     A=I[...,3]/255.; C=I[...,:3]; enc=np.array([0x22,0x2A,0x36],np.float32); C=C*(1-E[...,None])+enc*E[...,None]; cv2.imwrite(f,np.dstack([C,A*255.]).round().clip(0,255).astype(np.uint8))
 def rend(f):
-    t=time.time(); sc=bpy.context.scene; f=os.path.abspath(f); sc.render.filepath=f; bpy.ops.render.render(write_still=True); p=os.path.abspath(f"prof-{os.getpid()}-{sc.frame_current:04d}.exr")
+    t=time.time(); sc=bpy.context.scene; PEAU.poser(); f=os.path.abspath(f); sc.render.filepath=f; bpy.ops.render.render(write_still=True); p=os.path.abspath(f"prof-{os.getpid()}-{sc.frame_current:04d}.exr")
     if os.path.exists(p): encre(f,p); os.remove(p)
     return round(time.time()-t,1)

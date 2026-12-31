@@ -15,6 +15,7 @@ Une machine se modèle d'après une vraie photo (`../machines-salles.md`), sans 
 
 - `rig3d.py` : la pose exacte (jambes et bras par calcul inverse, doigts refermés sur le diamètre de la prise, pouce). `bras` : la main est donnée ; `bras_dir` : les directions du bras et de l'avant-bras sont données.
 - `mat3d.py` : tubes, disques, coussins, tôles. `salle3d.py` : colonne à pile. `kit3d.py` : tour à poulie réglable, corde, étrier, haltères, bancs, cage.
+- `peau3d.py` : la peau, après les os. Bras levé, l'os seul écarte le dos comme une aile ; la peau se retend donc entre le flanc et le bras (rien sous 55°, tout à 125°), puis reprend son relief. L'objet « Peau » est le seul que l'on rend.
 - `rendu3d.py` : la scène, l'écorché (couleurs, fibres, muscles qui travaillent), les lampes, la caméra, le trait d'encre. Le trait se tire de la profondeur de l'image : le contour, et partout où une forme passe devant une autre.
 - `corps3d.blend`, `carte.png`, `lab.png`, `bout.png`, `peint.png`, `cote.png`, `noms.txt` : le corps prêt à l'emploi.
 
