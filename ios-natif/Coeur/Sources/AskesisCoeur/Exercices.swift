@@ -113,6 +113,15 @@ public struct Bibliotheque: Sendable {
     public static let phares: [String: Int] = lignes(BibliothequeBase.phares).enumerated().reduce(into: [:]) { $0[String($1.element)] = $1.offset }
     /// Les noms de la bibliothèque écrits pour être comparés, dans l'ordre alphabétique : de quoi y ranger un exercice créé par quelqu'un.
     private static let clesTriees: [String] = base.sorted { $0.ordre < $1.ordre }.map(\.cle)
+    /// La place d'un nom parmi eux.
+    static func rang(_ cle: String) -> Int {
+        var bas = 0, haut = clesTriees.count
+        while bas < haut {
+            let milieu = (bas + haut) / 2
+            if clesTriees[milieu].compare(cle, options: .numeric) == .orderedAscending { bas = milieu + 1 } else { haut = milieu }
+        }
+        return bas
+    }
     static let nomsGroupes: [String: String] = groupes.reduce(into: [:]) { $0[$1.cle] = $1.nom }
     static let nomsMateriels: [String: String] = materiels.reduce(into: [:]) { $0[$1.cle] = $1.nom }
     private static let retiresDOrigine: [String: Exercice] = retires.reduce(into: [:]) { if $0[$1.id] == nil { $0[$1.id] = $1 } }
@@ -142,8 +151,8 @@ public struct Bibliotheque: Sendable {
 
     /// La bibliothèque d'origine une fois passées les corrections de l'administration (`appliquerOverridesBase`).
     struct Etat {
-        var base = Bibliotheque.base
-        var retires = Bibliotheque.retires
+        var base = Bibliotheque.depart
+        var retires = Bibliotheque.retiresAuDepart
         /// Parmi les retirés : ceux que l'administration a supprimés (elle peut les restaurer)…
         var supprimesParAdmin: Set<String> = []
         /// … et ceux que les fusions de la bibliothèque ont écartés.
@@ -246,19 +255,10 @@ public struct Bibliotheque: Sendable {
         let autres = communaute.compactMap(Exercice.init(perso:)).filter { !mesIds.contains($0.id) }
         // Un exercice créé par quelqu'un, ou renommé par l'administration, se range parmi ceux de la bibliothèque à sa
         // place alphabétique ; ceux qui tombent au même endroit, dans l'ordre alphabétique entre eux.
-        let cles = Bibliotheque.clesTriees
-        let origine: [String: Exercice] = corrections.isEmpty ? [:] : Bibliotheque.base.reduce(into: [:]) { $0[$1.id] = $1 }
-        func place(_ cle: String) -> Int {
-            var bas = 0, haut = cles.count
-            while bas < haut {
-                let milieu = (bas + haut) / 2
-                if cles[milieu].compare(cle, options: .numeric) == .orderedAscending { bas = milieu + 1 } else { haut = milieu }
-            }
-            return bas
-        }
+        let origine: [String: Exercice] = corrections.isEmpty ? [:] : Bibliotheque.depart.reduce(into: [:]) { $0[$1.id] = $1 }
         var tous = etat.base + miens + autres
         let aRanger = tous.indices.filter { i in tous[i].perso || (origine[tous[i].id].map { $0.cle != tous[i].cle } ?? !corrections.isEmpty) }
-        let ranges = aRanger.map { (rang: $0, place: place(tous[$0].cle)) }.enumerated().sorted { a, b in
+        let ranges = aRanger.map { (rang: $0, place: Bibliotheque.rang(tous[$0].cle)) }.enumerated().sorted { a, b in
             if a.element.place != b.element.place { return a.element.place < b.element.place }
             let x = tous[a.element.rang].cle, y = tous[b.element.rang].cle
             if x != y { return x.compare(y, options: .numeric) == .orderedAscending }

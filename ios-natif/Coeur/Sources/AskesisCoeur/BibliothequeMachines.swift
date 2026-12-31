@@ -1,0 +1,90 @@
+import Foundation
+
+/// Les exercices des machines qu'on trouve chez Basic-Fit et chez Fitness Park et que la bibliothèque de l'appli web n'a pas (relevé
+/// du 31 décembre 2026 : `ia-entrainement/videos/machines-salles.md`). L'app iPhone seule les propose (`Regles.natives`) ; l'appli
+/// web, qui ne les connaît pas, montre sans erreur les séances qui les utilisent.
+enum BibliothequeMachines {
+    /// Une ligne par exercice, champs séparés par une tabulation : identifiant, nom, nom anglais, groupe, groupes secondaires (séparés
+    /// par des virgules), matériel, faisceaux du groupe principal quand son nom ne les dit pas (« quad_droit:2 » : 2 principal, 1 un
+    /// peu), puis une consigne par champ. Sous « cardio », on note un temps. Le dernier est un exercice retiré de la bibliothèque
+    /// de l'appli web que ces salles permettent, sans autre exercice à sa place : il y revient.
+    static let exercices = #"""
+m-presse-pectoraux-convergente	Presse à pectoraux convergente	Converging Chest Press	pectoraux	epaules,triceps	machine		Assis, dos calé contre le dossier, poignées à hauteur de poitrine.	Poussez vers l'avant : les poignées se rapprochent en fin de course.	Revenez lentement jusqu'à sentir l'étirement des pectoraux.
+m-presse-pectoraux-large	Presse à pectoraux large à la machine	Wide Chest Press Machine	pectoraux	epaules,triceps	machine		Assis, dos calé contre le dossier, saisissez les poignées écartées, coudes ouverts.	Poussez vers l'avant jusqu'à extension presque complète des bras.	Revenez lentement, sans laisser les épaules partir vers l'avant.
+m-developpe-debout	Développé debout à la machine	Standing Chest Press Machine	pectoraux	epaules,triceps,abdos	machine		Debout, dos contre l'appui, un pied devant l'autre, poignées à hauteur de poitrine.	Abdominaux serrés, poussez vers l'avant jusqu'à extension presque complète des bras.	Revenez lentement jusqu'à la poitrine, sans cambrer.
+m-ecarte-decline	Écarté décliné à la machine	Decline Machine Fly	pectoraux	epaules	machine		Assis, dos calé contre le dossier, saisissez les poignées bras ouverts, coudes légèrement fléchis.	Rapprochez les mains vers le bas, devant le ventre, en serrant les pectoraux.	Rouvrez lentement les bras jusqu'à l'étirement.
+m-ecarte-incline	Écarté incliné à la machine	Incline Machine Fly	pectoraux	epaules	machine		Dos calé sur le dossier incliné, saisissez les poignées bras ouverts, coudes légèrement fléchis.	Rapprochez les mains au-dessus du haut de la poitrine.	Rouvrez lentement les bras jusqu'à l'étirement.
+m-tirage-divergent	Tirage vertical divergent à la machine	Diverging Lat Pulldown	dos	biceps,avant_bras,epaules	machine		Assis, cuisses bloquées sous les rouleaux, saisissez les poignées au-dessus de la tête.	Tirez vers le bas : les poignées s'écartent et les coudes descendent le long du corps.	Remontez lentement jusqu'à extension presque complète des bras.
+m-rowing-divergent	Rowing assis divergent à la machine	Diverging Seated Row	dos	biceps,avant_bras,epaules	machine		Assis, poitrine contre le support, pieds à plat, saisissez les poignées bras tendus.	Tirez les coudes vers l'arrière : les poignées s'écartent en fin de course. Serrez les omoplates.	Revenez lentement, sans décoller la poitrine du support.
+m-rowing-disques	Rowing assis à la machine à disques	Plate-Loaded Seated Row	dos	biceps,avant_bras,epaules	machine		Assis, poitrine contre le support, saisissez les poignées bras tendus.	Tirez les coudes vers l'arrière, près du corps, en serrant les omoplates.	Revenez lentement jusqu'à extension presque complète des bras.
+m-rowing-haut-du-dos	Rowing haut du dos à la machine	Upper Back Row Machine	dos	epaules,trapezes,biceps	machine		Assis, poitrine contre le support, saisissez les poignées hautes, coudes à hauteur d'épaules.	Tirez les coudes vers l'arrière et vers l'extérieur en serrant les omoplates.	Revenez lentement, sans hausser les épaules.
+m-epaules-convergent	Développé épaules convergent à la machine	Converging Shoulder Press	epaules	triceps,pectoraux	machine		Assis, dos calé contre le dossier, poignées à hauteur d'épaules.	Poussez vers le haut : les poignées se rapprochent au-dessus de la tête.	Redescendez avec contrôle jusqu'aux épaules.
+m-viking-press	Viking press à la machine	Viking Press Machine	epaules	triceps,pectoraux,abdos	machine		Debout, pieds largeur de hanches, poignées à hauteur d'épaules.	Abdominaux et fessiers serrés, poussez les poignées vers le haut, légèrement devant vous.	Redescendez avec contrôle jusqu'aux épaules, sans cambrer.
+m-elevation-laterale-debout	Élévation latérale debout à la machine	Standing Machine Lateral Raise	epaules		machine		Debout sur la plateforme, bras le long du corps, saisissez les poignées.	Écartez les bras sur les côtés jusqu'à hauteur d'épaules, sans élan.	Redescendez lentement, sans laisser la charge se poser.
+m-v-squat	V-squat à la machine	V-Squat Machine	quadriceps	fessiers,adducteurs,ischios	machine		Dos calé contre le dossier, épaules sous les coussins, pieds à largeur d'épaules sur la plateforme.	Descendez en fléchissant les hanches et les genoux, jusqu'aux cuisses à l'horizontale.	Remontez en poussant dans tout le pied, sans verrouiller les genoux.
+m-squat-poignees	Squat à la machine à poignées	Squat-Lunge Machine Squat	quadriceps	fessiers,adducteurs,ischios	machine		Debout entre les bras de la machine, saisissez les poignées de chaque côté, dos droit.	Descendez en squat, hanches en arrière, bras tendus.	Remontez en poussant dans les pieds, sans tirer avec les bras.
+m-fente-poignees	Fente à la machine à poignées	Squat-Lunge Machine Lunge	quadriceps	fessiers,ischios,adducteurs	machine		Debout entre les bras de la machine, poignées en main, un pied devant, l'autre derrière.	Descendez jusqu'à ce que le genou arrière frôle le sol, buste droit.	Remontez en poussant dans le talon avant. Finissez vos répétitions, puis changez de jambe.
+m-extension-jambes-inclinee	Extension des jambes buste incliné	Reclining Leg Extension	quadriceps		machine	quad_droit:2,quad_ext:1,quad_int:1	Dossier incliné vers l'arrière, dos calé, tibias contre le rouleau.	Tendez les jambes jusqu'à extension presque complète, sans décoller le bassin.	Redescendez lentement en laissant le haut de la cuisse s'étirer.
+m-souleve-de-terre	Soulevé de terre à la machine	Machine Deadlift	ischios	fessiers,quadriceps,dos,lombaires,avant_bras	machine		Debout sur la plateforme, pieds largeur de hanches, saisissez les poignées, dos droit.	Tendez les hanches et les genoux en même temps, bras tendus.	Redescendez avec contrôle, hanches en arrière, sans arrondir le dos.
+m-leg-curl-genoux	Curl des ischio-jambiers à genoux à la machine	Kneeling Leg Curl	ischios	mollets	machine		À genoux sur le coussin, avant-bras sur les appuis, chevilles contre les rouleaux.	Fléchissez les genoux pour amener les talons vers les fessiers, une jambe après l'autre ou les deux.	Redescendez lentement, hanches contre le coussin.
+m-hip-thrust-debout	Hip thrust debout à la machine	Standing Hip Thrust Machine	fessiers	ischios,quadriceps	machine		Debout, hanches contre les rouleaux, mains sur la poignée, genoux légèrement fléchis.	Poussez les hanches vers l'avant jusqu'à vous redresser, fessiers serrés.	Revenez lentement, hanches en arrière, dos droit.
+m-abduction-debout	Abduction de la hanche debout à la machine	Standing Hip Abduction Machine	fessiers		machine		Debout sur la plateforme, mains sur la poignée, coussin contre l'extérieur de la cuisse.	Écartez la jambe sur le côté, buste droit et bassin fixe.	Revenez lentement, sans laisser la charge se poser.
+m-adduction-debout	Adduction de la hanche debout à la machine	Standing Hip Adduction Machine	adducteurs		machine		Debout, mains sur la poignée, jambe écartée, rouleau contre l'intérieur de la cuisse.	Ramenez la jambe vers l'autre, buste droit et bassin fixe.	Revenez lentement. Finissez vos répétitions, puis changez de jambe.
+m-flexion-hanche-debout	Flexion de la hanche debout à la machine	Standing Hip Flexion Machine	quadriceps	abdos	machine	quad_droit:2	Debout, mains sur la poignée, rouleau contre le devant de la cuisse.	Montez le genou jusqu'à hauteur de hanche, buste droit.	Redescendez lentement. Finissez vos répétitions, puis changez de jambe.
+m-developpe-tres-incline	Développé très incliné à la machine	Super Incline Press Machine	pectoraux	epaules,triceps	machine		Assis, dossier presque droit, dos calé, poignées au niveau du haut de la poitrine.	Poussez vers le haut et l'avant jusqu'à extension presque complète des bras.	Redescendez avec contrôle jusqu'au haut de la poitrine.
+m-rowing-supination	Rowing prise supination à la machine	Underhand Machine Row	dos	biceps,avant_bras,epaules	machine		Assis, poitrine contre le support, saisissez les poignées paumes vers le haut, bras tendus.	Tirez les coudes vers l'arrière et vers le bas, près du corps.	Revenez lentement jusqu'à extension presque complète des bras.
+m-crunch-oblique	Crunch oblique à la machine	Machine Oblique Crunch	abdos		machine		Assis de côté sur le siège, bassin calé, mains sur les poignées.	Enroulez le buste en amenant l'épaule vers la hanche opposée.	Revenez lentement sans relâcher les abdominaux. Finissez vos répétitions, puis changez de côté.
+m-nordique-assiste	Curl nordique assisté à la machine	Assisted Nordic Curl Machine	ischios	fessiers,mollets	machine		À genoux, chevilles bloquées sous les rouleaux, buste droit, appui réglé devant vous.	Laissez-vous descendre vers l'avant, lentement, sans plier les hanches.	Remontez en tirant avec l'arrière des cuisses, aidé par la machine.
+m-tibias	Flexion des pieds vers le haut à la machine	Tibialis Raise Machine	mollets		machine	mol_tibial:2	Assis, talons calés, dessus des pieds sous le rouleau.	Remontez la pointe des pieds vers les tibias.	Redescendez lentement jusqu'à l'étirement.
+m-cou-avant	Flexion du cou à la machine	Machine Neck Flexion	trapezes		machine		Assis, buste droit, front contre le coussin, charge légère.	Amenez le menton vers la poitrine, sans bouger le buste.	Revenez lentement, sans à-coup.
+m-cou-arriere	Extension du cou à la machine	Machine Neck Extension	trapezes		machine		Assis, buste droit, arrière de la tête contre le coussin, charge légère.	Poussez la tête vers l'arrière, sans cambrer le dos.	Revenez lentement, sans à-coup.
+m-cou-cote	Flexion latérale du cou à la machine	Machine Lateral Neck Flexion	trapezes		machine		Assis, buste droit, côté de la tête contre le coussin, charge légère.	Inclinez la tête vers l'épaule, sans la lever.	Revenez lentement. Finissez vos répétitions, puis changez de côté.
+m-velo-a-bras	Vélo à bras	Arm Ergometer	cardio	epaules,biceps,triceps	machine		Assis ou debout, axe des manivelles à hauteur d'épaules, dos droit.	Tournez les manivelles d'un mouvement rond et régulier, épaules basses.	Réglez la résistance pour tenir le rythme sans balancer le buste.
+e189	Glute ham raise au banc	Glute-Ham Raise	ischios	fessiers,mollets,lombaires	poids_corps		Chevilles bloquées entre les rouleaux, cuisses sur le coussin, corps droit à l'horizontale.	Fléchissez les genoux pour redresser le buste, hanches toujours tendues.	Redescendez lentement jusqu'à l'horizontale.
+"""#
+
+    /// Une machine que la bibliothèque de l'appli web range au poids du corps : on y note pourtant une charge.
+    static let malRangees: Set<String> = ["sw-squat-pendulaire"]
+}
+
+extension Bibliotheque {
+    /// Les exercices des machines, tels que l'app les ajoute à la bibliothèque, chacun à sa place dans l'ordre alphabétique.
+    public static let machines: [Exercice] = {
+        let liste = BibliothequeMachines.exercices.split(separator: "\n", omittingEmptySubsequences: true).compactMap { ligne -> Exercice? in
+            let c = ligne.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            guard c.count >= 8 else { return nil }
+            let cardio = c[3] == "cardio"
+            var e = Exercice(id: c[0], nom: c[1], nomEn: c[2], groupe: c[3], secondaires: c[4].split(separator: ",").map(String.init), materiel: c[5],
+                             charge: cardio ? false : nil, temps: cardio)
+            e.consignes = Array(c[7...])
+            if !c[6].isEmpty {
+                let niveaux = c[6].split(separator: ",").map { $0.split(separator: ":") }.reduce(into: [String: JSONValeur]()) { $0[String($1[0])] = .nombre(Double($1[1]) ?? 1) }
+                e.faisceaux = .objet([c[3]: .objet(niveaux)])
+            }
+            return e
+        }
+        return liste.sorted { $0.cle.compare($1.cle, options: .numeric) == .orderedAscending }.enumerated().map { suite, e in
+            var e = e
+            e.ordre = Double(rang(e.cle)) - 0.5 + Double(suite) * 1e-6
+            return e
+        }
+    }()
+
+    /// La bibliothèque de départ : celle de l'appli web, et dans l'app les exercices des machines en plus.
+    static var depart: [Exercice] {
+        guard Regles.natives else { return base }
+        return base.map { e in
+            guard BibliothequeMachines.malRangees.contains(e.id) else { return e }
+            var e = e
+            e.materiel = "machine"
+            return e
+        } + machines
+    }
+
+    /// Les exercices retirés, sans ceux que l'app propose de nouveau.
+    static var retiresAuDepart: [Exercice] {
+        guard Regles.natives else { return retires }
+        let rendus = Set(machines.map(\.id))
+        return retires.filter { !rendus.contains($0.id) }
+    }
+}
