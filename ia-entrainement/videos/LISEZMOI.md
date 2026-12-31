@@ -64,7 +64,7 @@ Après un changement : `verifier_familles.py` (rien sous le sol, pas de saut, pa
 
 L'assemblage n'a pas besoin de carte graphique : `monter_lot.py`, ou l'action « Vidéos des exercices » (`.github/workflows/gestes.yml`), qui le partage entre plusieurs machines ; les `.geste` et leurs planches sont dans ses artefacts. Une fois une vidéo jugée, sa clé va dans `ferme/montes.txt`. `juger.py` note chaque vidéo toute seule (écart avec le geste demandé, nombre de têtes, stabilité des couleurs) : ce qu'il signale est redemandé avec un autre tirage, le reste est quand même regardé avant d'entrer dans l'app.
 
-`FERME_ESSAI=1 FERME_BLOCS=2 WAN=… SORTIE=… python ferme/ferme.py` : la même chaîne sur processeur, avec deux blocs du modèle ; l'action a son essai aussi (`essai`, sur `ferme/essai`).
+`FERME_ESSAI=1 FERME_BLOCS=2 WAN=… SORTIE=… python ferme/ferme.py` : la même chaîne sur processeur, avec deux blocs du modèle ; l'action a son essai aussi (`essai`, sur `ferme/essai` : `squat`, matériel posé ; `squat-e1`, tout dessiné par l'IA).
 
 ## Le poids
 
