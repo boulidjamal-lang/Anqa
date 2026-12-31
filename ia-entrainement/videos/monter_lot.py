@@ -1,6 +1,6 @@
 # L'assemblage, sans carte graphique : les vidéos calculées par la ferme (Hugging Face, public, ou un dossier) deviennent les fichiers de l'app, le matériel posé.
 # usage : monter_lot.py <sortie> <part>/<parts> [clé…]   (sans clé : tout ce que la ferme a fini et qui n'est pas dans ferme/montes.txt)
-import os, sys, glob, json, shutil, subprocess, threading, time, urllib.parse, urllib.request
+import os, re, sys, glob, json, shutil, subprocess, threading, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 ICI = os.path.dirname(os.path.abspath(__file__)); W = os.environ["WAN"]; SOURCE = os.environ.get("GESTES", "Askesis/gestes"); NOTE = threading.Lock(); BASE = f"https://huggingface.co/datasets/{SOURCE}/resolve/main/"; LOCAL = os.path.isdir(SOURCE)
 def liste():
@@ -22,15 +22,17 @@ def un(cle):
     import cv2, imageio, numpy as np; t = time.time(); d = f"{W}/prog"; lire = lambda f: [np.asarray(x) for x in imageio.mimread(f, memtest=False)]
     try:
         prendre(f"images/{cle}.mp4", f"{d}/recu/{cle}-p.mp4"); prendre(f"grandes/{cle}.mp4", f"{d}/recu/{cle}-g.mp4"); prendre(f"poses/{cle}.npz", f"{d}/poses/{cle}.npz")
-        petites = np.stack(lire(f"{d}/recu/{cle}-p.mp4")); np.save(f"{d}/{cle}-images.npy", petites); g = f"{d}/grandes/{cle}"; os.makedirs(g, exist_ok=True); [cv2.imwrite(f"{g}/{i:02d}.png", x[..., ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 1]) for i, x in enumerate(lire(f"{d}/recu/{cle}-g.mp4"))]
+        petites = np.stack(lire(f"{d}/recu/{cle}-p.mp4")); np.save(f"{d}/{cle}-images.npy", petites); entier = re.search(r"-e\d+", cle)
+        if entier: prendre(f"croquis/{cle}.mp4", f"{d}/recu/{cle}-c.mp4"); np.save(f"{d}/{cle}-croquis.npy", np.stack(lire(f"{d}/recu/{cle}-c.mp4")))
+        g = f"{d}/grandes/{cle}"; os.makedirs(g, exist_ok=True); [cv2.imwrite(f"{g}/{i:02d}.png", x[..., ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 1]) for i, x in enumerate(lire(f"{d}/recu/{cle}-g.mp4"))]
         r = subprocess.run([sys.executable, ICI + "/monter_exercice.py", cle], capture_output=True, text=True, timeout=5400, env=dict(os.environ, PAR_CLE="1", FILS="1", OMP_NUM_THREADS="1")); assert r.returncode == 0, (r.stderr or r.stdout)[-900:]
         with NOTE:      # une note pour chaque vidéo : les douteuses se regardent d'abord
-            sys.path.insert(0, ICI); import juger, poses_fichier, exos; v, poses, _ = poses_fichier.lire(f"{d}/poses/{cle}.npz", exos); note = dict(cle=cle, **juger.noter(petites, v, poses)); open(f"{SORTIE}/notes-{PART[0]}.jsonl", "a").write(json.dumps(note, ensure_ascii=False) + "\n")
+            sys.path.insert(0, ICI); import juger, poses_fichier, exos; v, poses, _ = poses_fichier.lire(f"{d}/poses/{cle}.npz", exos); note = dict(cle=cle, **(juger.noter(petites, v, poses) if not entier else juger.noter_entier(petites, np.load(f"{d}/{cle}-croquis.npy"), v, poses, np.load(f"{d}/poses/{cle}.npz")["cadre"]))); open(f"{SORTIE}/notes-{PART[0]}.jsonl", "a").write(json.dumps(note, ensure_ascii=False) + "\n")
         shutil.copy(f"{d}/fini/{cle}.geste", f"{SORTIE}/fini/{cle}.geste"); b = f"{d}/{cle}-monte.png"
         if os.path.exists(b): from PIL import Image; k = Image.open(b).convert("RGB"); k = k.crop((0, 0, k.width, k.height // 2)); k.thumbnail((1400, 1400)); k.save(f"{SORTIE}/planches/{cle}.jpg", quality=85)
         l = f"FAIT {cle} {os.path.getsize(f'{SORTIE}/fini/{cle}.geste') // 1024} Ko {round(time.time() - t)} s ; " + next((x.split(":", 1)[1].strip() for x in r.stdout.split("\n") if "poings" in x), "")
     except Exception as e: l = f"ÉCHEC {cle} {str(e)[-700:]}"
-    for f in (f"{d}/recu/{cle}-p.mp4", f"{d}/recu/{cle}-g.mp4", f"{d}/{cle}-images.npy"): os.path.exists(f) and os.remove(f)
+    for f in (f"{d}/recu/{cle}-p.mp4", f"{d}/recu/{cle}-g.mp4", f"{d}/recu/{cle}-c.mp4", f"{d}/{cle}-images.npy", f"{d}/{cle}-croquis.npy"): os.path.exists(f) and os.remove(f)
     shutil.rmtree(f"{d}/grandes/{cle}", ignore_errors=True); print(l, flush=True); open(f"{SORTIE}/journal-{PART[0]}.txt", "a").write(l + "\n"); return l
 if __name__ == "__main__":
     SORTIE = sys.argv[1]; PART = [int(x) for x in sys.argv[2].split("/")]; [os.makedirs(f"{SORTIE}/{x}", exist_ok=True) for x in ("fini", "planches")]; m = ICI + "/ferme/montes.txt"; deja = set(open(m).read().split()) if os.path.exists(m) else set()

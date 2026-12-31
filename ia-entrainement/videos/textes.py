@@ -1,6 +1,6 @@
 # Les consignes écrites (consignes_ia.py) -> ce que le modèle lit (UMT5-xxl). Le fichier de 11 Go n'est jamais posé sur le disque : chaque couche est prise à son tour, sert, et s'en va.
 # usage : textes.py <sortie.safetensors> <id>…      (une carte graphique si elle est là, sinon le processeur)
-import os, sys, json, struct, time, threading, urllib.request, numpy as np, torch
+import os, sys, json, struct, time, inspect, urllib.request, numpy as np, torch
 from concurrent.futures import ThreadPoolExecutor
 SOURCE = os.environ.get("UMT5", "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp16.safetensors"); JETONS = os.environ.get("JETONS", "google/umt5-xxl")
 def prendre(a, b, essais=6):
@@ -32,7 +32,7 @@ def encoder(phrases, dire=print):
         suivant = e.submit(charger, 0)
         for i in range(24):
             w = suivant.result(); suivant = e.submit(charger, i + 1) if i < 23 else None
-            with torch.device("meta"): B = UMT5Block(cfg, has_relative_attention_bias=True, layer_idx=i)
+            with torch.device("meta"): B = UMT5Block(cfg, layer_idx=i) if "has_relative_attention_bias" not in inspect.signature(UMT5Block.__init__).parameters else UMT5Block(cfg, has_relative_attention_bias=True, layer_idx=i)
             r = B.load_state_dict(w, strict=False, assign=True); assert not r.missing_keys, r.missing_keys; B = B.to(dev).eval()
             for lot in lots:
                 m = max(len(L[j]) for j in lot); x = torch.zeros(len(lot), m, dim); q = torch.full((len(lot), 1, 1, m), torch.finfo(torch.float32).min)
@@ -43,4 +43,11 @@ def encoder(phrases, dire=print):
     g = tenseur(h, base, "encoder.final_layer_norm.weight").float(); return [x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6) * g for x in H]
 if __name__ == "__main__":
     from safetensors.torch import save_file; import consignes_ia
-    I = sys.argv[2:]; T = encoder([consignes_ia.consigne(i) if not i.startswith("=") else i[1:] for i in I], lambda *a: print(*a, flush=True)); save_file({(i if not i.startswith("=") else "essai"): t.to(torch.bfloat16).contiguous() for i, t in zip(I, T)}, sys.argv[1]); print([tuple(t.shape) for t in T])
+    I = sys.argv[2:]
+    if sys.argv[1].startswith("+"):      # « +dossier » : un fichier par exercice, par paquets
+        import exos
+        def phrase(n):
+            try: return consignes_ia.consigne(exos.EXOS[n]["id"] if n in exos.EXOS else n)
+            except Exception as e: print(n, repr(e)[:200], flush=True); return None
+        P = [(n, p) for n, p in ((n, phrase(n)) for n in I) if p]; T = encoder([p for _, p in P], lambda *a: print(*a, flush=True)); [save_file({"t": t.to(torch.bfloat16).contiguous()}, f"{sys.argv[1][1:]}/{n}.st") for (n, _), t in zip(P, T)]; sys.exit(0)
+    T = encoder([consignes_ia.consigne(i) if not i.startswith("=") else i[1:] for i in I], lambda *a: print(*a, flush=True)); save_file({(i if not i.startswith("=") else "essai"): t.to(torch.bfloat16).contiguous() for i, t in zip(I, T)}, sys.argv[1]); print([tuple(t.shape) for t in T])

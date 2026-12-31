@@ -2,10 +2,10 @@
 # Il lit ordre.txt (un exercice par ligne, « nom graine=5 » pour un autre tirage), calcule, agrandit, et envoie tout sur Hugging Face (<compte>/gestes) :
 # images/ (ce que le modèle a dessiné), grandes/ (la même chose, quatre fois plus grand), poses/ (le geste demandé), planches/. L'assemblage avec le matériel se fait ailleurs (monter_lot.py).
 # FERME_ESSAI=1 : la même chaîne sur processeur, deux blocs du modèle et une petite image, sans rien envoyer.
-import os, sys, time, json, math, threading, subprocess, traceback, gc, glob, shutil, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
+import os, re, sys, time, json, math, threading, subprocess, traceback, gc, glob, shutil, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 ICI = os.path.dirname(os.path.abspath(__file__)); VIDEOS = os.path.dirname(ICI); W = os.environ["WAN"]; SORTIE = os.environ["SORTIE"]; ESSAI = bool(os.environ.get("FERME_ESSAI")); FIN = float(os.environ.get("FERME_FIN", time.time() + 3600))
-P = W + "/prog/"; IMAGES = 29; FOND = (242, 234, 219); os.makedirs(P, exist_ok=True); [os.makedirs(f"{SORTIE}/{d}", exist_ok=True) for d in ("images", "grandes", "poses", "planches")]
-D0, D1 = ("cpu", "cpu") if ESSAI else ("cuda:0", "cuda:1"); DT = torch.float32 if ESSAI else torch.float16; BLOCS = int(os.environ.get("FERME_BLOCS", "40")); COUPE = BLOCS * 17 // 40; VERROU = [threading.Lock(), threading.Lock()]; _jl = threading.Lock()
+P = W + "/prog/"; IMAGES = 29; FOND = (242, 234, 219); os.makedirs(P, exist_ok=True); [os.makedirs(f"{SORTIE}/{d}", exist_ok=True) for d in ("images", "grandes", "poses", "planches", "croquis")]
+D0, D1 = ("cpu", "cpu") if ESSAI else ("cuda:0", "cuda:1"); DT = torch.float32 if ESSAI else torch.float16; BLOCS = int(os.environ.get("FERME_BLOCS", "40")); COUPE = BLOCS * 17 // 40; VERROU = [threading.Lock(), threading.Lock()]; _jl = threading.Lock(); DEBUT_CROQUIS = int(os.environ.get("FERME_DEBUT", "1"))      # l'étape (sur 4) où l'IA part du croquis
 def dire(*a):
     l = time.strftime("%H:%M:%S ", time.gmtime()) + " ".join(map(str, a)); print(l, flush=True)
     with _jl: open(SORTIE + "/journal.txt", "a").write(l + "\n")
@@ -84,10 +84,15 @@ class Atelier:
         from diffusers import AutoencoderKLWan
         from safetensors.torch import load_file
         s.m = charger(); s.vae = AutoencoderKLWan.from_pretrained(f"{W}/animate/vae", torch_dtype=torch.float32 if ESSAI else torch.float16).to(D0).eval(); c = s.vae.config; s.moy, s.ec = (torch.tensor(getattr(c, k)).view(1, 16, 1, 1, 1).to(D0) for k in ("latents_mean", "latents_std"))
-        s.w = {k[8:]: v.to(D0).float() for k, v in load_file(f"{W}/tae/lighttaew2_1.safetensors").items() if k.startswith("encoder.")}; q = load_file(ICI + "/consigne.st")["animate"]; s.texte = torch.zeros(1, 512, 4096); s.texte[0, :len(q)] = q.float(); s.texte = s.texte.to(D0, DT)
+        s.w = {k[8:]: v.to(D0).float() for k, v in load_file(f"{W}/tae/lighttaew2_1.safetensors").items() if k.startswith("encoder.")}; q = load_file(ICI + "/consigne.st")["animate"]; s.texte = torch.zeros(1, 512, 4096); s.texte[0, :len(q)] = q.float(); s.texte = s.texte.to(D0, DT); s.textes = consignes()
         from transformers import CLIPVisionModel
         s.oeil = None if ESSAI else CLIPVisionModel.from_pretrained(f"{W}/animate/image_encoder", torch_dtype=DT).to(D1).eval(); d = torch.load(W + "/agrandir/realesr-animevideov3.pth", map_location="cpu", weights_only=True); s.gros = {k: v.to(D0, DT) for k, v in d.get("params", d).items()}; s.unis, s.visages, s.vues = {}, {}, {}
         with torch.inference_mode(): s.mouv = s.m.motion_encoder(torch.full((1, 3, 512, 512), -1., device=D0))
+    def consigne(s, nom):
+        """La consigne écrite de cet exercice, ou la phrase générale."""
+        t = s.textes.get(nom)
+        if t is None: return s.texte
+        x = torch.zeros(1, 512, 4096); x[0, :len(t)] = t.float(); return x.to(D0, DT)
     def coder(s, x): return ((s.vae.encode(x.to(D0, s.vae.dtype)).latent_dist.mode().float() - s.moy) / s.ec).float()
     def decoder(s, z): v = s.vae.decode((z.to(D0).float() * s.ec + s.moy).to(s.vae.dtype), return_dict=False)[0].float(); assert torch.isfinite(v).all(), "image perdue"; return ((v[0].clamp(-1, 1) + 1) * 127.5).round().to(torch.uint8).permute(1, 2, 3, 0)
     def poses(s, x):
@@ -125,7 +130,7 @@ class Atelier:
         m = s.m; vers = lambda z, d: z.to(d) if not isinstance(z, tuple) else tuple(k.to(d) for k in z)
         with VERROU[0]:
             e = torch.cat([x.to(D0), v["ref"]], 1); B, _, nt, h, l = e.shape; rot = m.rope(e); y = m.patch_embedding(e.to(DT)); y[:, :, 1:] = y[:, :, 1:] + v["pose"]; y = y.flatten(2).transpose(1, 2).contiguous()
-            temb, tp, txt, img = m.condition_embedder(torch.tensor([sigma * 1000], device=D0), s.texte, v["image"].to(DT), timestep_seq_len=None); tp = tp.unflatten(1, (6, -1)); txt = torch.cat([img, txt], 1).to(DT)
+            temb, tp, txt, img = m.condition_embedder(torch.tensor([sigma * 1000], device=D0), v.get("texte", s.texte), v["image"].to(DT), timestep_seq_len=None); tp = tp.unflatten(1, (6, -1)); txt = torch.cat([img, txt], 1).to(DT)
             for i in range(COUPE):
                 y = m.blocks[i](y, txt, tp, rot)
                 if i % 5 == 0: y = m.face_adapter[i // 5](y, v["visage"][0]) + y
@@ -145,10 +150,18 @@ def travaux():
     for l in open(ICI + "/ordre.txt"):
         t = l.split("#")[0].split()
         if not t: continue
-        o = dict(x.split("=") for x in t[1:]); g = int(o.get("graine", 3)); yield t[0] + (f"-g{g}" if g != 3 else "") + (f"-v{o['v']}" if "v" in o else ""), t[0], g
+        o = dict(x.split("=") for x in t[1:]); g = int(o.get("graine", 3)); yield t[0] + (f"-e{o['e']}" if "e" in o else "") + (f"-g{g}" if g != 3 else "") + (f"-v{o['v']}" if "v" in o else ""), t[0], g      # « e=1 » : dessiné en entier par l'IA, machine comprise
 def faits(api, ou):
     try: return {f.rsplit("/", 1)[1][:-4] for f in api.list_repo_files(ou, repo_type="dataset") if f.startswith("grandes/")} if api else set()
     except Exception as e: dire("liste des gestes déjà faits :", repr(e)[:120]); return set()
+def consignes():
+    """Les consignes écrites des exercices de la liste (consignes_ia.py), encodées avant de charger le modèle : ce qui est fait reste sur le disque."""
+    d = W + "/consignes"; os.makedirs(d, exist_ok=True); from safetensors.torch import load_file; return {os.path.basename(f)[:-3]: load_file(f)["t"] for f in glob.glob(d + "/*.st")}
+def ecrire_consignes(pris):
+    """À part, dans un programme qui rend toute la mémoire en partant."""
+    d = W + "/consignes"; os.makedirs(d, exist_ok=True); N = list(dict.fromkeys(n for c, n, _ in travaux() if re.search(r"-e\d+", c) and c not in pris and not os.path.exists(f"{d}/{n}.st")))[:420]
+    if not N: return
+    t = time.time(); r = subprocess.run([sys.executable, VIDEOS + "/textes.py", "+" + d] + N, capture_output=True, text=True, timeout=3600); dire("consignes écrites :", len(N), "exercices,", round(time.time() - t), "s", "" if r.returncode == 0 else (r.stderr or r.stdout)[-600:])
 class Ferme:
     def __init__(s, api, ou): s.api, s.ou = api, ou; s.pris = faits(api, ou) | {os.path.basename(f)[:-4] for f in glob.glob(SORTIE + "/grandes/*.mp4")}; s.v = threading.Lock(); s.vu = 0.; s.fils = []; s.arret = False; s.code = open(__file__).read(); s.actif = time.time(); s.rates = {}
     def suivant(s):
@@ -160,23 +173,27 @@ class Ferme:
                 if cle not in s.pris: s.pris.add(cle); s.actif = time.time(); return cle, nom, g
             return ()
     def un(s, at, cle, nom, g):
-        t0 = time.time(); r = subprocess.run([sys.executable, ICI + "/preparer_ferme.py", nom, cle], capture_output=True, text=True, timeout=900, env=dict(os.environ, CUDA_VISIBLE_DEVICES="")); assert r.returncode == 0, "préparation : " + (r.stderr or r.stdout)[-900:]
+        t0 = time.time(); r = subprocess.run([sys.executable, ICI + "/preparer_ferme.py", nom, cle] + (["entier"] if re.search(r"-e\d+", cle) else []), capture_output=True, text=True, timeout=900, env=dict(os.environ, CUDA_VISIBLE_DEVICES="")); assert r.returncode == 0, "préparation : " + (r.stderr or r.stdout)[-900:]
         z = np.load(f"{P}{cle}-entrees.npz"); a, im = z["a"], z["im"]
         with torch.inference_mode():
-            t1 = time.time(); v = at.conditions(a, im, str(z["cle"])); q = torch.linspace(1, 0, 5); q = [float(x) for x in 5 * q / (1 + 4 * q)]; x = torch.randn(v["forme"], generator=torch.Generator().manual_seed(g)).to(D0)
-            for i in range(4): u = at.passe(x, v, q[i]); assert torch.isfinite(u).all(), f"étape {i + 1}"; x = x + (q[i + 1] - q[i]) * u
+            t1 = time.time(); v = at.conditions(a, im, str(z["cle"])); q = torch.linspace(1, 0, 5); q = [float(x) for x in 5 * q / (1 + 4 * q)]; x = torch.randn(v["forme"], generator=torch.Generator().manual_seed(g)).to(D0); d = 0
+            if "cr" in z:      # le croquis complet, sous beaucoup de bruit : l'IA dessine par-dessus, à la même place ; sa consigne est écrite pour cet exercice
+                d = DEBUT_CROQUIS; v["texte"] = at.consigne(nom)
+                with VERROU[0]: k = at.poses(torch.from_numpy(z["cr"].copy()).to(D0).permute(0, 3, 1, 2).float() / 255); x = (1 - q[d]) * torch.cat([v["ref"][:, 4:, :1], k], 2).float() + q[d] * x
+            for i in range(d, 4): u = at.passe(x, v, q[i]); assert torch.isfinite(u).all(), f"étape {i + 1}"; x = x + (q[i + 1] - q[i]) * u
             with VERROU[0]:
                 try: im = at.decoder(x[:, :, 1:])
                 except RuntimeError as e:      # plus assez de place sur la carte : l'image se décode par morceaux
                     if "memory" not in str(e): raise
                     dire("décodage par morceaux"); gc.collect(); torch.cuda.empty_cache(); at.vae.enable_tiling(); im = at.decoder(x[:, :, 1:])
                 petites = im.cpu().numpy(); grandes = [at.agrandir(k) for k in im]
-        t2 = time.time(); os.remove(f"{P}{cle}-entrees.npz"); f = threading.Thread(target=s.ranger, args=(cle, petites, grandes, t0, t1, t2)); f.start(); s.fils.append(f)
-    def ranger(s, cle, petites, grandes, t0, t1, t2):
+        t2 = time.time(); os.remove(f"{P}{cle}-entrees.npz"); f = threading.Thread(target=s.ranger, args=(cle, petites, grandes, t0, t1, t2, z["cr"] if "cr" in z else None)); f.start(); s.fils.append(f)
+    def ranger(s, cle, petites, grandes, t0, t1, t2, croquis=None):
         """Les images en fichiers vidéo presque sans perte, et une planche pour l'œil ; la grande en dernier : c'est elle qui dit que le geste est fait."""
         try:
             import imageio; from PIL import Image
             def video(d, im, crf, vite): imageio.mimwrite(f"{SORTIE}/{d}/{cle}.tmp.mp4", list(im), fps=20, codec="libx264", macro_block_size=1, pixelformat="yuv444p", output_params=["-crf", str(crf), "-preset", vite]); os.rename(f"{SORTIE}/{d}/{cle}.tmp.mp4", f"{SORTIE}/{d}/{cle}.mp4")
+            if croquis is not None: video("croquis", croquis, 16, "fast")      # ce qu'on lui a demandé : pour vérifier, et pour enlever ce qu'il aurait inventé
             video("images", petites, 7, "slow"); n = len(petites) - 1; Image.fromarray(np.concatenate([petites[i] for i in (0, n // 4, n // 2, 3 * n // 4, n)], 1)).save(f"{SORTIE}/planches/{cle}.jpg", quality=88); video("grandes", grandes, 12, "veryfast")
             dire("FAIT", cle, f"{len(petites)} images {petites.shape[2]}x{petites.shape[1]},", os.path.getsize(f"{SORTIE}/grandes/{cle}.mp4") // 1024, "Ko ; préparé", round(t1 - t0), "s, calculé", round(t2 - t1), "s, rangé", round(time.time() - t2), "s")
         except Exception as e: dire("ÉCHEC du rangement", cle, repr(e)[:400])
@@ -206,7 +223,7 @@ def principal():
     if not ESSAI:
         from huggingface_hub import HfApi
         api = HfApi(token=os.environ["HF_TOKEN"]); ou = api.whoami()["name"] + "/gestes"; api.create_repo(ou, repo_type="dataset", private=False, exist_ok=True); assert torch.cuda.device_count() >= 2, "il faut deux cartes : Settings › Accelerator › GPU T4 x2"
-    f = Ferme(api, ou); api and f.alleger(); dire("ferme ouverte :", sum(c not in f.pris for c, _, _ in travaux()), "gestes à faire,", len(f.pris), "déjà faits"); at = Atelier(); O = [threading.Thread(target=f.ouvrier, args=(at, i)) for i in range(1 if ESSAI else 3)]; [o.start() for o in O]; t = time.time()
+    f = Ferme(api, ou); api and f.alleger(); dire("ferme ouverte :", sum(c not in f.pris for c, _, _ in travaux()), "gestes à faire,", len(f.pris), "déjà faits"); ecrire_consignes(f.pris); at = Atelier(); O = [threading.Thread(target=f.ouvrier, args=(at, i)) for i in range(1 if ESSAI else 3)]; [o.start() for o in O]; t = time.time()
     while any(o.is_alive() for o in O):
         time.sleep(5)
         if time.time() - t > 200: f.envoyer(); t = time.time()
