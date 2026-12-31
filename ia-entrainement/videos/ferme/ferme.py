@@ -94,6 +94,13 @@ class Atelier:
         if t is None: return s.texte
         x = torch.zeros(1, 512, 4096); x[0, :len(t)] = t.float(); return x.to(D0, DT)
     def coder(s, x): return ((s.vae.encode(x.to(D0, s.vae.dtype)).latent_dist.mode().float() - s.moy) / s.ec).float()
+    def coder_film(s, im):
+        """Un croquis animé -> ses latents ; si la carte est pleine, par morceaux."""
+        x = torch.from_numpy(im.copy()).float().permute(3, 0, 1, 2)[None] / 127.5 - 1
+        try: return s.coder(x)
+        except RuntimeError as e:
+            if "memory" not in str(e): raise
+            dire("croquis codé par morceaux"); gc.collect(); torch.cuda.empty_cache(); s.vae.enable_tiling(); return s.coder(x)
     def decoder(s, z): v = s.vae.decode((z.to(D0).float() * s.ec + s.moy).to(s.vae.dtype), return_dict=False)[0].float(); assert torch.isfinite(v).all(), "image perdue"; return ((v[0].clamp(-1, 1) + 1) * 127.5).round().to(torch.uint8).permute(1, 2, 3, 0)
     def poses(s, x):
         w = s.w; C = lambda n, x, p=1, pas=1: F.conv2d(x, w[n + ".weight"], w.get(n + ".bias"), padding=p, stride=pas)
@@ -179,7 +186,7 @@ class Ferme:
             t1 = time.time(); v = at.conditions(a, im, str(z["cle"])); q = torch.linspace(1, 0, 5); q = [float(x) for x in 5 * q / (1 + 4 * q)]; bruit = x = torch.randn(v["forme"], generator=torch.Generator().manual_seed(g)).to(D0); k = None
             if "cr" in z:      # le croquis complet. L'IA dessine le corps d'elle-même (personnage et squelette) ; pour les mains, la machine et le fond, elle repart du croquis sous beaucoup de bruit ; à la fin elle reprend le tout ensemble
                 v["texte"] = at.consigne(nom); n, H, L = z["cr"].shape[:3]; l = torch.from_numpy(z["libre"]).float(); l = F.avg_pool2d(torch.cat([l[:1], l[1:].reshape(-1, 4, H, L).mean(1)])[:, None], 8)[:, 0]; libre = torch.cat([torch.zeros_like(l[:1]), l])[None, None].to(D0)
-                with VERROU[0]: k = torch.cat([v["ref"][:, 4:, :1], at.coder(torch.from_numpy(z["cr"].copy()).float().permute(3, 0, 1, 2)[None] / 127.5 - 1)], 2).float()
+                with VERROU[0]: k = torch.cat([v["ref"][:, 4:, :1], at.coder_film(z["cr"])], 2).float()
             for i in range(4):
                 u = at.passe(x, v, q[i]); assert torch.isfinite(u).all(), f"étape {i + 1}"; x = x + (q[i + 1] - q[i]) * u
                 if k is not None and q[i + 1] >= TENUE: x = libre * x + (1 - libre) * ((1 - q[i + 1]) * k + q[i + 1] * bruit)
