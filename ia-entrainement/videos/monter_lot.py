@@ -29,7 +29,7 @@ def un(cle):
         with NOTE:      # une note pour chaque vidéo : les douteuses se regardent d'abord
             sys.path.insert(0, ICI); import juger, poses_fichier, exos; v, poses, _ = poses_fichier.lire(f"{d}/poses/{cle}.npz", exos); note = dict(cle=cle, **(juger.noter(petites, v, poses) if not entier else (lambda z: (lambda a: juger.noter_entier(petites[a:], np.load(f"{d}/{cle}-croquis.npy")[a:], v, poses[a:], z["cadre"]))(int(z["amorce"]) if "amorce" in z else 0))(np.load(f"{d}/poses/{cle}.npz")))); open(f"{SORTIE}/notes-{PART[0]}.jsonl", "a").write(json.dumps(note, ensure_ascii=False) + "\n")
         shutil.copy(f"{d}/fini/{cle}.geste", f"{SORTIE}/fini/{cle}.geste"); b = f"{d}/{cle}-monte.png"
-        if os.path.exists(b): from PIL import Image; k = Image.open(b).convert("RGB"); k = k.crop((0, 0, k.width, k.height // 2)); k.thumbnail((1400, 1400)); k.save(f"{SORTIE}/planches/{cle}.jpg", quality=85)
+        if os.path.exists(b): from PIL import Image; k = Image.open(b).convert("RGB"); k = k.crop((0, 0, k.width, k.height * 2 // 3 if entier else k.height // 2)); k.thumbnail((1500, 1500)); k.save(f"{SORTIE}/planches/{cle}.jpg", quality=85)      # tout dessiné par l'IA : le croquis, puis le dessin entier
         l = f"FAIT {cle} {os.path.getsize(f'{SORTIE}/fini/{cle}.geste') // 1024} Ko {round(time.time() - t)} s ; " + next((x.split(":", 1)[1].strip() for x in r.stdout.split("\n") if "poings" in x), "")
     except Exception as e: l = f"ÉCHEC {cle} {str(e)[-700:]}"
     for f in (f"{d}/recu/{cle}-p.mp4", f"{d}/recu/{cle}-g.mp4", f"{d}/recu/{cle}-c.mp4", f"{d}/{cle}-images.npy", f"{d}/{cle}-croquis.npy"): os.path.exists(f) and os.remove(f)
