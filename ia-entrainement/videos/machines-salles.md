@@ -30,9 +30,19 @@ Machines présentes dans les clubs de Romainville, Montpellier Comédie et Montp
 - Abdominaux : Total Abdominal, Rotary Torso (Technogym), Abdominal Crunch à disques (Hammer Strength)
 - Charges libres : Smith Machine, demi-racks, bancs plat, incliné et décliné, poulies à quatre têtes (Technogym) ; racks et barre hexagonale ouverte (Eleiko)
 
-## Absentes de la bibliothèque de l'app
+## Le trajet des mains
 
-V-Squat, Viking Press (seulement à la landmine), Standing Chest Press (seulement poulie et élastique), Wide Chest Press, Ground Base Squat Lunge, Kneeling Leg Curl, Standing Abductor (seulement à l'élastique).
+Une machine convergente rapproche les mains pendant qu'on pousse ; une divergente les écarte pendant qu'on tire. Ce sont des mouvements à part, dessinés comme tels. D'après les fiches de Matrix :
+
+- convergentes : G3-S13 et S23, Magnum PL12, PL13, PL14, PL15 et PL23
+- divergentes : G3-S33 et S34, Magnum PL33 et PL34
+- les autres machines à bras gardent les mains à la même distance (S10, S20, S31)
+
+Les « Iso-Lateral » de Hammer Strength ont aussi un bras par main, convergent à la poussée et divergent au tirage.
+
+## Chaque machine et son exercice dans l'app
+
+`machines-exercices.tsv` : salle, machine, nom, exercice(s) de l'app, trajet. Trente-deux exercices manquaient ; l'app iPhone les ajoute (`BibliothequeMachines.swift`).
 
 ## Hammer Strength, à disques
 

@@ -1,14 +1,14 @@
-Basic-Fit	Matrix G3-S13	Presse à pectoraux convergente	m-presse-pectoraux-convergente
+Basic-Fit	Matrix G3-S13	Presse à pectoraux convergente	m-presse-pectoraux-convergente	convergent
 Basic-Fit	Matrix G3-S10	Presse à pectoraux	e10
 Basic-Fit	Matrix G3-S12	Pec fly	sw-ecarte-a-la-machine-pour-pectoraux
 Basic-Fit	Matrix G3-S22	Pec fly et oiseau	sw-ecarte-a-la-machine-pec-deck,sw-butterfly-inverse
-Basic-Fit	Matrix G3-S23	Développé épaules convergent	m-epaules-convergent
+Basic-Fit	Matrix G3-S23	Développé épaules convergent	m-epaules-convergent	convergent
 Basic-Fit	Matrix G3-S20	Développé épaules	e47
 Basic-Fit	Matrix G3-S21	Élévations latérales	e51
 Basic-Fit	Matrix G3-S30	Tirage vertical	sw-tirage-vertical-a-la-poulie
-Basic-Fit	Matrix G3-S33	Tirage vertical divergent	m-tirage-divergent
+Basic-Fit	Matrix G3-S33	Tirage vertical divergent	m-tirage-divergent	divergent
 Basic-Fit	Matrix G3-S31	Rowing assis	e159
-Basic-Fit	Matrix G3-S34	Rowing assis divergent	m-rowing-divergent
+Basic-Fit	Matrix G3-S34	Rowing assis divergent	m-rowing-divergent	divergent
 Basic-Fit	Matrix G3-S60	Tractions et dips assistés	e154,e1003
 Basic-Fit	Matrix G3-S52	Extension lombaire	sw-extension-dorsale-sur-machine
 Basic-Fit	Matrix G3-S40	Curl biceps	sw-curl-biceps-a-la-machine
@@ -41,16 +41,16 @@ Basic-Fit	Matrix MG-405	Reverse hyper	sw-hyperextension-inversee-a-la-machine
 Basic-Fit	Matrix MG-PL77	Mollets assis	e260
 Basic-Fit	Matrix MG-PL76	Mollets debout	sw-elevation-des-mollets-debout-a-la-machine
 Basic-Fit	Matrix MG-PL50	Crunch à disques	sw-crunch-allonge-a-la-machine
-Basic-Fit	Matrix MG-PL13	Développé couché machine	sw-developpe-couche-prise-marteau
-Basic-Fit	Matrix MG-PL12	Presse à pectoraux à disques	sw-presse-pectorale-a-la-machine
-Basic-Fit	Matrix MG-PL14	Développé incliné	sw-developpe-incline-marteau
-Basic-Fit	Matrix MG-PL15	Développé décliné	sw-developpe-couche-decline
+Basic-Fit	Matrix MG-PL13	Développé couché machine	sw-developpe-couche-prise-marteau	convergent
+Basic-Fit	Matrix MG-PL12	Presse à pectoraux à disques	sw-presse-pectorale-a-la-machine	convergent
+Basic-Fit	Matrix MG-PL14	Développé incliné	sw-developpe-incline-marteau	convergent
+Basic-Fit	Matrix MG-PL15	Développé décliné	sw-developpe-couche-decline	convergent
 Basic-Fit	Matrix MG-PL22	Écartés déclinés	m-ecarte-decline
-Basic-Fit	Matrix MG-PL23	Développé épaules à disques	sw-developpe-des-epaules-a-la-machine-a-disques
+Basic-Fit	Matrix MG-PL23	Développé épaules à disques	sw-developpe-des-epaules-a-la-machine-a-disques	convergent
 Basic-Fit	Matrix MG-PL21	Élévations latérales assis	e51
-Basic-Fit	Matrix MG-PL33	Tirage vertical à disques	e1266
+Basic-Fit	Matrix MG-PL33	Tirage vertical à disques	e1266	divergent
 Basic-Fit	Matrix MG-PL37	High row	sw-tirage-haut-a-la-machine,sw-tirage-haut-a-un-bras-avec-levier
-Basic-Fit	Matrix MG-PL34	Rowing assis à disques	m-rowing-disques
+Basic-Fit	Matrix MG-PL34	Rowing assis à disques	m-rowing-disques	divergent
 Basic-Fit	Matrix MG-PL38	Low row	sw-tirage-bas-avec-levier
 Basic-Fit	Matrix MG-PL35	Rowing barre en T	sw-rameur-a-la-barre-en-t-penche
 Basic-Fit	Matrix MG-PL36	Rowing poitrine appuyée	sw-rowing-t-bar-avec-appui-poitrine
@@ -60,9 +60,9 @@ Basic-Fit	Matrix Magnum	Demi-rack avec plateforme	e265,e29
 Fitness Park	Technogym	Chest press assis	e10
 Fitness Park	Technogym	Chest press large	m-presse-pectoraux-large
 Fitness Park	Technogym	Chest press incliné	sw-developpe-incline-marteau
-Fitness Park	Hammer Strength	Chest press à disques	sw-presse-pectorale-a-la-machine
-Fitness Park	Hammer Strength	Développé couché à disques	sw-developpe-couche-prise-marteau
-Fitness Park	Hammer Strength	Super Incline Press	m-developpe-tres-incline
+Fitness Park	Hammer Strength	Chest press à disques	sw-presse-pectorale-a-la-machine	convergent
+Fitness Park	Hammer Strength	Développé couché à disques	sw-developpe-couche-prise-marteau	convergent
+Fitness Park	Hammer Strength	Super Incline Press	m-developpe-tres-incline	convergent
 Fitness Park	Gym80	Chest press debout	m-developpe-debout
 Fitness Park	Gym80	Développé incliné à disques	sw-developpe-incline-marteau
 Fitness Park	Technogym	Pec deck	sw-ecarte-a-la-machine-pec-deck
@@ -71,9 +71,9 @@ Fitness Park	Hammer Strength	Pec fly et oiseau	sw-ecarte-a-la-machine-pour-pecto
 Fitness Park	Technogym	Vertical Traction	e1266
 Fitness Park	Technogym	Tirage vertical à la poulie	sw-tirage-vertical-a-la-poulie
 Fitness Park	Technogym	Tirage vertical à disques	e1266
-Fitness Park	Hammer Strength	Iso-Lateral Front Lat Pulldown	m-tirage-divergent
-Fitness Park	Hammer Strength	High row	sw-tirage-haut-a-la-machine
-Fitness Park	Hammer Strength	D.Y. Row	m-rowing-supination
+Fitness Park	Hammer Strength	Iso-Lateral Front Lat Pulldown	m-tirage-divergent	divergent
+Fitness Park	Hammer Strength	High row	sw-tirage-haut-a-la-machine	divergent
+Fitness Park	Hammer Strength	D.Y. Row	m-rowing-supination	divergent
 Fitness Park	Technogym	Low row	sw-tirage-bas-avec-levier
 Fitness Park	Technogym	Rowing assis à disques	m-rowing-disques
 Fitness Park	Technogym	Rowing multi-prises	m-rowing-divergent
@@ -87,7 +87,7 @@ Fitness Park	Hammer Strength	Pullover	sw-pull-over-a-la-machine
 Fitness Park	Hammer Strength	Shrug	e130
 Fitness Park	Hammer Strength	4-Way Neck	m-cou-avant,m-cou-arriere,m-cou-cote
 Fitness Park	Technogym	Développé épaules	e47
-Fitness Park	Hammer Strength	Développé épaules à disques	sw-developpe-des-epaules-a-la-machine-a-disques
+Fitness Park	Hammer Strength	Développé épaules à disques	sw-developpe-des-epaules-a-la-machine-a-disques	convergent
 Fitness Park	Gym80	Viking press	m-viking-press
 Fitness Park	Gym80	Élévations latérales debout	m-elevation-laterale-debout
 Fitness Park	Hammer Strength	Élévations latérales assis	e51
