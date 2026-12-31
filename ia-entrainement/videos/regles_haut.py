@@ -67,12 +67,12 @@ def M_charge(quoi="disque"):
 def M_bande_aide(y=2.25):
     def x(f, d, m, p, q, E): k = (p.J[9] + p.J[12]) / 2; [m.tube(V(s * .05, y, .01), k + V(s * .06, -.03, .085), .0085, (196, 92, 74), reflet=False) for s in (-1, 1)]; m.tube(k + V(-.12, -.03, .085), k + V(.12, -.03, .085), .0085, (196, 92, 74), reflet=False)
     return x
-def M_chaines(x=.62):
+def M_chaines(x=.80):
     def w(f, d, m, p, q, E):
         a, b = p.prise[D][0], p.prise[G][0]; c = (a + b) / 2
         for s in (-1, 1): h = c + GA * s * (x + .04); [m.disque(h - HAUT * k, GA if j % 2 else AVANT, .022, .010, m.t["acier"], trou=False) for j, k in enumerate(np.arange(.03, max(h[1] - .02, .05), .036))]
     return w
-def M_bandes_barre(x=.52, sol=True):
+def M_bandes_barre(x=.62, sol=True):
     def w(f, d, m, p, q, E):
         c = (p.prise[D][0] + p.prise[G][0]) / 2
         for s in (-1, 1): m.tube(c + GA * s * x, V(s * x, .03 if sol else 2.2, c[2]), .0075, (196, 92, 74), reflet=False)
@@ -186,12 +186,15 @@ def _presse(l, n):
     e = l[5]; i = incline_(n); s = "floor" in n; u = G if une_(n) else None; close = "close" in n; m = .165 if close else .48 if "wide" in n else .385; inv = "reverse" in n; acc = []
     if "chain" in n: acc.append(M_chaines())
     if "band" in n and e != "elastique": acc.append(M_bandes_barre())
-    if "board" in n: acc.append(lambda f, d, m_, p, q, E: m_.boite(V(0, .72, -.34), GA, HAUT, AVANT, (.05, .045, .15), (206, 178, 134)))
-    if "pin" in n: acc.append(lambda f, d, m_, p, q, E: [(f.tube(V(s_ * .74, 0, -.50), V(s_ * .74, 1.5, -.50), .032, f.t["cadre"]), f.tube(V(s_ * .74, .66, -.72), V(s_ * .74, .66, -.10), .018, f.t["acier"])) for s_ in (-1, 1)])
+    if "board" in n: acc.append("planche")
+    if "pin" in n: acc.append("cage")
     sol = M_support("tapis", z0=-1.0, z1=.62) if s else M_banc(i); d = .02 if "guillotine" in n else .10 if i > 5 else .20 if i < 0 else .165
     if e in ("haltere", "kettlebell") : t = "neutre" if re.search("neutral|hammer|poliquin|close|kettle", n) or e == "kettlebell" else "pro"; return g_presse(i, .1 if close else .385, t, sol=s, une=u, larsen="larsen" in n), tout(sol, (M_halteres(seul=u) if e == "haltere" else M_kettles(u, lambda p, q, k: -p.prise[k][3] * .5 + BAS * .8))), *COUCHE, {}
     if e in ("poulie", "elastique"): P0 = [(-.62, .30, -.46), (.62, .30, -.46)]; return g_presse(i, tenue="pro", une=u), tout(sol, M_poulie(P0, "etrier", haut=1.4) if e == "poulie" else M_bande(P0)), -56, 18, {}
-    smith = "smith" in n or e == "machine"; return g_presse(i, m, "barre", inv, s, None, d, "larsen" in n, bas=.165 if re.search("spoto|board|pin", n) else .135), tout(sol, M_smith() if smith else None, M_barre(), *acc), *COUCHE, {}
+    smith = "smith" in n or e == "machine"; g = g_presse(i, m, "barre", inv, s, None, d, "larsen" in n, bas=.165 if re.search("spoto|board|pin", n) else .135)
+    def planche(f, d, m_, p, q, E):      # à plat sur la poitrine : la barre s'y arrête
+        b = (g(_corps(), 0).prise[D][0] + g(_corps(), 0).prise[G][0]) / 2; m_.boite(V(0, b[1] - .014 - .034, b[2]), GA, HAUT, AVANT, (.065, .034, .17), (206, 178, 134))
+    dessous = [M_cage_sous(g) if a == "cage" else planche for a in acc if isinstance(a, str)]; return g, tout(sol, M_smith() if smith else None, *dessous, M_barre(), *[a for a in acc if not isinstance(a, str)]), *COUCHE, {}
 @regle(r"bench press|floor press|board press|spoto|larsen press|bench \(|california press|jm press|dumbbell press|poliquin press|dumbbell.*press|chest press|ez-bar press|glute bridge press|incline press|decline bench", "pectoraux triceps")
 def _(l, n):
     if "french press" in n and re.search("seated|standing", n): return _tete(l, n)      # derrière la tête, pas couché

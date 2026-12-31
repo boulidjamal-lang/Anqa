@@ -71,7 +71,7 @@ def M_banc_ventre(incl=35.):
     return x
 def M_barre(r=.135, x0=.56, demi=.70, ou="fmd", ez=False):
     """ou : les calques du côté loin, d'entre les mains, du côté proche (« m » devant lui, « f » derrière, « d » devant tout)."""
-    def x(f, d, m, p, q, E): k = dict(f=f, d=d, m=m); barre_libre(p, E, k[ou[0]], k[ou[1]], k[ou[2]], ((x0, r), (x0 + .044, r)) if r > .12 else ((x0, r), (x0 + .040, r)), demi, .040 if r > .12 else .034, devant=ou == "ffd")
+    def x(f, d, m, p, q, E): k = dict(f=f, d=d, m=m); barre_libre(p, E, k[ou[0]], k[ou[1]], k[ou[2]], ((x0, r), (x0 + .044, r)) if r > .12 else ((x0, r), (x0 + .040, r)), demi, .040 if r > .12 else .034, devant=ou == "ffd", ez=ez)
     return x
 def M_halteres(cache=False, r=.064, seul=None):
     def x(f, d, m, p, q, E):
@@ -104,7 +104,9 @@ def M_poulie(P0, prise="barre", x=0., une=None, devant=False, col=True, haut=2.1
         if prise == "corde": K = mt.corde(m, p.prise, P0, 1 if P0[1] > 1.2 else -1); c = _course(P0, K, E, "c"); m.cable([K, P0]); col and _col(f, P0, c, haut)
         if prise in ("barre", "v"):
             g0, g1 = p.prise[D][0], p.prise[G][0]; g = (g0 + g1) / 2; u = unit(g1 - g0) if np.linalg.norm(g1 - g0) > .02 else GA; K = g + unit(P0 - g) * (.09 if prise == "barre" else .13); c = _course(P0, K, E, "c"); col and _col(f, P0, c, haut); m.cable([K, P0]); l = max(np.linalg.norm(g1 - g0) / 2 + .09, demi) if prise == "barre" else 0
-            if prise == "barre": m.tube(K, g, .009, m.t["acier"]); m.tube(g - u * l, g + u * l, .0150, m.t["poids"])
+            if prise == "barre" and E.get("ez"):
+                n = unit(p.prise[D][3] + p.prise[G][3]); n = unit(n - (n @ u) * u); k = np.linalg.norm(g1 - g0) / 2; m.tube(K, g + n * .028, .009, m.t["acier"]); Z = [g + u * x + n * y for x, y in zip((-k - .10, -k - .045, -k + .045, -.03, .03, k - .045, k + .045, k + .10), (0, .026, -.026, .026, .026, -.026, .026, 0))]; [m.tube(a_, b_, .0150, m.t["poids"]) for a_, b_ in zip(Z, Z[1:])]
+            elif prise == "barre": m.tube(K, g, .009, m.t["acier"]); m.tube(g - u * l, g + u * l, .0150, m.t["poids"])
             else:
                 for i in (D, G): h, l_, a, n = p.prise[i]; m.tube(h + l_ * .058, K, .0085, m.t["acier"], reflet=False); m.tube(h - l_ * .058, K, .0085, m.t["acier"], reflet=False); m.tube(h - l_ * .06, h + l_ * .06, .0155, m.t["poids"])
             m.disque(K, GA, .014, .014, m.t["acier"], trou=False)
@@ -123,12 +125,36 @@ def M_bande(P0=None, sous=False, r=.0068, devant=True, une=None):
         for i in ((D, G) if une is None else (une,)):
             g, l, a, n = p.prise[i]; o = (p.J[10 + 3 * i] + V(0, -.075, .06)) if sous else np.array(P0[i] if np.ndim(P0) == 2 else P0, float); T.tube(o, g - l * .045, r, C, reflet=False); T.tube(g - l * .05, g + l * .05, r * 1.2, C, reflet=False)
     return x
+def guides(f, y, z, zm, haut=2.14, X=.595):
+    """Le bâti d'une Smith machine : de chaque côté un montant (en zm), un guide d'acier (en z), et le chariot de la barre à la hauteur y."""
+    for s in (-1, 1):
+        f.tube(V(s * X, .03, zm - .48), V(s * X, .03, zm + .48), .030, f.t["cadre2"]); f.tube(V(s * X, 0, zm), V(s * X, haut, zm), .036, f.t["cadre"], bouts=False); f.tube(V(s * X, .10, z), V(s * X, haut - .04, z), .0125, f.t["acier"])
+        [f.tube(V(s * X, k, zm), V(s * X, k, z), .016, f.t["cadre2"]) for k in (.10, haut - .04)]; f.tube(V(s * X, y - .055, z), V(s * X, y + .055, z), .030, f.t["cadre2"])
+    f.tube(V(-X, haut, zm), V(X, haut, zm), .032, f.t["cadre"])
+def barre_guidee(m, f, E, y, z, r=.17):
+    """Une barre de Smith qu'aucune main ne tient (sous un pied, sur les genoux) : elle traverse, ses disques dehors."""
+    m.tube(V(-.92, y, z), V(.92, y, z), .0150, m.t["acier"]); [((m if (s == 1) == (E["pres"] == G) else f)).disque(V(s * k, y, z), GA, r, .042, f.t["poids"]) for s in (-1, 1) for k in (.70, .745)]
 def M_smith(z=None):
-    """La barre guidée : deux montants, la barre suit les mains tout droit."""
+    """La barre guidée : deux montants entre les mains et les disques, un guide de chaque côté où la barre coulisse. z : de quel côté de la barre sont les montants (-1 derrière lui, 1 devant ; sinon à l'opposé du corps)."""
     def x(f, d, m, p, q, E):
-        g = (p.prise[D][0] + p.prise[G][0]) / 2
-        for s in (-1, 1): f.tube(V(s * .80, 0, g[2] - .02), V(s * .80, 2.12, g[2] - .02), .034, f.t["cadre"], bouts=False); f.tube(V(s * .80, .03, g[2] - .40), V(s * .80, .03, g[2] + .36), .030, f.t["cadre2"])
-        f.tube(V(-.80, 2.12, g[2] - .02), V(.80, 2.12, g[2] - .02), .032, f.t["cadre"])
+        g = (p.prise[D][0] + p.prise[G][0]) / 2; ba = (p.J[8] + p.J[11]) / 2; o = z if z is not None else (1 if g[2] > ba[2] + .16 and p.dos[1] > .5 and g[1] < p.J[1][1] - .25 else -1); zm = g[2] + o * .13
+        guides(f, g[1], g[2], zm)
+    return x
+def M_cage(h, z=0., prof=.46):
+    """La cage à squat : quatre montants, une barre de sécurité à la hauteur h de chaque côté, où la barre se pose ; les disques restent dehors."""
+    def x(f, d, m, p, q, E):
+        X = .595
+        for s in (-1, 1):
+            for k in (-1, 1): f.tube(V(s * X, 0, z + k * prof), V(s * X, 2.14, z + k * prof), .032, f.t["cadre"], bouts=False)
+            f.tube(V(s * X, 2.12, z - prof), V(s * X, 2.12, z + prof), .028, f.t["cadre"]); f.tube(V(s * X, .04, z - prof), V(s * X, .04, z + prof), .028, f.t["cadre2"]); f.tube(V(s * X, h, z - prof - .05), V(s * X, h, z + prof + .05), .020, f.t["acier"])
+        f.tube(V(-X, 2.12, z - prof), V(X, 2.12, z - prof), .028, f.t["cadre"])
+    return x
+def M_cage_sous(g, prof=.46):
+    """La cage dont les barres de sécurité arrêtent la barre au plus bas du geste g."""
+    h = []
+    def x(f, d, m, p, q, E):
+        if not h: c = _corps(); b = min(((a := g(c, t).prise)[D][0] + a[G][0] for t in (0, .5, 1)), key=lambda k: k[1]) / 2; h.append(M_cage(b[1] - .036, b[2], prof))
+        h[0](f, d, m, p, q, E)
     return x
 def M_landmine(piv=(0, .04, 1.55), au_dela=.10, r=.17):
     """Une barre dont un bout reste au sol : de piv aux mains, les disques juste après."""
@@ -199,6 +225,8 @@ def accorder(geste, mat):
     return h
 def inscrire(ligne, geste, mat, tour, plongee=4, vue=None, muscles=None, **k):
     """ligne : (id, français, anglais, muscle, seconds…). vue : d'après l'angle ; muscles : ceux de la bibliothèque qui se voient de ce côté."""
+    if mat is not None and re.search(r"\bez\b", ligne[2].lower()):      # « EZ » dans son nom : la barre est coudée, au bout d'un câble aussi
+        droit = mat; mat = lambda f, d, m, p, q, E: (E.setdefault("ez", True), droit(f, d, m, p, q, E))
     nom = ligne[0]; p = MUSCLES.get(ligne[3]); ventre = (lambda q: float(q.dev[1]))(geste(_corps(), .5)) if muscles is None else 0      # où regarde son ventre : 1 en haut, -1 en bas
     if vue is None and muscles is None and abs(tour) <= 95 and p in DOS - FACE and ventre < .5: tour = math.copysign(180 - abs(tour), tour)      # son muscle est derrière : la caméra passe derrière aussi (sauf couché sur le dos)
     vue = vue or ("dos" if abs(tour) > 95 else "face"); vus = DOS if vue == "dos" else FACE; mu = {}

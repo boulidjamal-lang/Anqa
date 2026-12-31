@@ -490,8 +490,7 @@ revu("Weighted Ball Hyperextension", [EXB(106), EXB(70)], tout(M_balle(.30, c=(0
 def HRS(b, t): return S(b, t, ("p", -.11, b[1] + .795, .03, (-.05, .2, 1), (0, .1, -1)), aD=("m", -.19, .47, -.02, (-1, .1, -.6), (1, 0, 0), (0, 0, 1)), tt=6)
 def M_smith_pieds():
     def x(f, d, m, p, q, E):
-        k = (p.J[10] + p.J[13]) / 2; y, z = k[1] + .10, k[2] - .07; [f.tube(V(s * .80, 0, z), V(s * .80, 2.12, z), .034, f.t["cadre"], bouts=False) for s in (-1, 1)]; [f.tube(V(s * .80, .03, z - .38), V(s * .80, .03, z + .38), .030, f.t["cadre2"]) for s in (-1, 1)]; f.tube(V(-.80, 2.12, z), V(.80, 2.12, z), .032, f.t["cadre"])
-        m.tube(V(-.88, y, z), V(.88, y, z), .0150, m.t["acier"]); [((m if (s == 1) == (E["pres"] == G) else f)).disque(V(s * k_, y, z), GA, .17, .042, f.t["poids"]) for s in (-1, 1) for k_ in (.60, .645)]
+        k = (p.J[10] + p.J[13]) / 2; y, z = k[1] + .10, k[2] - .07; guides(f, y, z, z + .14); barre_guidee(m, f, E, y, z)
     return x
 revu("Smith Machine Hip Raise", [HRS((0, .565, 0), -90), HRS((0, .69, -.02), -104)], tout(M_banc_plat(.46, -.86, .16, .15), M_smith_pieds()), -72, 6, allonge=True)
 LFR = lambda k_, y=.555: Z(0, (4, 2, 3, 40) if k_ == 0 else (118, 3, 122, 25), aD=("b", .13, -.02, .115, (.6, .2, 1), (0, 0, -1), (.3, -.8, 0)), y=y if k_ == 0 else y + .035)
