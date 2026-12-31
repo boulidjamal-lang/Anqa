@@ -3,7 +3,7 @@ import importlib.util
 from regles_haut import *
 from regles_haut import R
 BORNES = {}      # où commencent, dans la liste, les règles de chaque fichier
-for _m in ("regles_bas", "regles_sol", "regles_poses"):
+for _m in ("regles_bas", "regles_sol", "regles_poses", "regles_fin"):
     BORNES[_m] = len(R)
     if importlib.util.find_spec(_m): __import__(_m)
 

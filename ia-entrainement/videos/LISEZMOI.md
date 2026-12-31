@@ -43,9 +43,20 @@ Le 31 décembre, les 532 vidéos ont été mises côte à côte avec la vidéo S
 - `comparaison-smartworkout.tsv` : chaque écart (D : le dessin, E : l'exécution, K : le matériel, M : les mains, s : petit défaut), et ce que montre SmartWorkout.
 - `a-redessiner.txt` : ceux qui ont été retirés de l'app en attendant leur nouvelle version ; elle montre leur vidéo SmartWorkout à la place, toute seule (`GestesEncre.geste` ne trouve plus de fichier). Une fois redessiné et jugé, un geste remis dans `GestesEncre` reprend sa place : l'enlever de cette liste.
 
+## Tout dessiné par l'IA (« e=1 »)
+
+Depuis le 31 décembre, l'homme, ses mains, la barre et la machine sont dessinés ensemble, dans la même image. Les formules ne posent plus rien sur le dessin final : elles donnent un croquis à suivre.
+
+1. `croquis_scene.py` : le croquis complet (silhouette, poings refermés de `poings.py`, machine, poids, câble) et la place du corps (`place_du_corps`).
+2. `consignes_ia.py` : la consigne écrite de l'exercice, mesurée sur le geste (position, prise, largeur des mains, angles) ; `textes.py` l'encode.
+3. `ferme/ferme.py`, quatre étapes : le corps se dessine d'après le personnage et le squelette ; les mains, la machine et le fond repartent du croquis tant que le bruit dépasse `FERME_TENUE` (0,8) ; les deux dernières étapes reprennent toute l'image ensemble. Partir du croquis partout donne un corps blanc, sans ses muscles ; n'en partir que sous 0,94 de bruit perd la machine.
+4. `monter_exercice.monter_entier` détoure et range ; `juger.noter_entier` compare au croquis.
+
+Les gestes suivent SmartWorkout et les machines des salles : `tirages.py`, `regles_sol.py`, `regles_fin.py` (les derniers écarts, qui passent avant les autres règles). Un croquis corrigé après coup : « e=2 » sur sa ligne d'`ordre.txt`.
+
 ## La ferme (Kaggle)
 
-`ferme/Videos_exercices_Askesis.ipynb` calcule tout sur les deux cartes graphiques gratuites de Kaggle (T4). Il lance `ferme/ferme.py`, pris dans ce dépôt : le modèle est coupé en deux (17 blocs sur une carte, 23 sur l'autre), trois vidéos s'y croisent. La liste est `ferme/ordre.txt`, faite par `ferme/faire_ordre.py` (les classiques, puis les plus courants ; `<nom> graine=5` pour un autre tirage, `<nom> v=3` pour refaire ce que l'ancienne version du calcul avait raté : la clé du fichier devient `<nom>-g5`, `<nom>-v3`) ; les exercices que l'app n'affiche plus — les 497 « retirés » — viennent après une ligne `#`, tout à la fin ; elle est relue chaque minute, et le programme repart quand il change dans le dépôt. Tout part au fur et à mesure sur Hugging Face, dans `<compte>/gestes` : `images/` (ce que le modèle a dessiné), `grandes/` (quatre fois plus grand), `poses/` (le geste demandé et sa caméra), `planches/`, `journal.txt`, `panne.txt`.
+`ferme/Videos_exercices_Askesis.ipynb` calcule tout sur les deux cartes graphiques gratuites de Kaggle (T4). Il lance `ferme/ferme.py`, pris dans ce dépôt : le modèle est coupé en deux (17 blocs sur une carte, 23 sur l'autre), trois vidéos s'y croisent. La liste est `ferme/ordre.txt`, faite par `ferme/faire_ordre.py` (le programme de l'utilisateur, les classiques, ceux qui étaient faux, puis les plus courants ; `<nom> e=1` : dessiné en entier par l'IA, `graine=5` pour un autre tirage : la clé du fichier devient `<nom>-e1`, `<nom>-e1-g5`) ; les exercices que l'app n'affiche plus — les 497 « retirés » — viennent après une ligne `#`, tout à la fin ; elle est relue chaque minute, et le programme repart quand il change dans le dépôt. Tout part au fur et à mesure sur Hugging Face, dans `<compte>/gestes` : `images/` (ce que le modèle a dessiné), `grandes/` (quatre fois plus grand), `poses/` (le geste demandé et sa caméra), `planches/`, `journal.txt`, `panne.txt`.
 
 L'assemblage n'a pas besoin de carte graphique : `monter_lot.py`, ou l'action « Vidéos des exercices » (`.github/workflows/gestes.yml`), qui le partage entre plusieurs machines ; les `.geste` et leurs planches sont dans ses artefacts. Une fois une vidéo jugée, sa clé va dans `ferme/montes.txt`. `juger.py` note chaque vidéo toute seule (écart avec le geste demandé, nombre de têtes, stabilité des couleurs) : ce qu'il signale est redemandé avec un autre tirage, le reste est quand même regardé avant d'entrer dans l'app.
 

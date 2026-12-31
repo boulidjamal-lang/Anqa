@@ -42,8 +42,8 @@ def corps(t, p):
         cv.restore(); x = t.trait(1); cv.drawOval(R, x); cv.restore()
     E.append((t.prof((J[16] + J[17]) / 2) + .02, tete))
     for _, f in sorted(E, key=lambda z: z[0]): f()
-def dessiner(nom, p, q, cam, E):
-    """Une image du croquis. cam : ce que rend `cadre` ; E : ce que le matériel garde d'une image à l'autre."""
+def dessiner(nom, p, q, cam, E, libre=None):
+    """Une image du croquis. cam : ce que rend `cadre` ; E : ce que le matériel garde d'une image à l'autre ; libre : une liste où ranger la place du corps (voir `place_du_corps`)."""
     v, pt, prof, m, L, H, _ = cam; T = [mt.Toile(L, H, pt, prof, m, TEINTES) for _ in range(6)]; mt.poser_corps(*T[:3], p); mat = mt.MATERIEL[nom]; mat(*T[:3], p, q, E); f, d, me, co, mf, md = T
     corps(co, p); tenu = poings.tenus(p, mat, q, E, E["pres"])
     for i in sorted((D, G), key=lambda i: prof(p.prise[i][0])):
@@ -52,16 +52,22 @@ def dessiner(nom, p, q, cam, E):
         po, prise = p.J[4 + 3 * i], p.prise[i]
         if tenu[i] is not None: _, _, g1, l1 = tenu[i]; g, l, a, n = prise; a1 = unit(a - (a @ l1) * l1); n1 = np.cross(l1, a1); n1 = n1 if n1 @ n > 0 else -n1; po = g1 - (a1 * .076 + n1 * .030); prise = (g1, l1, a1, n1)
         poings.dessiner(t, po, prise, np.asarray(pt(p.J[4 + 3 * i]), float) - np.asarray(pt(p.J[3 + 3 * i]), float), tenu=tenu[i])
+    if libre is not None: libre.append(place_du_corps(T, m))
     S = skia.Surface(L, H); c = S.getCanvas(); c.clear(skia.Color(*FOND)); [c.drawImage(t.s.makeImageSnapshot(), 0, 0) for t in (f, mf, co, me, md, d)]; return np.asarray(S.toarray(colorType=skia.kRGBA_8888_ColorType))[..., :3].copy()
+def place_du_corps(T, m):
+    """Là où l'IA dessine le corps d'elle-même, d'après le personnage et le squelette : la silhouette visible et un peu autour, moins les mains et le matériel, qu'elle reprend du croquis."""
+    import cv2
+    f, d, me, co, mf, md = [np.asarray(t.s.toarray(colorType=skia.kRGBA_8888_ColorType))[..., 3] > 60 for t in T]; dessus = me | md | d; vu = co & ~dessus; r = max(3, round(.055 * m))
+    return cv2.dilate(vu.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))).astype(bool) & ~(((f | mf) & ~co) | dessus)
 def squelette(p, cam):
     """Le même geste en squelette, à la même place : ce que le modèle suit."""
     import mouvement as mv
     v, pt, prof, m, L, H, (x0, x1, y0, y1) = cam; o = pt(np.zeros(3)) - np.array([(v.voir(np.zeros(3))[0][0] - v.ox) / v.e * m, -(v.oy - v.voir(np.zeros(3))[0][1]) / v.e * m])
     def f(a): a = np.array(a, float); a[:, 0], a[:, 1] = (a[:, 0] - v.ox) / v.e * m + o[0], -(v.oy - a[:, 1]) / v.e * m + o[1]; return a
     return mv.dessiner(L, H, f(v.corps(p)), [f(x) for x in v.mains(p)])
-def scene(nom, Q, pixels=344000, c=None):
-    """Le croquis et le squelette pour chaque temps de Q. -> images, squelettes, cadre"""
-    c = c or familles._corps(); cam = cadre(nom, pixels, c); E = {"pres": 0 if cam[2](np.array([-.3, 1, 0])) > cam[2](np.array([.3, 1, 0])) else 1}; g = X.EXOS[nom]["geste"]; P = [g(c, q) for q in Q]; return np.stack([dessiner(nom, p, q, cam, E) for p, q in zip(P, Q)]), np.stack([squelette(p, cam) for p in P]), cam
+def scene(nom, Q, pixels=344000, c=None, libre=None):
+    """Le croquis et le squelette pour chaque temps de Q. -> images, squelettes, cadre (et, dans `libre` s'il est donné, la place du corps à chaque temps)"""
+    c = c or familles._corps(); cam = cadre(nom, pixels, c); E = {"pres": 0 if cam[2](np.array([-.3, 1, 0])) > cam[2](np.array([.3, 1, 0])) else 1}; g = X.EXOS[nom]["geste"]; P = [g(c, q) for q in Q]; return np.stack([dessiner(nom, p, q, cam, E, libre) for p, q in zip(P, Q)]), np.stack([squelette(p, cam) for p in P]), cam
 if __name__ == "__main__":
     import sys, regles
     from PIL import Image

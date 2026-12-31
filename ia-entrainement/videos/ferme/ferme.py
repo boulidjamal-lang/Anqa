@@ -5,7 +5,7 @@
 import os, re, sys, time, json, math, threading, subprocess, traceback, gc, glob, shutil, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 ICI = os.path.dirname(os.path.abspath(__file__)); VIDEOS = os.path.dirname(ICI); W = os.environ["WAN"]; SORTIE = os.environ["SORTIE"]; ESSAI = bool(os.environ.get("FERME_ESSAI")); FIN = float(os.environ.get("FERME_FIN", time.time() + 3600))
 P = W + "/prog/"; IMAGES = 29; FOND = (242, 234, 219); os.makedirs(P, exist_ok=True); [os.makedirs(f"{SORTIE}/{d}", exist_ok=True) for d in ("images", "grandes", "poses", "planches", "croquis")]
-D0, D1 = ("cpu", "cpu") if ESSAI else ("cuda:0", "cuda:1"); DT = torch.float32 if ESSAI else torch.float16; BLOCS = int(os.environ.get("FERME_BLOCS", "40")); COUPE = BLOCS * 17 // 40; VERROU = [threading.Lock(), threading.Lock()]; _jl = threading.Lock(); DEBUT_CROQUIS = int(os.environ.get("FERME_DEBUT", "1"))      # l'étape (sur 4) où l'IA part du croquis
+D0, D1 = ("cpu", "cpu") if ESSAI else ("cuda:0", "cuda:1"); DT = torch.float32 if ESSAI else torch.float16; BLOCS = int(os.environ.get("FERME_BLOCS", "40")); COUPE = BLOCS * 17 // 40; VERROU = [threading.Lock(), threading.Lock()]; _jl = threading.Lock(); TENUE = float(os.environ.get("FERME_TENUE", ".8"))      # jusqu'à ce niveau de bruit, le croquis revient partout sauf à la place du corps
 def dire(*a):
     l = time.strftime("%H:%M:%S ", time.gmtime()) + " ".join(map(str, a)); print(l, flush=True)
     with _jl: open(SORTIE + "/journal.txt", "a").write(l + "\n")
@@ -176,11 +176,13 @@ class Ferme:
         t0 = time.time(); r = subprocess.run([sys.executable, ICI + "/preparer_ferme.py", nom, cle] + (["entier"] if re.search(r"-e\d+", cle) else []), capture_output=True, text=True, timeout=900, env=dict(os.environ, CUDA_VISIBLE_DEVICES="")); assert r.returncode == 0, "préparation : " + (r.stderr or r.stdout)[-900:]
         z = np.load(f"{P}{cle}-entrees.npz"); a, im = z["a"], z["im"]
         with torch.inference_mode():
-            t1 = time.time(); v = at.conditions(a, im, str(z["cle"])); q = torch.linspace(1, 0, 5); q = [float(x) for x in 5 * q / (1 + 4 * q)]; x = torch.randn(v["forme"], generator=torch.Generator().manual_seed(g)).to(D0); d = 0
-            if "cr" in z:      # le croquis complet, sous beaucoup de bruit : l'IA dessine par-dessus, à la même place ; sa consigne est écrite pour cet exercice
-                d = DEBUT_CROQUIS; v["texte"] = at.consigne(nom)
-                with VERROU[0]: k = at.poses(torch.from_numpy(z["cr"].copy()).to(D0).permute(0, 3, 1, 2).float() / 255); x = (1 - q[d]) * torch.cat([v["ref"][:, 4:, :1], k], 2).float() + q[d] * x
-            for i in range(d, 4): u = at.passe(x, v, q[i]); assert torch.isfinite(u).all(), f"étape {i + 1}"; x = x + (q[i + 1] - q[i]) * u
+            t1 = time.time(); v = at.conditions(a, im, str(z["cle"])); q = torch.linspace(1, 0, 5); q = [float(x) for x in 5 * q / (1 + 4 * q)]; bruit = x = torch.randn(v["forme"], generator=torch.Generator().manual_seed(g)).to(D0); k = None
+            if "cr" in z:      # le croquis complet. L'IA dessine le corps d'elle-même (personnage et squelette) ; pour les mains, la machine et le fond, elle repart du croquis sous beaucoup de bruit ; à la fin elle reprend le tout ensemble
+                v["texte"] = at.consigne(nom); n, H, L = z["cr"].shape[:3]; l = torch.from_numpy(z["libre"]).float(); l = F.avg_pool2d(torch.cat([l[:1], l[1:].reshape(-1, 4, H, L).mean(1)])[:, None], 8)[:, 0]; libre = torch.cat([torch.zeros_like(l[:1]), l])[None, None].to(D0)
+                with VERROU[0]: k = torch.cat([v["ref"][:, 4:, :1], at.coder(torch.from_numpy(z["cr"].copy()).float().permute(3, 0, 1, 2)[None] / 127.5 - 1)], 2).float()
+            for i in range(4):
+                u = at.passe(x, v, q[i]); assert torch.isfinite(u).all(), f"étape {i + 1}"; x = x + (q[i + 1] - q[i]) * u
+                if k is not None and q[i + 1] >= TENUE: x = libre * x + (1 - libre) * ((1 - q[i + 1]) * k + q[i + 1] * bruit)
             with VERROU[0]:
                 try: im = at.decoder(x[:, :, 1:])
                 except RuntimeError as e:      # plus assez de place sur la carte : l'image se décode par morceaux
