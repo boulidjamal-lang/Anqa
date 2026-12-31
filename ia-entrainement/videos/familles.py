@@ -186,7 +186,8 @@ FACE = {"chest", "abs", "biceps", "quadriceps", "deltoids", "adductors", "forear
 class Scenes(dict):
     """Le cadrage d'un exercice de famille : mesuré à la première demande."""
     def __missing__(s, nom): s[nom] = r = cadrer(nom, mt.MATERIEL[nom]); return r
-if not isinstance(mt.SCENES, Scenes): mt.SCENES = Scenes(mt.SCENES)
+if not isinstance(mt.SCENES, Scenes):      # les classiques à la barre longue : leur cadre se mesure aussi, jusqu'au bout de la barre
+    mt.SCENES = Scenes({k: v for k, v in mt.SCENES.items() if mt.MATERIEL.get(k) not in (mt.squat, mt.developpe_barre, mt.souleve, mt.rowing_barre, mt.militaire, mt.hip_thrust)})
 def accorder(geste, mat):
     """La main se met dans l'axe de la barre ou de la poignée qu'elle tient : c'est le matériel, dessiné à blanc, qui dit où elle passe."""
     def h(c, q):
