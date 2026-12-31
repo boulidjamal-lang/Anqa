@@ -63,17 +63,20 @@ def position(p, A=frozenset(), nom=""):
     if main > tete + .10 and ch > .16 and d > .5 and "siege" not in A: return "hanging from his hands, feet off the floor"
     if v > .70: return "lying on his back on the floor" if h[1] < .32 else "lying on his back on a flat bench" if d < .30 else f"leaning back on an inclined bench, his back flat against the pad"
     if v < -.70 and d < .45 and h[1] < .75 and main < .25: return f"face down, supported on his {'forearms' if max(p.J[3][1], p.J[6][1]) < .14 else 'hands'} and his toes, body in one straight line" if ge > .12 else "on his hands and knees"
-    if "poitrine" in A and pen > 24 and genou > 140: return f"face down on an inclined bench, chest against the pad, legs straight behind him"
+    if "poitrine" in A and pen > 24: return "face down on an inclined bench, chest against the pad, legs straight behind him" if genou > 140 else "straddling an inclined bench, his chest against its pad, knees bent, one foot on the floor on each side of the bench"
     if v < -.70 and abs(d) < .20 and h[1] > .45 and ch > .30: return "lying face down on a flat bench"
-    if ge < .14 and h[1] > .30: return "kneeling on the floor" + (f", torso leaning forward about {a5(pen)} degrees" if pen > 14 else ", torso upright")
+    if ge < .14 and h[1] > .30: return ("kneeling on one knee, the other foot flat on the floor in front of him" if max(p.J[9][1], p.J[12][1]) > .30 else "kneeling on the floor") + (f", torso leaning forward about {a5(pen)} degrees" if pen > 14 else ", torso upright")
     if h[1] < .22: s = "sitting on the floor"
     elif "siege" in A or h[1] < .72 and genou < 135 and h[1] > .30 and min(hanches(p)) < 130 and (ch < .30 or "dos" in A): s = "sitting " + (assise or "on a bench" if "dos" not in A or "siege" in A else "back against a padded backrest")
-    else: s = "standing"
+    else:      # comment ses pieds sont posés : sur une marche, l'un loin devant l'autre, très écartés
+        e = p.J[10] - p.J[13]; s = "standing"; marche = "with the balls of his feet on the edge of a low step, heels low, " if .10 < ch < .30 and d > .8 and max(p.J[18][1], p.J[19][1]) - ch > .02 else ""
+        if d > .5: s += " in a split stance, one foot far ahead of the other," if abs(float(e @ AVANT)) > .45 and abs(float(e[1])) < .16 else " with his feet very wide apart," if abs(float(e @ GA)) > .75 else ""
+        if marche: s += " " + marche[:-1]
     if "siege" not in A and s == "sitting on a bench": return f"squatting low, both feet flat on the floor, back straight" + (f", torso leaning forward about {a5(pen)} degrees" if pen > 14 else "")
     if "dos" in A and s.startswith("sitting on"): s += ", his back against the backrest"
     if "poitrine" in A: s += ", his chest against a pad"
-    if s == "standing" and d < .80 and pen > 0: return f"standing, bent forward at the hips, back straight and flat, about {a5(pen)} degrees from vertical"
-    return s + (f", torso leaning forward about {a5(pen)} degrees" if pen > 14 else f", torso leaning back about {a5(pen)} degrees" if pen < -14 else ", torso upright")
+    if s.startswith("standing") and d < .80 and pen > 0: return f"{s.rstrip(',')}, bent forward at the hips, back straight and flat, about {a5(pen)} degrees from vertical"
+    s = s.rstrip(","); return s + (f", torso leaning forward about {a5(pen)} degrees" if pen > 14 else f", torso leaning back about {a5(pen)} degrees" if pen < -14 else ", torso upright")
 def ou(p, i):
     """Où est cette main, dite par rapport au corps."""
     v = p.prise[i][0] - p.J[1]; h, f, c = float(v @ p.dos), float(v @ p.dev), abs(float(v @ p.lat)); droit = coudes(p)[i] > 150
@@ -160,13 +163,22 @@ MACHINES = [      # les machines des salles, pièce par pièce
 POIDS_NOM = dict(barre="barbell", haltere="dumbbell")
 def materiel(l, n, T=None, r=None, p=None):
     e = l[5]; seul = T is not None and sum(x is not None for x in T) == 1; main_ = "" if not seul else " in his right hand" if T[D] is not None else " in his left hand"
+    if re.search(r"^(prowler|sled|lu raises|knee raise ab|svend|kettlebell svend|calf-machine)", n) or e == "haltere" and re.search("^weighted", n): x = cp.dit(cp.CHARGES + PARTICULIERS, n); x = x or None; return x if x else materiel_(l, n, T, r, p)
+    return materiel_(l, n, T, r, p)
+PARTICULIERS = cp._t(r"""
+^knee raise ab => an ab coaster: a curved steel rail with a padded knee sled, two forearm pads and two handles
+^kettlebell svend => one round dark weight plate
+^calf-machine => a standing calf raise machine: two shoulder pads on steel lever arms, and a tall frame with a weight stack
+""")
+def materiel_(l, n, T=None, r=None, p=None):
+    e = l[5]; seul = T is not None and sum(x is not None for x in T) == 1; main_ = "" if not seul else " in his right hand" if T[D] is not None else " in his left hand"; n = "smith " + n if n.strip() == "chair squat" else n
     if e == "machine" or "smith" in n: return next((t for m, t in MACHINES if re.search(m, n)), f"the gym machine for this exercise, with its steel frame, pads, levers and weights ({n})")
     if e == "barre": return "an EZ curl bar loaded with round dark plates" if re.search(r"\bez\b", n) else "a T-bar row machine: a long loaded steel lever pivoting on the floor behind him, a wide handle and a foot platform" if "t-bar" in n and "land" not in n else "a landmine: a long barbell with one end anchored in a steel pivot on the floor, and round dark plates near the other end, the one he holds" if "landmine" in n else "a hexagonal trap bar loaded with round dark plates, he stands inside it" if "trap bar" in n else "a long straight Olympic barbell, about two meters, perfectly rigid, with large round dark plates near both ends"
     if e == "haltere": return f"one dumbbell{main_}" if seul or r is not None and 0 < len(r.disques) <= 4 or re.search(r"one[- ]arm|single|goblet|kroc|overhead dumbbell|pullover|one dumbbell|french press|good morning|side lunge|side bend|sit up|russian", n) else "two dumbbells, one in each hand"
     if e == "poulie":
-        k = {tuple(np.round(c[-1], 1)) for c in (r.cables if r else [])}; u = "a padded strap around his ankle" if p is not None and any(np.linalg.norm(c[0] - p.J[10 + 3 * i]) < .13 for c in (r.cables if r else []) for i in (D, G)) else "the rope" if "rope" in n else "the handle"
+        P = [c[-1] for c in (r.cables if r else [])]; k = [x for i, x in enumerate(P) if all(np.linalg.norm(x - y) > .45 for y in P[:i])]; u = "a padded strap around his ankle" if p is not None and any(np.linalg.norm(c[0] - p.J[10 + 3 * i]) < .13 for c in (r.cables if r else []) for i in (D, G)) else "the rope" if "rope" in n else "the handle"
         return "two cable columns, one on each side: tall steel posts with a pulley each, and two taut cables that run straight to his hands" if len(k) > 1 else f"a cable machine: a tall steel column with a weight stack, a pulley and one taut cable that runs straight from the pulley to {u}"
-    if e == "kettlebell": return f"one kettlebell{main_}" if seul or re.search("one|single|goblet|swing|halo", n) else "two kettlebells"
+    if e == "kettlebell": return f"one kettlebell{main_}" if seul or r is not None and sum(abs(x[2] - .0135) < 1e-6 for x in r.tubes) <= 2 else "two kettlebells"
     if e == "elastique": return cp.dit(cp.BANDES, n) or elastique(r, p)
     return cp.dit(cp.CHARGES, n) or ""
 def elastique(r, p):
@@ -177,20 +189,24 @@ def elastique(r, p):
     if not ancre: return "a red resistance band stretched between his two hands" if not any(pres(M, pieds) for M in B) else "a long red resistance band held down under his feet, stretched straight up to " + bout if p.dos[1] > .5 and max(p.J[10][1], p.J[13][1]) < .25 and p.J[1][1] > 1. else "a long red resistance band looped around his foot, its ends in his hands"
     cage = any(abs(P[0] - Q[0]) < .02 and abs(P[2] - Q[2]) < .02 and abs(P[1] - Q[1]) > 1.6 for P, Q, ray in r.tubes); h = max(float(M[1]) for M in ancre); ou_ = "to the top bar" if h > 1.9 else "high on the upright" if h > 1.5 else "low on the upright" if h < .6 else "to the upright"
     return f"a long red resistance band tied {ou_} of a steel squat rack, stretched in a straight line to {bout}" if cage else "a long red resistance band stretched in a straight line to " + bout
+def de_face(p, tour):
+    """L'angle entre la caméra et ce qui lui fait face : 0, la poitrine ; 180, le dos. Couché sur le côté, c'est le corps qui compte, pas le sol."""
+    h = p.dev * np.array([1., 0, 1.]); l = np.linalg.norm(h); a = math.radians(tour); return math.degrees(math.acos(max(-1., min(1., float(h @ np.array([-math.sin(a), 0, math.cos(a)])) / l)))) if l > .8 else tour
 def consigne(id_):
     k = next((k for k, e in X.EXOS.items() if e["id"] == id_), id_)
     if k not in X.EXOS: r = regles.charger({k}); assert not r, k
     import croquis_scene; croquis_scene.regler(k)      # le même geste que le croquis, mains libres ouvertes
     e = dict(X.EXOS[k], mat=mt.MATERIEL[k]); l = regles.ligne(id_); n = l[2].lower(); c = _corps(); p0, p1 = e["geste"](c, 0.), e["geste"](c, 1.); pm = e["geste"](c, .5)
-    mu = mc.tous(e, l, MUSCLES_BIB); forts, doux = ([MUSCLE.get(m, m) for m, v in mu.items() if bool(v) == f] for f in (True, False)); so = getattr(p0, "souples", (False, False)); pl = [a and not b for a, b in zip(getattr(p0, "plates", (False, False)), so)]; T = tenu(e, p0); r = mt.Releve(); e["mat"](r, r, r, p0, 0., {"pres": 0}); mo = getattr(p0, "montant", None); M = materiel(l, n, T if not (pl[D] or pl[G]) and mo is None else None, r, p0); v = e["tour"]; vue = "seen from behind" if abs(v) > 135 else "seen from the side and slightly from behind" if abs(v) > 95 else "seen from the side" if abs(v) > 70 else "seen from the front at an angle"
+    mu = mc.tous(e, l, MUSCLES_BIB); forts, doux = ([MUSCLE.get(m, m) for m, v in mu.items() if bool(v) == f] for f in (True, False)); so = getattr(p0, "souples", (False, False)); pl = [a and not b for a, b in zip(getattr(p0, "plates", (False, False)), so)]; T = tenu(e, p0); r = mt.Releve(); e["mat"](r, r, r, p0, 0., {"pres": 0}); mo = getattr(p0, "montant", None); M = materiel(l, n, T if not (pl[D] or pl[G]) and mo is None else None, r, p0); v = de_face(p0, e["tour"]); vue = "seen from behind" if abs(v) > 135 else "seen from the side and slightly from behind" if abs(v) > 95 else "seen from the side" if abs(v) > 70 else "seen from the front at an angle"
     L = ["Hand-drawn ink comic illustration: bold clean black outlines, white body with fine ink hatching" + (f", {' and '.join(forts)} filled in flat coral orange" if forts else "") + (f", {' and '.join(doux)} in pale coral" if doux else "") + ", plain empty cream background.", f"The same athletic bearded man with short brown hair, shirtless and barefoot, {vue}, performs the exercise: {l[2]}.", f"He is {position(p0, appuis(p0, r), n)}."]
-    if l[5] == "barre" and re.search(r"bench press|larsen|spoto|with chains", n) and not re.search(r"floor|smith|pin ", n) and M: M += ", and a flat or inclined bench with two steel rack uprights standing behind his head"
+    if l[5] == "barre" and re.search(r"bench press|larsen|spoto", n) and not re.search(r"floor|smith|pin ", n) and M: M += ", and a flat or inclined bench with two steel rack uprights standing behind his head"
+    if M and "chains" in n: M += ", and a heavy steel chain hanging from each end of the bar"
     if M: L.append(f"He uses {M}. The equipment is complete, solid, drawn in the same ink style, and stays in contact with him.")
     ec = float(np.linalg.norm(p0.prise[D][0] - p0.prise[G][0])); act = [i for i in (D, G) if not pl[i] and T[i] is not None and i != mo]
     if e.get("tenue"): L.append(e["tenue"])
     elif cp.dit(cp.MAINS, n): L.append(cp.dit(cp.MAINS, n)); act, mo, pl, so = [], None, [False, False], (False, False)
     elif len(act) == 2:
-        o = OUTIL.get(l[5], "the handle"); o = "the rope" if "rope" in n else "the steel bar" if l[5] == "poulie" and "bar" in n else o
+        o = "the dumbbell handle" if (M or "").startswith("two dumbbells") else OUTIL.get(l[5], "the handle"); o = "the rope" if "rope" in n else "the steel bar" if l[5] == "poulie" and "bar" in n or "smith" in n or n.strip() == "chair squat" else o
         L.append(f"Both hands are fully closed around {o}: four fingers wrapped over it, the thumb locked around the other side, {o} passing through each fist and visible on both sides of it; {prise(p0)}, hands {'close together' if ec < .22 else 'shoulder-width apart' if ec < .62 else 'wide apart'}.")
     elif len(act) == 1: L.append(f"His {'right' if act[0] == D else 'left'} hand is fully closed around {OUTIL.get(l[5], 'the handle')}: four fingers wrapped over it, the thumb locked around the other side.")
     elif not (pl[D] or pl[G]) and mo is None: L.append(libres(p0, so))

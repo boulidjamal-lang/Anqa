@@ -172,7 +172,7 @@ def g_sissy(tenue="hanches"):
     return g
 
 # ---------------------------------------------------------------- fentes et montées
-def g_fente(type_="statique", tenue="cotes", y_av=0., y_ar=0., saut=0., tourne=0., devant=None):
+def g_fente(type_="statique", tenue="cotes", y_av=0., y_ar=0., saut=0., tourne=0., devant=None, fin=None):
     """statique, avant (le pied avant part), arriere (le pied arrière part), croisee, bulgare. La jambe gauche est devant."""
     def g(c, q):
         av1, ar1 = V(.105, c.cheville + y_av, .36), V(-.105, .185, -.515); hau = c.cheville + math.sqrt((c.tibia + c.femur - .004) ** 2 - .0004); tenu = tenue
@@ -184,7 +184,8 @@ def g_fente(type_="statique", tenue="cotes", y_av=0., y_ar=0., saut=0., tourne=0
             if type_ == "croisee": ar1 = V(.26, .185, -.30); av1 = V(.105, c.cheville + y_av, .30); av0, ar0 = V(.105, c.cheville + y_av, .30), V(-.105, c.cheville + y_av, .30)
             l = .10 * math.sin(math.pi * q); av = mel(av0, av1, q) + HAUT * (l if type_ == "avant" else 0); ar = mel(ar0, ar1, q) + HAUT * (l if type_ != "avant" else 0); z0 = av0[2]; hy = mel(hau + y_av - .002, .485 + y_av * .5, q ** .9); hz = mel(z0 - .01, -.065 if type_ != "croisee" else .02, q); pa_ = mel(unit(AVANT * .97 - GA * .12) * c.pied - HAUT * c.cheville * .75, V(-.01, -.145, .030), q)
         if saut: k = 1 - q; hy = mel(.50, 1.02, q); av = V(.105, mel(c.cheville, .30, q), mel(.36, .14, q)); ar = V(-.105, mel(.185, .34, q), mel(-.515, -.20, q)); hz = -.05; pa_ = V(-.01, -.145, .03)
-        dos, dev = _buste(mel(3, 8 if type_ != "croisee" else 14, q)); b = V(0, hy, hz); po, co, pa, do = _bras_squat(c, b, dos, dev, tenu, q)
+        if fin: hz = mel(z0 - .01, fin[1], q)      # à la Smith : la barre descend droit, le buste se penche et le bassin reste près du pied avant
+        dos, dev = _buste(mel(3, fin[0] if fin else 8 if type_ != "croisee" else 14, q)); b = V(0, hy, hz); po, co, pa, do = _bras_squat(c, b, dos, dev, tenu, q)
         if tourne: return _tourne_buste(c, b, dos, dev, [ar, av], [unit(AVANT * .8 + BAS * .5), AVANT + GA * .1], tourne * q, pa_)
         return figure(c, b, dos, dev, [ar, av], [unit(AVANT * .8 + BAS * .5), unit(AVANT + GA * .10)], po, co, pa, pointes=[pa_, unit(AVANT * .97 + GA * .12) * c.pied - HAUT * c.cheville * .75], doigts=do, cou=.6)
     return g

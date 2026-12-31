@@ -46,7 +46,7 @@ def M_hip_machine(f, d, m, p, q, E):
     u = unit(V(0, .80, .60)); w = unit(V(0, .60, -.80)); c = ch - w * .098 + u * .03; f.boite(c, GA, u, w, (.27, .19, .014), f.t["coussin"]); f.tube(V(0, .04, .98), c - w * .02, .030, f.t["cadre"])
     pad = b + dev * .150 + dos * .02
     for s in (-s0, s0):
-        T = m if s == s0 else f; P = V(s * .33, .50, -.36); e = pad + GA * s * .33; v = unit(e - P); T.tube(P, e, .024, T.t["cadre"]); k = P + unit(v * .35 - HAUT * .75) * .30; T.tube(P, k, .024, T.t["cadre"]); T.disque(k + GA * s * .07, GA, .165, .045, T.t["poids"]); T.tube(k, k + GA * s * .13, .016, T.t["acier"]); f.tube(V(s * .27, .50, -.36), P, .026, f.t["cadre2"])
+        T = m if s == s0 else f; P = V(s * .33, .78, -.45); e = pad + GA * s * .33; v = unit(e - P); T.tube(P, e, .024, T.t["cadre"]); k = P + unit(v * .35 - HAUT * .75) * .30; T.tube(P, k, .024, T.t["cadre"]); T.disque(k + GA * s * .07, GA, .165, .045, T.t["poids"]); T.tube(k, k + GA * s * .13, .016, T.t["acier"]); f.tube(V(s * .27, .74, -.42), P, .026, f.t["cadre2"])
     m.tube(pad - GA * .33, pad + GA * .33, .020, m.t["cadre"]); m.tube(pad - GA * .22, pad + GA * .22, .058, m.t["coussin"])
 def HTM(b, t): return S(b, t, ("p", -.15, .465, .60, (-.12, 1, .25), (0, .76, .62)), aD=("b", -.44, .20, .215, (.1, -.6, .8), (0, -1, 0), (-.95, .15, -.3)), tt=14)
 fx("Machine Hip Thrust|Plate-Loaded Glute Drive", [HTM((0, .515, -.02), -40), HTM((0, .83, .06), -80)], M_hip_machine, -84, 4)
@@ -63,7 +63,7 @@ def g_mine_laterale(c, q):
     """La barre part de la hanche opposée et monte, bras tendu, jusqu'au-dessus de l'épaule."""
     b = V(0, H0, 0); ep = b + HAUT * TR - GA * c.epaule; a = ep + unit(V(.40, -.86, .36)) * (BR * .985 + .076); z = ep + unit(V(-.80, .62, .10)) * (BR * .985 + .076); u0, u1 = unit(a - MINE_L), unit(z - MINE_L); u = unit(tour_(u0, u1, q, HAUT) + AVANT * .23 * math.sin(math.pi * q)); r = mel(np.linalg.norm(a - MINE_L), np.linalg.norm(z - MINE_L), q); h = MINE_L + u * r; v = unit(h - ep); w = ep + v * min(np.linalg.norm(h - ep) - .076, BR * .985)
     co = deux_os(ep, w, c.bras, c.avantbras, V(-.4, -.35, -.6)); u_, v_ = unit(co - ep), unit(w - co); P = -unit(np.cross(v_, unit(h - MINE_L))); return corps(c, tuple(b), 2, f_(.17), f_(-.17, g=(.15, 0, 1)), ("s", u_, v_, unit(P - (P @ v_) * v_), v_), PEND, tt=2)
-fx("Landmine Lateral Raise", g_mine_laterale, M_mine(MINE_L, .06, .13, -.30, (D,)), 14, 5, loin=1.45)
+fx("Landmine Lateral Raise", leve(g_mine_laterale, (1.62, .04, .18), ref="depart", cotes=(D,)), M_mine(MINE_L, .06, .13, -.30, (D,)), 14, 5, loin=1.45)
 MINE_D = V(0, .04, -1.55)
 def RDL(b, t, y, z): return S(b, t, f_(.20), **_mains(0, .055, y, z, (-.7, .1, -.6), (1, 0, -.1), (0, -1, .1)), tt=-16 if t > 20 else 0)
 fx("Landmine Romanian Deadlift", [RDL((0, H0, 0), 4, .845, .145), RDL((0, .82, -.26), 62, .50, .21)], M_mine(MINE_D, .30, .17, .13), -62, 6, loin=1.35)
@@ -141,7 +141,7 @@ def M_mollets_assise(f, d, m, p, q, E):
     """Machine à mollets assise : jambes tendues, la pédale pivote sous l'avant des pieds."""
     ch = (p.J[10] + p.J[13]) / 2; o = (p.J[19] + p.J[18]) / 2; u = unit(o - ch); w = unit(np.cross(GA, u)); w = w if w[2] > 0 else -w; c = ch + u * .075 + w * .060
     f.tube(V(0, .05, -.34), V(0, .05, 1.30), .032, f.t["cadre2"]); [f.tube(V(-.28, .04, z), V(.28, .04, z), .028, f.t["cadre2"]) for z in (-.34, 1.30)]; f.tube(V(0, .05, .02), V(0, .47, .02), .034, f.t["cadre"]); f.coussin(V(0, .520, .08), GA, AVANT, HAUT, (.18, .24, .038)); f.tube(V(0, .05, -.30), V(0, .86, -.24), .030, f.t["cadre"]); f.coussin(V(0, .86, -.165), GA, HAUT, AVANT, (.155, .17, .034))
-    colonne(f, 0, 1.24, .16 * q, haut=1.62, pile=(.26, .98)); f.tube(V(0, .52, 1.20), ch + w * .10 - u * .06, .026, f.t["cadre"]); f.boite(c, GA, u, w, (.23, .135, .012), f.t["coussin"])
+    colonne(f, 0, 1.24, .16 * q, haut=1.62, pile=(.26, .98)); [f.tube(V(s * .25, .52, 1.20), V(s * .25, ch[1] - .01, ch[2] + .02), .024, f.t["cadre"]) for s in (-1, 1)]; f.tube(V(-.25, .52, 1.20), V(.25, .52, 1.20), .026, f.t["cadre2"]); [f.disque(V(s * .27, ch[1] - .01, ch[2] + .02), GA, .042, .03, f.t["cadre2"], trou=False) for s in (-1, 1)]; f.boite(c, GA, u, w, (.23, .135, .012), f.t["coussin"])
     for i in (D, G): g, l, a, n = p.prise[i]; T = m if i == E["pres"] else f; T.tube(g - l * .058, g + l * .058, .0165, T.t["poids"]); T.tube(g - l * .058, V(g[0] * .72, .47, g[2]), .016, T.t["cadre"])
 MOL = lambda po: S((0, .655, 0), -4, (88 - 4 + 4 - 6, 4, 5, po), aD=("m", -.275, .640, .045, (-.5, 0, -1), (1, 0, 0), (0, -1, .15)), tt=6)
 fx("Rotary Calf Raise", [MOL(-16), MOL(36)], M_mollets_assise, -66, 6)
@@ -178,8 +178,8 @@ def M_pec_deck(f, d, m, p, q, E):
     """Le pec deck à coussins : l'avant-bras à la verticale contre le coussin, qui tourne autour d'un axe au-dessus de l'épaule."""
     b = V(0, .50, 0); dos, dev = _buste(-8); f.tube(V(0, .05, -.56), V(0, .05, .44), .030, f.t["cadre2"]); [f.tube(V(-.28, .04, z), V(.28, .04, z), .028, f.t["cadre2"]) for z in (-.56, .44)]; siege(f, .395); colonne(f, 0, -.68, .28 * q, haut=1.95, pile=(.22, .98)); f.tube(V(0, .30, -.22), V(0, 1.90, -.36), .032, f.t["cadre"]); f.coussin(b + dos * .36 - dev * .150, GA, dos, dev, (.155, .33, .036)); f.tube(V(0, 1.90, -.36), V(0, 1.90, .02), .030, f.t["cadre"])
     for i, s in ((D, -1), (G, 1)):
-        co, po = p.J[3 + 3 * i], p.J[4 + 3 * i]; g, l, a, n = p.prise[i]; T = m if i == E["pres"] else f; o = V(s * .17, 1.86, .0); r = unit((co - o) * np.array([1, 0, 1.])); w = unit(np.cross(HAUT, r)) * s; w = w if True else w; k = (co * .55 + po * .45) - w * .075; e = V(k[0], 1.86, k[2]) + r * .03
-        f.tube(V(0, 1.88, .0), o, .026, f.t["cadre2"]); T.tube(o, e, .024, T.t["cadre"]); T.tube(e, V(e[0], po[1] + .16, e[2]), .022, T.t["cadre"]); T.tube(V(e[0], po[1] + .16, e[2]), k - w * .035 + HAUT * .04, .020, T.t["cadre"]); T.coussin(k, HAUT, r, w, (.155, .055, .032)); T.tube(g - l * .058, g + l * .058, .0165, T.t["poids"]); T.tube(g + l * .058, V(e[0], po[1] + .17, e[2]), .016, T.t["cadre"])
+        co, po = p.J[3 + 3 * i], p.J[4 + 3 * i]; g, l, a, n = p.prise[i]; T = m if i == E["pres"] else f; o = V(s * .20, 1.86, -.06); r = unit((co - o) * np.array([1, 0, 1.])); w = unit(np.cross(HAUT, r)) * s; w = w if True else w; k = (co * .55 + po * .45) - w * .075; e = V(k[0], 1.86, k[2]) + r * .03
+        f.tube(V(0, 1.88, -.06), o, .026, f.t["cadre2"]); T.tube(o, e, .024, T.t["cadre"]); T.tube(e, V(e[0], po[1] + .16, e[2]), .022, T.t["cadre"]); T.tube(V(e[0], po[1] + .16, e[2]), k - w * .035 + HAUT * .04, .020, T.t["cadre"]); T.coussin(k, HAUT, r, w, (.155, .055, .032)); T.tube(g - l * .058, g + l * .058, .0165, T.t["poids"]); T.tube(g + l * .058, V(e[0], po[1] + .17, e[2]), .016, T.t["cadre"])
 def g_pec_deck(c, q):
     L = []
     for s in (-1, 1): a = mel(-4, 76, q); u = unit(V(s * cs(a), -.04, sn(a))); w = V(-s * sn(a), 0, cs(a)); L.append(("s", u, unit(V(0, 1, 0) + w * .06), w, unit(V(0, 1, 0) + w * .06)))
@@ -281,7 +281,7 @@ fx("Glute Cable Kickback", [_banc_fessier((62, 3, 34, 10)), _banc_fessier((-4, 4
 def M_fessier_pedale(f, d, m, p, q, E):
     """Debout, les avant-bras sur le coussin ; le pied pousse une pédale en arrière."""
     av = (p.J[3] + p.J[4] + p.J[6] + p.J[7]) / 4; f.tube(V(0, .05, -.55), V(0, .05, .92), .032, f.t["cadre2"]); [f.tube(V(-.30, .04, z), V(.30, .04, z), .028, f.t["cadre2"]) for z in (-.55, .92)]; f.coussin(av - V(0, .078, 0), GA, AVANT, HAUT, (.24, .17, .034)); f.tube(V(0, .05, .56), av - V(0, .10, 0), .034, f.t["cadre"]); f.boite(V(.10, .075, -.02), GA, HAUT, AVANT, (.12, .018, .20), f.t["cadre2"])
-    colonne(f, 0, .86, .22 * q, haut=1.45, pile=(.22, .92)); ch, to = p.J[10], p.J[19]; u = unit(to - ch); w = unit(np.cross(u, GA)); w = w if w[1] < 0 or w[2] < -.3 else -w; c = (ch + to) / 2 + w * .062; m.boite(c, GA, u, w, (.075, .125, .012), m.t["coussin"]); piv = V(-.30, .96, .44); e = V(-.30, c[1], c[2]); m.tube(piv, e, .024, m.t["cadre"]); m.tube(e, c - GA * .06, .020, m.t["cadre"]); f.tube(V(0, .94, .58), piv, .026, f.t["cadre2"])
+    f.tube(V(0, .05, -1.16), V(0, .05, -.50), .032, f.t["cadre2"]); colonne(f, 0, -1.12, .22 * q, haut=1.74, pile=(.22, .98)); ch, to = p.J[10], p.J[19]; u = unit(to - ch); w = unit(np.cross(u, GA)); w = w if w[1] < 0 or w[2] < -.3 else -w; c = (ch + to) / 2 + w * .062; piv = V(-.11, 1.69, -.76); c = c + V(0, .0, -.01); f.tube(V(0, 1.72, -1.12), piv, .030, f.t["cadre"]); f.disque(piv, GA, .055, .07, f.t["cadre2"], trou=False); f.tube(piv, c, .022, f.t["cadre"]); m.tube(c - GA * .11, c + GA * .11, .046, m.t["coussin"])
     for i in (D, G): g, l, a, n = p.prise[i]; m.tube(g - l * .058, g + l * .062, .0165, m.t["poids"]); m.tube(g - l * .058, V(g[0] * .75, av[1] - .05, av[2] + .12), .015, m.t["cadre"])
 APPUI = ("m", -.155, 1.075, .60, (-.3, -1, -.5), (1, 0, 0), (0, .25, 1)); FP = lambda j: S((.02, .925, -.02), 30, j, ("p", .10, CH + .02, -.02), aD=APPUI, tt=-16)
 fx("Glute Machine Kickback", [FP(("p", -.11, .50, -.10, (0, .2, 1), (0, -.35, .94))), FP(("p", -.11, .33, -.62, (0, .1, 1), (0, -.90, .40)))], M_fessier_pedale, 112, 5)
@@ -364,7 +364,7 @@ fx("Cable Standing Calf Raise", g_mollet_colonne, M_mollet_ceinture, -112, 4, te
 def M_rouleaux(f, d, m, p, q, E):
     b = (p.J[8] + p.J[11]) / 2; siege(f, .445); f.tube(V(0, .05, -.62), V(0, .05, .72), .030, f.t["cadre2"]); [f.tube(V(-.27, .04, z), V(.27, .04, z), .026, f.t["cadre2"]) for z in (-.60, .70)]; A = V(0, .60, -.20); o = b + p.dos * .37 - p.dev * .185
     f.tube(V(0, .05, .60), V(0, .20, .56), .026, f.t["cadre"]); f.tube(V(-.24, .20, .56), V(.24, .20, .56), .024, f.t["coussin"]); f.tube(V(-.20, .62, -.185), V(.20, .62, -.185), .062, f.t["coussin"]); f.tube(V(0, .05, -.30), V(0, .62, -.22), .030, f.t["cadre"])
-    for s in (-1, 1): f.tube(V(s * .27, .62, -.22), o + GA * s * .27, .022, f.t["cadre"])
+    for s in (-1, 1): f.tube(b + GA * s * .27, o + GA * s * .27, .022, f.t["cadre"]); f.disque(b + GA * s * .29, GA, .055, .04, f.t["cadre2"], trou=False); f.tube(V(s * .27, .05, -.02), b + GA * s * .27, .026, f.t["cadre2"])
     f.tube(o - GA * .27, o + GA * .27, .022, f.t["cadre"]); f.tube(o - GA * .20, o + GA * .20, .064, f.t["coussin"]); colonne(f, 0, -.72, .26 * q, haut=1.5, pile=(.20, .92))
 def LB_(t): return S((0, .55, 0), t, ("p", -.13, .285, .47, (0, 1, .4)), aD=(40, 10, 124, -58, 0), cou=.35)
 fx("Lever Back Extension", [LB_(24), LB_(-20)], M_rouleaux, -112, 5)

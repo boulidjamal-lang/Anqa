@@ -3,7 +3,7 @@ from regles_fin import *
 from regles_fin import _ep
 from regles_poses import _mains, _pl
 from regles_bas import M_caisse, M_barre_dos, M_bande_cuisses, M_banc_marche, M_banc_travers, bande_autour
-from familles_bas import _angle, _buste, _corps, _course, _vers_oeil
+from familles_bas import _angle, _buste, _corps, _course, _vers_oeil, _post
 from familles import _col, tient_montant
 import tirages as TR_
 
@@ -251,7 +251,7 @@ def tient_disque(g, r=.17):
     return bras_refaits(g, lambda c, p, i, q: (c_h(p) + p.lat * cote_(i) * .165 + p.dos * .085, tuple(p.lat * cote_(i) + p.dev * .35), tuple(-p.lat * cote_(i)), tuple(-p.dos))), lambda f, d, m, p, q, E: m.disque(c_h(p), p.dev, r, .038, m.t["poids"])
 def _grenouille(g, m, t, p, k): g2, dq = tient_disque(g); return g2, tout(m, dq), t, p, {x: y for x, y in k.items() if x != "mains"}
 repris("Frog Pump", _grenouille)
-HTU = lambda b, t, j: S(b, t, ("p", -.12, CH, .46, (-.1, 1, .3)), j, aD=("b", -.44, .20, .215, (.1, -.6, .8), (0, -1, 0), (-.95, .15, -.3)), tt=12); fx("Single Leg Hip Thrust", [HTU((0, .215, -.03), -56, (58, 3, 76, 15)), HTU((0, .50, .05), -90, (96, 3, 92, 15))], M_banc_travers(), -104, 6)
+HTU = lambda b, t, j: S(b, t, ("p", -.12, CH, .46, (-.1, 1, .3)), j, aD=("m", -.62, .455, -.455, (-.2, .4, -.7), (0, -1, 0), (-1, 0, .05)), tt=12); fx("Single Leg Hip Thrust", [HTU((0, .215, -.03), -56, (58, 3, 76, 15)), HTU((0, .50, .05), -90, (96, 3, 92, 15))], M_banc_travers(), -104, 6)
 fx("Kneeling Hip Thrust", [GN(-56, 14, CROIX, tt=2), GN(1, 2, CROIX, tt=2)], M_support("tapis", z0=-.85, z1=.40, l=.34), -112, 7)
 # ---------------------------------------------------------------- pompes
 repris("Archer Push-Up", vu(-24, 16)); fx("Push-Up Plus", [BASSE(), VERTE(), PL(.628, aD=PB(.225), ep=(0, .05), tt=-14)], SOLP, *PV, temps=[0, .62, 1], **O_)
@@ -355,7 +355,7 @@ fx("V-Sit Crunch", [IO_(-22, (1, 2, 3, 50), -.30, .055), IO_(-20, (70, 2, 4, 50)
 fx("Six-Inch Hold", [Z(r, (a, 1, 3, 50), y=.565, tt=8, aD=("m", -.170, .430, -.06, (-.8, .3, -.4), (1, 0, 0), (.15, -.75, .6))) for r, a in ((2, 6), (10, 20))], M_banc_plat(.46, -.72, .14, .15), -62, 9)
 fx("Incline Bench Leg Raises", [S((0, .537, 0), -70, (a + 20, 2, 4, 45), aD=("m", -.165, .665, -.70, (-.5, 1, -.2), (1, 0, 0), (.1, -.9, -.2)), tt=6) for a in (3, 88)], M_banc(20), -62, 7)
 TORD = ("b", -.215, .185, .015, (-.75, -.1, .7), (0, 0, -1), (1, .15, 0)); fx("Sitting Twist", [Z(54, pied(.45), aD=TORD, vr=v, tt=4) for v in (42, -42)], TAPIS, -36, 14)
-DTR = lambda v: S((0, H0 - .03, 0), 2, f_(.21, g=(-.2, 0, 1)), aD=("b", -.075, .185, -.02, (-1, .12, .25), (-1, 0, 0), (0, .1, -1)), vr=v, cou=.4); fx("Standing Russian Twist", [DTR(48), DTR(-48)], None, 12, 4, **OUVERTES)
+DTR = lambda v: S((0, H0 - .03, 0), 2, f_(.21, g=(-.2, 0, 1)), aD=("b", -.125, .300, .020, (.22, .10, 1), (-1, 0, 0), (0, .15, -1)), vr=v, cou=.4); fx("Standing Russian Twist", [DTR(48), DTR(-48)], None, 12, 4, **OUVERTES)
 fx("Side Plank", [COTT(0)], SOLC, -66, 9); fx("Ring Pike", PIK(.42, .42), tout(SOLP, M_anneaux_pieds(2.15, .10)), -70, 7, **O_)
 def CLA_(pole):
     al = 40; ne = V(0, .335 + TR * sn(al), .62 + TR * cs(al)); ep = ne + V(0, -cs(al), sn(al)) * c_.epaule
@@ -405,3 +405,106 @@ JHS = lambda b, t, w: S(b, t, ("p", -.09, CH, .30, (0, .3, 1), (0, .55, .84)), (
 # ---------------------------------------------------------------- des coudes qui sautaient d'une image à l'autre : ils suivent la formule
 IMPOSES = lambda g, m, t, p, k: (X_.bras_imposes(g), m, t, p, k)
 repris("Band Pulldown Behind Neck|Wide Grip Rear Pull-Up", IMPOSES); repris("Kettlebell Around the Head Rotation|Kettlebell Halo", vu(24, 5, images=49))
+# ---------------------------------------------------------------- pieds joints, bassin décollé
+def CLM_(ouvre, z=.60, y=.225):
+    """La coquille : sur le côté, face à nous, la tête sur le bras tendu, l'autre main au sol devant ; les talons ne se quittent pas, le genou du dessus s'ouvre."""
+    return couche((0, y, 0), -90, -90, ("p", .0, .055, z, (-1, -.12, 0), (-.45, 0, .9)), ("p", -.02, .150, z - .01, (-.55, 1, .1) if ouvre else (-1, -.19, 0), (-.40, .36, .85) if ouvre else (-.45, 0, .9)),
+                  ("m", -.05, .052, -1.045, (-.2, 1, 0), (0, -1, 0), (-.08, 0, -1)), ("m", -.27, .045, -.33, (-.1, .4, 1), (0, -1, 0), (-.75, 0, -.65)), mains="ouvertes")
+SOLM = M_support("tapis", z0=-1.18, z1=.86, l=.40); fx("Clamshell", [CLM_(0), CLM_(1)], SOLM, 66, 24, vue="face", **O_); fx("Clamshell Hold", [CLM_(1), CLM_(1)], SOLM, 66, 24, vue="face", **O_)
+fx("Band Lying Clamshells|Banded Clamshell", [CLM_(0, .68), CLM_(1, .68)], tout(SOLM, M_bande_cuisses()), 66, 24, vue="face", **O_)
+RLC = lambda b, t, che, **k: S(b, t, ("p", -.10, *che, (0, 1, .1), (-.12, .86, .5)), aD=("m", -.25, .045, -.21, (-.4, .1, -1), (0, -1, 0), (-.85, 0, -.35)), **k)      # assis, les mains derrière ; puis le bassin se lève et avance, le rouleau remonte sous les mollets
+fx("Roll Calves", [RLC((0, .100, 0), -18, (.235, .860)), RLC((0, .235, .25), -47, (.180, 1.115), tt=8)], tout(TPY, M_rouleau(lambda p, q: V(0, .075, mel(.65, .775, q)))), -80, 6, vue="face", **OUVERTES)
+SDS = lambda r, l: ZN(r, (l, 1, 2, 50), tt=max(4, -r - 4)); fx("Shoulderstand Pose|Supported Shoulderstand", [SDS(0, 1), SDS(-12, 74), SDS(-80, 92)], M_support("tapis", z0=-.90, z1=1.02, l=.36), -72, 9, **OUVERTES)
+
+# ================================================================ mesuré : la posture des deux images de SmartWorkout, vue de la même caméra ; et des machines dont les bras gardent leur longueur
+# ---------------------------------------------------------------- l'elliptique : un vrai mécanisme (roue derrière, bielle qui porte la pédale, bras oscillant devant qui finit en poignée)
+EL_C, EL_R, EL_L, EL_P, EL_B = V(0, .42, -.72), .22, 1.20, V(0, .98, .49), .66
+def _ellipt(q, s):
+    """s : -1, la jambe droite (en avant au départ, elle recule par le bas) ; 1, la gauche. -> bout sur la roue, pédale, bas du bras oscillant, poignée"""
+    a = rad(-180 * q if s < 0 else 180 - 180 * q); R_ = EL_C + V(0, EL_R * math.sin(a), EL_R * math.cos(a)); v = EL_P - R_; d = float(np.linalg.norm(v)); u = v / d; k = (EL_L ** 2 - EL_B ** 2 + d * d) / (2 * d); h = math.sqrt(max(EL_L ** 2 - k * k, 0)); n = V(0, -u[2], u[1]); n = n if n[1] < 0 else -n; F_ = R_ + u * k + n * h
+    w = unit(EL_P - F_); t = V(0, -w[2], w[1]); return R_, R_ + (F_ - R_) * .60, F_, EL_P + w * .56 - t * .15
+def g_ellipt(c, q):
+    J, A = [], []
+    for s in (-1, 1):
+        R_, K_, F_, H_ = _ellipt(q, s); av = max(0., -(K_[2]) / .22) * .10; J.append(("p", s * .13, K_[1] + .115 + av * .3, K_[2] - .02, (0, .05, 1), (0, -.30 - av * 2.2, .95))); A.append(("m", s * .24, H_[1] - .07, H_[2] - .075, (s * .55, -1, -.35), (-s, 0, 0), (0, .45, 1)))
+    return corps(c, (0, .366 + .115 + c.tibia + c.femur - .095, -.03), 6, *J, *A, tt=-2, cou=.4)
+def M_ellipt2(f, d, m, p, q, E):
+    f.tube(V(0, .06, -1.02), V(0, .06, .86), .036, f.t["cadre2"]); [f.tube(V(-.28, .05, z), V(.28, .05, z), .030, f.t["cadre2"]) for z in (-1.0, .84)]; f.disque(EL_C, GA, .31, .12, f.t["cadre"]); f.tube(V(0, .08, .62), V(0, .98, .49), .042, f.t["cadre"]); f.tube(V(0, .98, .49), V(0, 1.42, .66), .036, f.t["cadre"]); f.boite(V(0, 1.47, .67), GA, unit(V(0, .85, .5)), unit(V(0, .5, -.85)), (.15, .11, .025), f.t["cadre2"]); f.tube(V(-.22, .98, .49), V(.22, .98, .49), .026, f.t["cadre2"])
+    for i, s in ((D, -1), (G, 1)):
+        T = m if i == E["pres"] else f; R_, K_, F_, H_ = [x + GA * s * .13 for x in _ellipt(q, s)]; Q = EL_P + GA * s * .22; F2 = V(s * .22, F_[1], F_[2]); g, l, a, n = p.prise[i]; h = V(s * .22, H_[1], H_[2]); T.disque(EL_C + GA * s * .09, GA, .055, .03, T.t["acier"], trou=False); T.tube(EL_C + GA * s * .11, R_, .016, T.t["acier"]); T.tube(R_, F_, .021, T.t["cadre"]); T.tube(F_, F2, .018, T.t["cadre"]); T.tube(F2, Q, .021, T.t["cadre"])
+        T.boite(K_ + V(0, .030, .05), GA, HAUT, AVANT, (.065, .016, .17), NOIR); T.tube(Q, h - unit(h - Q) * .06, .021, T.t["cadre"]); T.tube(h - unit(h - Q) * .06, g - l * .06, .020, T.t["cadre"]); T.tube(g - l * .062, g + l * .072, .021, T.t["coussin"])
+fx("Elliptical Trainer|Elliptical", g_ellipt, M_ellipt2, -66, 4)
+# ---------------------------------------------------------------- bras : là où SmartWorkout les met
+def fy(noms, K, mat, tour, pl, **k): ex(noms, K, mat, tour, pl, avant=True, **{**OUV, **k})
+def POITRINE_(c, p, i, q): X = p.lat * cote_(i); return p.J[1] - p.dos * .15 + p.dev * .245 + X * .040, tuple(X - p.dos * .55), tuple(-X), tuple(p.dos * .85 + p.dev * .15 - X * .35)      # les mains jointes devant la poitrine
+def _assis_debout(c, p, i, q):
+    """Assis, les mains sur les cuisses ; debout, les bras le long du corps."""
+    X = p.lat * cote_(i); ep, ha, ge = p.J[2 + 3 * i], p.J[8 + 3 * i], p.J[9 + 3 * i]; t = q * q * (3 - 2 * q); return mel(ha + (ge - ha) * .72 + HAUT * .080, ep - HAUT * .535 + X * .075 + AVANT * .03, t), tuple(X * .5 - AVANT * .6), tuple(mel(BAS, -X, t)), tuple(mel(AVANT, BAS, t))
+BRAS_ = lambda spec: lambda g, m, t, p, k: (bras_refaits(g, spec), m, t, p, k)
+repris("Chair Sit-to-Stand", lambda g, m, t, p, k: (bras_refaits(g, _assis_debout), M_chaise_(-.42), t, p, k)); repris("Wall Sit|Pistol Squat", BRAS_(DEVANT_)); repris("Sumo Squat", BRAS_(POITRINE_), "poids_corps"); repris("Reverse Nordic Curl", BRAS_(main_hanche))
+repris("Hopping High Knee Tap", BRAS_(lambda c, p, i, q: (p.J[2 + 3 * i] - p.dos * .315 + p.dev * .265 - p.lat * cote_(i) * .03, tuple(-p.dos - p.dev * .5 + p.lat * cote_(i) * .3), tuple(-p.dos), tuple(p.dev)))); 
+MDOS = ("m", -.055, 1.005, -.175, (-1, .1, -.35), (0, 0, -1), (1, -.25, 0)); fx("Neck Side Stretch", g_tete([DEBT(aD=MDOS)], (-30, 30)), None, 10, 3, **OUVERTES)
+CLASP = ("b", -.125, .265, .020, (.12, .10, 1), (-1, 0, 0), (0, .15, -1)); fy("90/90 Hip Switch", [dict(P90(1, 2), aD=CLASP, aG=miroir(CLASP)), S((0, .115, 0), -6, ("p", -.27, .085, .34, (-.35, 1, .1)), aD=CLASP), dict(P90(-1, 2), aD=CLASP, aG=miroir(CLASP))], TPM, -14, 18)
+# ---------------------------------------------------------------- barre landmine : longue de deux mètres, elle tourne autour de son pied
+def g_landmine(b0, t0, b1, t1, piv, e=.17, y=-.16, z=.25, **k): return leve(g_poses(*[S(b, t, f_(e, g=(-.3, 0, 1)), aD=("b", y, z, .040, (-.3, -1, .35), (1, 0, 0), (.6, .8, 0)), **k) for b, t in ((b0, t0), (b1, t1))]), piv, ref="depart")
+fx("Landmine Squat", g_landmine((0, H0 - .012, .05), 9, (0, .47, -.24), 20, (None, .04, 2.0)), M_landmine((0, .04, 2.0), .06), -52, 5, loin=1.8)
+MLP = (.10, .04, 2.05); fx("Landmine Press", leve(g_pousse_devant("genoux", 42, G, "neutre", .20, .12), MLP, ref="depart", cotes=(G,)), lambda f, d, m, p, q, E: (tapis(f, -.62, .42, .34), M_landmine(MLP, .12)(f, d, m, p, q, E, [G])), -54, 6, loin=1.8)
+# ---------------------------------------------------------------- poulie, kettlebell
+HPT = lambda f_a: S((0, .80, -.12), 78, ("p", -.10, CH, .22), ("p", .10, .10, -.62, (0, -.2, 1), (0, -.42, .90)), aD=(150, 7, f_a, 0, 0), tt=-6); fx("High Pulley Overhead Triceps Extension", [HPT(116), HPT(8)], M_poulie((0, 2.02, -1.30), "corde"), -78, 5)
+fx("Cable Pull Through", [S((0, .872, -.20), 80, f_(.23, g=(-.2, 0, 1)), aD=("m", -.085, .505, -.02, (-.5, .1, -.6), (1, 0, 0), (0, -.92, -.35)), tt=-16), S((0, H0 - .006, .01), 0, f_(.23, g=(-.2, 0, 1)), aD=("m", -.080, .835, .135, (-.7, .1, -.6), (1, 0, 0), (0, -1, .05)))], M_poulie((0, .20, -.95), "corde"), -108, 6)
+CRD = lambda b, t, w, tt=0: S(b, t, f_(.14), aD=("m", -.19, *w, (-.6, .1, -.6), (0, -.35, -1), (0, -.86, .45)), tt=tt); fx("Cable Romanian Deadlift", [CRD((0, H0 - .004, 0), 2, (.985, .325)), CRD((0, .845, -.27), 64, (.625, .500), -14)], M_poulie((0, .16, 1.02), "barre", demi=.28), -118, 6)
+def _kb(suite):
+    """Une kettlebell d'une main : le départ est une charnière, la charge balancée entre les jambes ; l'autre main sur la hanche."""
+    K = [etape(n, .22, True) for n in suite.split()]; libre_ = ("b", -.42, .06, .18, (.1, -.4, 1), (0, 0, -1), (-.7, .4, -.4))
+    for k, n in zip(K, suite.split()):
+        if n == "hanches": a = list(k["aD"]); a[1] = -.06; a[3] += .04; k["aD"] = tuple(a)
+        k["aD"], k["aG"] = libre_, miroir(k["aD"])
+    return [S((0, .845, -.25), 62, f_(.24, g=(-.25, 0, 1)), aD=libre_, aG=("m", .045, .615, .0, (.6, .2, -.6), (-1, 0, .1), (-.1, -.9, -.42)), tt=-20)] + K
+fx("Kettlebell Clean", _kb("hanches haut rotation epaules"), KEG, -46, 4, temps=TM[5], images=41, vue="face"); fx("Kettlebell Snatch", _kb("hanches haut bascule tenue"), KEG, -46, 4, temps=TM[5], images=41, vue="face")
+# ---------------------------------------------------------------- au sol, au banc
+fy("Downward Dog", [PLK, DOGG()], SOLP, -64, 9); fx("Lean Planche", [PL(.547, z=.17, h=NH), PL(.480, z=.30, h=NH)], SOLP, *PV, **O_)
+_F = avant_bras(NZ(.325, .36) + .245); fx("TRX Single Leg Bird Dog", [PL(.325, yc=.36, jD=(66, 2, 104, 20), jG=(0, 1.5, .5, 20), aD=_F, aG=miroir(_F)), PL(.325, yc=.36, jD=(-12, 2, 3, 40), jG=(0, 1.5, .5, 20), aD=(170, 4, 4, 0, -90), aG=miroir(_F))], tout(SOLP, lambda f, d, m, p, q, E: (lambda k, h: (f.tube(h, k + V(0, .09, 0), .0065, (196, 156, 60), reflet=False), m.tube(k + V(0, .09, 0), k + V(0, -.06, .02), .0125, m.t["coussin"], reflet=False)))(p.J[13], V(.09, 1.55, p.J[13][2]))), -62, 9, **O_)
+LZ = lambda b, t, aD: S(b, t, ("p", -.30, CH, .38, (-.5, .3, 1)), ARG(-.86), aD=aD, tt=-14); fy("Lizard Pose|Lizard Stretch", [LZ((0, .42, -.08), 62, MS(.12, .05, .56)), LZ((0, .345, -.06), 92, avant_bras(.715, .13))], M_support("tapis", z0=-1.0, z1=.98, l=.42), -56, 11)
+_WG = dict(FB(.42, -.02, 74, MS(.22, .05, .50), zar=-.84), jG=("p", .10, .125, -.84, (0, -.6, 1), (0, -.85, .5)), tt=-10); fy("World’s Greatest Stretch|World's Greatest Stretch", [_WG, bras_vers(dict(FB(.42, -.02, 62, MS(.22, .05, .46), zar=-.84), jG=_WG["jG"], vr=-62), (-.18, 1, -.05))], M_support("tapis", z0=-1.0, z1=.75, l=.42), 46, 9)
+fx("Atomic Sit-Up", [Z(3, (6, 2, 3, 50), tt=8), Z(58, (80, 3, 94, 30), tt=14)], TAPIS, -64, 12); fx("Tuck-Up|Tuck Up", [Z(2, (4, 1, 2, 60), aD=HAUTB, tt=2), Z(60, (66, 3, 90, 45), aD=(66, 12, 8), tt=10)], TAPIS, -66, 12, **OUVERTES)
+fx("Flat Bench Lying Leg Raise", [Z(0, (a, 1, 3, 55), aD=("m", -.190, .470, -.02, (-1, .35, -.1), (1, .3, 0), (.12, -.30, .92)), y=BH) for a in (0, 88)], M_banc_plat(.46, -.98, .10), -68, 7)
+fx("Hanging Half Windmill", [SU(-30, (108, 2, 102, 40), vh=-54), SU(-30, (108, 2, 102, 40), vh=54)], FX, -26, 3)
+_AST = ("p", -.30, .125, -.80, (-.5, -.6, .5), (0, -.75, .62)); fx("Weighted Lying Neck Extension", [dict(NV(38, ("b", .235, -.075, .10, (.1, -.35, 1), (0, 1, 0), (.3, 0, -1))), jD=_AST, jG=miroir(_AST)), dict(NV(-20, ("b", .175, -.165, .10, (.1, -.35, 1), (0, 1, 0), (.3, 0, -1))), jD=_AST, jG=miroir(_AST))], tout(M_banc_plat(.46, -.80, .10), lambda f, d, m, p, q, E: (lambda c, u: m.disque(c, u, .125, .035, m.t["poids"]))((p.prise[D][0] + p.prise[G][0]) / 2, unit(p.J[0] - (p.J[16] + p.J[17]) / 2))), -66, 6)
+OBC = lambda jG, aG, tl: S((.05, CH + JB - .012, 0), 3, (2, -4, 3, 0), jG, aD=("b", -.42, .06, .18, (.1, -.4, 1), (0, 0, -1), (-.7, .4, -.4)), aG=aG, tl=tl, tt=4); fx("Standing Oblique Crunch", [OBC((4, 10, 6, 10), (0, 84, 88, 84, 0), -4), OBC((58, 48, 104, 20), (4, 58, 98, 78, 0), 15)], None, 12, 4, **OUVERTES)
+_PC = ("b", -.045, .275, .285, (-.25, -.95, .85), (-.4, 0, -1), (.95, .2, -.1)); fx("Machine Lying Crunch", [Z(r, ("p", -.14, .32, .50, (0, 1, .3)), aD=_PC, y=.505, tt=a) for r, a in ((2, 4), (36, 16))], M_crunch_couche(), -64, 8)
+PKO = lambda b, t: S(b, t, ("p", -.09, .565, -.54, (-.1, -.3, 1), ORT), aD=("m", -.25, .045, .30, (-.8, .5, -.45), (0, -1, 0), (.05, 0, 1)), tt=2); fx("Pike Push-Up On Bench", [PKO((0, .865, .25), 172), PKO((0, 1.07, .12), 163)], M_support("banc", y=.44, z=-.56, l=.34), -62, 7, **O_)
+fx("Frog Planche|Crow Pose", [S((0, .64, -.34), 116, (128, 24, 146, 40), aD=("m", -.22, .045, .0, (-.5, .5, -1), (0, -1, 0), (.1, 0, 1)), tt=-40)], SOLG, -58, 7, **O_)
+def M_traineau_corde(f, d, m, p, q, E):
+    """Le traîneau au bout d'une seule corde : elle passe d'une main à l'autre, puis traîne au sol derrière lui."""
+    i = D if p.prise[D][0][2] > p.prise[G][0][2] else G; a, b = p.prise[i], p.prise[1 - i]; C_ = (118, 92, 66); M_traineau(lambda p, q: 1.75)(f, d, m, __import__("exos").Pose(p.J, p.M, [a, a]), q, E); m.tube(a[0], b[0], .012, C_, reflet=False); f.tube(b[0], V(.30, .30, -.55), .012, C_, reflet=False); f.tube(V(.30, .30, -.55), V(.34, .02, -1.05), .012, C_, reflet=False)
+RP2 = lambda a, b: S((0, .64, -.38), 47, f_(.19, .02, g=(-.3, .1, 1)), aD=("m", -.07, *a, (-.6, -.5, -.6), (1, 0, 0), (0, -.55, .83)), aG=("m", .07, *b, (.6, -.5, -.6), (-1, 0, 0), (0, -.55, .83)), tt=-12); M_traineau_corde.libre = True; fx("Sled Rope Pull", [RP2((.73, .45), (.76, .10)), RP2((.76, .10), (.73, .45))], M_traineau_corde, -62, 5, loin=1.6)
+def M_dossier_banc(f, d, m, p, q, E):
+    """Un banc, le dossier relevé vers lui : les mains se posent sur le haut du dossier."""
+    h, b = V(0, 1.00, .76), V(0, .47, 1.12); u = unit(h - b); f.coussin((h + b) / 2, GA, u, unit(np.cross(GA, u)), (.135, .31, .035)); f.coussin(V(0, .455, 1.36), GA, AVANT, HAUT, (.135, .20, .035)); f.tube(V(0, .05, .80), V(0, .05, 1.56), .028, f.t["cadre2"]); [f.tube(V(-.24, .04, z), V(.24, .04, z), .026, f.t["cadre2"]) for z in (.80, 1.54)]; f.tube(V(0, .05, 1.42), V(0, .42, 1.36), .028, f.t["cadre"]); f.tube(V(0, .06, .96), (h + b) / 2 + V(0, -.05, .04), .026, f.t["cadre"])
+SDD = lambda b, t: S(b, t, f_(.13), aD=("m", -.105, 1.055, .700, (-.7, -.4, -.2), (0, -1, 0), (.05, 0, 1)), tt=0); fy("Standing Downward Dog", [SDD((0, .925, -.17), 74), SDD((0, .905, -.27), 92)], M_dossier_banc, -72, 5)
+def M_patins(f, d, m, p, q, E): tapis(f, -.95, .95, .36); z = (p.J[10][2] + p.J[13][2]) / 2; f.boite(V(0, .010, z + .02), GA, HAUT, AVANT, (.21, .008, .115), f.t["coussin"])      # une plaque mince qui glisse sous les deux talons
+repris("Sliding Leg Curl", lambda g, m, t, p, k: (g, M_patins, t, p, k))
+# hip thrust au poids du corps : les bras étendus sur le banc, de chaque côté
+def _sur_banc(c, p, i, q): X = GA * cote_(i); return V(0, .455, -.455) + X * .62, tuple(X * .2 - AVANT * .7 + HAUT * .4), (0, -1, 0), tuple(X + AVANT * .05)
+repris("Hip Thrust", BRAS_(_sur_banc), "poids_corps"); repris("Mini Band Hip Thrust", BRAS_(_sur_banc))
+# ---------------------------------------------------------------- relecture des mains et de quatre postures (31 décembre)
+NUQUE_ = ("b", -.041, -.115, .40, (-.6, -.3, .25), (0, 1, 0), (1, 0, 0))      # les poings sur la barre posée derrière la nuque
+M_NUQUE = lambda f, d, m, p, q, E: (lambda o: [f.tube(o - p.lat * .98, o + p.lat * .98, .0145, f.t["acier"])] + [f.disque(o + p.lat * s * k, p.lat, .165, .040, f.t["poids"]) for s in (-1, 1) for k in (.665, .710)])(p.J[1] + p.dos * .035 - p.dev * .085)
+fy("Barbell Side Bend", [DE(3, .17, aD=NUQUE_, tl=-26), DE(3, .17, aD=NUQUE_, tl=26)], M_NUQUE, 12, 4); fy("Barbell Standing Twist", [TD(-46, NUQUE_), TD(46, NUQUE_)], M_NUQUE, 24, 5)
+repris("Weighted Dead Bug", lambda g, m, t, p, k: (g, tout(TAPIS, M_disques_mains(.13)), t, p, k))
+def g_rowing_large(posture, m0=.06):
+    """Rowing coudes écartés : à l'arrivée le bras est droit sur le côté, l'avant-bras pend."""
+    def g(c, q):
+        b = _post(c, posture); dos, dev = unit(b["dos"]), unit(b["dev"])
+        def f(i, X, ep):
+            e_ = b["bassin"] + dos * c.tronc + X * c.epaule + dev * mel(.04, -.03, q); w0 = e_ + X * m0 + BAS * math.sqrt((L_(c) * .985) ** 2 - m0 ** 2); w1 = e_ + X * c.bras * .97 + BAS * c.avantbras * .98; return mel(w0, w1, q), unit(X - dev * .35), -dos, None
+        return mains(c, b, f, ep=((0, mel(.04, -.03, q)),) * 2, tete=rad(-6), cou=.35)
+    return g
+fx("Incline Bench Dumbbell Wide Row", g_rowing_large("ventre:35"), tout(M_banc_ventre(35), M_halteres()), -118, 8)
+repris("Assisted Pistol Squat", lambda g, m, t, p, k: (bras_refaits(g, lambda c, x, i, q: (x.J[2] + V(-.07, -.50, .10), (-.4, 0, -1), (1, 0, 0), None), (D,)), m, t, p, k))
+def M_bande_cuisse(f, d, m, p, q, E):
+    """Une bande passée derrière la cuisse gauche, un bout dans chaque main."""
+    h, k = p.J[11], p.J[12]; u = unit(k - h); T = h + (k - h) * .66; loin = unit(np.cross(GA, u)); loin = loin * (1 if loin[2] > 0 else -1); A, B, F = T - GA * .085 + loin * .035, T + GA * .085 + loin * .035, T + loin * .092
+    [f.tube(a, b, .0085, ROUGE, reflet=False) for a, b in ((A, F), (F, B))]; [t.tube(p.prise[i][0], a, .0085, ROUGE, reflet=False) for i, a, t in ((D, A, f), (G, B, m))]; [m.tube(p.prise[i][0] - p.prise[i][1] * .05, p.prise[i][0] + p.prise[i][1] * .05, .011, ROUGE, reflet=False) for i in (D, G)]
+def _tire_cuisse(c, x, i, q): k = x.J[11] + (x.J[12] - x.J[11]) * .66; return k + V(-.10 if i == D else .10, .02, -.27), (cote_(i) * .8, -.6, -.2), (-cote_(i), 0, 0), (0, .1, 1)
+repris("Banded Figure-4 Stretch", lambda g, m, t, p, k: (bras_refaits(g, _tire_cuisse), tout(m, M_bande_cuisse), t, p, k))

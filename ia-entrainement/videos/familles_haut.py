@@ -66,7 +66,7 @@ def g_ecarte_poulie(h, fin_, une=None, posture="debout", ouvre=.93):
 def g_pousse_devant(posture="debout", direction=0., une=None, tenue="pro", m=.20, z0=.07, plus=0.):
     """Pousser devant soi : direction, l'angle vers le haut (degrés)."""
     def g(c, q):
-        b = P_debout(c, penche=8, ecart=.10, avance=(-.22, .16), plie=.03) if posture == "debout" else P_assis(c, -9) if posture == "assis" else P_genoux(c, 5, posture == "demi")
+        b = P_debout(c, penche=mel(3, 12, q), ecart=.16, avance=(.03, -.05), plie=.02) if posture == "droit" else P_debout(c, penche=8, ecart=.10, avance=(-.22, .16), plie=.03) if posture == "debout" else P_assis(c, -9) if posture == "assis" else P_genoux(c, 5, posture == "demi")
         def f(i, X, ep):
             u = unit(AVANT * cs(direction) + HAUT * sn(direction)); w0 = ep + X * (m - c.epaule + .10) - HAUT * .10 + AVANT * z0; w1 = ep + X * (m - c.epaule) + u * math.sqrt((L_(c) * .985) ** 2 - (m - c.epaule) ** 2)
             return mel(w0, w1, q), X * .85 + BAS * .45 - AVANT * .35 if tenue == "pro" else X * .25 + BAS * .8 - AVANT * .5, (BAS * .8 + AVANT * .55) if tenue == "pro" else -X, None

@@ -188,13 +188,13 @@ def presse_pecs(f, d, m, p, q, E):
     b = V(0, .52, 0); colonne(f, .0, -.62, .30 * q, haut=1.62, pile=(.22, .98)); f.tube(V(0, .05, -.60), V(0, .05, .34), .030, f.t["cadre2"]); siege(f, .415); f.tube(V(0, .34, -.20), V(0, 1.12, -.36), .030, f.t["cadre"])
     dos = unit(V(0, .988, -.156)); dev = unit(V(0, .156, .988)); f.coussin(b + dos * .36 - dev * .150, GA, dos, dev, (.155, .33, .036))
     for i, s in ((D, -1), (G, 1)):
-        g, l, a, n = p.prise[i]; bas_ = V(s * .43, .24, -.20); t = m if i == E["pres"] else f; coude = V(s * .46, g[1] - .02, g[2] - .16)
-        t.tube(V(s * .06, .24, -.30), bas_, .024, t.t["cadre2"]); t.tube(bas_, coude, .025, t.t["cadre"]); t.tube(coude, V(s * .44, g[1], g[2]), .022, t.t["cadre"]); t.tube(V(s * .44, g[1], g[2]), g - l * .058, .0165, t.t["poids"]); t.tube(g - l * .058, g + l * .060, .0165, t.t["poids"])
+        g, l, a, n = p.prise[i]; bas_ = V(s * .40, .10, .22); t = m if i == E["pres"] else f; x_ = g[0] + s * .15; coude = V(x_ + s * .02, g[1] - .02, g[2] - .16)      # le pivot en bas, près du siège : le levier garde sa longueur
+        t.tube(V(s * .03, .07, .22), bas_, .024, t.t["cadre2"]); t.disque(bas_, GA, .040, .05, t.t["cadre2"], trou=False); t.tube(bas_, coude, .025, t.t["cadre"]); t.tube(coude, V(x_, g[1], g[2]), .022, t.t["cadre"]); t.tube(V(x_, g[1], g[2]), g - l * .058, .0165, t.t["poids"]); t.tube(g - l * .058, g + l * .060, .0165, t.t["poids"])
 def presse_triceps(f, d, m, p, q, E):
     f.tube(V(0, .05, -.32), V(0, .05, .92), .032, f.t["cadre2"]); siege(f, .455); f.tube(V(0, .05, -.30), V(0, .86, -.30), .028, f.t["cadre"]); f.coussin(V(0, .80, -.235), GA, HAUT, AVANT, (.14, .17, .034))
     f.tube(V(-.34, .05, .92), V(.34, .05, .92), .030, f.t["cadre2"])
     for i, s in ((D, -1), (G, 1)):
-        g, l, a, n = p.prise[i]; t = m if i == E["pres"] else f; piv = V(s * .36, .66, .88); f.tube(V(s * .34, .05, .92), piv, .027, f.t["cadre"]); x = V(s * .37, g[1] + .015, g[2] + .10)
+        g, l, a, n = p.prise[i]; t = m if i == E["pres"] else f; piv = V(s * .36, .49, .88); f.tube(V(s * .34, .05, .92), piv, .027, f.t["cadre"]); x = V(s * .37, g[1] + .015, g[2] + .10)
         t.tube(piv, x, .024, t.t["cadre"]); t.disque(piv + (x - piv) * .34 + V(s * .06, 0, 0), GA, .125, .045, t.t["poids"]); t.tube(x, V(g[0], g[1], g[2] + .07), .020, t.t["cadre"]); t.tube(V(g[0], g[1], g[2] + .07), V(g[0], g[1], g[2] - .065), .0165, t.t["poids"]); t.disque(piv, GA, .036, .05, t.t["acier"], trou=False)
 def curl_pupitre(f, d, m, p, q, E):
     f.tube(V(0, .05, -.18), V(0, .05, .72), .032, f.t["cadre2"]); siege(f, .395); co = (p.J[3] + p.J[6]) / 2; ep = (p.J[2] + p.J[5]) / 2; u = unit(co - ep); n = unit(np.cross(u, GA)); n = n if n[1] > 0 else -n
@@ -238,13 +238,14 @@ class Releve(Toile):
     def boite(s, *a, **k): pass
     forme = boite
 OLYMPIQUE = .675; MANCHON = 1.02      # une vraie barre : 1,31 m entre les deux premiers disques, des bouts qui dépassent (1,10 m ; un peu moins, pour le cadre)
-def vraie_barre(l, disques, demi):
-    """Les disques à leur vraie place. Barre longue (grands disques) : 1,31 m entre eux. Petite barre : au moins 19 cm de barre nue entre chaque poing et son disque. l : la demi-distance des mains."""
+def vraie_barre(l, disques, demi, longue=False):
+    """Les disques à leur vraie place. Barre longue (grands disques, ou `longue` : celle d'une Smith, dont les disques sont toujours dehors) : 1,31 m entre eux. Petite barre : au moins 19 cm de barre nue entre chaque poing et son disque. l : la demi-distance des mains."""
+    if longue: disques = tuple((a, max(r, .15)) for a, r in disques)
     x = max(OLYMPIQUE, l + .19) if disques[0][1] > .12 else max(disques[0][0], l + .24); d = x - disques[0][0]
     return tuple((a + d, r) for a, r in disques), max(MANCHON, x + .16) if disques[0][1] > .12 else demi + d
 def barre_libre(p, E, loin, milieu, pres, disques=((.545, .21), (.592, .21)), demi=.70, ep=.040, devant=False, ez=False):
     """Une barre chargée dans les deux poings : le côté loin de l'œil, entre les mains, le côté proche, chacun sur son calque. `devant` : le côté proche passe devant la main (vue de trois quarts dos : le disque la cache)."""
-    g0, g1 = p.prise[D][0], p.prise[G][0]; u = unit(g1 - g0); c = (g0 + g1) / 2; disques, demi = vraie_barre(np.linalg.norm(g1 - g0) / 2, disques, demi); ez = ez or E.get("ez", False)
+    g0, g1 = p.prise[D][0], p.prise[G][0]; u = unit(g1 - g0); c = (g0 + g1) / 2; disques, demi = vraie_barre(np.linalg.norm(g1 - g0) / 2, disques, demi, E.get("longue", False)); ez = ez or E.get("ez", False)
     if not devant and getattr(pres, "dessus", None) is not None:
         o, g = (-u, g0) if E["pres"] == D else (u, g1); k = c + o * disques[0][0]
         if pres.prof(k) > pres.prof(g) + .05 and np.linalg.norm(np.subtract(pres.pt(k), pres.pt(g))) < (disques[0][1] + .03) * pres.m: pres, devant = pres.dessus, True
