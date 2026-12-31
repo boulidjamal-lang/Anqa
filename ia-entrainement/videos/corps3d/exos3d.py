@@ -141,4 +141,4 @@ class Tractions(Suspendu):
 @exo("retractions","sw-retractions-scapulaires-suspendues")
 class Retractions(Suspendu):
     fort=("trapeze_bas","trapeze_moyen","dorsal"); aide=("grand_rond","infra","flechisseurs","cubital"); xm=.285; vue=(150,-2,7.6,(0,-.10,1.42),62)
-    def corps(s,q): m=lambda a,b:mel(a,b,q); d=s.accroche(q,m(.02,.055),m(2,-7),(0,m(0,-1),m(0,-3),m(0,-3),m(0,-2)),m(4,-4),m(2,-3),m(14,-24),m(34,-12),.988,(m(10,14),m(-62,-62),.03)); return s.mains(d,(.6,-.5,-.4))
+    def corps(s,q): m=lambda a,b:mel(a,b,q); d=s.accroche(q,m(.02,.050),m(1,-10),(0,m(0,-1),m(0,-3),m(0,-3),m(0,-2)),m(4,-2),m(2,-2),m(11,-13),m(22,-9),.988,(m(10,14),m(-62,-62),.03)); return s.mains(d,(.6,-.5,-.4))

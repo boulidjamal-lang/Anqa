@@ -53,7 +53,7 @@ class PressePecs(Assis):
 @exo("presse-triceps","sw-presse-a-triceps-a-la-machine")
 class PresseTriceps(Assis):
     """presse à triceps assise : deux leviers qui pivotent derrière le dossier, on pousse vers le bas"""
-    fort=("triceps",); aide=("pectoral_bas","deltoide_avant"); vue=(116,11,5.,(0,.1,.8),80); taille=(900,900); PV=V((0,.660,.545)); LG=.690; XP=.345; T=(D(17),D(-13))
+    fort=("triceps",); aide=("pectoral_bas","deltoide_avant"); vue=(116,11,5.,(0,.1,.8),80); taille=(900,900); PV=V((0,.660,.545)); LG=.690; XP=.345; T=(D(17),D(-12.2))
     def mat(s):
         m=mm(); no,ca,ch=m["no"],m["ca"],m["ch"]; s.lev=tourpile(-.86,.12,-math.pi/2); dossier((0,.105,.505),D(5),m=m); siege(-.045,.470,-.09,m)
         bati([(0,.235,.02),(0,.235,.50),(0,.225,1.00),(0,.215,1.30)],.066,.080,m,haut=(1,0,0)); pied_rond(0,.235,m); bati([(0,.215,1.27),(.10,.42,1.12),(.19,.62,.88),(.200,.690,.60),(.200,.690,.02)],.062,.074,m,haut=(1,0,0)); pied_rond(.200,.690,m)
@@ -65,18 +65,18 @@ class PresseTriceps(Assis):
     def angle(s,q): return -(s.T[0]+(s.T[1]-s.T[0])*q)
     def corps(s,q):
         m=lambda a,b:mel(a,b,q); d=s.assis((0,.0,.562),-4,dos=(-1,-1,0,m(1,0),m(2,1)),cou=4,tete=2); s.epaules(m(-16,-2),m(10,-8)); R=Matrix.Rotation(s.angle(q),3,"X")
-        for c,g in (("L",1),("R",-1)): G=s.PV+R@V((g*s.XP,-s.LG,0)); s.main(d,c,G,R@Y,(g*m(.30,.42),m(-.35,-.05),-.90),(g*m(.55,.45),1.,m(.35,.10)),.0190,fixe=True)
+        for c,g in (("L",1),("R",-1)): G=s.PV+R@V((g*s.XP,-s.LG,0)); s.main(d,c,G,R@Y,(g*m(.30,.42),m(-.35,-.05),-.90),(g*m(1.3,.65),1.,m(.45,.10)),.0190)
         return d
     def place(s,d,q): s.L.rotation_euler=(s.angle(q),0,0); S.monte(s.lev,.26*q)
 @exo("curl-pupitre","e417")
 class CurlPupitre(Assis):
     """curl au pupitre : l'axe du levier passe par les coudes, posés sur le coussin"""
-    fort=("biceps","brachial"); aide=("long_sup","flechisseurs"); vue=(-56,10,5.,(0,-.5,.8),80); taille=(960,900); EP=V((0,-.420,.886)); UA=65; F=(79,181)
+    fort=("biceps","brachial"); aide=("long_sup","flechisseurs"); vue=(-56,10,5.,(0,-.5,.8),80); taille=(960,900); EP=V((0,-.398,.846)); UA=55; F=(74,157)
     def mat(s):
         m=mm(); no,ca,ch=m["no"],m["ca"],m["ch"]; s.lev=tourpile(0,-1.22,math.pi); siege(.0,.470,.03,m,cote=-1); u=dire(s.UA); n=X.cross(u)*-1; n=n if n.z>0 else -n; E=s.EP; p=lambda a,b:E+u*a-n*(.050+b)
         # pupitre : profil en crosse balayé sur toute la largeur
         prof=[p(.155,0),p(.165,.020),p(.160,.055),p(-.055,.060),p(-.075,.075),p(-.080,.150),p(-.095,.165),p(-.125,.160),p(-.140,.135),p(-.142,.040),p(-.128,.010),p(-.105,0)]; M.tole("pupitre",M.coins(prof,.022,6),.560,m["cu"],biseau=.016); M.tole("tole_pup",[p(.13,.065)+X*a for a in (-.17,.17)]+[p(-.05,.065)+X*a for a in (.17,-.17)],.010,no)
-        bati([(0,-.420,.02),(0,-.425,.45),(0,-.415,.76)],.062,.078,m,haut=(1,0,0)); pied_rond(0,-.42,m)
+        bati([(0,-.420,.02),(0,-.425,.45),(0,-.405,.695)],.062,.078,m,haut=(1,0,0)); pied_rond(0,-.42,m)
         for k in (-1,1): bati([(k*.21,-1.20,.235),(k*.30,-1.02,.235),(k*.315,-.72,.235),(k*.20,-.42,.235),(k*.05,-.05,.235),(0,.02,.235)],.048,.080,m)
         M.tube("travers",(-.19,-.42,.235),(.19,-.42,.235),.05,.07,no); x=.385
         # boîtier de la came, du côté gauche, relié à la colonne
@@ -85,7 +85,7 @@ class CurlPupitre(Assis):
         for k in (-1,1): M.poignee("prise",(k*.105,-r1,h1),(k*.250,-r1,h1),.0165,ca,L,12); M.rond("bague",(k*.088,-r1,h1),(k*.104,-r1,h1),.0185,no,L,n=28)
         M.rond("embout",(-.292,-r1,h1),(-.272,-r1,h1),.0175,ch,L,n=28)
     def corps(s,q):
-        m=lambda a,b:mel(a,b,q); d=s.assis((0,.0,.562),9,dos=(1,1,2,3,3),cou=m(4,8),tete=m(4,8),pied=(.25,-.36),ouvre=14,genou=(.45,-1,.3)); s.epaules(14,2); r=s.r; f=dire(m(*s.F)); n=X.cross(f)*-1
+        m=lambda a,b:mel(a,b,q); d=s.assis((0,.0,.562),9,dos=(1,1,2,3,3),cou=m(4,-1),tete=m(4,-2),pied=(.25,-.36),ouvre=14,genou=(.45,-1,.3)); s.epaules(14,2); r=s.r; f=dire(m(*s.F)); n=X.cross(f)*-1
         for c,g in (("L",1),("R",-1)):
             G=s.EP+f*.350+n*.0335+X*g*.178; A=r.porte("upperarm01."+c).translation; E=V((g*.215,s.EP.y,s.EP.z)); s.main(d,c,G,(-g,0,0),None,E-(A+G)/2+V((0,-.02,-.05)),.0178)
         return d

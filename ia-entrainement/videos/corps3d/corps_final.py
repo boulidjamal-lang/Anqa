@@ -1,57 +1,59 @@
-"""Corps définitif : relief des muscles d'après les cartes fines, short, cheveux, yeux. Une seule fois. -> corps3d.blend + cartes PNG"""
+"""Corps définitif : chaque muscle est gonflé (membrane tendue sur son contour) d'après les cartes fines. Une seule fois. -> corps3d.blend + cartes PNG"""
 import sys,os,time; sys.path.insert(0,os.getcwd())
-import bpy,bmesh,numpy as np,cv2
-from scipy.sparse import coo_matrix
-from scipy.spatial import cKDTree
+import bpy,numpy as np,cv2
+from scipy.sparse import coo_matrix,diags
+from scipy.sparse.linalg import cg
 t0=time.time(); dit=lambda *a:print(round(time.time()-t0,1),*a,flush=True)
-bpy.ops.wm.open_mainfile(filepath="ecorche.blend"); c=bpy.data.objects["Corps"]; me=c.data; n=len(me.vertices); z=np.load("textures.npz",allow_pickle=True); T=z["bord"].shape[0]; bord=z["bord"]; lab=z["lab"]; noms=list(z["noms"]); co=np.load("ecorche.npz",allow_pickle=True)["co"]
+FO=os.environ.get("FORME","forme/"); bpy.ops.wm.open_mainfile(filepath=FO+"ecorche.blend"); c=bpy.data.objects["Corps"]; me=c.data; n=len(me.vertices); z=np.load("textures.npz",allow_pickle=True); bord=z["bord"]; T=bord.shape[0]; lab=z["lab"]; noms=list(z["noms"]); mis=z["mis"]; co=np.load(FO+"ecorche.npz",allow_pickle=True)["co"]; base=np.load("ecorche.npz",allow_pickle=True)["co"]
 import muscles3d as MU
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
-bvh=BVHTree.FromPolygons([V(p) for p in co],[tuple(p.vertices) for p in me.polygons]); mus=MU.carte(bvh); H=np.array([mus[k][0][1] for k in noms]+[0.])
+bvh=BVHTree.FromPolygons([V(p) for p in co],[tuple(p.vertices) for p in me.polygons]); mus=MU.carte(BVHTree.FromPolygons([V(p) for p in base],[tuple(p.vertices) for p in me.polygons])); H=np.array([mus[k][0][1] for k in noms]+[0.]); dit("muscles")
 nl=len(me.loops); uv=np.empty(nl*2,np.float32); me.uv_layers[0].data.foreach_get("uv",uv); uv=uv.reshape(-1,2); lv=np.empty(nl,np.int32); me.loops.foreach_get("vertex_index",lv)
-px=np.clip((uv*T).astype(int),0,T-1); Bv=np.zeros(n); Lv=np.zeros(n,int); Bv[lv]=bord[px[:,1],px[:,0]]; Lv[lv]=lab[px[:,1],px[:,0]]
+bt=z["bout"]; ct_=z["couture"]
+px=np.clip((uv*T).astype(int),0,T-1); Bv=np.zeros(n); Lv=np.full(n,-1); Bv[lv]=bord[px[:,1],px[:,0]]; Lv[lv]=lab[px[:,1],px[:,0]]; Ev=np.zeros(n); Cv=np.zeros(n); Ev[lv]=bt[px[:,1],px[:,0]]; Cv[lv]=ct_[px[:,1],px[:,0]]; Ev=np.clip(np.minimum(Ev,1-Ev)/.14,0,1); Ev=Ev*Ev*(3-2*Ev)
 me.vertices.foreach_set("co",co.astype(np.float32).ravel()); me.update(); no=np.empty(n*3,np.float32); me.vertices.foreach_get("normal",no); no=no.reshape(-1,3).astype(float)
 ed=np.empty(len(me.edges)*2,np.int32); me.edges.foreach_get("vertices",ed); ed=ed.reshape(-1,2); A=coo_matrix((np.ones(len(ed)*2),(np.r_[ed[:,0],ed[:,1]],np.r_[ed[:,1],ed[:,0]])),shape=(n,n)).tocsr(); deg=np.asarray(A.sum(1)).ravel()
 def lisse(v,k,a=.5):
     for _ in range(k): v=(1-a)*v+a*((A@v)/(deg if v.ndim==1 else deg[:,None]))
     return v
-w=.022; x=np.clip(Bv/w,0,1); bosse=np.sqrt(np.clip(1-(1-x)**2,0,1))*H[Lv]*.001*.95; sill=-.0030*np.exp(-(Bv/.0034)**2)*(np.abs(Bv)<.012); dep=bosse+sill
-libre=(co[:,2]>1.585)|(np.abs(co[:,0])>.50)|(co[:,2]<.075); f=lisse(1.-libre.astype(float),10); dep=lisse(dep*f,2); new=co+no*dep[:,None]
-me.vertices.foreach_set("co",new.astype(np.float32).ravel()); me.update(); dit("relief")
-# --- short : la peau du bassin et du haut des cuisses, décollée et lissée
-zc=co[:,2]; xb=np.abs(co[:,0]); taille=1.052-.018*np.cos(np.arctan2(co[:,0],-co[:,1])); dans=(zc<taille)&(zc>.795-.02*np.clip(co[:,1]*8,-1,1))&(xb<.30)
-bm=bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); idx=bm.verts.layers.int.new("orig")
-for v in bm.verts: v[idx]=v.index
-bmesh.ops.delete(bm,geom=[f for f in bm.faces if not all(dans[v.index] for v in f.verts)],context="FACES"); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context="VERTS")
-ms=bpy.data.meshes.new("Short"); bm.to_mesh(ms); bm.free(); o=c.copy(); GV=[g.name for g in c.vertex_groups]; o.data=ms; o.name="Short"; bpy.context.scene.collection.objects.link(o)
-if not len(o.vertex_groups): [o.vertex_groups.new(name=k) for k in GV]
-m=len(ms.vertices); orig=np.empty(m,np.int32); ms.attributes["orig"].data.foreach_get("value",orig); p=new[orig].copy(); nn=no[orig]
-e2=np.empty(len(ms.edges)*2,np.int32); ms.edges.foreach_get("vertices",e2); e2=e2.reshape(-1,2); A2=coo_matrix((np.ones(len(e2)*2),(np.r_[e2[:,0],e2[:,1]],np.r_[e2[:,1],e2[:,0]])),shape=(m,m)).tocsr(); d2=np.asarray(A2.sum(1)).ravel()
-q=p+nn*.006
-for k in range(60):
-    q=.5*q+.5*(A2@q)/d2[:,None]; h=((q-p)*nn).sum(1); q+=nn*np.clip(.0045-h,0,None)[:,None]
-# ourlet : le bas s'évase un peu
-bas=(co[orig][:,2]<.86); q+=nn*(np.clip(.86-co[orig][:,2],0,.07)/.07*.006)[:,None]*bas[:,None]
-ms.vertices.foreach_set("co",q.astype(np.float32).ravel()); ms.update(); s=o.modifiers.new("ep","SOLIDIFY"); s.thickness=.0035; s.offset=1; s.use_rim=True
-for f_ in ms.polygons: f_.use_smooth=True
-# la peau cachée par le short disparaît (elle ne peut plus passer au travers)
-zi=co[:,2]; cach=(zi<taille-.014)&(zi>.822)&(xb<.28); g=c.vertex_groups.new(name="visible"); g.add(np.nonzero(~cach)[0].tolist(),1.,"REPLACE"); mk=c.modifiers.new("cache","MASK"); mk.vertex_group="visible"; c.modifiers.move(len(c.modifiers)-1,0); dit("short",m)
-# --- cheveux : le cuir chevelu, épaissi
-hy=co[:,1]; hz=co[:,2]; ligne=1.752+np.clip((-.085-hy)*.6,-.02,.02); arr=np.clip((hy+.055)/.05,0,1); ligne=ligne*(1-arr)+1.668*arr; ligne=np.where((hy>-.085)&(hy<-.02)&(xb>.055),np.maximum(ligne,1.700),ligne); hair=(hz>ligne)&(xb<.12)&(hz>1.63)
-bm=bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); idx=bm.verts.layers.int.new("orig")
-for v in bm.verts: v[idx]=v.index
-bmesh.ops.delete(bm,geom=[f for f in bm.faces if not all(hair[v.index] for v in f.verts)],context="FACES"); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context="VERTS"); mh=bpy.data.meshes.new("Cheveux"); bm.to_mesh(mh); bm.free()
-oh=c.copy(); GV=[g.name for g in c.vertex_groups]; oh.data=mh; oh.name="Cheveux"; bpy.context.scene.collection.objects.link(oh)
-if not len(oh.vertex_groups): [oh.vertex_groups.new(name=k) for k in GV]
-for md in list(oh.modifiers):
-    if md.type=="MASK": oh.modifiers.remove(md)
-m=len(mh.vertices); orig=np.empty(m,np.int32); mh.attributes["orig"].data.foreach_get("value",orig); p=new[orig]; nn=no[orig]; bd=np.zeros(m,bool)
-import collections
-cnt=collections.Counter(k for f_ in mh.polygons for k in f_.edge_keys); [bd.__setitem__(list(k),True) for k,v in cnt.items() if v==1]
-d=cKDTree(p[bd]).query(p)[0]; ang=np.arctan2(p[:,0],-(p[:,1]+.02)); ep=.0125*np.clip(d/.022,0,1)**.6; ep*=1+.10*np.sin(ang*17+p[:,2]*90)+.08*np.sin(ang*31-p[:,2]*140); mh.vertices.foreach_set("co",(p+nn*(ep+.0006)[:,None]).astype(np.float32).ravel()); mh.update()
-for f_ in mh.polygons: f_.use_smooth=True
-dit("cheveux",m)
-# --- cartes en PNG : bord (R), stries (G) ; et l'étiquette à part
-enc=np.clip(bord/.008*127+128,0,255).astype(np.uint8); st=np.clip(z["stries"]*255,0,255).astype(np.uint8); cv2.imwrite("carte.png",np.dstack([np.zeros_like(st),st,enc])[::-1]); cv2.imwrite("lab.png",(lab+1).astype(np.uint8)[::-1]); open("noms.txt","w").write("\n".join(noms))
+# --- membrane : pour chaque muscle, la hauteur d'une toile tendue sur son contour et gonflée ; racine : section en demi-cercle
+me.calc_loop_triangles(); nt=len(me.loop_triangles); tr=np.empty(nt*3,np.int32); me.loop_triangles.foreach_get("vertices",tr); tr=tr.reshape(-1,3); P=co[tr]
+I=[];J=[];W=[]; aire=np.zeros(n); S=np.linalg.norm(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]),axis=1); [np.add.at(aire,tr[:,k],S/6) for k in range(3)]
+for k in range(3):
+    a,b,d=k,(k+1)%3,(k+2)%3; u,w=P[:,a]-P[:,d],P[:,b]-P[:,d]; ct=np.clip((u*w).sum(1)/np.maximum(S,1e-12),.02,20)/2; I+=[tr[:,a],tr[:,b]]; J+=[tr[:,b],tr[:,a]]; W+=[ct,ct]
+C=coo_matrix((np.concatenate(W),(np.concatenate(I),np.concatenate(J))),shape=(n,n)).tocsr(); cote=co[:,0]>0; dans=(Lv>=0)&(Bv>.0004)
+dg=np.asarray(C.sum(1)).ravel(); r_,c_=C.nonzero(); cv=np.asarray(C[r_,c_]).ravel()
+def membrane(L_):
+    """hauteur de la toile, et sa hauteur rapportée au plus épais"""
+    cl=np.where(L_>=0,L_*2+cote,-1); garde=(cl[r_]==cl[c_])&(cl[r_]>=0); D=coo_matrix((cv[garde],(r_[garde],c_[garde])),shape=(n,n)).tocsr(); k=np.nonzero(L_>=0)[0]; M=(diags(dg)-D)[k][:,k]; x,info=cg(M,aire[k],rtol=1e-5,maxiter=4000,M=diags(1/M.diagonal())); h=np.zeros(n); h[k]=np.sqrt(np.clip(2*x,0,None)); g=np.zeros(L_.max()+2); np.maximum.at(g,L_[k],h[k]); return h,np.where(L_>=0,h/np.maximum(g[L_],1e-6),0.)
+IM=[MU.masse(k) for k in noms]; IM=np.array([IM.index(k) for k in IM]+[-1]); h,rel=membrane(np.where((Lv>=0)&(dans|(Cv<.03)),IM[Lv],-1)); fam=[MU.famille(k) for k in noms]; nf=sorted(set(fam)); IF=np.array([nf.index(k) for k in fam]+[-1]); hf,relf=membrane(np.where((Lv>=0)&(dans|(Cv<.95)),IF[Lv],-1)); dit("membranes","hauteur max",(h.max()*1000).round(1),"mm")
+G=float(os.environ.get("GONFLE","1.45")); ep=H[Lv]*.001*(Lv>=0); pente=1-np.exp(-h/.0085); pentef=1-np.exp(-hf/.0095)
+dep=G*ep*(.40*pente*(.30+.70*Ev)+.26*pentef*(.45+.55*Ev)+.42*rel**1.2+.50*relf**1.2)
+sill=-.0020*np.exp(-(Bv/.0032)**2)*(np.abs(Bv)<.012)*np.clip(H[Lv]/4,.10,1)*np.clip(Cv*1.15,0,1); dep=lisse(dep+sill,1); new=co+no*dep[:,None]
+# la bouche est fermée : le fond de la cavité est ramené juste derrière les lèvres
+b_=np.nonzero((np.abs(new[:,0])<.032)&(new[:,2]>1.598)&(new[:,2]<1.642)&(new[:,1]>-.172)&(new[:,1]<-.01))[0]; av_=np.full(len(b_),9.)
+for q,i in enumerate(b_):
+    r=[bvh.ray_cast(V((co[i,0],-1.,z_)),V((0,1,0)))[0] for z_ in (1.6275,1.6110)]; av_[q]=max(k[1] for k in r) if all(r) else 9.
+f_=(new[b_,1]-av_>.0035)&(av_<0); new[b_[f_],1]=av_[f_]+.0035; dit("bouche",int(f_.sum()))
+me.vertices.foreach_set("co",new.astype(np.float32).ravel()); me.update(); dit("relief","moyen",(dep[dans].mean()*1000).round(1),"max",(dep.max()*1000).round(1),"mm")
+# --- volume et étiquette dessinés dans le dépliage
+tl=np.empty(nt*3,np.int32); me.loop_triangles.foreach_get("loops",tl); tl=tl.reshape(-1,3); T2=2048; vol=np.zeros((T2,T2),np.float32); pl=np.clip(np.clip(h/.018,0,1)**.8*.38+rel*.30+relf*.32,0,1)
+Q=uv[tl]*T2-.5; lo=np.floor(Q.min(1)).astype(int); w=(np.ceil(Q.max(1)).astype(int)-lo+1).max(1); X=pl[lv[tl]]; ar=(Q[:,1,0]-Q[:,0,0])*(Q[:,2,1]-Q[:,0,1])-(Q[:,1,1]-Q[:,0,1])*(Q[:,2,0]-Q[:,0,0]); ok=np.abs(ar)>1e-9
+for a,b in ((0,4),(4,7),(7,12),(12,30),(30,100)):
+    s=np.nonzero(ok&(w>a)&(w<=b))[0]
+    if not len(s): continue
+    g=np.stack(np.meshgrid(np.arange(b),np.arange(b)),-1).reshape(-1,2)
+    for q0 in range(0,len(s),200000*16//(b*b)+1):
+        j=s[q0:q0+200000*16//(b*b)+1]; q=lo[j][:,None]+g[None]; dd=q-Q[j,0][:,None]; e1,e2=(Q[j,1]-Q[j,0])[:,None],(Q[j,2]-Q[j,0])[:,None]; a_=ar[j][:,None]; v=(dd[...,0]*e2[...,1]-dd[...,1]*e2[...,0])/a_; u=(e1[...,0]*dd[...,1]-e1[...,1]*dd[...,0])/a_
+        m=(u>=-.03)&(v>=-.03)&(u+v<=1.03)&(q>=0).all(-1)&(q<T2).all(-1); i,l=np.nonzero(m); y=q[i,l]; vol[y[:,1],y[:,0]]=X[j[i],0]*(1-u[i,l]-v[i,l])+X[j[i],1]*v[i,l]+X[j[i],2]*u[i,l]
+from scipy import ndimage as ndi
+ms2=cv2.resize(mis.astype(np.uint8),(T2,T2),interpolation=cv2.INTER_AREA)>0; _,(iy,ix)=ndi.distance_transform_edt(~ms2,return_indices=True); vol=cv2.GaussianBlur(vol[iy,ix],(0,0),1.0); vol=cv2.resize(vol,(T,T),interpolation=cv2.INTER_CUBIC); dit("volume")
+for x in list(bpy.data.objects):
+    if x.name in ("Short","Cheveux"): bpy.data.objects.remove(x,do_unlink=True)
+# position de repos, pour dessiner l'iris
+y=bpy.data.objects["Yeux"].data; r=np.empty(len(y.vertices)*3,np.float32); y.vertices.foreach_get("co",r); at=y.attributes.get("repos") or y.attributes.new("repos","FLOAT_VECTOR","POINT"); at.data.foreach_set("vector",r)
+enc=np.clip(bord/.008*127+128,0,255).astype(np.uint8); st=np.clip(z["stries"]*255,0,255).astype(np.uint8); cv2.imwrite("carte.png",np.dstack([np.clip(vol*255,0,255).astype(np.uint8),st,enc])[::-1]); cv2.imwrite("lab.png",(lab+1).astype(np.uint8)[::-1]); o8=lambda v:np.clip(v.astype(np.float32)*255,0,255).astype(np.uint8); cv2.imwrite("bout.png",np.dstack([np.zeros_like(st),o8(ct_),o8(bt)])[::-1])
+def peint(d,s=1.6): return cv2.GaussianBlur(np.isin(lab,[i for i,k in enumerate(noms) if k.startswith(d)]).astype(np.uint8)*255,(0,0),s)
+cv2.imwrite("peint.png",np.dstack([peint("tendon",1.2),o8(z["peint_levres"]),o8(z["peint_sourcil"])])[::-1]); open("noms.txt","w").write("\n".join(noms))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("corps3d.blend"),compress=True); dit("ok"); os._exit(0)

@@ -17,12 +17,15 @@ def humain(sexe=1.0,muscle=1.0,poids=.42,cibles=CIBLES,rig="default"):
         TargetService.load_target(b,p,weight=v,name=n)
     a=HumanService.add_builtin_rig(b,rig) if rig else None
     return b,a
+# --- carrure : ce qui s'ajoute une fois la carte des muscles faite (mêmes points, même dépliage)
+CARRURE={"torso-vshape-incr":.85,"hip-scale-horiz-decr":.35,"measure-waist-circ-decr":.12,"measure-shoulder-dist-incr":.10,"neck-scale-horiz-incr":.35,"neck-scale-depth-incr":.25,"buttocks-volume-incr":.15,"torso-muscle-pectoral-incr":.9,"l-upperarm-shoulder-muscle-incr":1.0,"r-upperarm-shoulder-muscle-incr":1.0,"l-upperarm-muscle-incr":.95,"r-upperarm-muscle-incr":.95}
 if __name__=="__main__":
     import sys
     for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)
-    t=time.time(); b,a=humain(); print("humain",round(time.time()-t,1),"s",b.name,len(b.data.vertices),tuple(round(x,2) for x in b.dimensions),flush=True)
+    car=len(sys.argv)>1 and sys.argv[1]=="carrure"; t=time.time(); b,a=humain(cibles={**CIBLES,**CARRURE} if car else CIBLES); print("humain",round(time.time()-t,1),"s",b.name,len(b.data.vertices),tuple(round(x,2) for x in b.dimensions),flush=True)
     print("modificateurs",[(m.name,m.type) for m in b.modifiers]); print("groupes",len(b.vertex_groups),[g.name for g in b.vertex_groups][:12])
     print("os",len(a.data.bones),[x.name for x in a.data.bones][:200])
     print("mat",[m.name for m in b.data.materials])
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("corps.blend"))
+    if car: os.makedirs("forme",exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("forme/corps.blend" if car else "corps.blend"))
     sys.stdout.flush(); os._exit(0)

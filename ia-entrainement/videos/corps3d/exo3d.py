@@ -38,6 +38,12 @@ if sys.argv[1]=="voir":
     for n in sys.argv[2].split(","):
         X,sc,co,r=ouvrir(n,ech,k)
         for i,q in enumerate(eval(sys.argv[3])): d=X.poser(q); bilan(X,q,d); bpy.context.view_layer.update(); rend(f"{sys.argv[4]}{n}-{i}.png")
+elif sys.argv[1]=="mesure":      # les 32 poses sans image : pour controle.py
+    import contextlib
+    for n in sys.argv[2].split(","):
+        os.makedirs("films",exist_ok=True); X,sc,co,r=ouvrir(n,ech,k)
+        with open(f"films/{n}.log","w") as f,contextlib.redirect_stdout(f):
+            for i in range(32): bilan(X,i/31,X.poser(i/31))
 elif sys.argv[1]=="corps":
     for n in sys.argv[2].split(","): os.makedirs(f"{sys.argv[3]}/{n}",exist_ok=True); X,sc,co,r=ouvrir(n,ech,k); cadre_corps(X,sc,co,f"{sys.argv[3]}/{n}",32); print("corps",n,flush=True)
 elif sys.argv[1]=="zoom":
