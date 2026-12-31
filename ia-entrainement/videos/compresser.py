@@ -40,12 +40,12 @@ def _coder(plans, crf, une_seule=False):
     while i<len(b):
         n=struct.unpack_from("<I",b,i)[0]; o=b[i+12:i+12+n]; i+=12+n; o=o[2:] if o[:2]==b"\x12\x00" else o; t.append(struct.pack("<I",len(o))[:3]+o)
     return b"".join(t)
-def ecrire(sortie, images, vignette=None):
-    """images : N × H × L × 4 (RVBA, dans l'ordre du geste) ; vignette : un carré RVBA."""
+def ecrire(sortie, images, vignette=None, ips=IPS):
+    """images : N × H × L × 4 (RVBA, dans l'ordre du geste) ; vignette : un carré RVBA ; ips : la vitesse de lecture, en images par seconde."""
     N,H,L=images.shape[:3]; assert H%2==0 and L%2==0; P=[_plans(x) for x in images[::-1]]; travaux=[([p[0] for p in P],CRF,False),([p[1] for p in P],CRF_FOND,False)]
     if vignette is not None: v=_plans(vignette); travaux+=[([v[0]],CRF_VIGNETTE,True),([v[1]],CRF_VIGNETTE+4,True)]
     with ThreadPoolExecutor(2) as e: pistes=list(e.map(lambda x: _coder(*x),travaux))
-    pistes+=[b""]*(4-len(pistes)); open(sortie,"wb").write(b"GST1"+struct.pack("<HHHBBH",L,H,N,IPS,0,0 if vignette is None else vignette.shape[0])+struct.pack("<4I",*map(len,pistes))+b"".join(pistes)); return [len(p) for p in pistes]
+    pistes+=[b""]*(4-len(pistes)); open(sortie,"wb").write(b"GST1"+struct.pack("<HHHBBH",L,H,N,ips,0,0 if vignette is None else vignette.shape[0])+struct.pack("<4I",*map(len,pistes))+b"".join(pistes)); return [len(p) for p in pistes]
 
 def reduire(x, cote=COTE):
     """Une image RVBA ramenée à un carré de `cote` (la moyenne se fait sur les couleurs prémultipliées)."""

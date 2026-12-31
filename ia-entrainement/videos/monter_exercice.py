@@ -173,11 +173,12 @@ def monter(nom):
 
 def monter_entier(cle):
     """Un exercice dessiné en entier par l'IA (bonhomme, mains, machine) : on détoure, on enlève ce qu'elle aurait inventé hors du croquis, on range."""
-    t0=time.time(); petites=np.load(f"{W}/prog/{cle}-images.npy"); croquis=np.load(f"{W}/prog/{cle}-croquis.npy"); N,h,l=petites.shape[:3]; nom=re.sub(r"(-[egv]\d+)+$","",cle); e=exos.EXOS[nom] if nom in exos.EXOS else famille(nom); v,poses,q=poses_fichier.lire(f"{W}/prog/poses/{cle}.npz",exos); cadre=np.load(f"{W}/prog/poses/{cle}.npz")["cadre"]; assert len(poses)==N
+    t0=time.time(); petites=np.load(f"{W}/prog/{cle}-images.npy"); croquis=np.load(f"{W}/prog/{cle}-croquis.npy"); N,h,l=petites.shape[:3]; nom=re.sub(r"(-[egv]\d+)+$","",cle); e=exos.EXOS[nom] if nom in exos.EXOS else famille(nom); v,poses,q=poses_fichier.lire(f"{W}/prog/poses/{cle}.npz",exos); z=np.load(f"{W}/prog/poses/{cle}.npz"); cadre=z["cadre"]; am=int(z["amorce"]) if "amorce" in z else 0; assert len(poses)==N      # am : les premières images, où le geste attend que le dessin se pose
     dossier=f"{W}/prog/grandes/{cle}"; os.makedirs(dossier,exist_ok=True); noms=[f"{dossier}/{i:02d}.png" for i in range(N)]
     if not all(os.path.exists(f) for f in noms): [cv2.imwrite(f,g[...,::-1],[cv2.IMWRITE_PNG_COMPRESSION,1]) for f,g in zip(noms,agrandir(petites))]
+    petites,croquis,poses,noms=petites[am:],croquis[am:],poses[am:],noms[am:]; N-=am
     fc=np.array((242,234,219),np.float32); dessus=[cv2.dilate((np.abs(c.astype(np.float32)-fc).max(2)>14).astype(np.uint8),np.ones((3,3),np.uint8)) for c in croquis]; m=min(l/(cadre[1]-cadre[0]),h/(cadre[3]-cadre[2])); r=max(3,int(.035*m))      # la place du croquis, à trois centimètres près
-    tout=np.max(dessus,0); ys,xs=np.where(tout>0); mg=int(.03*m); X0,X1,Y0,Y1=max(0,xs.min()-mg),min(l,xs.max()+mg),max(0,ys.min()-mg),min(h,ys.max()+mg); k=LARGE/(X1-X0); L=LARGE; H=round((Y1-Y0)*k/2)*2; fond=None; im=[]; buste=e.get("buste"); tv=e.get("vignette",N-1)
+    tout=np.max(dessus,0); ys,xs=np.where(tout>0); mg=int(.03*m); X0,X1,Y0,Y1=max(0,xs.min()-mg),min(l,xs.max()+mg),max(0,ys.min()-mg),min(h,ys.max()+mg); k=LARGE/(X1-X0); L=LARGE; H=round((Y1-Y0)*k/2)*2; fond=None; im=[]; buste=e.get("buste"); tv=min(e.get("vignette",N-1),N-1)
     yy,xx=np.mgrid[0:H,0:L].astype(np.float32); bas=np.clip((H-1-yy)/(.15*m*k),0,1) if buste else 1.; bas=bas*bas*(3-2*bas) if buste else 1.; A=np.array([[k/4,0,-X0*k],[0,k/4,-Y0*k]],np.float32)
     for t in range(N):
         g=cv2.imread(noms[t])[...,::-1]
@@ -188,7 +189,7 @@ def monter_entier(cle):
     J=np.array([v.voir(p_)[0][:2] for p_ in poses[tv].J]+[v.voir((poses[tv].J[16]+poses[tv].J[17])/2+HAUT_*.16)[0][:2]]); mx=(l-(cadre[1]-cadre[0])*m)/2; my=(h-(cadre[3]-cadre[2])*m)/2; P=np.stack([(((J[:,0]-v.ox)/v.e-cadre[0])*m+mx-X0)*k,((cadre[3]-(v.oy-J[:,1])/v.e)*m+my-Y0)*k],1)
     if buste: P=P[[j for j in range(len(P)) if j not in (9,10,12,13,18,19)]]
     (x0,y0),(x1,y1)=P.min(0)-.09*m*k,P.max(0)+.09*m*k; cote=min(max(x1-x0,y1-y0),H,L); cx=min(max((x0+x1)/2,cote/2),L-cote/2); hy=min(max((y0+y1)/2-cote/2,0),H-cote)
-    os.makedirs(W+"/prog/fini",exist_ok=True); f=f"{W}/prog/fini/{cle if os.environ.get('PAR_CLE') else e['id']}.geste"; poids=compresser.ecrire(f,compresser.stabiliser(np.stack(im)),compresser.reduire(vignette[round(hy):round(hy+cote),round(cx-cote/2):round(cx+cote/2)])); print("  fini",cle,L,"x",H,round(os.path.getsize(f)/1024),"Ko",round(time.time()-t0),"s",flush=True)
+    os.makedirs(W+"/prog/fini",exist_ok=True); f=f"{W}/prog/fini/{cle if os.environ.get('PAR_CLE') else e['id']}.geste"; poids=compresser.ecrire(f,compresser.stabiliser(np.stack(im)),compresser.reduire(vignette[round(hy):round(hy+cote),round(cx-cote/2):round(cx+cote/2)]),round(compresser.IPS*N/(N+am))); print("  fini",cle,L,"x",H,round(os.path.getsize(f)/1024),"Ko",round(time.time()-t0),"s",flush=True)
     # la planche de contrôle : le croquis demandé au-dessus, ce que l'iPhone montrera dessous, sur les deux fonds
     if not os.path.exists(os.environ.get("LIBGESTE",os.path.join(os.path.dirname(os.path.abspath(compresser.__file__)),"libgeste.so"))): return
     R=compresser.relire(f)[::-1]; K=(0,N//3,2*N//3,N-1); haut=np.concatenate([cv2.resize(croquis[i][Y0:Y1,X0:X1],(L,H),interpolation=cv2.INTER_CUBIC) for i in K],1); b=np.concatenate([haut]+[np.concatenate([compresser.poser(R[i],fd) for i in K],1) for fd in (fond,compresser.FONDS[-1])],0); b=Image.fromarray(b.round().clip(0,255).astype(np.uint8)); b.thumbnail((2400,2800)); b.save(f"{W}/prog/{cle}-monte.png")
