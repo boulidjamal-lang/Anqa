@@ -425,7 +425,7 @@ F, H, DO, DOU = 1, 1, 1, 0      # (repères de lecture)
 EXOS = {
     "curl-corde":        dict(id="e295", geste=curl_corde, vue="face", muscles={"biceps": 1, "forearm": 0}, tour=48, plongee=3, buste=True),
     "pousse-corde":      dict(id="e69", geste=pousse_corde, vue="face", muscles={"triceps": 1, "forearm": 0}, tour=56, plongee=3, buste=True),
-    "nuque-corde":       dict(id="e306", geste=nuque_corde, vue="dos", muscles={"triceps": 1}, tour=-130, plongee=4, buste=True),
+    "nuque-corde":       dict(id="e306", geste=nuque_corde, vue="face", muscles={"triceps": 1}, tour=-60, plongee=4, buste=True),
     "ecarte-poulie":     dict(id="sw-ecarte-couche-a-la-poulie-basse-haute", geste=ecarte_bas, vue="face", muscles={"chest": 1, "deltoids": 0}, tour=-42, plongee=4, buste=True),
     "rotation-basse":    dict(id="sw-rotation-externe-de-l-epaule-a-la-poulie", geste=rotation_basse, vue="dos", muscles={"omoplate": 1, "deltoids": 0}, tour=148, plongee=4, buste=True, cache=True),
     "rotation-haute":    dict(id="e1268", geste=rotation_haute, vue="face", muscles={"deltoids": 1, "forearm": 0}, tour=48, plongee=4, buste=True),

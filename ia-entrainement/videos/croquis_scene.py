@@ -1,7 +1,7 @@
 # Le croquis complet d'un exercice, donné à l'IA qui dessine tout par-dessus : le bonhomme en silhouette, ses mains refermées sur ce qu'elles tiennent, la machine,
 # les poids, le câble. Tout vient des formules (exos.py, familles*.py, materiel.py) : c'est lui qui fixe la posture, la prise et la machine ; le dessin, lui, est de l'IA.
 import math, numpy as np, skia
-import exos as X, materiel as mt, familles, poings, mains; from exos import D, G, HAUT, GA, unit
+import exos as X, materiel as mt, familles, poings, mains, muscles_croquis as mc; from exos import D, G, HAUT, GA, unit
 from mouvement import DOIGTS
 TEINTES = dict(mt.TEINTES, cadre=(208, 206, 214), cadre2=(180, 177, 188))      # l'acier des machines bien à part du fond : l'IA garde ces couleurs, et le détourage les voit
 FOND = (242, 234, 219); PEAU = (253, 251, 247); POIL = (92, 62, 44)
@@ -24,24 +24,27 @@ def main_ouverte(t, M):
     for w, col in ((e, mt.ENCRE), (0, PEAU)):
         c = t.chemin([tuple(map(float, P[i])) for i in (0, 1, 2, 5, 9, 13, 17)]); x = t.trait(1, col); x.setStrokeWidth(2 * (.014 * t.m + w)); t.c.drawPath(c, x); t.c.drawPath(c, t.plein(col))
         for a, b in DOIGTS: x = t.trait(1, col); x.setStrokeWidth(2 * (.0092 * t.m + w)); t.c.drawPath(t.chemin([tuple(map(float, P[a])), tuple(map(float, P[b]))], False), x)
-def corps(t, p):
+def couleurs_de(nom):
+    import regles; e = X.EXOS[nom]; return mc.tous(e, regles.ligne(None).get(e["id"], [""] * 6), familles.MUSCLES)
+def corps(t, p, mu=None):
     """Le corps en silhouette : chaque membre, du plus loin au plus proche, en blanc cerné d'encre."""
     J = p.J; W = lambda P: np.asarray(t.pt(P), float); e = t.e; E = []
-    def membre(A, B, ra, rb): 
+    def membre(A, B, ra, rb, apres=None): 
         def f():
             a, b = W(A), W(B); d = b - a; L = max(np.linalg.norm(d), 1e-6); n = np.array([-d[1], d[0]]) / L
             for w, col in ((e, mt.ENCRE), (0, PEAU)): q = t.chemin([tuple(map(float, z)) for z in (a + n * (ra * t.m + w), b + n * (rb * t.m + w), b - n * (rb * t.m + w), a - n * (ra * t.m + w))]); t.c.drawPath(q, t.plein(col)); [t.c.drawCircle(float(z[0]), float(z[1]), r * t.m + w, t.plein(col)) for z, r in ((a, ra), (b, rb))]
+            if apres is not None: mc.taches(t, p, mu, *apres)
         return (t.prof(A) + t.prof(B)) / 2, f
     for i in (D, G):
         ep, co, po, ha, ge, ch = J[2 + 3 * i], J[3 + 3 * i], J[4 + 3 * i], J[8 + 3 * i], J[9 + 3 * i], J[10 + 3 * i]; bout = J[19 if i == D else 18]; talon = ch - unit(bout - ch) * .045
-        E += [membre(ep, co, .058, .044), membre(co, po, .044, .027), membre(ha, ge, .088, .056), membre(ge, ch, .056, .036), membre(talon - unit(ge - ch) * .04, bout, .034, .028)]
+        E += [membre(ep, co, .058, .044, (mc.BRAS, i)), membre(co, po, .044, .027, (mc.AVANT_BRAS, i)), membre(ha, ge, .088, .056, (mc.CUISSE, i)), membre(ge, ch, .056, .036, (mc.JAMBE, i)), membre(talon - unit(ge - ch) * .04, bout, .034, .028)]
     ne, b = J[1], (J[8] + J[11]) / 2
     def tronc():
         import cv2
         P = [(J[2], .062), (J[5], .062), (J[8] + p.dos * .02, .095), (J[11] + p.dos * .02, .095), (b + p.dos * .24 + p.dev * .02, .115), (ne - p.dos * .12 + p.dev * .03, .115), (ne - p.dos * .12 - p.dev * .05, .10)]
         for w, col in ((e, mt.ENCRE), (0, PEAU)):
             Q = np.concatenate([[W(a) + (r * t.m + w) * np.array([math.cos(z), math.sin(z)]) for z in np.linspace(0, 2 * math.pi, 28, endpoint=False)] for a, r in P]).astype(np.float32); t.c.drawPath(t.chemin([tuple(map(float, z)) for z in cv2.convexHull(Q)[:, 0]]), t.plein(col))
-    E.append((t.prof((ne + b) / 2), tronc)); E.append(membre(ne - p.dos * .03, (J[16] + J[17]) / 2, .058, .050))
+    E.append((t.prof((ne + b) / 2), lambda: (tronc(), mc.taches(t, p, mu, mc.TRONC)))); E.append(membre(ne - p.dos * .03, (J[16] + J[17]) / 2, .058, .050))
     def tete():
         c = (J[16] + J[17]) / 2; h = unit(c - p.tete) if np.linalg.norm(c - p.tete) > 1e-3 else HAUT; o = W(c + h * .035); u = W(c + h * .10) - W(c); a = math.degrees(math.atan2(u[1], u[0])) + 90; f = p.regard; dev = W(c + f * .05) - W(c); cv = t.c
         cv.save(); cv.translate(float(o[0]), float(o[1])); cv.rotate(a); R = skia.Rect.MakeLTRB(-.078 * t.m, -.115 * t.m, .078 * t.m, .115 * t.m); cv.drawOval(R, t.plein(PEAU)); cv.save(); q = skia.Path(); q.addOval(R); cv.clipPath(q, skia.ClipOp.kIntersect, True); cv.drawRect(skia.Rect.MakeLTRB(-.09 * t.m, -.13 * t.m, .09 * t.m, -.055 * t.m), t.plein(POIL)); vers = 1 if (math.cos(math.radians(a)) * dev[0] + math.sin(math.radians(a)) * dev[1]) > 0 else -1; profil = abs(np.linalg.norm(dev)) / (.05 * t.m); dos = t.prof(c + f * .1) < t.prof(c)
@@ -60,7 +63,7 @@ def derriere(P, p, pt, prof, m):
 def dessiner(nom, p, q, cam, E, libre=None):
     """Une image du croquis. cam : ce que rend `cadre` ; E : ce que le matériel garde d'une image à l'autre ; libre : une liste où ranger la place du corps (voir `place_du_corps`)."""
     v, pt, prof, m, L, H, _ = cam; T = [mt.Toile(L, H, pt, prof, m, TEINTES) for _ in range(6)]; mt.poser_corps(*T[:3], p); mat = mt.MATERIEL[nom]; mat(*T[:3], p, q, E); f, d, me, co, mf, md = T
-    corps(co, p); tenu = poings.tenus(p, mat, q, E, E["pres"])
+    corps(co, p, couleurs_de(nom)); tenu = poings.tenus(p, mat, q, E, E["pres"])
     for i in sorted((D, G), key=lambda i: prof(p.prise[i][0])):
         t = mf if me.cache(p.prise[i][0]) or derriere(p.prise[i][0], p, pt, prof, m) else md
         if getattr(p, "plates", (False, False))[i]: main_ouverte(t, p.M[i]); continue

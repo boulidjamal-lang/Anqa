@@ -27,8 +27,8 @@ def g_deux_mains(K, assis_=False, **o):
             epa = nu + V(s * c.epaule, .03, 0); co = epa + unit(V(-s * .16, cs(co_a), sn(co_a))) * c.bras; w = unit(V(-s * .40, cs(f_a), sn(f_a))); po = co + w * c.avantbras; po[0] = s * .052; v = po - co; po = co + unit(v) * c.avantbras; n = unit(HAUT - (HAUT @ GA) * GA); L.append(("m", *po, tuple(unit(co - (epa + po) / 2)), (0, 1, 0), (-s * .75, 0, -.65)))
         return corps(c, tuple(b), t, PIEDS_ if assis_ else f_(.14), miroir(PIEDS_ if assis_ else f_(.14)), L[0], L[1], tt=4, ep=(.03, 0), mains="ouvertes")
     return g
-fx("Overhead Dumbbell Extension|Standing One Dumbbell French Press", g_deux_mains(((8, 232), (6, 372)), False), M_pendu(), -150, 5, tenue=PENDU_)
-fx("Seated Dumbbell French Press", g_deux_mains(((8, 232), (6, 372)), True), tout(M_banc(80), M_pendu()), -150, 5, tenue=PENDU_)
+fx("Overhead Dumbbell Extension|Standing One Dumbbell French Press", g_deux_mains(((8, 232), (6, 372)), False), M_pendu(), 30, 5, tenue=PENDU_)
+fx("Seated Dumbbell French Press", g_deux_mains(((8, 232), (6, 372)), True), tout(M_banc(80), M_pendu()), 30, 5, tenue=PENDU_)
 def g_pullover_haltere(pieds="sol"):
     def g(c, q):
         b = V(0, .555, 0); nu = b - AVANT * TR; th = mel(176, 88, q); u = V(0, sn(th), cs(th)); L = []
@@ -36,7 +36,7 @@ def g_pullover_haltere(pieds="sol"):
         j = ("p", -.20, CH, .42) if pieds == "sol" else (90, 4, 88, 12); return corps(c, tuple(b), -90, j, miroir(j), L[0], L[1], tt=0, mains="ouvertes")
     return g
 fx("Dumbbell Pullover", g_pullover_haltere(), tout(M_banc(0), M_pendu()), -64, 12, tenue=PENDU_); fx("Dumbbell Pullover with Legs Raised", g_pullover_haltere("haut"), tout(M_banc(0), M_pendu()), -64, 12, tenue=PENDU_)
-fx("Dumbbell Seated Triceps Extension", [S((0, .50, 0), -2, PIEDS_, aD=(172, 6, 122, 0, 0), ep=(.03, 0)), S((0, .50, 0), -2, PIEDS_, aD=(174, 3, 6, 0, 0), ep=(.03, 0))], tout(M_banc(80), M_halteres()), -150, 5)
+fx("Dumbbell Seated Triceps Extension", [S((0, .50, 0), -2, PIEDS_, aD=(172, 6, 122, 0, 0), ep=(.03, 0)), S((0, .50, 0), -2, PIEDS_, aD=(174, 3, 6, 0, 0), ep=(.03, 0))], tout(M_banc(80), M_halteres()), 32, 5)
 # ---------------------------------------------------------------- hip thrust à la machine : le dossier bascule, un boudin sur les hanches, les pieds sur la plateforme
 def M_hip_machine(f, d, m, p, q, E):
     b = (p.J[8] + p.J[11]) / 2; nu = p.J[1]; dos, dev = p.dos, p.dev; ch = (p.J[10] + p.J[13]) / 2; i = E["pres"]; s0 = 1 if i == G else -1; ax = V(0, .60, -.30)
@@ -313,7 +313,7 @@ def CP_(r, tt): return Z(r, pied(), aD=("b", .02, .25, .170, (-.35, 1, .55), (0,
 fx("Weighted Ab Crunches", [CP_(3, 12), CP_(33, 26)], tout(TAPIS, M_entre()), -60, 16, tenue=BOUTS_)
 # ---------------------------------------------------------------- triceps à la poulie : dos à la poulie basse, la barre au-dessus de la tête ; à un bras, l'autre main tient la machine
 def NB_(f_a, e): return S((0, H0 - .035, .02), 14, f_(.12, .24), f_(-.12, -.26, g=(.1, 0, 1)), aD=("b", *((.075, -.155) if f_a else (.545, .03)), .13, (.1, 1, .35), (0, 1, 0) if f_a else (0, .9, .3), (.2, -1, 0) if f_a else (1, -.1, 0)), tt=-4, ep=(.03, 0))
-fx("Overhead Cable Triceps Extension (Bar)", [NB_(1, 0), NB_(0, 0)], M_poulie((0, .20, -1.0), "barre", demi=.24), 128, 5)
+fx("Overhead Cable Triceps Extension (Bar)", [NB_(1, 0), NB_(0, 0)], M_poulie((0, .20, -1.0), "barre", demi=.24), 62, 5)
 def PU_(f_a): return S((0, H0 - .02, -.03), 15, f_(.11, -.20), f_(-.12, .14, g=(.1, 0, 1)), aD=(2, 4, f_a, 0, 0), aG=("m", .05, 1.27, .515, (.5, -.9, -.3), (-1, 0, 0), (0, .1, 1)), tt=-8)
 fx("One-Arm Cable Triceps Pushdown", [PU_(104), PU_(8)], M_poulie((-.16, 2.03, .22), "etrier", une=D), 118, 4, aussi="His left arm reaches forward and his left hand holds the steel upright of the machine for support.")
 # ---------------------------------------------------------------- à la ceinture : squat à la machine, mollets à la poulie
