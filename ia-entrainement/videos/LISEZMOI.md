@@ -36,6 +36,13 @@ Les 1 540 exercices sont décrits. Quarante ont leur formule à eux (`exos.py`, 
 - Allongé, le modèle inventait un autre homme : `corps_encre.reference(couche=±90)` lui montre le personnage déjà couché. Ce qu'il invente quand même (un tabouret, des taches) est effacé à l'assemblage (`sans_objet`, `sans_taches`).
 - `memes_gestes.tsv` : les exercices en double, qui prennent la vidéo de l'autre.
 
+## Comparé à SmartWorkout
+
+Le 31 décembre, les 532 vidéos ont été mises côte à côte avec la vidéo SmartWorkout du même exercice (la machine, la place des mains, l'exécution) : 318 bonnes, 25 petits défauts, 189 à refaire.
+
+- `comparaison-smartworkout.tsv` : chaque écart (D : le dessin, E : l'exécution, K : le matériel, M : les mains, s : petit défaut), et ce que montre SmartWorkout.
+- `a-redessiner.txt` : ceux qui ont été retirés de l'app en attendant leur nouvelle version ; elle montre leur vidéo SmartWorkout à la place, toute seule (`GestesEncre.geste` ne trouve plus de fichier). Une fois redessiné et jugé, un geste remis dans `GestesEncre` reprend sa place : l'enlever de cette liste.
+
 ## La ferme (Kaggle)
 
 `ferme/Videos_exercices_Askesis.ipynb` calcule tout sur les deux cartes graphiques gratuites de Kaggle (T4). Il lance `ferme/ferme.py`, pris dans ce dépôt : le modèle est coupé en deux (17 blocs sur une carte, 23 sur l'autre), trois vidéos s'y croisent. La liste est `ferme/ordre.txt`, faite par `ferme/faire_ordre.py` (les classiques, puis les plus courants ; `<nom> graine=5` pour un autre tirage, `<nom> v=3` pour refaire ce que l'ancienne version du calcul avait raté : la clé du fichier devient `<nom>-g5`, `<nom>-v3`) ; les exercices que l'app n'affiche plus — les 497 « retirés » — viennent après une ligne `#`, tout à la fin ; elle est relue chaque minute, et le programme repart quand il change dans le dépôt. Tout part au fur et à mesure sur Hugging Face, dans `<compte>/gestes` : `images/` (ce que le modèle a dessiné), `grandes/` (quatre fois plus grand), `poses/` (le geste demandé et sa caméra), `planches/`, `journal.txt`, `panne.txt`.
