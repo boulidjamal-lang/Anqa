@@ -173,7 +173,7 @@ def monter(nom):
 
 def monter_entier(cle):
     """Un exercice dessiné en entier par l'IA (bonhomme, mains, machine) : on détoure, on enlève ce qu'elle aurait inventé hors du croquis, on range."""
-    t0=time.time(); petites=np.load(f"{W}/prog/{cle}-images.npy"); croquis=np.load(f"{W}/prog/{cle}-croquis.npy"); N,h,l=petites.shape[:3]; nom=re.sub(r"(-[egv]\d+)+$","",cle); e=exos.EXOS[nom] if nom in exos.EXOS else famille(nom); v,poses,q=poses_fichier.lire(f"{W}/prog/poses/{cle}.npz",exos); z=np.load(f"{W}/prog/poses/{cle}.npz"); cadre=z["cadre"]; am=int(z["amorce"]) if "amorce" in z else 0; assert len(poses)==N      # am : les premières images, où le geste attend que le dessin se pose
+    t0=time.time(); petites=np.load(f"{W}/prog/{cle}-images.npy"); croquis=np.load(f"{W}/prog/{cle}-croquis.npy"); N,h,l=petites.shape[:3]; nom=re.sub(r"(-[egv]\d+)+$","",cle); nom in exos.EXOS or famille(nom); import croquis_scene; e=croquis_scene.regler(nom); v,poses,q=poses_fichier.lire(f"{W}/prog/poses/{cle}.npz",exos); z=np.load(f"{W}/prog/poses/{cle}.npz"); cadre=z["cadre"]; am=int(z["amorce"]) if "amorce" in z else 0; assert len(poses)==N      # am : les premières images, où le geste attend que le dessin se pose
     dossier=f"{W}/prog/grandes/{cle}"; os.makedirs(dossier,exist_ok=True); noms=[f"{dossier}/{i:02d}.png" for i in range(N)]
     if not all(os.path.exists(f) for f in noms): [cv2.imwrite(f,g[...,::-1],[cv2.IMWRITE_PNG_COMPRESSION,1]) for f,g in zip(noms,agrandir(petites))]
     petites,croquis,poses,noms=petites[am:],croquis[am:],poses[am:],noms[am:]; N-=am

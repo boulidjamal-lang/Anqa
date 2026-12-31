@@ -11,6 +11,7 @@ PIEDS_ = ("p", -.20, CH, .43); HAN = ("b", -.42, .06, .18, (.1, -.4, 1), (0, 0, 
 def TETE1(x): return ("b", .150, .005, .108, (.22, .22, .95), (0, -.3, -.8), (.85, -.22, -.12))
 def cote(a, g=False): return miroir(a) if g else a
 # ---------------------------------------------------------------- un seul haltère à deux mains : il pend sous les paumes
+PENDU_ = "Both palms are flat under the upper plate of the dumbbell, fingers around the handle: the dumbbell hangs straight down below his two hands."
 def M_pendu(r=.074):
     """L'haltère debout, son disque du haut posé sur les deux paumes : il pend toujours droit sous les mains."""
     def x(f, d, m, p, q, E): c = (p.prise[D][0] + p.prise[G][0]) / 2; T = f if m.cache(c + BAS * .10) else m; haltere((c - HAUT * .060, HAUT, GA, AVANT), T, T, r)
@@ -26,15 +27,15 @@ def g_deux_mains(K, assis_=False, **o):
             epa = nu + V(s * c.epaule, .03, 0); co = epa + unit(V(-s * .16, cs(co_a), sn(co_a))) * c.bras; w = unit(V(-s * .40, cs(f_a), sn(f_a))); po = co + w * c.avantbras; po[0] = s * .052; v = po - co; po = co + unit(v) * c.avantbras; n = unit(HAUT - (HAUT @ GA) * GA); L.append(("m", *po, tuple(unit(co - (epa + po) / 2)), (0, 1, 0), (-s * .75, 0, -.65)))
         return corps(c, tuple(b), t, PIEDS_ if assis_ else f_(.14), miroir(PIEDS_ if assis_ else f_(.14)), L[0], L[1], tt=4, ep=(.03, 0), mains="ouvertes")
     return g
-fx("Overhead Dumbbell Extension|Standing One Dumbbell French Press", g_deux_mains(((8, 232), (6, 372)), False), M_pendu(), -150, 5)
-fx("Seated Dumbbell French Press", g_deux_mains(((8, 232), (6, 372)), True), tout(M_banc(80), M_pendu()), -150, 5)
+fx("Overhead Dumbbell Extension|Standing One Dumbbell French Press", g_deux_mains(((8, 232), (6, 372)), False), M_pendu(), -150, 5, tenue=PENDU_)
+fx("Seated Dumbbell French Press", g_deux_mains(((8, 232), (6, 372)), True), tout(M_banc(80), M_pendu()), -150, 5, tenue=PENDU_)
 def g_pullover_haltere(pieds="sol"):
     def g(c, q):
         b = V(0, .555, 0); nu = b - AVANT * TR; th = mel(176, 88, q); u = V(0, sn(th), cs(th)); L = []
         for s in (-1, 1): epa = nu + V(s * c.epaule, .02, 0); w = epa + u * BR * .955; w[0] = s * .050; L.append(("m", *w, (s * .9, .45 * sn(th) + .1, .35), (0, 1, 0), (-s * .70, 0, -.70)))
         j = ("p", -.20, CH, .42) if pieds == "sol" else (90, 4, 88, 12); return corps(c, tuple(b), -90, j, miroir(j), L[0], L[1], tt=0, mains="ouvertes")
     return g
-fx("Dumbbell Pullover", g_pullover_haltere(), tout(M_banc(0), M_pendu()), -64, 12); fx("Dumbbell Pullover with Legs Raised", g_pullover_haltere("haut"), tout(M_banc(0), M_pendu()), -64, 12)
+fx("Dumbbell Pullover", g_pullover_haltere(), tout(M_banc(0), M_pendu()), -64, 12, tenue=PENDU_); fx("Dumbbell Pullover with Legs Raised", g_pullover_haltere("haut"), tout(M_banc(0), M_pendu()), -64, 12, tenue=PENDU_)
 fx("Dumbbell Seated Triceps Extension", [S((0, .50, 0), -2, PIEDS_, aD=(172, 6, 122, 0, 0), ep=(.03, 0)), S((0, .50, 0), -2, PIEDS_, aD=(174, 3, 6, 0, 0), ep=(.03, 0))], tout(M_banc(80), M_halteres()), -150, 5)
 # ---------------------------------------------------------------- hip thrust à la machine : le dossier bascule, un boudin sur les hanches, les pieds sur la plateforme
 def M_hip_machine(f, d, m, p, q, E):

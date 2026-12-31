@@ -5,9 +5,16 @@ import exos as X, materiel as mt, familles, poings; from exos import D, G, HAUT,
 from mouvement import DOIGTS
 TEINTES = dict(mt.TEINTES, cadre=(208, 206, 214), cadre2=(180, 177, 188))      # l'acier des machines bien à part du fond : l'IA garde ces couleurs, et le détourage les voit
 FOND = (242, 234, 219); PEAU = (253, 251, 247); POIL = (92, 62, 44)
+def regler(nom):
+    """Tout le corps et toute la machine dans l'image, comme SmartWorkout ; les poids libres gardent le gros plan du buste quand les jambes ne disent rien. Le cadre se mesure sur la scène."""
+    e = X.EXOS[nom]
+    if e.setdefault("reglage", 0): return e
+    import regles; e["reglage"] = 1; mt.SCENES.pop(nom, None)
+    if e.get("buste") and regles.ligne(None).get(e["id"], [""] * 6)[5] not in ("barre", "haltere", "kettlebell"): e.pop("buste")
+    return e
 def cadre(nom, pixels, c):
     """La caméra et le cadre de toute la scène. -> v, pt, prof, m, L, H, (x0, x1, y0, y1)"""
-    e = X.EXOS[nom]; v = X.Vue(e, c); x0, x1, y0, y1 = mt.SCENES[nom]; l, h = x1 - x0, y1 - y0; k = math.sqrt(pixels / (l * h)); L, H = max(16, round(l * k / 16) * 16), max(16, round(h * k / 16) * 16); m = min(L / l, H / h); ox, oy = (L - l * m) / 2, (H - h * m) / 2
+    e = regler(nom); v = X.Vue(e, c); x0, x1, y0, y1 = mt.SCENES[nom]; l, h = x1 - x0, y1 - y0; k = math.sqrt(pixels / (l * h)); L, H = max(16, round(l * k / 16) * 16), max(16, round(h * k / 16) * 16); m = min(L / l, H / h); ox, oy = (L - l * m) / 2, (H - h * m) / 2
     pt = lambda P: (lambda a: np.array([((a[0] - v.ox) / v.e - x0) * m + ox, (y1 - (v.oy - a[1]) / v.e) * m + oy]))(v.voir(P)[0]); return v, pt, lambda P: float(v.profondeur(P)[0]), m, L, H, (x0, x1, y0, y1)
 def main_ouverte(t, M):
     """Une main à plat, d'après ses 21 points."""

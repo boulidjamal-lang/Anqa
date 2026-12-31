@@ -221,10 +221,13 @@ def tirage_une_main(f, d, m, p, q, E):
 _RIEN = skia.Surface(8, 8)
 class Releve(Toile):
     """Une toile qui ne dessine rien : elle note les barres et les poignées, pour savoir ce que chaque main tient."""
-    def __init__(s): s.L = s.H = 8; s.m = 1.; s.t = TEINTES; s.e = 1.6; s.pt = lambda P: np.array([P[0], P[1]], float); s.prof = lambda P: float(P[2]); s.s = _RIEN; s.c = _RIEN.getCanvas(); s.tubes = []; s.couleurs = []
+    def __init__(s): s.L = s.H = 8; s.m = 1.; s.t = TEINTES; s.e = 1.6; s.pt = lambda P: np.array([P[0], P[1]], float); s.prof = lambda P: float(P[2]); s.s = _RIEN; s.c = _RIEN.getCanvas(); s.tubes = []; s.couleurs = []; s.coussins = []; s.cables = []; s.disques = []
     def tube(s, P, Q, r, c, reflet=True, bouts=True): s.tubes.append((np.array(P, float), np.array(Q, float), r)); s.couleurs.append(c)
-    def cable(s, *a, **k): pass
-    boite = coussin = disque = forme = cable
+    def cable(s, pts, *a, **k): s.cables.append([np.array(P, float) for P in pts])
+    def coussin(s, c, ax, ay, az, dim, *a, **k): s.coussins.append((np.array(c, float), [unit(np.array(x, float)) for x in (ax, ay, az)], dim))
+    def disque(s, c, axe, r, *a, **k): s.disques.append((np.array(c, float), r))
+    def boite(s, *a, **k): pass
+    forme = boite
 OLYMPIQUE = .675; MANCHON = 1.02      # une vraie barre : 1,31 m entre les deux premiers disques, des bouts qui dépassent (1,10 m ; un peu moins, pour le cadre)
 def vraie_barre(l, disques, demi):
     """Les disques à leur vraie place. Barre longue (grands disques) : 1,31 m entre eux. Petite barre : au moins 19 cm de barre nue entre chaque poing et son disque. l : la demi-distance des mains."""
@@ -317,8 +320,11 @@ def pompe(f, d, m, p, q, E): tapis(f, -.16, 1.52, .33)
 def planche(f, d, m, p, q, E): tapis(f, -.16, 1.68, .30)
 def crunch(f, d, m, p, q, E): tapis(f, -1.02, .60, .34)
 
+def avec_halteres(banc_):
+    """Le banc, et les deux haltères dans ses mains."""
+    return lambda f, d, m, p, q, E: (banc_(f, d, m, p, q, E), halteres(f, d, m, p, q, E))
 MATERIEL = {"curl-corde": curl_corde, "pousse-corde": pousse_corde, "nuque-corde": nuque_corde, "ecarte-poulie": ecarte_poulie, "rotation-basse": rotation_basse, "rotation-haute": rotation_haute,
-            "developpe-couche": developpe_couche, "developpe-incline": developpe_incline, "presse-pecs": presse_pecs, "presse-triceps": presse_triceps, "curl-pupitre": curl_pupitre,
+            "developpe-couche": avec_halteres(developpe_couche), "developpe-incline": avec_halteres(developpe_incline), "presse-pecs": presse_pecs, "presse-triceps": presse_triceps, "curl-pupitre": curl_pupitre,
             "retractions": barre_fixe, "tractions": barre_fixe, "rowing-t": rowing_t, "tirage-vertical": tirage_vertical, "tirage-une-main": tirage_une_main,
             "squat": squat, "developpe-barre": developpe_barre, "souleve-terre": souleve, "souleve-roumain": souleve, "rowing-barre": rowing_barre, "militaire": militaire, "curl-barre": curl_barre, "traction": traction, "dips": dips,
             "presse-cuisses": presse_cuisses, "hip-thrust": hip_thrust, "rowing-assis": rowing_assis, "developpe-epaules": developpe_epaules, "elevation-laterale": elevation, "curl-marteau": elevation, "kickback": kickback,
