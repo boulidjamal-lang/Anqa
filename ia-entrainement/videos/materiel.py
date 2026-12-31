@@ -126,6 +126,15 @@ def colonne(t, x, z, course=0., avant=1, haut=2.12, l=.21, pile=(.30, 1.12)):
     t.tube(o + HAUT * (pile[1] + course), o + HAUT * (haut - .03), .009, t.t["acier"], bouts=False)
     for s in (-1, 1): t.tube(o + X * l * s + HAUT * .0, o + X * l * s + HAUT * haut, .027, c, bouts=False)
     t.tube(o - X * (l + .02) + HAUT * haut, o + X * (l + .02) + HAUT * haut, .030, c)
+def colonne_cote(t, P, course=0., haut=2.12, l=.17, pile=(.30, 1.06)):
+    """La colonne d'une poulie placée sur le côté : ses deux montants l'un derrière l'autre, la pile de poids entre eux."""
+    s = 1 if P[0] > 0 else -1; o = V(P[0] + .080 * s, 0, P[2]); c, c2 = t.t["cadre"], t.t["cadre2"]; n = 9; h = (pile[1] - pile[0]) / n; course = min(course, max(.02, haut - .10 - pile[1]))
+    def plaques():
+        for k in range(n): t.boite(o + HAUT * (pile[0] + h * (k + .5) + (course if k >= n - 4 else 0.)), AVANT, HAUT, GA, (l * .64, h * .44, .052), t.t["poids"])
+        t.tube(o + HAUT * (pile[1] + course), o + HAUT * (haut - .03), .009, t.t["acier"], bouts=False)
+    t.tube(o - AVANT * (l + .07) + HAUT * .03, o + AVANT * (l + .07) + HAUT * .03, .030, c2); M = [(o + AVANT * l * k, (lambda k: lambda: t.tube(o + AVANT * l * k, o + AVANT * l * k + HAUT * haut, .027, c, bouts=False))(k)) for k in (-1, 1)]
+    for _, f in sorted([(t.prof(x + HAUT), f) for x, f in M] + [(t.prof(o + HAUT), plaques)], key=lambda z: z[0]): f()
+    t.tube(o - AVANT * (l + .02) + HAUT * haut, o + AVANT * (l + .02) + HAUT * haut, .030, c); t.tube(V(o[0], P[1], P[2]), V(*P), .018, c2)
 def poulie(t, P, axe=GA, r=.052):
     t.disque(P, axe, r, .024, t.t["cadre2"]); 
 def corde(t, prises, vers_, sens, longueur=.25):
@@ -153,7 +162,7 @@ def nuque_corde(f, d, m, p, q, E):
     P0 = V(0, .42, -.64); K = corde(m, p.prise, P0, 1, .27); c = _course(P0, K, E, "c"); colonne(f, 0, -.88, c); poulie(f, P0); m.cable([K, P0])
 def ecarte_poulie(f, d, m, p, q, E):
     for i, s in ((D, -1), (G, 1)):
-        P0 = V(s * .84, .52, -.30); K = etrier(m, p.prise[i], P0); c = _course(P0, K, E, i); f.tube(V(s * .90, 0, -.36), V(s * .90, 2.12, -.36), .036, f.t["cadre"], bouts=False); poulie(f, P0, AVANT); m.cable([K, P0])
+        P0 = V(s * .84, .52, -.30); K = etrier(m, p.prise[i], P0); c = _course(P0, K, E, i); colonne_cote(f, P0, c); poulie(f, P0, AVANT); m.cable([K, P0])
 def rotation_basse(f, d, m, p, q, E):
     P0 = V(.64, 1.10, .16); K = etrier(f, p.prise[D], P0); c = _course(P0, K, E, "c"); 
     for x in (.74, 1.00): f.tube(V(x, 0, .10), V(x, 2.12, .10), .028, f.t["cadre"], bouts=False)
@@ -262,7 +271,11 @@ def tapis(f, z0, z1, l=.36): f.boite(V(0, .010, (z0 + z1) / 2), GA, AVANT, HAUT,
 
 # ---------------------------------------------------------------- les 24 grands classiques
 def squat(f, d, m, p, q, E): barre_libre(p, E, f, f, m)
-def developpe_barre(f, d, m, p, q, E): developpe_couche(f, d, m, p, q, E); barre_libre(p, E, f, m, d, ((.560, .135), (.604, .135)), .70)
+def chandelles(f, i=0., x=.47):
+    """Les deux montants d'un banc de développé, avec leurs crochets : la barre s'y repose entre deux séries. i : l'inclinaison du banc."""
+    z, y = (-.80, 1.30) if i > 5 else (-.92, .90) if i < 0 else (-.80, 1.00); f.tube(V(-x, .035, z), V(x, .035, z), .028, f.t["cadre2"]); f.tube(V(0, .09, -.56), V(0, .045, z), .024, f.t["cadre2"])
+    for s in sorted((-1, 1), key=lambda s: f.prof(V(s * x, 1, z))): f.tube(V(s * x, 0, z), V(s * x, y + .20, z), .028, f.t["cadre"]); f.tube(V(s * x, y, z), V(s * x, y, z + .090), .015, f.t["cadre2"]); f.tube(V(s * x, y, z + .090), V(s * x, y + .050, z + .098), .012, f.t["cadre2"])
+def developpe_barre(f, d, m, p, q, E): chandelles(f); developpe_couche(f, d, m, p, q, E); barre_libre(p, E, f, m, d, ((.560, .135), (.604, .135)), .70)
 def souleve(f, d, m, p, q, E): barre_libre(p, E, f, f, m, ((.530, .205), (.576, .205)), .68)
 def rowing_barre(f, d, m, p, q, E): barre_libre(p, E, f, f, m, ((.540, .165), (.584, .165)), .68)
 def militaire(f, d, m, p, q, E): barre_libre(p, E, m, m, d, ((.545, .165), (.588, .165)), .68)

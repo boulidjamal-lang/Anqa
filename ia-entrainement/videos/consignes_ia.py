@@ -1,9 +1,15 @@
 # La consigne écrite donnée au modèle pour chaque exercice, en anglais (sa langue) : ce que le croquis montre, dit en mots précis. Tout est mesuré sur le geste
 # (exos.py, familles*.py) : la position, la prise, la largeur des mains, les angles du début et de la fin, ce que la main tient. usage : consignes_ia.py [id]…
 import sys, math, re, numpy as np
-import regles, exos as X, materiel as mt; from exos import HAUT, AVANT, GA, D, G, unit; from familles import _corps
+import regles, exos as X, materiel as mt, muscles_croquis as mc; from exos import HAUT, AVANT, GA, D, G, unit; from familles import _corps, MUSCLES as MUSCLES_BIB
 MUSCLE = dict(chest="chest", deltoids="shoulders", triceps="triceps", biceps="biceps", forearm="forearms", trapezius="trapezius", abs="abs", quadriceps="thighs", hamstring="hamstrings", gluteal="glutes", calves="calves", adductors="inner thighs", obliques="obliques", tibialis="shins", omoplate="shoulder blades")
 MUSCLE["upper-back"] = "back"; MUSCLE["lower-back"] = "lower back"
+# ce que la mesure des coudes, des genoux et des hanches ne dit pas : le mouvement en une phrase
+GESTES = [(re.compile(m), t) for m, t in (
+    (r"hip abduction|side leg lift|lateral leg raise|clamshell", "one leg lifts out to the side, the rest of his body still"), (r"hip adduction", "one straight leg crosses in front of the other, the rest of his body still"),
+    (r"(cable|standing|band|machine).*(hip extension|glute kickback|kickback glute)|donkey kick|glute kickback", "one leg pushes back behind him, the rest of his body still"), (r"shrug(?!.*(inverted|dip))", "his shoulders rise straight up toward his ears, his arms stay long"),
+    (r"wrist (curl|flexion)|wrist dumbbell|forearm curl|finger curl", "only his hands move, bending at the wrist, his forearms stay still"), (r"external rotation|internal rotation", "his forearm swings around his elbow, the elbow stays against his side"),
+    (r"woodchop|russian twist|landmine twist|trunk rotation|cable twist|torso rotation", "his torso turns from one side to the other, his hips stay still"), (r"side bend", "his torso bends to the side and comes back up"), (r"neck", "only his head and neck move"))]
 def angle(a, b, c): u, v = unit(a - b), unit(c - b); return math.degrees(math.acos(max(-1., min(1., float(u @ v)))))
 def coudes(p): return [angle(p.J[2 + 3 * i], p.J[3 + 3 * i], p.J[4 + 3 * i]) for i in (D, G)]
 def genoux(p): return [angle(p.J[8 + 3 * i], p.J[9 + 3 * i], p.J[10 + 3 * i]) for i in (D, G)]
@@ -152,13 +158,13 @@ MACHINES = [      # les machines des salles, pièce par pièce
  (r"elliptical", "an elliptical trainer: two foot pedals gliding on arms and two moving handles"), (r"rowing", "an indoor rower: a sliding seat on a long rail, foot plates, a flywheel and a handle on a chain"), (r"ski", "a ski ergometer: a tall upright column with two handles on cords"), (r"stair", "a stair climber: a short flight of moving steps with side rails"), (r"sled", "a steel prowler sled loaded with round plates, with two vertical push poles"),
 ]
 POIDS_NOM = dict(barre="barbell", haltere="dumbbell")
-def materiel(l, n, T=None, r=None):
+def materiel(l, n, T=None, r=None, p=None):
     e = l[5]; seul = T is not None and sum(x is not None for x in T) == 1; main_ = "" if not seul else " in his right hand" if T[D] is not None else " in his left hand"
     if e == "machine" or "smith" in n: return next((t for m, t in MACHINES if re.search(m, n)), f"the gym machine for this exercise, with its steel frame, pads, levers and weights ({n})")
     if e == "barre": return "an EZ curl bar loaded with round dark plates" if re.search(r"\bez\b", n) else "a T-bar row machine: a long loaded steel lever pivoting on the floor behind him, a wide handle and a foot platform" if "t-bar" in n and "land" not in n else "a landmine: a long barbell with one end anchored in a steel pivot on the floor, and round dark plates near the other end, the one he holds" if "landmine" in n else "a hexagonal trap bar loaded with round dark plates, he stands inside it" if "trap bar" in n else "a long straight Olympic barbell, about two meters, perfectly rigid, with large round dark plates near both ends"
     if e == "haltere": return f"one dumbbell{main_}" if seul or r is not None and 0 < len(r.disques) <= 4 or re.search(r"one[- ]arm|single|goblet|kroc|overhead dumbbell|pullover|one dumbbell|french press|good morning|side lunge|side bend|sit up|russian", n) else "two dumbbells, one in each hand"
     if e == "poulie":
-        k = {tuple(np.round(c[-1], 1)) for c in (r.cables if r else [])}; u = "the rope" if "rope" in n else "the handle"
+        k = {tuple(np.round(c[-1], 1)) for c in (r.cables if r else [])}; u = "a padded strap around his ankle" if p is not None and any(np.linalg.norm(c[0] - p.J[10 + 3 * i]) < .13 for c in (r.cables if r else []) for i in (D, G)) else "the rope" if "rope" in n else "the handle"
         return "two cable columns, one on each side: tall steel posts with a pulley each, and two taut cables that run straight to his hands" if len(k) > 1 else f"a cable machine: a tall steel column with a weight stack, a pulley and one taut cable that runs straight from the pulley to {u}"
     if e == "kettlebell": return f"one kettlebell{main_}" if seul or re.search("one|single|goblet|swing|halo", n) else "two kettlebells"
     if e == "elastique": return "a resistance band"
@@ -168,23 +174,26 @@ def consigne(id_):
     if k not in X.EXOS: r = regles.charger({k}); assert not r, k
     import croquis_scene; croquis_scene.regler(k)      # le même geste que le croquis, mains libres ouvertes
     e = dict(X.EXOS[k], mat=mt.MATERIEL[k]); l = regles.ligne(id_); n = l[2].lower(); c = _corps(); p0, p1 = e["geste"](c, 0.), e["geste"](c, 1.); pm = e["geste"](c, .5)
-    mu = [MUSCLE.get(m, m) for m in e["muscles"]]; so = getattr(p0, "souples", (False, False)); pl = [a and not b for a, b in zip(getattr(p0, "plates", (False, False)), so)]; T = tenu(e, p0); r = mt.Releve(); e["mat"](r, r, r, p0, 0., {"pres": 0}); M = materiel(l, n, T if not (pl[D] or pl[G]) else None, r); v = e["tour"]; vue = "seen from behind" if abs(v) > 135 else "seen from the side and slightly from behind" if abs(v) > 95 else "seen from the side" if abs(v) > 70 else "seen from the front at an angle"
-    L = ["Hand-drawn ink comic illustration: bold clean black outlines, white body with fine ink hatching" + (f", {' and '.join(mu)} filled in coral orange" if mu else "") + ", plain empty cream background.", f"The same athletic bearded man with short brown hair, shirtless and barefoot, {vue}, performs the exercise: {l[2]}.", f"He is {position(p0, appuis(p0, r), n)}."]
+    mu = mc.tous(e, l, MUSCLES_BIB); forts, doux = ([MUSCLE.get(m, m) for m, v in mu.items() if bool(v) == f] for f in (True, False)); so = getattr(p0, "souples", (False, False)); pl = [a and not b for a, b in zip(getattr(p0, "plates", (False, False)), so)]; T = tenu(e, p0); r = mt.Releve(); e["mat"](r, r, r, p0, 0., {"pres": 0}); mo = getattr(p0, "montant", None); M = materiel(l, n, T if not (pl[D] or pl[G]) and mo is None else None, r, p0); v = e["tour"]; vue = "seen from behind" if abs(v) > 135 else "seen from the side and slightly from behind" if abs(v) > 95 else "seen from the side" if abs(v) > 70 else "seen from the front at an angle"
+    L = ["Hand-drawn ink comic illustration: bold clean black outlines, white body with fine ink hatching" + (f", {' and '.join(forts)} filled in flat coral orange" if forts else "") + (f", {' and '.join(doux)} in pale coral" if doux else "") + ", plain empty cream background.", f"The same athletic bearded man with short brown hair, shirtless and barefoot, {vue}, performs the exercise: {l[2]}.", f"He is {position(p0, appuis(p0, r), n)}."]
+    if l[5] == "barre" and re.search(r"bench press|larsen|spoto|with chains", n) and not re.search(r"floor|smith|pin ", n) and M: M += ", and a flat or inclined bench with two steel rack uprights standing behind his head"
     if M: L.append(f"He uses {M}. The equipment is complete, solid, drawn in the same ink style, and stays in contact with him.")
-    ec = float(np.linalg.norm(p0.prise[D][0] - p0.prise[G][0])); act = [i for i in (D, G) if not pl[i] and (T[i] is not None)]
+    ec = float(np.linalg.norm(p0.prise[D][0] - p0.prise[G][0])); act = [i for i in (D, G) if not pl[i] and T[i] is not None and i != mo]
     if e.get("tenue"): L.append(e["tenue"])
     elif len(act) == 2:
         o = OUTIL.get(l[5], "the handle"); o = "the rope" if "rope" in n else "the steel bar" if l[5] == "poulie" and "bar" in n else o
         L.append(f"Both hands are fully closed around {o}: four fingers wrapped over it, the thumb locked around the other side, {o} passing through each fist and visible on both sides of it; {prise(p0)}, hands {'close together' if ec < .22 else 'shoulder-width apart' if ec < .62 else 'wide apart'}.")
     elif len(act) == 1: L.append(f"His {'right' if act[0] == D else 'left'} hand is fully closed around {OUTIL.get(l[5], 'the handle')}: four fingers wrapped over it, the thumb locked around the other side.")
-    elif not (pl[D] or pl[G]): L.append(libres(p0, so))
-    if len(act) == 1 and so[1 - act[0]] and not e.get("aussi") and not e.get("tenue"): L.append(f"His other hand is empty, open and relaxed, {ou(p0, 1 - act[0])}.")
+    elif not (pl[D] or pl[G]) and mo is None: L.append(libres(p0, so))
+    if mo is not None: L.append(f"His {'right' if mo == D else 'left'} hand holds the steel upright of the machine for support." + ("" if act else " His other hand rests on his hip."))
+    if len(act) == 1 and so[1 - act[0]] and mo is None and not e.get("aussi") and not e.get("tenue"): L.append(f"His other hand is empty, open and relaxed, {ou(p0, 1 - act[0])}.")
     if e.get("aussi"): L.append(e["aussi"])
     if (pl[D] or pl[G]) and not e.get("tenue"): L.append(("Both hands are" if pl[D] and pl[G] else f"His {'right' if pl[D] else 'left'} hand is") + " open and flat, fingers spread, pressing on the surface.")
     A = [np.array([f(p0), f(pm), f(p1)]) for f in (coudes, genoux, hanches)]; dire = []
     for nom, a, (droit, seuil) in zip(("elbows", "knees", "hips"), A, ((158, 18), (160, 12), (160, 14))):
-        j = int(np.abs(a[2] - a[0]).argmax()); x, y = float(a[0, j]), float(a[2, j])
+        j = int(np.abs(a[2] - a[0]).argmax()) if nom != "elbows" or mo is None else 1 - mo; x, y = float(a[0, j]), float(a[2, j])
         if abs(y - x) > seuil: f = lambda z: "straight" if z > droit else f"bent at about {round(z / 5) * 5} degrees"; dire.append((f"{nom} go" if abs(a[2, 1 - j] - a[0, 1 - j]) > .35 * abs(y - x) else f"his {'right' if j == D else 'left'} {nom[:-1]} goes") + f" from {f(x)} to {f(y)}")
+    g_ = next((t for m, t in GESTES if m.search(n)), None); g_ and dire.append(g_)
     if monte(p0, p1): dire.append("his heels go from low to high, up on the balls of his feet")
     fixes = act and all(np.linalg.norm(p1.prise[i][0] - p0.prise[i][0]) < .06 for i in act); dy = float((p1.J[1] - p0.J[1])[1])
     if fixes and abs(dy) > .12: dire.append(f"his hands stay in place while his whole body goes {'up' if dy > 0 else 'down'}")

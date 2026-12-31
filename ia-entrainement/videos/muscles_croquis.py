@@ -32,13 +32,15 @@ def _boule(t, o, r, k, large, col, sauf=None):
     """Une calotte de ± `large` degrés autour de la direction k."""
     k = unit(k); g = unit(np.cross(k, [.31, .52, .79])); h = np.cross(k, g); f = lambda n: (o + n * r, n)
     _peau(t, [[f(unit(k * math.cos(a) + (g * math.cos(w) + h * math.sin(w)) * math.sin(a))) for w in np.linspace(0, 2 * math.pi, 25)] for a in np.linspace(.03, math.radians(large), 9)], col)
+MEMES = ({"upper-back", "omoplate", "lower-back", "trapezius"}, {"calves", "tibialis"})      # une même région de la bibliothèque : la partie choisie par la règle est la bonne
+FORTS = {"quadriceps", "chest", "gluteal"}      # ceux qui restent forts à côté du principal quand la règle les a choisis : les cuisses d'un soulevé de terre vu de face
 def tous(e, l, noms):
     """Les muscles du croquis : le principal de la bibliothèque toujours, même quand le personnage de référence, vu de l'autre côté, ne peut pas le montrer. l : sa ligne ; noms : bibliothèque -> dessin."""
     mu = dict(e["muscles"]); p = noms.get(l[3]) if len(l) > 4 else None
-    if p and mu and mu.get(p) != 1: mu = {p: 1, **{m: 0 for m in mu if m != p}}
-    return mu or ({p: 1} if p and l[3] not in ("cardio", "") else {})
+    if p and mu.get(p) != 1 and not any(v == 1 and {m, p} <= g for m, v in mu.items() for g in MEMES): mu = {p: 1, **{m: v if m in FORTS and not e.get("auto") else 0 for m, v in mu.items() if m != p}}
+    return mu
 def _fesse(t, p, i, col):
-    X = p.lat * (-1 if i == D else 1); ha, ge = p.J[8 + 3 * i], p.J[9 + 3 * i]; u = unit(ge - ha); dr = _tourner(-p.dos, u, p.dev); _boule(t, ha + X * .004, .101, -p.dev * .8 - unit(_perp(dr, u)) * .5 + X * .25, 84, col)
+    X = p.lat * (-1 if i == D else 1); ha, ge = p.J[8 + 3 * i], p.J[9 + 3 * i]; u = unit(ge - ha); dr = _tourner(-p.dos, u, p.dev); f = unit(_perp(dr, u)); _boule(t, ha + X * .004, .101, -p.dev * .8 - f * .5 + X * .25, 84, col); _boule(t, ha + X * .006 + p.dos * .015, .100, X * .86 - p.dev * .34 + p.dos * .36, 46, col)      # le grand fessier derrière, le moyen sur le côté de la hanche
 def _epaule(t, p, i, col):
     X = p.lat * (-1 if i == D else 1); u = unit(p.J[3 + 3 * i] - p.J[2 + 3 * i]); _boule(t, p.J[2 + 3 * i] + u * .012, .0625, X * .8 + p.dos * .35 + u * .25, 88, col)
 def taches(t, p, mu, ou, i=None):

@@ -609,7 +609,14 @@ revu("Dumbbell Lying Supination", [COTE_((0, -4, 90, -62, 0), y=.655), COTE_((0,
 # ---- couché à plat ventre, les bras devant : vu d'un peu plus de face et de haut, l'image est moins étirée
 for no_, a_, z_ in (("Dumbbell Lying Pronation", 100, 8), ("One-Arm Dumbbell Supination", 8, 100)): revu(no_, PRON(a_, z_), tout(M_support("tapis", z0=-1.02, z1=1.28, l=.36), M_halteres()), -112, 17)      # vu de dos : de face, le modèle le dessine sur le dos
 BOS = lambda r, tl: Z(r, pied(.52, .17), aD=("b", -.02, .155, .055, (-.8, -.5, .5), (0, .3, -1), (.9, .2, 0)), y=.315, tl=tl, tt=20); revu("Bosu Ball Cable Crunch With Side Bends", [BOS(-6, 0), BOS(30, 0), BOS(30, -20)], tout(M_bosu(), M_poulie((0, .30, -1.45), "corde")), -58, 12)
-revu("One-Arm Dumbbell Incline Lateral Raise", [COTE_((4, 0, 6, 0, 0), 32, .67, -.16), COTE_((0, 80, 6, 0, 0), 32, .67, -.16)], tout(M_banc_ventre(32), M_HG), -62, 6, vue="face")
+def M_banc_cote(incl=32.):
+    """Un banc incliné sous une personne couchée sur le côté : le coussin va de la hanche à l'épaule, les pieds sont au sol."""
+    def x(f, d, m, p, q, E):
+        dos, dev = _buste(90 - incl); b = (p.J[8] + p.J[11]) / 2; c = b + dos * .27 + dev * .222; f.coussin(c, GA, dos, dev, (.150, .40, .036)); ce = b + dos * .30 + dev * .27; z0, z1 = ce[2] - .40, ce[2] + .34
+        f.tube(V(0, .05, ce[2] - .02), ce, .028, f.t["cadre"]); f.tube(V(0, .05, z1), b + dos * .06 + dev * .26, .024, f.t["cadre"]); f.tube(V(0, .05, z0), V(0, .05, z1), .028, f.t["cadre2"]); [f.tube(V(-.24, .04, z), V(.24, .04, z), .026, f.t["cadre2"]) for z in (z0, z1)]
+    return x
+TIENT_ = (64, -6, 62, 0, 0)      # l'autre bras passe devant le banc et le tient
+revu("One-Arm Dumbbell Incline Lateral Raise", [COTE_((4, 0, 6, 0, 0), 32, .565, -.16, aD=TIENT_), COTE_((0, 80, 6, 0, 0), 32, .565, -.16, aD=TIENT_)], tout(M_banc_cote(32), M_HG), -62, 8, vue="face"); revu("Incline Powell Raise", [COTE_((74, -34, 5, 0, 0), 32, .565, -.16, aD=TIENT_), COTE_((86, 62, 5, 0, 0), 32, .565, -.16, aD=TIENT_)], tout(M_banc_cote(32), M_HG), -62, 8, vue="face")
 def _appui_penche(l, n):
     """Penché, la main libre posée sur un banc devant."""
     import regles; m = next(x for x in regles.ligne(None).values() if x[2].strip().lower() == "one-arm rear delt fly" or x[2].strip().lower() == "bent over dumbbell lateral raise"); g, t, tour, pl, k = regles.decrire(m)

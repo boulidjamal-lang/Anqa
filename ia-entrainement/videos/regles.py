@@ -23,8 +23,11 @@ def regle_de(l):
     """Le rang de la règle qui décrit cette ligne."""
     n = l[2].lower(); return next((k for k, (motif, mus, eq, f) in enumerate(R) if motif.search(n) and (mus is None or l[3] in mus) and (eq is None or l[5] in eq) and (lambda r: r is not None and r[0] is not None)(f(l, n))), len(R))
 # les angles (tour, plongee) corrigés après avoir vu la vidéo : le muscle qui travaille ne se voyait pas (« face » en troisième : ne pas passer derrière, le dossier cacherait tout)
-ANGLES = {"e108": (-106, 8), "e313": (-106, 8), "e103": (24, 9, "face"), "sw-abduction-de-la-hanche-assis": (24, 9, "face"), "sw-roulement-des-fessiers": (-118, 11), **{i: (118, 24) for i in ("sw-coquilles-avec-bande-elastique-en-position-allongee", "sw-coquille-en-decubitus-lateral", "e1009", "e1032", "e1033")},
-          "sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc": (-142, 20)}
+ANGLES = {**{i: (-60, 8, "face") for i in ("e108", "e313")}, **{i: (60, 8, "face") for i in ("e103", "sw-abduction-de-la-hanche-assis", "e238", "sw-adduction-des-hanches-assis", "e397", "e398")}, "sw-roulement-des-fessiers": (-118, 11), **{i: (118, 24) for i in ("sw-coquilles-avec-bande-elastique-en-position-allongee", "sw-coquille-en-decubitus-lateral", "e1009", "e1032", "e1033")},
+          "sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc": (-142, 20),
+          "e255": (-68, 7, "face"), "sw-extension-des-mollets-a-la-machine-a-squat-hack": (-84, 6, "face"), "sw-curl-des-biceps-a-la-poulie-en-position-allongee": (-118, 14, "face"), "sw-pression-debout-circulaire": (20, 5, "face"),
+          "sw-curl-biceps-unilateral-a-la-cable": (-34, 4, "face"), "sw-extension-des-triceps-a-la-poulie-croisee": (150, 4), **{i: (72, 4, "face") for i in ("sw-extension-des-triceps-a-un-bras-a-la-poulie", "sw-extension-triceps-unilaterale-en-prise-inversee-a-la-poulie")},
+          "e1085": (-104, 6), "sw-extension-du-dos-avec-haltere": (-126, 8), "sw-rotation-du-tronc-a-la-machine-assise": (-34, 6, "face")}
 def charger(ids=None, sauf=()):
     """Inscrit les exercices de la bibliothèque qu'une règle sait décrire. -> ceux qui restent"""
     reste = []; deja = {e["id"] for e in EXOS.values()}

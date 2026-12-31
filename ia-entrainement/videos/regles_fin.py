@@ -102,12 +102,22 @@ def M_marteau(i=D, r=.066):
 def buste_releve(p, deg):
     """Le buste seul tourne autour du bassin : couché sur le côté, il s'appuie sur son coude, les jambes restent au sol."""
     k = tourner(p, GA, deg, (p.J[8] + p.J[11]) / 2); k.J[[8, 9, 10, 11, 12, 13, 18, 19]] = p.J[[8, 9, 10, 11, 12, 13, 18, 19]]; return k
+def pose_main(geste, i, w, pole, n, a):
+    """Une main posée à un endroit précis (repère du sol) : w le poignet, n la paume, a les doigts."""
+    def h(c, q):
+        p = geste(c, q); s = -1 if i == D else 1; ep = p.J[2 + 3 * i]; po = V(*w); v = po - ep; l = float(np.linalg.norm(v)); m = (c.bras + c.avantbras) * .998; po = ep + v / l * m if l > m else po
+        a_ = unit(V(*a)); n_ = V(*n); n_ = unit(n_ - (n_ @ a_) * a_); t_ = -s * np.cross(a_, n_); p.J[3 + 3 * i] = X_.deux_os(ep, po, c.bras, c.avantbras, V(*pole)); p.J[4 + 3 * i] = po; p.prise[i] = (po + c.k * (a_ * .076 + n_ * .030), t_, a_, n_); p.M[i] = X_.poing(po, a_, n_, t_, c.k); return p
+    return h
 def g_tourne_poignet(m0, m1):
-    """Couché sur le côté au sol, la tête sur la main ; le coude collé au flanc, l'avant-bras devant, et la main tourne."""
-    def g(c, q): return buste_releve(corps(c, (0, .165, 0), -90, (14, -1, 26, 20), (26, -7, 42, 20), (160, 15, 118, 10, 0), (-6, 4, 88, 6, mel(m0, m1, q)), roule=-90, tt=6), 13)
-    return g
+    """Couché sur le côté au sol, appuyé sur un coude, la tête dans la main ; l'autre coude collé au flanc, l'avant-bras devant, et la main tourne."""
+    def g(c, q): return buste_releve(corps(c, (0, .165, 0), -90, (14, -1, 26, 20), (26, -7, 42, 20), (160, 15, 118, 10, 0), (-6, 4, 88, 6, mel(m0, m1, q)), roule=-90, tt=2), RELEVE)
+    def h(c, q):      # l'arrière de la tête dans la paume, le coude au sol
+        T = np.array(g(c, q).tete); n = unit(V(-.66, .40, .64)); a = unit(V(-.10, .86, -.50)); return pose_main(g, D, T - n * .140 - a * .070, (-.25, -.85, -.50), n, a)(c, q)
+    return h
+RELEVE = 22      # le coude juste au sol
 TAPIS_C = M_support("tapis", z0=-1.05, z1=1.0, l=.40)
-fx("Dumbbell Lying Pronation", g_tourne_poignet(80, -45), tout(TAPIS_C, M_marteau(G)), 96, 22, vue="face"); fx("Dumbbell Lying Supination", g_tourne_poignet(-60, 70), tout(TAPIS_C, M_marteau(G)), 96, 22, vue="face")
+TETE_MAIN = "His head rests in his right palm, right elbow on the floor. His left elbow stays against his side; only the wrist turns, rolling the dumbbell over."
+fx("Dumbbell Lying Pronation", g_tourne_poignet(80, -45), tout(TAPIS_C, M_marteau(G)), 74, 20, vue="face", aussi=TETE_MAIN); fx("Dumbbell Lying Supination", g_tourne_poignet(-60, 70), tout(TAPIS_C, M_marteau(G)), 74, 20, vue="face", aussi=TETE_MAIN)
 def g_supination_banc(m0, m1):
     """À genoux derrière un banc, penché dessus : l'avant-bras posé en travers, la main tourne ; l'autre main tient l'avant-bras."""
     def g(c, q):
@@ -238,7 +248,7 @@ KAT = lambda h, a, x, po, pa, do: S((0, H0, 0), 2, f_(.13, .06), f_(-.13, -.10, 
 def M_croise(P, y0=None):
     """Deux câbles qui se croisent : la main droite tient celui de gauche, et l'inverse."""
     def x(f, d, m, p, q, E):
-        for i in (D, G): Pi = V(*P[i]); T = f if p.prise[i][0][2] < p.J[1][2] + .02 and P[i][2] < 0 else m; K = etrier(m, p.prise[i], Pi); c = _course(Pi, K, E, i); T.cable([K, Pi]); f.tube(V(Pi[0] + .07 * np.sign(Pi[0]), 0, Pi[2]), V(Pi[0] + .07 * np.sign(Pi[0]), 2.12, Pi[2]), .036, f.t["cadre"], bouts=False); poulie(f, Pi, AVANT)
+        for i in (D, G): Pi = V(*P[i]); T = f if p.prise[i][0][2] < p.J[1][2] + .02 and P[i][2] < 0 else m; K = etrier(m, p.prise[i], Pi); c = _course(Pi, K, E, i); T.cable([K, Pi]); mt.colonne_cote(f, Pi, c); poulie(f, Pi, AVANT)
     return x
 fx("Katana Triceps Extension", [KAT(.120, -.075, .115, (.55, .15, 1), (0, 1, 0), (0, -.35, -1)), KAT(.46, -.03, .46, (-.2, -.2, 1), (0, 1, 0), None)], M_croise(PX), 14, 4)
 fx("Lying Cross Lateral Cable Fly", [Z(0, pied(.44), aD=("b", .02, .50, -.14, (0, .2, 1), (-.8, 0, -.2)), tt=4), Z(0, pied(.44), aD=("b", .02, .055, c_.epaule + BR * .985, (0, 1, 0), (0, 0, 1)), tt=4)], tout(M_support("tapis", z0=-1.0, z1=.62, l=.40), M_croise([(1.12, .16, -.50), (-1.12, .16, -.50)])), -22, 26)
@@ -246,10 +256,20 @@ def g_press_around(c, q):
     """Un bras pousse devant et en travers du corps, l'autre main posée sur la poitrine."""
     r = mel(24, -14, q); return corps(c, (0, .845, .02), 8, ("p", -.12, CH + .03, -.42, (-.1, 0, 1), (-.12, -.62, .75)), ("p", .11, CH, .30, (.1, 0, 1)), ("b", mel(-.085, -.03, q), mel(.14, BR * .97, q), mel(.33, -.10, q), (-.5, -.2, .9), (-.2, 0, -1) if q < 2 else None, None), ("b", -.13, .125, -.02, (-.6, .3, .9), (0, -1, 0), (.25, 0, -1)), vr=r * .9)
 fx("Cable Press Around", g_press_around, M_poulie((-.42, 1.32, -1.05), "etrier", une=D), 40, 5)
+def _slerp(u, v, q):
+    u, v = unit(np.array(u, float)), unit(np.array(v, float)); a = math.acos(max(-1., min(1., float(u @ v)))); return unit((u * math.sin(a * (1 - q)) + v * math.sin(a * q)) / math.sin(a))
 def g_triceps_travers(c, q):
-    """Le bras tenu à l'horizontale devant l'épaule ; l'avant-bras s'ouvre sur le côté jusqu'à être tendu."""
-    u = unit(V(.62, -.02, .78)); a = mel(-150, 0, q); w = unit(V(.78, 0, -.62)); v = unit(u * cs(a) + w * -sn(a) * -1 + HAUT * .10 * sn(-a)); n = unit(np.cross(v, HAUT)); return corps(c, (0, H0, 0), 0, f_(.14), f_(-.14, g=(.15, 0, 1)), HAN, ("s", u, v, n, v))
-fx("One-Arm Cable Cross Body Triceps Extension", g_triceps_travers, M_poulie((-1.25, 1.50, .30), "etrier", une=G), 18, 5, buste=True)
+    """Le bras droit à l'horizontale en travers de la poitrine, l'autre main sous le coude ; l'avant-bras plié vers la joue se tend du côté opposé."""
+    b = V(0, H0, 0); ep = b + HAUT * TR - GA * c.epaule; u = unit(V(.52, -.06, .84)); co = ep + u * c.bras; v = _slerp((.46, .62, -.52), (.86, .06, .50), q); w = co + v * c.avantbras; pole = tuple(unit(co - (ep + w) / 2) if q < .97 else V(-.3, -1, .3))
+    return corps(c, tuple(b), 0, f_(.15, .06), f_(-.15, -.04, g=(.15, 0, 1)), ("m", *w, pole, tuple(V(.25, -.35, -.9) * (1 - q) + V(0, -1, 0) * q)), ("m", *(co + V(.085, -.075, -.045)), (.6, -1, .1), (0, 1, .05), (-1, -.05, .35)), cou=.4)
+fx("One-Arm Cable Cross Body Triceps Extension", g_triceps_travers, M_poulie((-1.02, 1.64, -.12), "etrier", une=D), 26, 5, vue="face", aussi="His left hand supports the right elbow from below.")
+def M_corde_une(P0, i):
+    """La corde de la poulie basse, un seul brin dans la main."""
+    P0 = np.array(P0, float)
+    def x(f, d, m, p, q, E): K = mt.corde(m, [p.prise[i]] * 2, P0, -1); c = _course(P0, K, E, i); m.cable([K, P0]); _col(f, P0, c, 2.12)
+    return x
+def HC_(f_a): return S((0, H0 - .012, -.03), 5, f_(.12, -.14), f_(-.12, .10, g=(.1, 0, 1)), aD=("m", -.11, 1.27, .515, (-.5, -.9, -.3), (1, 0, 0), (0, .1, 1)), aG=(3 + f_a * .05, 5, f_a, 0, 0), tt=-4)
+fx("One-Arm Hammer Cable Curl", [HC_(16), HC_(122)], M_corde_une((.10, .16, .34), G), -34, 4, vue="face", aussi="His right arm reaches forward and his right hand holds the steel upright of the machine for support.")
 # ---------------------------------------------------------------- fessiers : la jambe pousse en arrière
 COUDES = ("m", -.150, .045, .66, (-.1, -1, -.6), (0, -1, 0), (.05, 0, 1))
 def _smith_fessier(y): return S((0, .500, 0), 104, ("p", -.12, y, -.33, (-.05, -1, .55), (0, .02, -1)), ("p", .12, .075, -.415, (0, -1, .4), (0, -.35, -.94)), aD=COUDES, tt=-34)
@@ -350,3 +370,17 @@ def LB_(t): return S((0, .55, 0), t, ("p", -.13, .285, .47, (0, 1, .4)), aD=(40,
 fx("Lever Back Extension", [LB_(24), LB_(-20)], M_rouleaux, -112, 5)
 # ---------------------------------------------------------------- à quatre pattes : la cuisse s'ouvre, puis la jambe se tend sur le côté
 fx("Fire Hydrant Kick", [_4p(), _4p(jG=(84, 60, 90, 50)), _4p(jG=(84, 74, 5, 40))], M_support("tapis", z0=-.75, z1=.75), -160, 14, temps=[0, .55, 1], vue="dos", mains="ouvertes", images=33, aussi="One knee lifts out to the side, then that leg straightens out to the side.")
+# ---------------------------------------------------------------- repris sur SmartWorkout : curl dos à la poulie, un pied devant ; haussements à la machine ; triceps assis
+def BY_(e, f_a): return S((0, H0 - .035, .02), 6, f_(.11, .20), f_(-.11, -.24, g=(.1, 0, 1)), aD=(-8, 9, 12, 0, 0), aG=(e, 4, f_a, 0, 90), tt=-2)
+fx("Bayesian Cable Curl", [BY_(-32, 12), BY_(-4, 128)], M_poulie([(-.26, .30, -.85), (.26, .30, -.85)], "etrier", une=G), -58, 4)
+def M_haussements(f, d, m, p, q, E):
+    """Un cadre bas derrière lui ; de chaque côté un levier chargé d'un disque, qui pivote au fond et finit par une poignée le long de la cuisse."""
+    [f.tube(V(s * .44, .035, -.86), V(s * .44, .035, .12), .030, f.t["cadre2"]) for s in (-1, 1)]; f.tube(V(-.44, .035, -.84), V(.44, .035, -.84), .030, f.t["cadre2"]); f.tube(V(-.44, .60, -.80), V(.44, .60, -.80), .026, f.t["cadre"])
+    for i, s in sorted(((D, -1), (G, 1)), key=lambda z: z[0] == E["pres"]):
+        T = m if i == E["pres"] else f; g, l, a, n = p.prise[i]; T.tube(V(s * .44, .035, -.80), V(s * .44, .68, -.80), .030, T.t["cadre"]); pv = V(s * .44, .62, -.80); k = V(s * .42, g[1] - .02, g[2] - .22); T.tube(pv, k, .024, T.t["cadre"]); T.tube(k, g - AVANT * .075, .020, T.t["cadre"]); T.tube(g - AVANT * .075, g + AVANT * .075, .0165, T.t["poids"])
+        T.disque(pv + (k - pv) * .62 + GA * s * .070, GA, .175, .055, T.t["poids"])
+fx("Machine Shrugs", [S((0, H0, 0), 3, f_(.13), aD=(3, 11, 3, 0, 0), ep=(-.02, .01)), S((0, H0, 0), 2, f_(.13), aD=(3, 11, 3, 0, 0), ep=(.075, -.01), cou=.2)], M_haussements, -116, 6)
+def FH_(e, f_a): return S((0, .50, -.02), -8, PIEDS_, aD=(e, 5, f_a, 0, -90), ep=(.03, 0), tt=6)
+fx("Seated Cable Horizontal French Press", [FH_(128, 122), FH_(124, 22)], tout(M_banc(80), M_poulie((0, 1.90, -.92), "barre", demi=.24)), -56, 6, vue="face")
+def T1_(f_a): return S((0, .50, 0), 0, PIEDS_, aD=(174, 6, f_a, 0, 0), aG=miroir(HAN), ep=(.03, 0))
+fx("One-Arm Overhead Triceps Extension", [T1_(124), T1_(6)], tout(M_banc_plat(.42, -.62, .20, .16), M_halteres(seul=D)), 34, 6, vue="face", aussi="His left hand rests on his hip.")

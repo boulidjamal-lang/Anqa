@@ -114,7 +114,7 @@ def M_poulie(P0, prise="barre", x=0., une=None, devant=False, col=True, haut=2.1
 def _col(f, P, c, haut):
     """La colonne de la poulie, du côté opposé au personnage (derrière la poulie)."""
     z = P[2]; s = 1 if z >= 0 else -1; loin = max(abs(z), abs(P[0]))
-    if abs(P[0]) > abs(z): f.tube(V(P[0] + .07 * np.sign(P[0]), 0, P[2]), V(P[0] + .07 * np.sign(P[0]), haut, P[2]), .036, f.t["cadre"], bouts=False); poulie(f, P, AVANT); return
+    if abs(P[0]) > abs(z): mt.colonne_cote(f, P, c, haut); poulie(f, P, AVANT); return
     if P[1] > 1.7: colonne(f, P[0], z + s * .40, c, haut=P[1] + .09); f.tube(V(P[0], P[1] + .09, z + s * .40), V(P[0], P[1] + .09, z - s * .02), .030, f.t["cadre"])
     else: colonne(f, P[0], z + s * .28, c, haut=haut); f.tube(V(P[0], P[1], z + s * .26), P, .020, f.t["cadre2"])
     poulie(f, P)
@@ -231,6 +231,13 @@ def accorder(geste, mat):
             f_ = rad(dev_ - 36 if dev_ > 0 else dev_ + 44); a, t = a * math.cos(f_) - t * math.sin(f_), t * math.cos(f_) + a * math.sin(f_); p.prise[i] = (po + c.k * (a * .076 + n * .030), t, a, n); p.M[i] = X_.poing(po, a, n, t, c.k)
         return p
     return h
+def tient_montant(geste, i, P, pole=(0, -1, -.25)):
+    """La main libre tient un montant vertical de la machine, au point P : le pouce en haut, les doigts autour du tube."""
+    def h(c, q):
+        p = geste(c, q); s = -1 if i == D else 1; ep = p.J[2 + 3 * i]; T = V(*P); a = T - ep; a[1] = 0; a = unit(a); n = X_.croix(HAUT * -s, a); po = T - c.k * (a * .076 + n * .030); v = po - ep; l = float(np.linalg.norm(v)); m = (c.bras + c.avantbras) * .998
+        if l > m: po = ep + v / l * m
+        p.J[3 + 3 * i] = deux_os(ep, po, c.bras, c.avantbras, V(*pole)); p.J[4 + 3 * i] = po; p.prise[i] = (po + c.k * (a * .076 + n * .030), HAUT.copy(), a, n); p.M[i] = X_.poing(po, a, n, HAUT, c.k); pl = list(getattr(p, "plates", (False, False))); pl[i] = False; p.plates = tuple(pl); p.montant = i; return p
+    return h
 def inscrire(ligne, geste, mat, tour, plongee=4, vue=None, muscles=None, **k):
     """ligne : (id, français, anglais, muscle, seconds…). vue : d'après l'angle ; muscles : ceux de la bibliothèque qui se voient de ce côté."""
     if mat is not None and re.search(r"\bez\b", ligne[2].lower()):      # « EZ » dans son nom : la barre est coudée, au bout d'un câble aussi
@@ -245,5 +252,5 @@ def inscrire(ligne, geste, mat, tour, plongee=4, vue=None, muscles=None, **k):
         if vue == "face" and mu.get("abs") and ventre < -.5: mu["obliques"] = mu["abs"]      # à plat ventre, les abdos ne se voient que par le côté
         if vue == "dos" and mu.get("gluteal") and ventre > .5 and "hamstring" not in mu: mu["hamstring"] = 0      # un pont, vu de côté : les fessiers sont dessous, les ischios qui aident se voient
     else: mu = muscles
-    EXOS[nom] = dict(id=nom, geste=accorder(geste, mat), vue=vue, muscles=mu, tour=tour, plongee=plongee, **({"profil": True} if vue == "dos" and abs(tour) < 135 else {}), **k); mt.MATERIEL[nom] = mat or (lambda *a: None)
+    EXOS[nom] = dict(id=nom, geste=accorder(geste, mat), vue=vue, muscles=mu, tour=tour, plongee=plongee, **({"profil": True} if vue == "dos" and abs(tour) < 135 else {}), **({"auto": True} if muscles is None else {}), **k); mt.MATERIEL[nom] = mat or (lambda *a: None)
     if k.get("fondu"): mt.FONDU[nom] = EXOS[nom].pop("fondu")

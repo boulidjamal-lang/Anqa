@@ -2,14 +2,16 @@
 from familles_haut import *
 from familles_haut import _angle, _buste, _poignet, _hanche_debout, _suspendu, _au_sol, _corps, _course, _vers_oeil, _post, _pique
 import tirages as TR
-def M_presse_assise(bas=False, disques=False, neutre=False):
+def M_presse_assise(bas=False, disques=False, neutre=False, haut=1.66):
     """La machine à pousser devant soi : siège, dossier, deux bras de levier jusqu'aux poignées."""
     def x(f, d, m, p, q, E):
         b = V(0, .50, 0); dos, dev = _buste(-9); f.tube(V(0, .05, -.60), V(0, .05, .34), .030, f.t["cadre2"]); siege(f, .395); f.tube(V(0, .30, -.20), V(0, 1.10, -.36), .030, f.t["cadre"]); f.coussin(b + dos * .36 - dev * .150, GA, dos, dev, (.155, .33, .036))
         if not disques: colonne(f, .0, -.62, .30 * q, haut=1.62, pile=(.22, .98))
+        elif not bas:      # le cadre des machines à disques : deux montants derrière, une traverse en haut, les leviers y pivotent
+            f.tube(V(-.40, .05, -.62), V(.40, .05, -.62), .030, f.t["cadre2"]); f.tube(V(-.40, haut, -.44), V(.40, haut, -.44), .028, f.t["cadre"]); [(f.tube(V(s * .40, .05, -.62), V(s * .40, haut, -.44), .030, f.t["cadre"]), f.tube(V(s * .40, haut, -.44), V(s * .40, haut, -.20), .026, f.t["cadre"])) for s in (-1, 1)]
         for i, s in ((D, -1), (G, 1)):
-            g, l, a, n = p.prise[i]; t = m if i == E["pres"] else f; piv = V(s * .43, .24, -.20) if bas else V(s * .40, 1.62, -.22); c = V(s * .46, g[1] + (-.02 if bas else .14), g[2] - .14); t.tube(piv, c, .025, t.t["cadre"]); f.tube(V(0, piv[1], -.32), piv, .024, f.t["cadre2"]); k = V(s * .44, g[1], g[2]); t.tube(c, k, .022, t.t["cadre"])
-            if disques: t.disque(piv + (c - piv) * .5 + GA * s * .07, GA, .16, .045, t.t["poids"])
+            g, l, a, n = p.prise[i]; t = m if i == E["pres"] else f; piv = V(s * .43, .24, -.20) if bas else V(s * .40, haut, -.22); c = V(s * .46, g[1] + (-.02 if bas else .14), g[2] - .14); t.tube(piv, c, .025, t.t["cadre"]); (bas or not disques) and f.tube(V(0, piv[1], -.32), piv, .024, f.t["cadre2"]); k = V(s * .44, g[1], g[2]); t.tube(c, k, .022, t.t["cadre"])
+            if disques: t.disque(piv + (c - piv) * (.5 if bas else .30) + GA * s * .07, GA, .16, .045, t.t["poids"])
             if neutre: t.tube(k, V(s * .44, g[1], g[2]), .02, t.t["cadre"]); t.tube(k, g + GA * s * .02, .016, t.t["cadre"])
             else: t.tube(k, g - l * .058, .0165, t.t["poids"])
             t.tube(g - l * .058, g + l * .060, .0165, t.t["poids"])
@@ -96,15 +98,17 @@ def _(l, n):
 def _(l, n): return g_pousse_devant("debout", 0, None, "neutre", .035, .10), (M_plaque(True, .12) if "kettle" not in n else M_plaque(True, .10)), 44, 4, dict(buste=True)
 @regle(r"standing cable chest press|standing chest press|cable press around|seated cable chest press|standing cable low chest press", "pectoraux")
 def _(l, n):
-    s = "seated" in n; b = "band" in n; P0 = [(-.34, 1.30, -.80), (.34, 1.30, -.80)] if not s else [(-.40, 1.0, -.80), (.40, 1.0, -.80)]; g = g_pousse_devant("assis" if s else "debout", -18 if "low" in n else 0)
-    return g, tout(M_banc(80) if s else None, M_bande(P0) if b else M_poulie(P0, "etrier", col=False)), -48, 5, {} if s else dict(buste=True)
+    s = "seated" in n; b = "band" in n; bas_ = "low" in n; P0 = [(-.36, 1.95 if bas_ else 1.30, -.80), (.36, 1.95 if bas_ else 1.30, -.80)] if not s else [(-.40, 1.0, -.80), (.40, 1.0, -.80)]; g = g_pousse_devant("assis" if s else "debout", -34 if bas_ else 0)
+    return g, tout(M_banc(80) if s else None, M_bande(P0) if b else M_poulie(P0, "etrier")), -48, 5, {} if s else dict(buste=True)
 @regle(r"chest press|strength press", "pectoraux", "machine")
 def _(l, n):
     if "smith" in n: return _presse(l, n)
     if "lying" in n: return g_presse(0, .30, "pro"), tout(M_banc(0), M_leviers_haut()), -60, 16, {}
-    d = 24 if "incline" in n else -26 if "decline" in n else 0; h = "hammer" in n; return g_pousse_devant("assis", d, G if "one-arm" in n else None, "neutre" if h else "pro", .22), M_presse_assise(bas=d >= 0, disques="plate" in n or "hammer" in n or d != 0, neutre=h), -48, 6, {}
+    d = 24 if "incline" in n else -26 if "decline" in n else 0; h = "hammer" in n; dq = bool(re.search("plate|hammer chest|strength press|decline|incline", n)); return g_pousse_devant("assis", d, G if "one-arm" in n else None, "neutre" if h else "pro", .22), M_presse_assise(bas=not dq, disques=dq, neutre=h, haut=1.84 if d > 0 else 1.66), -34 if dq else -48, 6, {}      # de plus face : le levier ne passe pas devant le visage
 def M_leviers_haut():
+    """Le banc de développé à leviers : un cadre derrière la tête, deux leviers chargés qui pivotent dessus."""
     def x(f, d, m, p, q, E):
+        f.tube(V(-.46, .035, -1.15), V(.46, .035, -1.15), .030, f.t["cadre2"]); f.tube(V(0, .06, -.60), V(0, .04, -1.15), .028, f.t["cadre2"]); f.tube(V(-.46, .52, -1.15), V(.46, .52, -1.15), .026, f.t["cadre"])
         for i, s in ((D, -1), (G, 1)): g, l, a, n = p.prise[i]; t = m if i == E["pres"] else f; piv = V(s * .46, .52, -1.15); c = V(s * .46, g[1], g[2] - .05); f.tube(V(s * .46, .03, -1.15), piv, .028, f.t["cadre"]); t.tube(piv, c, .023, t.t["cadre"]); t.tube(c, g, .0165, t.t["poids"]); f.disque(piv + (c - piv) * .35 + GA * s * .06, GA, .15, .045, f.t["poids"])
     return x
 @regle(r"push[- ]?ups?|pompe", None)
@@ -155,7 +159,7 @@ def M_bande_dips():
 def _(l, n):
     u = G if une_(n) else None
     if re.search("lying|flat bench|incline", n): i = incline_(n); return g_ecarte(i, une=u), tout(M_banc(i), M_poulie([(-.92, .42, -.40), (.92, .42, -.40)], "etrier", une=u, col=True, haut=1.5)), -40, 20, {}
-    h, f_ = (2.0, -.34) if re.search("high|cross", n) and not re.search("low-to-high|^low cable", n) else (.42, .10) if re.search("low", n) else (1.28, -.10)
+    h, f_ = (2.0, -.62) if re.search("high|cross", n) and not re.search("low-to-high|^low cable", n) else (.42, .10) if re.search("low", n) else (1.28, -.10)
     if re.search("low-to-high|^low cable", n): h, f_ = .42, .10
     if "seated" in n: return g_ecarte_poulie(1.05, -.06, u, "assis"), tout(M_banc(82), M_poulie([(-.95, 1.05, -.32), (.95, 1.05, -.32)], "etrier", une=u)), -40, 6, {}
     return g_ecarte_poulie(h, f_, u, "genoux" if "kneeling" in n else "debout"), M_poulie([(-.95, h, -.32), (.95, h, -.32)], "etrier", une=u), -42, 4, dict(buste="kneeling" not in n)
@@ -165,12 +169,19 @@ def _(l, n): return g_ecarte_poulie(1.02, -.06, None, "assis"), M_papillon(), -4
 def _(l, n):
     if "band" in n: h = .30 if "incline" in n else 1.28; return g_ecarte_poulie(h, .10 if h < 1 else -.08), M_bande([(-.95, h, -.32), (.95, h, -.32)]), -42, 4, dict(buste=True)
     return None
+def jambes_au_sol(g):
+    """Couché par terre, les jambes allongées, un peu écartées, les orteils en l'air."""
+    def h(c, q):
+        p = g(c, q)
+        for i, s in ((D, -1), (G, 1)): ha = p.J[8 + 3 * i]; ch = V(s * .20, c.cheville * .85, ha[2] + (c.femur + c.tibia) * .975); p.J[9 + 3 * i] = X_.deux_os(ha, ch, c.femur, c.tibia, HAUT); p.J[10 + 3 * i] = ch; p.J[19 if i == D else 18] = ch + unit(V(s * .30, .90, .30)) * c.pied
+        return p
+    return h
 @regle(r"around the world", "pectoraux")
 def _(l, n): return g_leve("allonge", (1, -.55, .05), (.55, 1, .05), (0, 0, 1), (0, 0, 1), monde=False, coude0=(.3, 0, -.9), coude1=(.3, 0, -.9)), tout(M_banc(0), M_halteres()), -44, 22, {}
 @regle(r"fl(y|ye|yes)\b", "pectoraux")
 def _(l, n):
     if "low" in n and "incline" not in n: return g_leve("debout", (.25, -1, .1), (-.25, .10, .95), (0, 0, 1), (0, 1, 0), une=G if une_(n) else None, coude0=(.2, 0, -.9), coude1=(.8, -.4, 0)), M_halteres(True, seul=G if une_(n) else None), -40, 4, dict(buste=True)
-    i = incline_(n); s = "floor" in n or "bodyweight" in n; return g_ecarte(i, s), tout(M_support("tapis", z0=-1.0, z1=.62) if s else M_banc(i), M_halteres() if "bodyweight" not in n else M_barre(.11, .16, .24)), -44, 20, {}
+    i = incline_(n); s = "floor" in n or "bodyweight" in n; return jambes_au_sol(g_ecarte(i, s)) if s else g_ecarte(i, s), tout(M_support("tapis", z0=-1.0, z1=1.05) if s else M_banc(i), M_halteres() if "bodyweight" not in n else M_barre(.11, .16, .24)), -44, 20, {}
 @regle(r"pullover|pull-over", "pectoraux dos triceps")
 def _(l, n):
     s = "floor" in n; bar = l[5] == "barre"; pl = .80 if "bent-arm" in n else .93
@@ -196,7 +207,7 @@ def _presse(l, n):
     smith = "smith" in n or e == "machine"; g = g_presse(i, m, "barre", inv, s, None, d, "larsen" in n, bas=.165 if re.search("spoto|board|pin", n) else .135)
     def planche(f, d, m_, p, q, E):      # à plat sur la poitrine : la barre s'y arrête
         b = (g(_corps(), 0).prise[D][0] + g(_corps(), 0).prise[G][0]) / 2; m_.boite(V(0, b[1] - .014 - .034, b[2]), GA, HAUT, AVANT, (.065, .034, .17), (206, 178, 134))
-    dessous = [M_cage_sous(g) if a == "cage" else planche for a in acc if isinstance(a, str)]; return g, tout(sol, M_smith() if smith else None, *dessous, M_barre(), *[a for a in acc if not isinstance(a, str)]), *COUCHE, {}
+    dessous = [M_cage_sous(g) if a == "cage" else planche for a in acc if isinstance(a, str)]; return g, tout((lambda f, d_, m_, p, q, E: mt.chandelles(f, i)) if not (s or smith or "pin" in n) else None, sol, M_smith() if smith else None, *dessous, M_barre(), *[a for a in acc if not isinstance(a, str)]), *COUCHE, {}
 @regle(r"bench press|floor press|board press|spoto|larsen press|bench \(|california press|jm press|dumbbell press|poliquin press|dumbbell.*press|chest press|ez-bar press|glute bridge press|incline press|decline bench", "pectoraux triceps")
 def _(l, n):
     if "french press" in n and re.search("seated|standing", n): return _tete(l, n)      # derrière la tête, pas couché
@@ -325,6 +336,7 @@ def _(l, n):
         post, br, th = "assis:17", (50 + 17, 3), (16, 112); b = M_pupitre(u); opt, tour, pl = {}, -40, 8
         if mach: return (X_.curl_pupitre, mt.curl_pupitre, -74, 4, {}) if u is None else (g_flexion(post, br, th=th, prise="sup", une=u, ou="corps"), tout(b, M_levier_curl()), -70, 5, {})
         if e == "poulie": t = M_poulie((0, .20, 1.15), "barre", demi=.24)
+        if u is None and k["mx"] is None: k["mx"] = .17      # les deux bras parallèles sur le pupitre
     elif re.search("spider|prone incline|lying against", n): post, br, b = "ventre:45", (47, 2), M_banc_ventre(45); opt, tour, pl = {}, -58, 6; t = M_poulie((0, .20, 1.1), "barre", demi=.24) if e == "poulie" else t; th = (8, 122); k["mx"] = k["mx"] and .15
     elif "incline" in n or "seated incline" in n: post, br, b = "incline:52", (-36, 5), M_banc(52); opt, tour, pl = {}, -56, 6; k["ou"] = "corps"; t = M_poulie((0, .20, 1.10), "barre", demi=.26) if e == "poulie" else t; br = (-10, 4) if e == "poulie" else br; th = (8, 126)
     elif "concentration" in n:
@@ -507,9 +519,10 @@ def _(l, n):
     if "incline" in n: return g_leve("ventre:62", (.12, -.75, .55), (1, .10, .22), (-1, 0, 0), (0, 0, 1) if False else (0, -1, 0), une=u), tout(M_banc_ventre(62), M_halteres(seul=u)), -122, 6, {}
     if "lying cross" in n: return g_leve("allonge", (.0, -.45, .85), (1, -.12, .25), (-1, 0, 0), (0, -1, 0)), tout(M_banc(0), M_poulie([(.9, .42, .25), (-.9, .42, .25)], "etrier")), -44, 20, {}
     if "to front" in n: return g_lat_devant(), M_halteres(True), 28, 5, dict(buste=True)
-    post = "assis:0" if s else "debout:4"; g = g_leve(post, (.16, -1, .05) if e != "poulie" else (.02, -1, .27), (1, .02 if "lu " not in n else .9, .30), (-1, 0, 0), (0, -1, 0), une=u); g = _incline_corps(g, -14) if pen else g
-    P0 = [(.62, .18, .26), (-.62, .18, .26)] if u is None else [(.55, .18, .26)] * 2; t = M_halteres(True, seul=u) if e == "haltere" else M_poulie(P0, "etrier", une=u) if e == "poulie" else M_bande(sous=True) if e == "elastique" else M_kettles(u, cache=True)
-    return g, tout(M_banc_plat(.42, -.28, .26, .17) if s else None, t, _poteau(.62) if pen else None), 24, 4, dict(buste=not s and not pen and e != "elastique")
+    post = "assis:0" if s else "debout:4"; g = g_leve(post, (.16, -1, .05) if e != "poulie" else (.02, -1, .27), (1, .02 if "lu " not in n else .9, .30), (-1, 0, 0), (0, -1, 0), une=u); g = tient_montant(_incline_corps(g, -14), G, (.46, 1.30, .09 if e == "poulie" else .02)) if pen else g      # penché : son autre main le retient
+    P0 = [(.62, .18, .26), (-.62, .18, .26)] if u is None else [(.38 if pen else .55, .18, .26)] * 2; t = M_halteres(True, seul=u) if e == "haltere" else M_poulie(P0, "etrier", une=u) if e == "poulie" else M_bande(sous=True) if e == "elastique" else M_kettles(u, cache=True)
+    if e == "poulie" and u == D and not pen and not s: g = tient_montant(g, G, (.63, 1.30, .09))      # l'autre main tient la colonne, comme SmartWorkout
+    return g, tout(M_banc_plat(.42, -.28, .26, .17) if s else None, t, _poteau(.46) if pen and e != "poulie" else None), 24, 4, dict(buste=not s and not pen and e != "elastique")
 def _poteau(x): return lambda f, d, m, p, q, E: f.tube(V(x, 0, .02), V(x, 2.1, .02), .034, f.t["cadre"], bouts=False)
 def _incline_corps(g, a):
     """Tout le corps penché sur le côté, accroché de la main gauche à un montant."""
