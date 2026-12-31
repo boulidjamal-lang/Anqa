@@ -1,0 +1,1488 @@
+
+% 
+-
+100 % jus d'orange
+12 nuggets
+2-3% MG
+Coca-Cola
+Crème brûlée
+EXCLURE
+M&M's
+Pâté de campagne
+abats et viande	195	26.3	0	9.2
+abricot
+abricots
+abricots secs
+agneau
+agneau rôti	235	24.4	0	13.6
+ail	149	6.4	33	0.5
+aile de poulet frite
+ailes de poulet	310	21.1	11.2	20.1
+alfredo sauce
+algues
+almond butter
+almond milk
+almond milk, unsweetened
+amandes	578	22.4	22.7	49.5
+ananas	50	0.5	13	0.1
+ananas et courgette
+ananas et orange
+anchois
+andouillette
+artichaut
+asparagus
+asperges	20	2.2	3.9	0.1
+asperges blanches
+asperges cuites fraîches à l'huile	43.4	2.4	4.2	2.3
+asperges vertes
+aubergine
+aubergines rôties
+avocado, raw
+avocat	160	2	8.5	14.7
+avocat cru	160	2	8.5	14.7
+avocat sur pain grillé	223	3.4	12	13.3
+babeurre
+bacon	541	37	1.4	42
+bacon de dinde
+bacon grillé	541	39.6	2	40.9
+bagel	264	10.6	52.4	1.3
+bagel with cream cheese
+baguette
+baked beans
+baking powder
+banana, raw
+banane	89	1	22.9	0.3
+banane avec la peau
+banane crue	89	1.1	22.8	0.3
+barre de céréales	480	9	64.4	21.5
+barre de céréales au chocolat
+barre protéinée
+basilic
+bavette
+beef broth
+beef meatballs
+beef patty
+beef raw
+beets
+beignets de poisson
+bell peppers
+betterave
+betterave cuite
+betteraves
+beurre	717	0.7	0	81
+beurre aux herbes
+beurre d'amande
+beurre de cacahuète	598	22.2	22.3	51.4
+beurre demi-sel
+beurre doux
+beurre salé en bâtonnets	717	0.9	0.1	81.1
+bibimbap
+bircher muesli
+biscotte
+biscotte complète
+biscottes
+biscuits
+bière
+bière légère
+black olives
+blackberries
+blackberries, raw
+blanc de poulet
+blanc de poulet cuit
+blancs d'ananas	43	1.9	10.5	0.2
+blancs d'épiot crues	134	26.7	3.2	3.2
+blancs d'œufs	52	10	0.7	0.2
+blancs d'œufs aux champignons	131	11.3	1.8	7.7
+blanquette de veau
+blettes	19	1.8	3.7	0.2
+bleuets	57	0.7	14.5	0.3
+bleuets surgelés sans sucre	51	0.4	12.2	0.6
+blinis	270	9.9	17.6	13.6
+blinis à la crème aigre	201	5.4	11.3	12
+blueberries
+blueberries, raw
+blé
+blé cuit	91	4.2	19.1	0.5
+bo bun
+boiled egg
+bonbons
+bonbons gélifiés
+bouchées de poulet
+boudin noir
+bouillon
+bouillon de légumes
+bouillon de poulet ou d'oie	54	6.3	3.2	0.2
+boulettes de poisson
+boulettes de soja à la sauce tomate
+boulettes de viande	160	8.9	10.9	8.8
+boulettes de viande en sauce
+boulgour	342	12	76	1.3
+bread, French or Vienna
+bread, sour dough, toasted
+breakfast sausage
+bretzel
+brie
+brioche
+brioche tressée
+broccoli
+brochette de poulet	232	21.7	0	17.1
+brochette de veau	231	30.1	0	11.4
+brocoli	35	2.4	7	0.4
+brocoli cuit
+brocoli cuit surgelé	15	1.8	2.7	0.2
+brocoli et chou-fleur
+brocoli et haricots verts
+brocoli et tomates
+brown bread
+brown rice
+brownie
+bulgur
+burger	344	14.3	21.3	13.3
+burger aux pois chiches
+burger végétarien
+burrito
+butter, stick, salted
+butter, stick, unsalted
+bâtonnets de fromage panés	397	10.9	40.8	25.4
+bâtonnets de légumes panés
+bâtonnets de poisson pané
+bœuf	250	26	0	15
+bœuf bourguignon
+bœuf cuit
+bœuf haché	250	24	0	15
+cabbage
+cabillaud
+cabillaud et pommes de terre
+cabillaud à la tomate et aux olives
+cacahuètes
+cacao
+cacao en poudre
+caesar dressing
+café	1	0.1	0	0
+café au lait
+café décaféiné
+café expresso	9	0.1	1.7	0.2
+café expresso avec lait et eau	35	1.5	1.6	0.5
+café glacé
+café infusé	1	0.1	0	0
+café noir
+café sans sucre
+caille
+cake
+cake au citron
+cake salé
+california roll
+camembert
+canard
+candy, NFS
+canneberges
+cappuccino
+carotte	41	0.9	10	0.2
+carotte crue	35	0.7	8	0.2
+carotte cuite fraîche	35	0.8	8.2	0.2
+carotte cuite fraîche sans matière grasse	50	0.7	10	0.2
+carottes
+carottes crues	41	0.9	9.6	0.2
+carottes cuites
+carottes et chou râpés
+carottes et petits pois
+carottes et radis râpés
+carottes et rutabaga râpés
+carottes glacées
+carottes râpées
+carottes râpées et chou kale
+carottes râpées et salade verte
+carottes râpées et tomates
+carottes à la coréenne	262	6.5	59.5	0
+carpaccio de bœuf
+carrots
+carrots, raw
+cassoulet
+cauliflower
+caviar d'aubergine
+celery
+cereal (General Mills Cheerios Honey Nut)
+cerises
+cervelas
+champagne
+champignons	22	3.1	3.3	0.3
+champignons cuits
+chapelure
+charcuterie
+chausson à la viande
+chayote
+cheddar
+cheddar cheese
+cheese
+cheese flavored corn snacks (Cheetos)
+cheese sauce
+cheese, Feta
+cheese, Mozzarella, part skim
+cheese, NFS
+cheeseburger
+cheesecake
+cherry tomatoes
+chevreuil
+chewing-gum sans sucre
+chia seeds
+chicken breast
+chicken broth
+chicken or turkey broth
+chicken patty
+chickpea	147	8.2	22.5	6
+chickpeas
+chickpeas, dry, cooked, made with oil
+chilaquiles
+chili
+chili aux pois chiches
+chili con carne
+chili végétarien
+chipolata
+chips
+chips au paprika
+chips de maïs	472	7.1	67.8	20.7
+chips de maïs nature	472	7.1	67.8	20.7
+chocolat
+chocolat au lait	480	4.2	63.9	30
+chocolat au lait aux noisettes
+chocolat blanc
+chocolat chaud
+chocolat fourré
+chocolat noir
+chocolat noir 70 %
+chocolat praliné
+chorizo
+chou
+chou blanc
+chou blanc râpé
+chou chinois
+chou cuit sans matière grasse	23	1.3	5.5	0.1
+chou cuit à l'huile	48	1.2	5.3	3.2
+chou farci	65	3.2	7.1	3.8
+chou farci à la viande	120	7.9	5.9	3.7
+chou kale	49	3.3	9	0.7
+chou mariné
+chou romanesco
+chou rouge	30	1.5	7	0
+chou rouge et carottes râpés
+chou rouge râpé
+chou râpé
+chou vert cuit
+chou-fleur	25	1.8	5	0.3
+chou-rave
+choucroute
+choux de Bruxelles	43	3.4	9	0.3
+choux de Bruxelles et poivron
+châtaignes
+chèvre
+ciboulette
+cidre
+citron
+citron vert
+clam
+clémentine
+coca
+coca zéro
+coca-cola
+cocktail
+coconut milk
+cola light
+cola sans sucre
+cold cereal
+coleslaw
+colin
+compote
+compote de fruits
+compote de pommes
+comté
+conchiglie
+concombre	10	1	2	0
+concombre cru	12	0.2	2.2	0.1
+concombre et mandarine
+concombre et melon
+concombre et pastèque
+concombre et poivron
+concombre à la coréenne
+concombre à la crème	250	2.4	37.4	1.3
+confit de canard
+confiture	212	0	52.9	0
+confiture aux saveurs	212	0	52.9	0
+confiture d'airelles
+cookie	440	5.9	63.9	23.4
+cookie, NFS
+cookie, peanut butter
+cookies
+cookies au chocolat
+coquillettes
+cordon bleu
+coriandre
+corn	81	3.5	19.2	0.2
+corn flakes
+cornbread
+cornet de glace
+cornichons
+cornstarch
+cottage cheese
+cottage cheese aux herbes
+coulis de fruits
+courge	20	0.9	3.5	0.3
+courge aux saveurs	20	0.8	4.7	0.2
+courge écrasée aux saveurs
+courgette
+courgette et orange
+courgette et poivron
+courgettes
+courgettes cuites
+couscous
+crackers
+cream
+cream cheese
+cream, heavy
+crevette	220	21.1	0	11.3
+crevette aux saveurs	117	21.3	1	3.2
+crevettes
+crevettes cuites
+crevettes hachées	242	21.4	11.5	12.3
+crevettes panées à la farine	212	15.2	17.7	9
+crispy noodles
+croissant	406	8.2	45.8	21
+croissant au jambon
+croissant complet
+croque-monsieur
+croquettes de légumes
+croutons
+croûtons	407	9.8	55.8	16.4
+crumble aux pommes
+crème	300	2.6	2.6	31.8
+crème aigre	198	2.4	4.6	19
+crème dessert
+crème dessert à la vanille
+crème fraîche
+crème liquide	200	0.6	8.6	36.1
+crème épaisse	194	2.6	8.7	19.4
+crêpe
+crêpe nature
+crêpes
+crêpes aux épinards
+cucumber
+cucumber, raw
+cuisse de poulet	177	23.9	0	8.3
+cuisse de poulet grillée	110	23.8	0	3.8
+cuisse de poulet grillée sans peau
+cuisse de poulet sans peau	151	24.8	0	3.2
+curry de lentilles
+curry de légumes	65	3.4	8.2	3.2
+curry de pois chiches et de légumes
+curry de poisson
+curry de poulet
+curry paste
+curry poulet	53	3.2	5.4	2.3
+câpres
+céleri
+céleri branche
+céleri-rave
+céréales	380	13.7	79.5	4.8
+céréales au lait	51	1.3	8.2	1.2
+céréales instantanées	374	8.9	79.5	4.9
+céréales originales	402	10	78.6	13.7
+côte de porc
+côtelette d'agneau
+dahl de lentilles
+datte
+dattes
+de la
+dinde
+dinde au citron
+dinde aux pommes de terre	110	24.8	11.9	2.9
+dinde hachée
+dinde sauce aux champignons
+dinde sauce barbecue
+donut
+dorade
+doughnut, cake type
+dressing
+eau
+eau gazeuse
+eau minérale
+egg omelet or scrambled	139	11.2	1.9	7.3
+egg omelet or scrambled egg
+egg, whole, fried with oil
+egg, whole, fried without fat
+egg, whole, raw
+eggs
+emmental
+empanadas aux légumes
+endive
+entrecôte
+escalope de dinde
+escalope de porc
+escalope de poulet
+escalope de poulet panée
+escalope de veau
+escalope panée à l'ananas
+espresso
+expresso
+faisselle
+fajitas
+falafel
+falafels
+farfalle
+farine
+farine complète
+farine de blé
+fenouil
+feta
+feta cheese
+fettuccine
+feuilles de moutarde	29	2.5	5.3	0.4
+feuilles de moutarde aux saveurs
+feuilleté salé
+figue
+figues	275	2.5	65	0
+figues sèches
+filet de bœuf	264	26.1	0	16.7
+filet de poulet
+filet mignon
+filets de perche
+fish
+flatbread
+flocons d'avoine
+flocons de céréales
+flour, oat
+flour, white, all-purpose
+flour, whole wheat
+flûtes feuilletées
+focaccia
+foie de veau
+foie gras
+fondue au fromage
+forêt-noire
+fraises	33	0.7	8	0.3
+framboises	53	1.2	12	0.7
+french fries
+fried egg
+frites	312	3.4	41.4	14.7
+fromage	380	21.6	2.9	31.2
+fromage blanc
+fromage blanc 0 %
+fromage blanc 0%
+fromage bleu
+fromage cheddar	403	22.8	3.2	33.1
+fromage crème de cacahuètes	355	20.8	1.6	28.4
+fromage de chèvre	360	23.5	0.8	28.8
+fromage dur	39.5	24.1	0.1	2.5
+fromage feta	264	14.2	4	21.3
+fromage fondu
+fromage frais	201	12.3	4.8	13.3
+fromage râpé
+fromage sec	360	23.5	4.3	24.4
+fromage sec lait écrémé	360	23.5	1.7	24.6
+fromage végétal
+fromage à pâte dure
+fromage à pâte molle
+fromage à pâte pressée
+fromage à raclette	358	27	1.4	28.6
+fromage à tartiner
+fruit juice
+fruits rouges	57	0.7	14	0.3
+fruits rouges crus	57	0.7	14	0.3
+fruits rouges et bleuets	57	0.7	14.8	0.3
+fruits secs	690	2.4	82.4	2.2
+fusilli
+galette de lentilles
+galette de légumes secs
+galette de pois chiches et de pommes de terre
+galette de riz
+galette de riz nature	43	1.3	7.3	0.2
+galette de sarrasin	350	11	70	2
+galette végétarienne
+galettes de betterave
+galettes de carottes
+galettes de lentilles
+galettes de légumes
+galettes de pois chiches
+galettes de poisson
+galettes de riz
+galettes de riz soufflé
+gambas
+garlic, cooked
+gaufre
+gaufre nature	360	5.6	41.3	16
+gigot d'agneau
+glace
+glace à la vanille
+glaçage au sucre
+gnocchi
+gnocchis
+graham cracker crust
+graines
+graines de chia
+graines de courge	446	19	54	19
+graines de lin
+graines de sésame	573	17	26	49
+graines de tournesol	582	19.3	24.1	49.8
+graines de tournesol nature salées	575	19.3	23.8	49.6
+graines germées
+granola	469	10	64.7	20.4
+grapefruit juice
+gratin dauphinois
+gratin de chou au soja
+gratin de légumes
+gratin de légumes au soja
+gratin de macaronis à la viande hachée
+gratin de pommes de terre au jambon
+gratin de pommes de terre à la truite
+gratin de pommes de terre à la viande
+gratin de pâtes au saumon
+gratin de pâtes au soja
+gratin de pâtes aux épinards
+gratin de spaghettis à la viande hachée
+green beans
+green bell pepper
+green grapes
+green onions
+grenade
+gressins
+grilled chicken
+grilled chicken breast
+grilled fish
+ground beef
+gruyère
+guacamole	155	1.7	8.9	14
+guacamole avocat salsa	155	1.9	8.5	14.2
+gâteau
+gâteau au chocolat	370	3.5	52.8	14.3
+gâteau aux carottes
+gâteau marbré
+gâteau à la banane
+hachis parmentier
+halloumi
+ham
+hamburger	340	28.6	29.6	19.3
+hamburger patty
+hard boiled egg
+harengs au four
+haricots
+haricots blancs
+haricots en sauce au chèvre
+haricots noirs	132	8.8	23.6	0.6
+haricots rouges
+haricots rouges en sauce
+haricots rouges en sauce et tzatziki
+haricots verts	31	1.8	7	0.1
+haricots verts cuits à l'huile	47	2.3	7.3	0.2
+haricots verts et carottes
+hash browns
+heavy cream
+hemp seeds
+herbes aromatiques
+herbs
+homard	89	19	0	0.9
+homard frit à l'huile	197	21.3	1.4	8.3
+horchata beverage, made with milk
+houmous
+houmous à l'huile	260	8.2	19.9	17.8
+huile
+huile d'olive	884	0	0	100
+huile de coco
+huile de tournesol
+huile végétale	886	0	0	100
+hummus, plain
+ice cream
+iced Coffee, brewed
+iced tea
+igname	100	1.3	23.2	0.2
+igname crue	77	1.5	18	0.1
+igname cuite sans matière grasse	80	1.5	19.1	0.2
+igname et patate douce	86	1.3	19.1	0.2
+igname sauce curry	50	1.5	5.4	0.2
+infusion
+infusion au gingembre
+infusion aux fruits
+infusion à la menthe
+infusion à la verveine
+italian dressing
+italian sausage
+jam, preserve, all flavors
+jambon	145	23	1.2	5.3
+jambon blanc
+jambon cru
+jambon de Bayonne
+jambon de dinde
+jambon sans couenne
+jarret de porc
+jeunes pousses
+jicama
+juice
+jus d'orange
+jus de citron	17	0.4	5.6	0
+jus de fruit	278	0	60	0
+jus de fruits	53	0.1	13	0
+jus de pamplemousse
+jus de pomme
+jus de viande	64	1.5	0.4	3.9
+jus multifruit
+kaki
+kale
+kebab
+ketchup
+kimchi
+kiwi
+kéfir
+lait
+lait d'amande	35	1.2	1.8	1
+lait d'amande nature	29	0.3	1.5	1
+lait d'amande sans sucre
+lait d'avoine
+lait de coco	39	1.5	5.5	2.1
+lait de soja
+lait demi-écrémé
+lait entier	61	3.1	4.8	3.2
+lait sans lactose
+lait écrémé	30	3.3	4.8	0.3
+lait écrémé entier	50	3.3	4.8	1.9
+laitue	15	1.4	2.9	0.2
+laitue romaine	17	1.5	3.2	0.2
+lamelles de bœuf	172	24.1	1.7	7.8
+lamelles de poulet	151	30.5	0	3.2
+lapin
+lard
+lardons
+lasagnes	130	6.5	13.8	5.3
+lasagnes au poulet
+lasagnes aux légumes
+lasagnes à la bolognaise
+latte macchiato
+lemon curd
+lentilles
+lentilles cuites
+lentilles vertes
+lentils
+lettuce
+limonade
+limonade fraîche	162	0.7	37.5	0
+légumes
+légumes au soja
+légumes au tofu
+légumes grillés
+légumes mélangés	65	3.3	13.9	0.7
+légumes rôtis
+légumes à la sauce tomate
+macadamia nuts
+macaroni	133	5.3	23.1	1.2
+macarons
+madeleine
+magret de canard
+maki aux légumes	117	2.2	25.7	0.2
+maki aux saveurs	117	2	11.6	3
+maki concombre	117	2.2	25.7	0.2
+maki crevette	160	4.8	33.4	0.5
+makis
+mandarine
+mangue
+mangue séchée
+maple syrup
+maquereau
+margarine
+mayonnaise	680	1	0.6	75
+mayonnaise au raifort
+mayonnaise à la tomate
+maïs	106	3.1	21.9	2.4
+maïs et choux de Bruxelles
+maïs et pastèque
+maïs et radis
+maïs hominy
+maïs, haricots et chou-fleur
+melon	34	0.8	8	0.2
+melon miel	36	0.5	9	0.1
+merguez
+merguez grillée
+meringue
+mesclun	28	2.2	5.3	0.4
+mesclun à la crème	25	1.8	5.4	0.3
+miel	304	0.3	82.4	0
+milk
+milk chocolate candy, plain
+milk, whole
+millet	119	3.5	23.7	1
+mini-carottes
+mixed greens
+mixed vegetables
+moules
+moussaka
+moussaka aux légumes
+mousse
+mousse au chocolat
+moutarde
+mozzarella	300	22.4	2.2	22.3
+mozzarella cheese
+mozzarella fraîche	282	22.4	3.1	17.8
+muesli
+muffin	227	8.9	44.2	1.7
+muffin aux myrtilles
+mushrooms
+mustard
+myrtilles	57	0.7	14.4	0.3
+mâche
+mélange de fruits secs
+mélange de graines
+mélange de noix
+mûres	43	1.4	9.6	0.5
+naan
+naan, Indian flatbread
+navet	26	0.6	6	0.1
+nectarine
+nems
+nigiri crevette
+nigiri saumon
+nigiri thon
+noisettes
+noix	653	15.1	13.9	64.2
+noix de Grenoble	654	15.2	13.7	65.2
+noix de cajou
+noix de coco
+noix de macadamia	670	16.5	15.4	61.8
+noix de pécan
+noix du Brésil
+nopal
+nouilles
+nouilles de riz
+nouilles de riz sautées à l'huile	114	3.1	25.2	2.9
+nouilles sautées au poulet
+nuggets de poulet
+nutella
+oatmeal
+oie
+oignon	40	1.1	9	0.1
+oignon cru	20	1.2	3.3	0.2
+oignon crus	20	1.4	3.6	0.1
+oignons crus	20	1.3	5.5	0.1
+oignons cuits à l'huile	44	1.4	10.1	0.2
+oignons cuits à l'huile fraîche	62	1.3	9.9	2.3
+oignons verts	32	1.8	7.1	0
+oil
+olive oil
+olives	115	0.8	6.3	10.7
+olives noires	105	0.9	6.1	9.5
+olives vertes
+omelette
+omelette aux courgettes
+omelette aux légumes	137	11.1	1.9	8.8
+omelette aux pommes de terre	155	8.1	3.4	12.2
+omelette aux épinards
+omelette nature
+onigiri au thon	160	4.8	33.4	0.5
+onions
+orange	47	0.9	12	0
+orange avec la peau
+orange fraîche	47	0.6	11.9	0.1
+orge
+paella
+paella au poulet et au chorizo
+paella au tofu
+paella aux fruits de mer
+pain	261	9.1	49.2	2.7
+pain au chocolat	481	8.1	57	25.7
+pain au lait
+pain au levain	272	12.5	51.5	2.4
+pain aux céréales
+pain aux fruits secs
+pain aux noix
+pain aux olives
+pain bis
+pain blanc	266	8.9	49.4	3.3
+pain brioché	307	8.4	52.3	13.2
+pain burger
+pain complet	250	12.4	42.3	3.4
+pain complet grillé	277	13.7	46.5	3.9
+pain croustillant
+pain d'épeautre
+pain d'épice
+pain d'épices
+pain de campagne
+pain de mie
+pain de seigle
+pain de viande	233	25.9	0	14.4
+pain grillé	288	10.1	54.3	2.9
+pain noir
+pain pita
+pain sans gluten
+pain à hamburger	270	9.8	5.3	10
+pak-choï	13	1.5	2.2	0.2
+pak-choï cuit à l'huile
+pamplemousse
+panais
+pancake
+pancakes	278	7.4	35.3	11.9
+pancakes nature	278	7.4	35.3	11.9
+pancakes, plain
+panini
+panna cotta
+papaya
+parmesan	431	38.4	4.2	28.2
+parmesan cheese
+pasta
+pastèque	30	0.6	7.6	0.2
+patate
+patate douce	76	1	18	0
+patate douce au chou kale et aux cacahuètes
+patate douce cuite à l'huile	127	1.9	19.7	4.9
+patate douce rôtie
+patates
+patates douces
+pavé de saumon
+peach
+peas
+penne
+pepperoni
+persil	37	2.9	6.4	0.8
+pesto
+petit pain
+petit pain au chocolat
+petit pain brioché
+petit pain roulé au miel	290	7.8	54.5	3.7
+petit suisse
+petit-beurre
+petits oignons
+petits pois
+petits pois et carottes
+petits pois, carottes et chou-fleur
+petits pois, maïs et carottes
+petits pois, maïs et haricots
+petits pois, maïs et poivron
+pho
+pickle
+pickles
+pieds de porc
+pignons de pin
+piment	40	2	9.3	0.2
+piment jalapeño
+pintade
+pinto beans
+pistaches
+pita aux falafels
+pizza	266	11	33	9.7
+pizza au fromage	265	11.9	33.8	9.7
+pizza au jambon	282	11.2	32.4	10.9
+pizza au pepperoni	282	12	32	12
+pizza aux légumes
+pizza crust
+pizza jambon champignons
+pizza margherita	266	11.2	33	9.4
+plum, raw
+poached egg
+poire	57	0.4	15.2	0.1
+poire crue	28	0.2	7.5	0.2
+poire nashi
+poireau
+poireaux
+pois chiches	164	8.9	27.4	2.6
+pois gourmands
+poisson	90	18.4	0	1.2
+poisson au citron
+poisson cuit à l'huile	180	23.1	0	5.7
+poisson frit à la farine	225	21.3	17.3	11
+poisson fumé à la corvina	166	23.1	0	9.1
+poisson fumé à la tomate	110	17.1	0	3.8
+poisson grillé à la tomate et aux légumes	134	23.1	4.6	3.3
+poisson pané	230	14.2	16.9	11.3
+poisson pané aux amandes
+poisson pané aux crevettes
+poitrine de porc
+poivre
+poivron	40	2	9	0.2
+poivron farci à la feta
+poivron rouge	31	0.9	7.5	0.3
+poivron rouge cuit
+poivron vert	20	0.9	4.6	0.2
+poivron vert cru	22	0.9	5.3	0.2
+poivrons	30	0.9	6.5	0.3
+poivrons et champignons rôtis
+poke bowl
+polenta
+pomegranate, raw
+pomme	53	0.3	13.8	0.1
+pomme crue	52	0.3	13.8	0.2
+pomme de terre au four
+pommes de terre	130	2	23	0.2
+pommes de terre rissolées
+pommes de terre rôties	141	2.1	18	6.8
+pommes de terre sautées
+pommes de terre vapeur	87	2.3	19.8	0.1
+pommes de terre à l'aneth
+pommes de terre à l'eau
+pop-corn
+pop-corn salé
+porc	133	23.8	0	5.5
+porc sauce barbecue
+porc sauté aux légumes	145	20.9	4.3	5.4
+pork bacon, smoked or cured, cooked
+pork, ground or patty, cooked
+porridge	68	2.4	12	1.4
+porridge aux légumes et viande	131	5	11.1	3
+porridge aux saveurs	161	5.5	26.9	2.9
+potato
+potato chips, other flavored
+potatoes
+poulet	165	31	0	3.6
+poulet aigre-doux
+poulet au beurre et au curry
+poulet au citron
+poulet au curry rouge
+poulet au pesto
+poulet aux champignons	160	14	4	10
+poulet aux légumes	145	20.9	7	3.9
+poulet aux légumes et haricots	134	24.8	4.3	3.9
+poulet aux pommes de terre	179	14.5	6.1	9.2
+poulet aux pruneaux	158	14.5	10.1	6.3
+poulet aux saveurs	151	23.8	0	5.4
+poulet basquaise
+poulet cuit
+poulet cuit sans peau	166	26	0	5.5
+poulet en sauce au fromage
+poulet frit
+poulet grillé	170	33.9	0	3.9
+poulet grillé sans peau	231	29.3	0	12.1
+poulet pané
+poulet rôti	480	9	64.4	21.5
+poulet rôti sans la peau
+poulet rôti sans peau	130	22.8	0	3.2
+poulet sans la peau
+poulet sauce aux champignons
+poulet tikka masala
+pousses de soja
+poêlée de légumes
+poêlée de maïs et haricots
+poêlée de pommes de terre au kebab
+prosciutto
+prosecco
+protéine en poudre
+pruneaux
+prunes
+puff pastry
+purée
+purée d'amandes
+purée de légumes
+purée de patate douce
+purée de pommes de terre	130	2	16.9	2.3
+purée de pommes de terre maison	130	2.3	13.2	2.4
+purée de pommes de terre à l'huile	155	2.3	19.1	6.2
+pâte d'amande
+pâte feuilletée
+pâte à tartiner
+pâte à tartiner au chocolat
+pâte à tartiner à la levure
+pâtes	132	5.1	24.8	0.3
+pâtes au parmesan
+pâtes au pesto
+pâtes aux aubergines et à la tomate
+pâtes aux courgettes
+pâtes aux légumes
+pâtes complètes
+pâtes complètes aux aubergines
+pâtes complètes aux courgettes
+pâtes complètes à la sauce tomate
+pâtes cuites
+pâtes de lentilles
+pâtes fraîches
+pâtes nature
+pâtes sauce bolognaise	151	8.6	16.9	6.1
+pâtes à la bolognaise
+pâtes à la sauce tomate
+pâtes à la tomate et au thon
+pâtes à la tomate et au tofu
+pâtes à la tomate et aux petits pois
+pâté
+pâté de campagne
+pêche
+pêches
+quetsches
+quiche au fromage
+quiche aux épinards
+quiche aux épinards et à la feta
+quiche lorraine
+quinoa	120	4.4	21	1.9
+quinoa cru
+raclette
+radicchio
+radis
+radis blanc
+radis crus	15	0.7	3	0.1
+radish
+ragoût de bœuf
+ragoût de légumes au soja
+ragoût de pois chiches et de légumes
+ragoût de poulet aux légumes
+raisin	69	0.7	18	0.2
+raisin vert	69	0.7	18	0.4
+raisins secs
+ramen
+ranch dressing
+raspberries
+ratatouille
+ratatouille au soja
+ratatouille au tofu
+raviolis
+raviolis en bouillon	48	2.8	5.3	1.6
+raviolis poulet ou dinde	199	14.6	17.8	7.6
+raviolis vapeur
+raviolis viande cuite à la vapeur	148	6.2	14.3	6.1
+reblochon
+red cabbage
+red onion
+red wine
+rice
+rice noodles
+ricotta cheese
+rillettes
+risotto
+risotto aux champignons
+ristretto
+riz	130	2.7	28.2	0.3
+riz assaisonné
+riz au lait
+riz au parmesan
+riz au poulet	112	6.1	19.1	3.2
+riz aux légumes	100	2.9	19.7	0.2
+riz aux épinards
+riz basmati
+riz blanc	130	2.7	28	0.3
+riz blanc poulet haricots verts	129	5	28.2	2.6
+riz blanc sauce soja	30	0.7	7.6	0.2
+riz blanc sauce tomate oignons	116	2.6	25.9	2.3
+riz cantonais
+riz complet	111	2.6	23	0.9
+riz cuit
+riz et haricots rouges
+riz frit
+riz jasmin
+riz pilaf
+riz sauvage
+riz à la coriandre
+riz à la tomate
+roasted potatoes
+romaine lettuce
+rooibos
+roquefort
+roquette	25	2.6	3.7	0.7
+rosbif
+rouleau de printemps aux crevettes	45	6.1	2.8	1
+rouleaux de printemps
+rutabaga râpé
+rutabaga râpé à l'orange
+rôti de bœuf
+rôti de porc
+rösti	127	2.7	15.3	5.6
+safflower oil
+salade	25	1.8	4.9	0.3
+salade César	44	3.2	4.3	2.1
+salade Olivier	224	8.4	13.5	13.6
+salade composée	65	6.1	3.2	3.4
+salade césar
+salade de blé
+salade de blé aux tomates
+salade de bœuf	170	14	1.7	10.6
+salade de bœuf aux légumes	110	10	4	3
+salade de bœuf aux pommes	110	11	2	3
+salade de bœuf aux saveurs	110	20.1	4.1	3.2
+salade de chou fermenté	156	1.6	11.4	8.6
+salade de chou kale	49	2.4	5.3	2.5
+salade de fruits	59	0.8	15	0.3
+salade de fruits et légumes	25	0.7	6.1	0.2
+salade de haricots
+salade de lentilles	144	6.2	12.9	1.7
+salade de pommes de terre	125	2	12.7	4.8
+salade de poulet	227	14.6	2.9	16.2
+salade de pâtes
+salade de pâtes aux tomates et à la mozzarella
+salade de thon	195	14.4	1.8	14.6
+salade de thon à la mayonnaise	113	2	2	9
+salade de thon à la tomate et aux oignons	110	10	4	0.5
+salade de tomates	18	1	4	0.2
+salade de vermicelles aux saveurs
+salade grecque
+salade niçoise
+salade tomate mozzarella
+salade verte	17	1.7	3.2	0.2
+salade verte crue	20	1.2	4.2	0.2
+salade verte et carottes râpées
+salade verte et tomates
+salami
+salmon, baked or broiled, made with oil
+salsa	29	1.5	6.6	0.2
+salsa rouge préparée	29	1.5	6.6	0.2
+salsa, red, commercially-prepared
+salt and pepper
+sandwich	276	10.9	27.4	13
+sandwich au poulet	276	10.8	19.8	13.6
+sandwich jambon fromage
+sanglier
+sans
+sans la peau
+sardines à l'huile
+sarrasin
+sauce	100	2.8	14.9	5.3
+sauce César
+sauce aigre-douce
+sauce apéritif
+sauce asiatique sucrée-salée
+sauce au basilic
+sauce au brocoli et aux haricots
+sauce au persil
+sauce au raifort
+sauce au soja et aux tomates séchées
+sauce au sésame
+sauce au wasabi
+sauce au yaourt
+sauce aux champignons
+sauce blanche
+sauce bolognaise	100	3.1	8.8	0.6
+sauce bolognaise à la feta
+sauce carbonara
+sauce cocktail
+sauce curry
+sauce piquante	100	1	11.2	0
+sauce salade crémeuse	430	1.3	6	44.7
+sauce soja	53	8.1	4.9	0.6
+sauce tartare
+sauce tomate	40	2	8.8	0.5
+sauce tomate aux lentilles
+sauce à l'aneth
+sauce à l'avocat
+sauce à l'oignon
+sauce à la crème	150	3.5	8.6	11.5
+sauce à la crème et à l'oignon
+saucisse	309	12	0.9	28.2
+saucisse au four
+saucisse cuite
+saucisse de poulet aux pommes	325	15.3	2.9	23.3
+saucisse de veau
+saucisse et lentilles
+saucisse et légumes cuits à l'huile	104	3.1	4.8	4.5
+saucisse fumée
+saucisse grillée
+saucisse knack
+saucisse poulet ou dinde	204	17	10.9	10.3
+saucisses de Francfort
+saucisson
+saucisson sec
+saumon	178	24	0	8
+saumon aux pommes de terre	164	24.1	5.3	11.7
+saumon cru
+saumon cuit à l'huile
+saumon fumé	140	24	0	2.4
+sausage patty
+scrambled eggs
+seaweed soup
+seiches gratinées
+seitan
+sel
+semoule
+semoule de couscous
+sesame seeds
+side salad
+sirop
+sirop d'érable	260	0	67	0.1
+sirop à l'eau
+skyr
+slider bun
+smoked salmon
+smoothie
+snow peas
+soda
+sorbet
+soupe
+soupe aux boulettes de viande	58	2.3	3.2	2.3
+soupe aux haricots et viande	34	0.7	5.9	1.2
+soupe aux haricots rouges	35	0.6	6.9	0.2
+soupe aux légumes	35	0.8	6.9	0.3
+soupe de lentilles	88	3.8	14.4	0.3
+soupe de légumes	24	1.2	5.3	0.3
+soupe de nouilles (noodl soup)	67	1.6	9.2	2.7
+soupe de poisson et légumes	38	1.8	3.1	0.2
+soupe de pommes de terre
+soupe de potiron
+soupe de poulet et légumes	38	1	3.2	0.2
+soupe de tomates
+soupe maison
+soupe miso
+souris d'agneau	192	30.9	0	7.8
+souris d'agneau rôti	195	30.9	0	7.9
+soy sauce
+spaghetti
+spaghettis
+spinach
+spinach, raw
+spritz
+spätzle
+steak	245	25	0	15
+steak de porc sauce au poivre
+steak haché	270	28.6	0	16.3
+steak haché 15%
+steak haché 5 %
+steak haché 5%
+steak tartare
+steaks hachés
+strawberries
+strawberries, raw
+sucre	388	0	100	0
+sucre blanc granulé	387	0	100	0
+sucre glace
+sucre roux
+sugar
+sugar free syrup
+sun dried tomatoes
+surimi
+sushi
+sushis
+sweet potato
+sweet potato fries
+taboulé
+tacos
+tagliatelle
+tagliatelles
+tangerine, raw
+tartare de bœuf
+tarte
+tarte au citron
+tarte aux abricots
+tarte aux champignons et au chèvre
+tarte aux fruits
+tarte aux légumes
+tarte aux pommes
+tarte aux prunes
+tarte flambée
+tarte à la rhubarbe
+tartiflette
+tartine de confiture de fraise	188	6.6	35.4	1.9
+tartine gratinée à la viande et aux champignons
+tatsoï
+tempeh
+terrine de viande
+thon	130	29	0	0.6
+thon au naturel
+thon en boîte
+thon à l'huile
+thé	1	0	0.2	0
+thé aux épices
+thé glacé
+thé noir
+thé noir infusé	1	0	0.3	0
+thé sans sucre
+thé vert
+thé vert infusé	1	0	0.3	0
+tiramisu
+tisane
+toast with cream cheese
+tofu	73	8	1.9	4.8
+tofu frit	270	18.8	8.9	20.2
+tomate	18	0.8	3.9	0.3
+tomates
+tomates cerises	18	0.9	3.9	0.2
+tomates crues	18	0.9	3.9	0.2
+tomates cuites
+tomates cuites fraîches	18	0.9	3.7	0.2
+tomates et carottes râpées
+tomates et haricots
+tomates et haricots verts
+tomates et oignons
+tomates séchées	259	10	11	3
+tomatillo
+tomato
+tomato catsup
+tomato sauce
+tomatoes
+tomme
+tortellini ricotta et épinards
+tortellinis
+tortilla	218	6	45	2.9
+tortilla chips
+tortilla chips, plain
+tortilla de blé
+tourte aux blettes et aux épinards
+travers de porc	196	25.4	0	9.4
+travers de porc croustillants
+travers de porc et viande rouge
+tripes
+truite
+tuna
+turkey meat
+turkey or chicken sausage
+tzatziki
+tête-de-moine
+veau
+vegetable broth
+vegetable oil, NFS
+velouté de légumes
+vermicelles
+vermicelles de riz
+viande	250	25.2	0	14.3
+viande hachée
+viande séchée
+vin
+vin blanc
+vin mousseux
+vin rosé
+vin rouge
+vinaigre	4	0	0	0
+vinaigre balsamique
+vinaigrette	350	1.2	4.8	36.2
+vinaigrette balsamique
+vinaigrette à l'italienne
+vinegar
+walnuts
+whey
+whipped cream
+white bread
+white rice
+whole grain bread
+whole wheat toast
+wine, table, red
+wok de légumes
+wok de légumes au soja
+wok de tofu au lait de coco
+wrap
+yaourt
+yaourt 0% sans sucre
+yaourt au soja
+yaourt aux fruits
+yaourt glacé
+yaourt grec	80	13.8	4.9	0.6
+yaourt lait écrémé nature	53	2.6	4.8	0.5
+yaourt nature
+yogurt
+yogurt, Greek, nonfat milk, plain
+yogurt, Greek, whole milk, plain
+échalote	20	1.5	3.3	0.2
+échine de porc
+émincé de bœuf
+émincé de poulet
+épi de maïs	106	3.1	22	2.4
+épi de maïs cuit surgelé
+épinards	23	2.9	3.6	0.4
+épinards au tofu
+épinards crus	23	2.9	3.6	0.4
+épinards crus à l'huile
+épinards cuits	23	3	4	0
+épinards à la crème
+Œuf À LA COQUE
+œuf	150	13.2	0.8	10.1
+œuf au plat
+œuf cru
+œuf dur
+œuf en chocolat
+œuf entier bouilli ou poché	142	12.5	0.7	9.4
+œuf entier frit à l'huile	170	13.2	0.8	11.2
+œuf entier frit à la graisse
+œuf frit
+œuf frit à la farine	225	11.2	17.1	13.7
+œuf omelette	137	11.4	1.9	8.8
+œuf à la coque
+œufs
+œufs brouillés	148	10	1.6	11
+œufs brouillés à l'huile	170	9.8	2.7	12.9
+œufs brouillés à la viande et fromage	175	9.8	3.4	11.9
+œufs brouillés ou omelette aux légumes	155	8.1	3.4	12.2
+bleuets crus	57	0.7	14.5	0.3
+fraises fraîches	32	0.7	7.7	0.3
+crème liquide aromatisée au café	251	0.7	35.1	13.5
+prune fraîche	46	0.7	11.4	0.3
+pâte de sésame	645	17	29	52
+sandwich poulet	276	10.9	27.4	13.6
+oignons cuits	44	1.4	10.1	0.2
+salade de vermicelles (funchosa)	107	1.8	17.3	2.7
+pâtes à la crème	168	4.3	30.6	5.8
+pain au miel	290	9	51.4	3.5
+salade de pommes de terre (chayote)	44	1.4	4.7	0.2
+salade de fraise	22	0.8	5.3	0.2
+soupe de nouilles sautées	67	1.6	9.2	2.7
+aubergine aux pommes	57	1	8.8	3.4
+fruits	59	0.8	15	0.3
+purée de sarrasin	160	2.5	30	3.9
+salade de vermicelles aux légumes	65	2.7	8.3	2.7
+porc aux pruneaux	155	27.1	11.3	4.3
+salade de langue	109	7.6	4.5	7.6
+poitrine de porc demi-sel
+vin blanc mousseux
+boulettes de bœuf
+steak de bœuf
+entrecôte grillée
+crème fraîche épaisse
+thé à la menthe
+coca light
+soda zéro
+bière blonde
+riz vapeur
+spaghettis bolognaise
+tagliatelles au saumon
+penne au pesto
+pesto rosso
+purée maison
+purée de carottes
+purée de pois cassés
+semoule au lait
+boulgour cuit
+lentilles corail
+sauce maison
+sauce soja sucrée
+sauce au curry
+sauce béchamel
+béchamel
+sauce barbecue
+sauce burger
+sauce césar
+sauce samouraï
+sauce algérienne
+sauce crème champignons
+sauce au poivre
+sauce teriyaki
+sauce nems
+vinaigrette allégée
+aïoli
+poulet sauce curry
+boulettes sauce tomate
+pâtes sauce tomate
+steak sauce au poivre
+noix de saint-jacques
+assiette kebab
+pita
+wrap au poulet
+sushi saumon
+maki saumon
+sashimi
+rouleau de printemps
+samoussa
+chips de légumes
+biscuit
+crêpe au sucre
+glace vanille
+baguette tradition
+baguette complète
+sandwich baguette
+côtes de blettes
+marrons
+crème de marrons
+filet de colin
+lieu
+calamars
+calamars frits
+encornets
+gambas grillées
+chèvre frais
+salade de chèvre chaud
+chèvre chaud
+bavette à l'échalote
+onglet
+rumsteck
+faux-filet
+faux-filet grillé
+saucisse végétale
+steak végétal
+galette végétale
+côte de bœuf
+courge butternut
+potimarron
+patates douces rôties
+pommes sautées
+pommes noisettes
+œufs durs

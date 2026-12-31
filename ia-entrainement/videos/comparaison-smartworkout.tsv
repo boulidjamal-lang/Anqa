@@ -1,0 +1,214 @@
+e1003	K	SW : a GENOUX sur le coussin de la machine ; la notre un elastique rouge
+e1073	s	SW : jambes tendues au sol ; la notre genoux plies
+e1085	K	SW : debout sur un marchepied, dos arrondi, halteres sous les pieds ; la notre au sol dos plat
+e1122	K	machine a dossier qui bascule et coussin sur les hanches, comme e192
+e1142	M	SW : DEUX halteres, un dans chaque main ; la notre un seul, dresse a l'envers, cheveux noirs
+e1152	s	oreille bleue
+e121	E	bras tendus tout du long (pli au milieu)
+e124	D	mains ouvertes et gantees de noir a la fin, disques colles ; SW : avant-bras sur les cuisses, paumes vers le haut, barre longue
+e125	M	main proche cachee par le disque, disques colles aux mains ; SW : mains en pronation au bord des genoux, barre longue
+e149	E	SW : buste a l'horizontale, barre au sol entre chaque repetition ; la notre buste a 60 degres, baskets
+e150	s	lambeaux blancs sous les cuisses
+e151	D	le bras droit reste tendu, main hors de la barre aux images 14 et 28
+e154	E	SW : a GENOUX sur le coussin de la machine ; la notre jambes pendantes, coussin derriere
+e159	D	image 28 : le bras gauche part vers l'arriere, poing dans le vide au lieu de tenir la poignee
+e165	K	SW : socle du cote du bras qui travaille, la barre monte bras tendu jusqu'au-dessus de l'epaule ; la notre : socle de l'autre cote, barre en travers du corps, bras plie
+e170	E	la rotation du poignet manque : monter paumes vers le haut, tourner en haut, paumes vers le bas
+e173	K	SW : une seule poulie basse devant, barre courte a deux mains, mains des hanches au visage ; la notre deux poulies bras pendants
+e175	M	haltere a l'envers : il doit pendre SOUS les mains
+e192	K	SW : machine a dossier qui bascule, coussin sur les hanches, pieds sur une plateforme ; la notre banc et rouleau ; cheveux longs
+e201	E	SW : bras tendus vers le haut avec l'haltere tout du long ; la notre : haltere sur la poitrine
+e206	M	SW : halteres devant les cuisses, poignets qui montent ; la notre : haltere gauche passe derriere le corps, geste invisible
+e209	K	landmine demande : bout de barre fixee au sol, tenu a deux mains devant ; la notre une barre ordinaire
+e236	M	la barre derriere la nuque n'est tenue par personne : mains croisees sur la poitrine
+e237	D	une main en trop au-dessus de la tete, chaussures orange
+e24	E	buste presque a l'horizontale chez SW (la notre a 45 degres), vue de profil/face ; mains visibles
+e242	E	se penche beaucoup trop en arriere, bande noire dans le dos
+e255	D	personnage different (cheveux longs, sans barbe), barre posee devant au depart, mains hors de la barre ; SW : mains sur la barre, barre sur les hanches
+e275	E	SW : UN bras, main et genou opposes poses sur un banc ; la notre deux halteres debout
+e280	K	la planche flotte devant la barre : a plat sur la poitrine, la barre s'y arrete
+e29	D	vu de dos, la main droite est dessinee par-dessus les fesses alors que la barre est devant : vue de face trois quarts comme SW
+e304	D	vu de dos, les avant-bras et les mains croises sont dessines par-dessus le dos (images 0 et 14)
+e308	E	SW inexistant : bras deformes a l'image 0, buste tordu ; ballon
+e31	D	vu de dos : la barre et la main passent par-dessus les fesses ; vue de face comme SW
+e312	E	SW : DEBOUT face a la poulie basse, bras tendus vers le bas, paumes vers l'avant ; la notre assis
+e313	D	mains en trop qui flottent au-dessus de la cuisse, cheveux longs
+e323	K	barre EZ demandee, la notre droite
+e328	E	SW : deux halteres, un bras apres l'autre ; la notre : un seul bras, main sur la hanche
+e332	D	personnage different (visage sombre, bonnet blanc)
+e341	E	SW : couche sur le cote au sol, coude colle, haltere charge d'un seul cote ; la notre assis
+e342	E	allonge ou coude pose sur le banc a genoux, comme la supination couchee ; la notre assis
+e344	M	haltere pose debout sur le genou qui travaille, un seul pied sur la marche
+e352	K	il manque la cage et ses barres de securite (depuis supports)
+e355	K	il manque les chaines qui suspendent la barre
+e362	E	le saut manque : meme geste que le squat a genoux
+e379	D	vu de dos : barre et mains par-dessus les fesses et les cuisses ; vue de face comme e31
+e384	D	mains gantees de noir
+e387	D	mains ouvertes, paume vide au-dessus de la barre
+e392	M	prise d'arrache (tres large) demandee ; la notre prise normale
+e45	D	image 28 : main gauche ouverte hors de la barre, l'autre cachee par le disque
+e56	K	barre EZ demandee, la notre droite
+e60	D	image 28 : l'haltere flotte a cote de l'epaule, hors du poing
+e61	M	vue de cote : les disques cachent les mains et le visage ; vue de trois quarts face comme SW
+e67	D	mains ouvertes, un doigt leve ; prise en pronation fermee, barre plus longue
+e71	M	haltere a l'envers : il doit pendre SOUS les mains
+e72	s	muscle colore aussi sur le bras au repos
+e76	K	SW : pupitre devant, coudes poses dessus, avant-bras qui descendent ; la notre machine a dips
+e78	s	oreille bleue
+e9	M	haltere a l'envers : il doit pendre SOUS les mains (paumes sous le disque du haut), la notre le tient par le bas, dresse
+e98	D	bras mal dessines sous la poitrine
+sw-around-the-world-couche-avec-halteres	E	SW : des hanches jusqu'au-dessus de la tete, bras presque tendus, en symetrie ; la notre : haltere droit devant le visage a la fin
+sw-butterfly-inverse	M	mains ouvertes posees contre les poignees ; SW : poignees tenues
+sw-coup-de-hache-avec-charge	E	SW : du haut d'un cote jusqu'en bas a l'exterieur de l'autre jambe, avec squat et buste penche ; la notre reste debout
+sw-crunch-abdominal-assis-a-la-cable	M	corde : mains de chaque cote de la tete (tempes), pas devant la bouche
+sw-crunch-debout-a-la-poulie	M	corde : mains de chaque cote de la tete (tempes), pas devant le menton
+sw-crunch-lateral-a-genoux-avec-cable	E	SW : a genoux face a la poulie, corde a deux mains a la tete, crunch vers le bas en tournant ; la notre : une main, flexion laterale, main devant le visage
+sw-crunchs-abdominaux-ponderes	D	personnage chauve avec des baskets ; SW : haltere contre le haut de la poitrine bras croises
+sw-curl-a-genoux-avec-cable	E	SW : accroupi, coudes cales a l'interieur des genoux, mains basses entre les jambes ; la notre bras tendus devant
+sw-curl-araignee-avec-barre-ez	E	a plat ventre sur le banc incline, jambes tendues derriere ; barre EZ
+sw-curl-araignee-avec-halteres	E	jambes tendues derriere ; marques sur le visage et le cou
+sw-curl-araignee-inverse-a-la-barre-ez	E	SW : a plat ventre sur le banc incline, jambes tendues derriere, bras pendants devant le haut du banc ; barre EZ
+sw-curl-assis-avec-halteres	D	image 0 : main droite vide sur la cuisse (haltere manquant) ; SW : banc plat sans dossier, bras le long du corps
+sw-curl-au-pupitre-a-la-barre-ez-en-prise-pronation	K	barre EZ, mains cachees par les disques : vue de trois quarts face comme SW
+sw-curl-au-pupitre-a-un-bras-a-la-machine	s	SW : main libre posee sur le pupitre
+sw-curl-au-pupitre-avec-barre-ez	K	barre EZ ; vue de trois quarts face (les disques cachent mains et visage)
+sw-curl-au-pupitre-avec-halteres	s	vue de cote : mains cachees ; mieux de trois quarts face
+sw-curl-avec-haltere-unique	M	SW : les DEUX mains tiennent un seul haltere vertical ; la notre : curl a un bras, main sur la hanche
+sw-curl-biceps-a-la-barre-ez-sur-la-moitie-basse-du-mouvement	K	barre EZ demandee, la notre droite
+sw-curl-biceps-a-la-machine	K	SW : assis contre un dossier, bras le long du corps, poignees de chaque cote ; la notre : pupitre
+sw-curl-biceps-avec-halteres-et-support-de-bras	K	il manque le support de bras (plaque noire sur le ventre, sangle au cou)
+sw-curl-biceps-prise-serree	s	image 14 : tache claire sur l'avant-bras gauche
+sw-curl-des-biceps-a-la-poulie-en-position-allongee	K	SW : allonge sur un BANC ; la notre au sol, barre invisible au depart
+sw-curl-des-ischio-jambiers-en-position-couchee	D	dos coupe a plat, tache bleue sous le bras
+sw-curl-des-poignets-debout-avec-barre	s	cadrage qui coupe la barre en bas, cheveux delaves ; geste juste (barre derriere)
+sw-curl-en-traction-avec-halteres	E	amplitude trop courte : SW monte les halteres jusqu'a la poitrine, coudes loin derriere
+sw-curl-haltere-a-un-bras-en-prise-neutre	E	SW : flexion du POIGNET, assis, avant-bras sur la cuisse, prise neutre ; la notre : curl de biceps debout
+sw-curl-heracles	s	poulies plus hautes (au-dessus de la tete) chez SW
+sw-curl-incline-assis-pour-biceps	s	image 0 : main droite sans haltere sous l'assise
+sw-curl-incline-avec-barre-en-pronation	E	SW : a plat ventre sur le banc incline, jambes tendues derriere ; la notre a genoux
+sw-curl-inverse-des-biceps-avec-barre-ez	K	barre EZ (coudee) demandee, la notre droite ; main gauche posee au-dessus de la barre
+sw-curl-inverse-des-poignets-assis-avec-barre-ez	M	comme e125 : mains au bord des genoux en pronation, barre EZ longue
+sw-curl-ischio-jambier-unilateral-couche	D	visage tourne vers le haut, cheveux longs
+sw-curl-marteau-alterne-assis-avec-halteres	D	image 28 : l'haltere de la main droite a disparu, main noire sur la cuisse
+sw-curl-marteau-araignee	E	jambes tendues derriere, a plat ventre sur le banc incline
+sw-curl-marteau-assis	D	image 0 : main droite vide sur la cuisse (haltere manquant) ; bras le long du corps
+sw-curl-poignet-debout-avec-barre	E	barre DEVANT les cuisses, paumes vers l'avant ; la notre a la barre derriere le dos (copie de l'autre exercice)
+sw-developpe-couche-a-un-bras-avec-haltere	s	poing gauche en l'air derriere le ventre ; SW : main libre sur la hanche
+sw-developpe-epaules-a-un-bras-avec-landmine-en-position-debout	D	main devant le visage a mi-course, pieds sur la pointe ; SW : pieds decales, face au socle
+sw-developpe-incline-a-la-poulie-basse	s	main verdatre a mi-course
+sw-developpe-landmine-a-deux-mains	D	jambes croisees sur la pointe des pieds, mains devant le visage a mi-course ; SW : face au socle, pieds ecartes ou decales
+sw-developpe-pousse-avec-halteres	s	SW : halteres contre les epaules au depart, squat un peu plus profond
+sw-ecarte-a-la-machine-pec-deck	K	SW : pec deck a coussins, avant-bras a la verticale, coudes a 90 degres contre les coussins ; la notre poignees bras tendus
+sw-ecarte-a-la-poulie-haute-vers-basse-a-un-bras	s	tache bleue dans la poignee a mi-course
+sw-elevation-des-jambes-suspendues-avec-poids	s	SW : genoux plies ; la notre jambes tendues
+sw-elevation-des-mollets-a-la-machine	K	SW : assis buste droit, jambes tendues, pedale qui pivote ; la notre presse inclinee
+sw-elevation-des-mollets-assis-avec-poids	K	SW : DEUX halteres poses debout, un sur chaque genou ; la notre un seul a plat
+sw-elevation-des-mollets-debout-a-la-poulie	K	SW : ceinture a la taille reliee a la poulie basse, mains sur la machine ; la notre deux poignees en mains
+sw-elevation-du-mollet-assis-sur-une-jambe-avec-haltere	M	SW : haltere pose debout sur le genou qui travaille ; la notre a plat, les deux pieds sur la marche
+sw-elevation-en-t-incline-avec-halteres	E	jambes tendues derriere au lieu d'a genoux ; pouces vers le haut
+sw-elevation-en-y-pour-trapezes	E	jambes tendues derriere au lieu d'a genoux ; baskets
+sw-elevation-frontale-a-la-poulie	K	SW : barre droite, poulie derriere, cable entre les jambes ; la notre corde
+sw-elevation-laterale-a-frontale	E	SW : lever sur les cotes PUIS ramener devant ; la notre seulement devant
+sw-elevation-laterale-a-un-bras-avec-cable	s	SW : l'autre main tient la machine
+sw-elevation-laterale-arriere-avec-halteres-allonge	K	SW : allonge au SOL entre les deux poulies basses ; la notre sur un banc
+sw-elevation-laterale-assise-avec-halteres	D	image 0 : haltere gauche manquant, main vide sur la cuisse
+sw-elevation-laterale-poliquin-avec-halteres	E	SW : depart coudes plies a 90 degres, bras tendus en haut ; la notre bras tendus tout du long
+sw-elevation-posterieure-a-un-bras	s	main ouverte sur la poignee a la fin
+sw-elevations-laterales-avec-halteres	K	Lu raise : SW avec des DISQUES tenus a la main, bras montes jusqu'a la verticale ; la notre halteres, arret a 45 degres
+sw-elevations-laterales-incline-avec-support-pour-la-poitrine-et-halteres	E	SW : a plat ventre sur le banc incline, jambes tendues ; la notre a genoux avec des baskets
+sw-elevations-unilaterales-avec-haltere	K	SW : une main au mur, un seul haltere, pied au sol ; la notre deux halteres sur un bloc sans mur
+sw-extension-de-la-hanche-a-la-machine-smith-2	K	SW : sur les coudes et les genoux sous la barre chargee, le pied la pousse vers le haut ; la notre mains a plat, barre sans disques, personnage a longue barbe (verifier lequel des deux : le kickback)
+sw-extension-de-la-hanche-a-la-poulie	K	SW : un genou et les mains sur un BANC, jambe tendue en arriere ; la notre debout
+sw-extension-des-hanches-a-la-machine	K	SW : pied sur une pedale, genou plie au depart puis jambe tendue en arriere, avant-bras sur le coussin ; la notre jambe tendue avec un rouleau a la cheville
+sw-extension-des-mollets-a-la-machine-a-squat-hack	K	SW : machine hack squat inclinee, dos sur le chariot ; la notre machine a mollets debout
+sw-extension-des-triceps-a-la-barre-au-dessus-de-la-tete-en-position-debout	D	vu de dos : le disque passe devant la tete au depart, cheveux longs ; vue de face comme SW
+sw-extension-des-triceps-a-la-barre-droite-en-position-couchee	E	SW : pull-over, la barre descend jusque derriere et sous le banc coudes flechis puis revient au-dessus ; la notre reste au-dessus du visage, bras jamais tendus
+sw-extension-des-triceps-a-la-barre-ez	K	SW : barre EZ ; la notre droite, main ouverte au depart
+sw-extension-des-triceps-a-la-barre-sur-banc-incline	K	SW : barre EZ ; doigts ouverts a la fin
+sw-extension-des-triceps-a-la-poulie-haute	E	SW : penche en avant, dos a une poulie HAUTE, corde tiree vers l'avant ; la notre debout droit, poulie basse
+sw-extension-des-triceps-a-la-poulie-haute-barre	M	mains ouvertes sur la barre ; SW : en fente, buste un peu penche, vu de profil
+sw-extension-des-triceps-allonge-a-la-barre-ez	K	SW : barre EZ, la notre droite
+sw-extension-des-triceps-assis-a-la-barre-ez	D	vu de dos : le disque passe devant la tete ; SW : assis sur banc plat, barre EZ ; mains ouvertes
+sw-extension-diagonale-de-la-hanche-a-la-poulie-jambe-tendue	E	SW : la jambe part en diagonale, en arriere ET sur le cote ; la notre droit derriere ; baskets
+sw-extension-dorsale-sur-machine	E	se penche beaucoup trop en arriere ; SW : petite amplitude, buste a la verticale
+sw-extension-horizontale-du-triceps-debout-a-un-bras-avec-cable	E	SW : bras leve a l'horizontale devant la poitrine, l'avant-bras se tend sur le cote ; la notre une extension vers le bas
+sw-extension-triceps-a-un-bras-a-la-poulie	D	oreille bleue ; SW : buste penche, l'autre main sur la machine
+sw-extension-triceps-a-un-haltere-debout	M	haltere a l'envers : il doit pendre SOUS les mains (paumes sous le disque du haut), la notre le dresse au-dessus
+sw-extension-triceps-katana	E	SW : deux cables croises, les deux bras ; la notre un seul bras a la corde, main ouverte
+sw-extension-triceps-unilaterale-au-dessus-de-la-tete	s	muscle colore aussi sur le bras au repos
+sw-extensions-a-la-poulie	K	SW : barre droite (c'est aussi son nom) ; la notre une corde
+sw-face-pull-penche-avec-halteres	E	SW : halteres tires a hauteur du visage, coudes hauts ; la notre s'arrete a la poitrine, haltere gauche a moitie cache
+sw-fentes-laterales-avec-halteres	M	SW : un haltere tenu contre la poitrine ; la notre bras pendants
+sw-flexion-des-poignets-a-la-poulie-assis	D	mains ouvertes et gantees de noir a la fin
+sw-flexion-des-poignets-assis-avec-barre-ez	D	mains ouvertes, gant noir ; barre EZ longue, paumes vers le haut, avant-bras sur les cuisses
+sw-flexion-des-poignets-debout-avec-halteres	M	haltere gauche cache derriere, cheveux delaves ; SW : deux halteres visibles devant/sur les cotes, paumes vers l'avant
+sw-flexion-inversee-des-poignets-a-la-poulie	M	comme e125 : prise en pronation, mains au bord des genoux
+sw-good-morning-avec-haltere	M	SW : haltere tenu a deux mains derriere la nuque ; la notre contre la poitrine
+sw-haussements-d-x27-epaules-avec-halteres-en-position-assise	K	SW : dossier incline ; la notre banc sans dossier
+sw-hyperextension-inversee-a-la-machine	D	buste deforme au-dessus du banc, bande bleue
+sw-inclinaison-laterale-debout-avec-halteres	M	la main libre est devant la gorge ; SW : derriere la tete ; pieds plus ecartes
+sw-kickback-assis-avec-haltere-a-un-bras	E	SW : genou et main sur le banc, buste horizontal, coude haut, l'avant-bras se tend en arriere ; la notre assis, bras qui balance ; visage different
+sw-kroc-row-avec-haltere	E	SW : debout pieds decales, main libre appuyee sur le haut d'un banc ; la notre a genoux sur le banc
+sw-machine-de-flexion-des-poignets	K	SW : debout devant la machine, avant-bras sur le coussin, poignees tirees par un cable ; la notre assis avec des disques
+sw-press-cubain-assis	K	SW : assis sur un banc ; la notre debout sans banc
+sw-presse-a-cuisses-avec-ceinture	K	SW : mains sur la poignee de la machine a ceinture ; la notre mains vides, levier derriere les jambes
+sw-presse-a-cuisses-horizontale	s	SW : pieds sur une plateforme verticale fixe, c'est le siege qui coulisse
+sw-presse-tate	E	SW : coudes ecartes, halteres qui descendent sur la poitrine puis bras tendus a la verticale ; la notre finit bras ouverts sur les cotes
+sw-pression-debout-circulaire	E	SW : UN bras pousse vers l'avant et en travers du corps, l'autre main sur la poitrine ; la notre les deux bras
+sw-pull-over-avec-halteres-et-jambes-elevees	M	haltere a l'envers comme e9
+sw-pullover-avec-barre	D	masse rouge sombre sous le banc (dos deborde) ; coudes legerement flechis en bas
+sw-rameur-a-la-barre-en-t-penche	K	(programme) SW : machine T-bar avec plateforme et poignee large ; la notre barre au sol prise serree
+sw-rameur-assis-a-la-poulie-en-flexion	K	SW : poignee en V ; la notre barre droite, main gauche invisible
+sw-rameur-kayak-thibaudeau-a-cable	E	SW : bras tendus devant a hauteur d'epaule puis tirage vers une hanche ; mains deformees a l'image 0
+sw-rotation-avec-barre-en-t	K	barre trop courte et presque verticale, socle colle aux pieds ; SW : barre longue (2 m), socle loin devant, bras tendus, mains de hanche a hanche
+sw-rotation-avec-cable-haut-bas	E	bras tendus tout du long (pli au milieu), finir bas a l'exterieur du genou, jambes flechies
+sw-rotation-avec-cable-horizontale	E	bras tendus tout du long ; au milieu la notre plie les bras et la main est deformee
+sw-rotation-cubaine-avec-halteres	E	SW : un seul bras, bras a l'horizontale, l'avant-bras tourne de bas en haut ; la notre part bras pendants avec deux halteres
+sw-rotation-debout-avec-barre	D	image 28 : la main gauche passe devant la bouche (barre derriere la nuque, mains de chaque cote) ; pieds plus ecartes
+sw-rotation-du-tronc-a-la-poulie-en-position-a-genoux	E	bras tendus tout du long (pli au milieu) ; finir mains basses devant les cuisses
+sw-rotation-externe-de-l-x27-epaule-en-position-assise	E	SW : pied sur le banc, coude pose sur le genou leve ; la notre coude dans le vide
+sw-rotation-russe-avec-barre	D	image 28 : main devant la bouche ; il manque les disques aux bouts de la barre
+sw-rotation-russe-avec-halteres	E	SW : jambes tendues levees, haltere tenu a deux mains ; la notre : genoux plies pieds au sol
+sw-rowing-a-la-barre-en-pronation-inversee-penche-en-avant	E	buste plus penche ; tache blanche sur le dos
+sw-rowing-a-prise-large-sur-banc-incline	D	image 28 : bras gauche dans le vide ; SW : machine a pile de poids
+sw-rowing-a-un-bras-avec-barre-fixee-au-sol-en-position-penchee	E	SW : buste presque horizontal, l'autre main posee sur le genou ; la notre main sur la hanche, buste a 45 degres
+sw-rowing-assis-a-un-bras-avec-poulie-basse	K	(programme) SW : penche sur un banc incline, un genou dessus, poulie basse ; la notre assis au banc de rowing
+sw-rowing-barre-incline-prise-large	E	SW : a plat ventre sur le banc incline, jambes tendues, pieds au sol ; la notre a genoux avec des baskets
+sw-rowing-barre-penche-depuis-pin	K	il manque la cage et ses barres de securite ; taches blanches sur le dos ; buste plus penche
+sw-rowing-buste-penche-avec-halteres	s	buste un peu plus penche chez SW
+sw-rowing-halteres-sur-banc-incline	s	visage deforme a la fin, lambeaux blancs sous les cuisses
+sw-rowing-incline-avec-barre-poitrine-soutenue	E	SW : a cheval sur le banc incline, pieds au sol ; la notre a genoux
+sw-rowing-incline-avec-halteres-prise-neutre	E	SW : a plat ventre sur le banc incline, jambes tendues ; la notre a genoux avec des baskets
+sw-rowing-large-incline-avec-halteres	E	jambes tendues au lieu d'a genoux ; baskets
+sw-rowing-menton-a-la-barre-prise-largeur-d-epaules	D	image 28 : main droite mal refermee sur la barre ; SW monte plus haut (cou)
+sw-rowing-t-bar-avec-appui-poitrine	K	SW : machine T-bar a coussin de poitrine, debout sur les cale-pieds, prise large sur poignees ; la notre a genoux avec des baskets
+sw-rowing-unilateral-avec-haltere-en-appui-sur-scapula-en-flexion-du-tronc	E	SW : bras TENDU, seule l'omoplate monte ; la notre plie le coude comme un rowing ; poing au lieu de la main posee
+sw-rowing-vertical-a-la-barre-avec-prise-serree	E	SW : barre montee au menton, coudes au-dessus des mains ; la notre s'arrete a la poitrine
+sw-souleve-de-terre-avec-halteres	s	SW : halteres devant les tibias plutot que sur les cotes ; baskets
+sw-souleve-de-terre-roumain-avec-barre-landmine	E	SW : dos au socle, barre entre/pres des jambes, mains au bout devant ; la notre face au socle
+sw-souleve-de-terre-sumo-avec-deux-halteres	D	vu de dos, main par-dessus la fesse, un haltere disparait ; SW : de face, deux halteres devant entre les cuisses
+sw-souleve-de-terre-unilateral	D	la barre devant les cuisses n'est pas dessinee, main le long de la hanche
+sw-squat-a-la-machine-avec-ceinture	K	SW : mains sur les poignees de la machine, vrai bati devant ; la notre poings dans le vide, simple tige
+sw-squat-avec-epaule	E	SW : la barre part du SOL et monte (epaule) ; la notre : un squat avant
+sw-squat-hack-a-la-machine-smith	E	SW : barre tenue DERRIERE les cuisses bras tendus ; la notre : barre sur les epaules (squat ordinaire)
+sw-squat-sur-boite	s	SW : une boite ; la notre un banc
+sw-squat-zercher-a-la-smith-machine	s	SW : avant-bras croises devant ; geste proche
+sw-supination-couchee-avec-halteres	E	SW : a genoux a cote du banc, avant-bras pose sur le banc, haltere charge d'un cote ; la notre assis
+sw-tirage-a-la-corde-bras-tendus	E	SW : buste penche en avant (45-60 degres), fesses en arriere ; la notre presque droit
+sw-tirage-a-un-bras-sur-machine-avec-support-pour-la-poitrine	D	main gauche noire, baskets ; leviers venant du haut chez SW
+sw-tirage-assis-a-la-poulie-avec-prise-neutre	K	SW : barre a poignees neutres ecartees (largeur d'epaules) ; la notre triangle serre
+sw-tirage-bas-a-un-bras-a-la-poulie	E	SW : poulie au sol, en fente, buste penche ; la notre debout, poulie a mi-hauteur
+sw-tirage-bas-avec-levier	D	image 28 : bras gauche dans le vide ; SW : machine a leviers venant du haut
+sw-tirage-d-x27-arrache	E	SW : tirer jusqu'a la poitrine, coudes hauts ; la notre s'arrete aux hanches
+sw-tirage-haut-a-la-machine	D	image 28 : bras gauche dans le vide derriere le dos
+sw-tirage-haut-a-la-poulie	K	SW : poignee etroite (corde), mains rapprochees en prise neutre ; la notre barre droite
+sw-tirage-haut-assis-penche-avec-halteres	D	haltere gauche qui flotte puis disparait, cheveux longs, baskets
+sw-tirage-haut-unilateral-a-la-cable	K	SW : assis face a un dossier incline, main libre posee dessus
+sw-tirage-vertical-a-genoux-a-la-poulie	K	SW : deux cables, une poignee dans chaque main ; la notre une barre droite
+sw-tirage-vertical-a-la-barre-avec-prise-large	D	bande orange sur la main droite
+sw-tirage-vertical-a-la-poulie-prise-neutre	K	SW : poignee en V serree, prise neutre ; la notre barre droite, mains ouvertes au depart
+sw-tirage-vertical-a-un-bras	D	main ouverte, poignee disparue aux images 14 et 28
+sw-tirage-vertical-bras-tendus	E	SW : buste penche en avant, fesses en arriere ; la notre presque droit
+sw-tirage-vertical-unilateral-a-la-poulie	D	main gantee de noir images 0 et 14, baskets
+sw-tirage-visage-a-la-poulie-en-supination	M	meme dessin que le face pull ordinaire ; SW : paumes vers le haut (supination)
+sw-tirage-visage-assis	K	SW : assis au SOL jambes tendues ; la notre sur un banc, cheveux longs

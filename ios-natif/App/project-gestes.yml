@@ -1,0 +1,30 @@
+# Le projet de l'app, plus un test de gestes au simulateur (dossier Gestes) : un doigt simulé touche la séance en cours du
+# compte de démonstration. À part : l'app envoyée sur TestFlight est fabriquée avec project.yml seul.
+# « xcodegen generate --spec project-gestes.yml », puis « xcodebuild test -scheme AskesisGestes ».
+include:
+  - project.yml
+targets:
+  AskesisGestes:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - Gestes
+    dependencies:
+      - target: AskesisNatif
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jambou.askesis.gestes
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: AskesisNatif
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+schemes:
+  AskesisGestes:
+    build:
+      targets:
+        AskesisNatif: [test, run]
+        AskesisGestes: [test]
+    test:
+      config: Debug
+      targets:
+        - AskesisGestes
