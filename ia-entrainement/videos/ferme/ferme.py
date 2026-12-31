@@ -5,7 +5,8 @@
 import os, re, sys, time, json, math, threading, subprocess, traceback, gc, glob, shutil, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 ICI = os.path.dirname(os.path.abspath(__file__)); VIDEOS = os.path.dirname(ICI); W = os.environ["WAN"]; SORTIE = os.environ["SORTIE"]; ESSAI = bool(os.environ.get("FERME_ESSAI")); FIN = float(os.environ.get("FERME_FIN", time.time() + 3600))
 P = W + "/prog/"; IMAGES = 29; FOND = (242, 234, 219); os.makedirs(P, exist_ok=True); [os.makedirs(f"{SORTIE}/{d}", exist_ok=True) for d in ("images", "grandes", "poses", "planches", "croquis")]
-D0, D1 = ("cpu", "cpu") if ESSAI else ("cuda:0", "cuda:1"); DT = torch.float32 if ESSAI else torch.float16; BLOCS = int(os.environ.get("FERME_BLOCS", "40")); COUPE = BLOCS * 17 // 40; VERROU = [threading.Lock(), threading.Lock()]; _jl = threading.Lock(); TENUE = float(os.environ.get("FERME_TENUE", ".8"))      # jusqu'à ce niveau de bruit, le croquis revient partout sauf à la place du corps
+D0, D1 = ("cpu", "cpu") if ESSAI else ("cuda:0", "cuda:1"); DT = torch.float32 if ESSAI else torch.float16; BLOCS = int(os.environ.get("FERME_BLOCS", "40")); COUPE = BLOCS * 17 // 40; VERROU = [threading.Lock(), threading.Lock()]; _jl = threading.Lock(); MACHINE, COULEUR = [tuple(map(float, os.environ.get(k, d).split(","))) for k, d in (("FERME_MACHINE", "1,1,1"), ("FERME_COULEUR", "1,0,0"))]      # après chacune des trois premières étapes, le poids du croquis : hors du corps, et sur les muscles colorés
+TEINTES = np.array([(235, 122, 95), (244, 187, 164)], np.int16)      # le corail du croquis (muscles_croquis)
 def dire(*a):
     l = time.strftime("%H:%M:%S ", time.gmtime()) + " ".join(map(str, a)); print(l, flush=True)
     with _jl: open(SORTIE + "/journal.txt", "a").write(l + "\n")
@@ -184,12 +185,14 @@ class Ferme:
         z = np.load(f"{P}{cle}-entrees.npz"); a, im = z["a"], z["im"]
         with torch.inference_mode():
             t1 = time.time(); v = at.conditions(a, im, str(z["cle"])); q = torch.linspace(1, 0, 5); q = [float(x) for x in 5 * q / (1 + 4 * q)]; bruit = x = torch.randn(v["forme"], generator=torch.Generator().manual_seed(g)).to(D0); k = None
-            if "cr" in z:      # le croquis complet. L'IA dessine le corps d'elle-même (personnage et squelette) ; pour les mains, la machine et le fond, elle repart du croquis sous beaucoup de bruit ; à la fin elle reprend le tout ensemble
-                v["texte"] = at.consigne(nom); n, H, L = z["cr"].shape[:3]; l = torch.from_numpy(z["libre"]).float(); l = F.avg_pool2d(torch.cat([l[:1], l[1:].reshape(-1, 4, H, L).mean(1)])[:, None], 8)[:, 0]; libre = torch.cat([torch.zeros_like(l[:1]), l])[None, None].to(D0)
+            if "cr" in z:      # le croquis complet. L'IA dessine le corps d'elle-même (personnage et squelette) ; pour les mains, la machine et le fond, elle repart du croquis sous le même bruit à chaque étape, sauf la dernière, où elle reprend le tout ensemble ; la couleur des muscles du croquis ne passe qu'après la première : elle dit où ils sont, l'IA les dessine
+                v["texte"] = at.consigne(nom); n, H, L = z["cr"].shape[:3]; cr = z["cr"].astype(np.int16)
+                def bas(m): m = torch.from_numpy(m).float(); m = F.avg_pool2d(torch.cat([m[:1], m[1:].reshape(-1, 4, H, L).mean(1)])[:, None], 8)[:, 0]; return torch.cat([torch.zeros_like(m[:1]), m])[None, None].to(D0)
+                libre = bas(z["libre"]); teinte = bas(np.logical_or.reduce([np.abs(cr - c).max(3) < 16 for c in TEINTES])); del cr
                 with VERROU[0]: k = torch.cat([v["ref"][:, 4:, :1], at.coder_film(z["cr"])], 2).float()
             for i in range(4):
                 u = at.passe(x, v, q[i]); assert torch.isfinite(u).all(), f"étape {i + 1}"; x = x + (q[i + 1] - q[i]) * u
-                if k is not None and q[i + 1] >= TENUE: x = libre * x + (1 - libre) * ((1 - q[i + 1]) * k + q[i + 1] * bruit)
+                if k is not None and i < 3: w = (1 - libre) * MACHINE[i] + libre * teinte * COULEUR[i]; x = (1 - w) * x + w * ((1 - q[i + 1]) * k + q[i + 1] * bruit)
             with VERROU[0]:
                 try: im = at.decoder(x[:, :, 1:])
                 except RuntimeError as e:      # plus assez de place sur la carte : l'image se décode par morceaux

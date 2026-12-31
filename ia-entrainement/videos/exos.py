@@ -30,6 +30,19 @@ def _angles_bras(ep, co, po, t, out, dos, dev, s):
     if not 38 < fl < 170: return None
     f = unit(-hu + (hu @ av) * av); e = croix(av, f) * -s; main = math.degrees(math.atan2(t @ e, t @ f)); w = unit(av - (av @ hu) * hu)
     rot = math.degrees(math.atan2(w @ _tourner(-dos, hu, out), w @ _tourner(-dos, hu, dev))) if -hu @ dos > -.62 else None; return main, rot, fl
+PRISE_LIBRE = True      # la main peut se retourner quand la formule l'a mise à l'envers (jamais au milieu d'un geste : prise_tenue)
+def prise_tenue(g):
+    """Une main ne change pas de prise en route : si elle se retournait au milieu du geste, elle garde du début à la fin celle qui était demandée."""
+    vu = []
+    def h(c, q):
+        global PRISE_LIBRE
+        if not vu:
+            P = [g(c, x / 12) for x in range(13)]; vu.append(any((a.prise[i][3] @ b.prise[i][3]) < -.5 and (a.prise[i][2] @ b.prise[i][2]) > .5 for a, b in zip(P, P[1:]) for i in (D, G)))
+        if not vu[0]: return g(c, q)
+        avant, PRISE_LIBRE = PRISE_LIBRE, False
+        try: return g(c, q)
+        finally: PRISE_LIBRE = avant
+    return h
 def bras_naturel(ep, co, po, a, n, libre, out, dos, dev, s, nuque):
     """Un bras possible : si la main ou l'épaule tournent plus que le corps ne le permet, le coude pivote autour de la ligne épaule-poignet, juste ce qu'il faut ; si le pouce est à l'envers, la main se retourne.
     libre : la main suit l'avant-bras (ses doigts n'ont pas de direction imposée)."""
@@ -46,7 +59,7 @@ def bras_naturel(ep, co, po, a, n, libre, out, dos, dev, s, nuque):
     e0 = exces(0., n)
     if e0[0] <= .5: return e0[1:] if libre else (co, a, n)
     g = _angles_bras(ep, co, po, main_de(co, n)[2], out, dos, dev, s)
-    if g and abs(g[0]) > 138 and exces(0., -n)[0] < e0[0]: n = -n; e0 = exces(0., n)
+    if PRISE_LIBRE and g and abs(g[0]) > 138 and exces(0., -n)[0] < e0[0]: n = -n; e0 = exces(0., n)
     if e0[0] <= .5: return e0[1:]
     cout = lambda d: exces(math.radians(d), n)[0] * 6 + abs(d); m = min(range(-80, 81, 8), key=cout); m = min((m + d for d in (-6, -4, -2, 0, 2, 4, 6)), key=cout); m = min((m + d / 2 for d in (-3, -2, -1, 0, 1, 2, 3)), key=cout)
     return exces(math.radians(m), n)[1:]

@@ -148,8 +148,8 @@ def g_leve(posture="debout", u0=(.16, -1, .04), u1=(1, 0, .30), pa0=(-1, 0, 0), 
 def g_menton(m=.11, haut=-.015, tenue="barre", une=None, posture="debout"):
     """Tirage menton : les mains montent le long du corps, les coudes plus haut que les mains."""
     def g(c, q):
-        b = _post(c, posture); up = 50 + (.20 - m) * 100      # les coudes montent à hauteur d'épaules ; plus la prise est serrée, plus ils montent au lieu de s'ouvrir (sinon le poignet casse)
-        def f(i, X, ep): w0 = ep + unit(BAS + AVANT * .20 + X * ((m - c.epaule) / L_(c))) * L_(c) * .985; w1 = V(X[0] * m, ep[1] + haut - .04, ep[2] + .155); return mel(w0, w1, q) + AVANT * .02 * math.sin(math.pi * q), X * mel(.9, cs(up), q) + HAUT * mel(.15, sn(up), q) - AVANT * .2 * (1 - q), -AVANT + BAS * .4 * q, unit(BAS + AVANT * .25 * q)
+        b = _post(c, posture); up = 40 + (.20 - m) * 60; bas_ = max(0., .20 - m) * .85      # les coudes montent à hauteur d'épaules, bien ouverts ; plus la prise est serrée, plus les mains s'arrêtent bas (sinon le poignet casse)
+        def f(i, X, ep): w0 = ep + unit(BAS + AVANT * .20 + X * ((m - c.epaule) / L_(c))) * L_(c) * .985; w1 = V(X[0] * m, ep[1] + haut - .04 - bas_, ep[2] + .155); return mel(w0, w1, q) + AVANT * .02 * math.sin(math.pi * q), X * mel(.9, cs(up), q) + HAUT * mel(.15, sn(up), q) - AVANT * .2 * (1 - q), -AVANT + BAS * .4 * q, unit(BAS + AVANT * .25 * q)
         return mains(c, b, f, une, cou=.6)
     return g
 def g_hausse(posture="debout", m=.27, tenue="barre", derriere=False):

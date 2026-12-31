@@ -20,6 +20,7 @@ def Z(r, jD, jG=None, aD=TETE, aG=None, y=.105, z=0., **k):
     w = lambda j: j if j is None or j[0] == "p" else (j[0] + r,) + tuple(j[1:]); return S((0, y, z), r - 90, w(jD), w(jG), aD, aG, **k)
 def ZN(r, jD, jG=None, aD=COTES, aG=None, ny=.115, nz=-.50, **k):
     """Le bassin décollé, les épaules au sol : r négatif = le bassin monte ; la nuque ne bouge pas."""
+    if aD is COTES and aG is None: aD = ("m", -.30, .045, nz + .49, (-.6, .5, -.3), (0, -1, 0), (-.08, 0, 1)); k.setdefault("mains", "ouvertes")      # les bras restent à plat au sol quand le bassin monte
     return Z(r, jD, jG, aD, aG, y=ny - TR * sn(r), z=nz + TR * cs(r), **k)
 def tourne_g(g, axe, deg, o): return lambda c, q: tourner(g(c, q), axe, deg(q) if callable(deg) else deg, o)
 # ---------------------------------------------------------------- matériel

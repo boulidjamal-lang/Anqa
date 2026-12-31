@@ -118,10 +118,19 @@ def _col(f, P, c, haut):
     if P[1] > 1.7: colonne(f, P[0], z + s * .40, c, haut=P[1] + .09); f.tube(V(P[0], P[1] + .09, z + s * .40), V(P[0], P[1] + .09, z - s * .02), .030, f.t["cadre"])
     else: colonne(f, P[0], z + s * .28, c, haut=haut); f.tube(V(P[0], P[1], z + s * .26), P, .020, f.t["cadre2"])
     poulie(f, P)
+def _cage_bande(f, P0):
+    """Où l'élastique est noué : un montant de cage (deux quand il part de chaque côté), ou la barre du haut quand il pend au-dessus de lui."""
+    L = [np.array(P, float) for P in ({tuple(map(float, P)) for P in P0} if np.ndim(P0) == 2 else [P0])]; L.sort(key=lambda P: P[0]); haut = max(2.12, max(P[1] for P in L) + .07); noeud = lambda P, u: f.tube(P - u * .022, P + u * .022, .037, f.t["coussin"], bouts=False)
+    montant = lambda x, z, h: (f.tube(V(x, 0, z), V(x, h, z), .032, f.t["cadre"], bouts=False), f.tube(V(x, .04, z - .30), V(x, .04, z + .30), .030, f.t["cadre2"]))
+    if len(L) == 2: [montant(P[0], P[2], haut) for P in L]; f.tube(V(L[0][0], haut, L[0][2]), V(L[1][0], haut, L[1][2]), .028, f.t["cadre"]); [noeud(P, HAUT) for P in L]; return
+    P = L[0]
+    if P[1] > 1.9 and abs(P[0]) < .4 and abs(P[2]) < .80: [montant(s * .64, P[2], P[1] + .02) for s in (-1, 1)]; f.tube(V(-.64, P[1], P[2]), V(.64, P[1], P[2]), .026, f.t["cadre"]); noeud(P, GA); return
+    s = -1 if abs(P[0]) > abs(P[2]) else 1 if P[2] >= 0 else -1; z = P[2] + s * .80; [f.tube(V(P[0], 0, k), V(P[0], haut, k), .032, f.t["cadre"], bouts=False) for k in (P[2], z)]; f.tube(V(P[0], haut, P[2]), V(P[0], haut, z), .028, f.t["cadre"]); f.tube(V(P[0], .04, min(P[2], z) - .12), V(P[0], .04, max(P[2], z) + .12), .030, f.t["cadre2"]); noeud(P, HAUT)
 def M_bande(P0=None, sous=False, r=.0068, devant=True, une=None):
-    """Un élastique : du point P0 (ou de sous les pieds) aux mains."""
+    """Un élastique : du point P0, noué à une cage (ou de sous les pieds), aux mains."""
     def x(f, d, m, p, q, E):
         T = m if devant else f; C = (196, 92, 74)
+        if not sous: _cage_bande(f, [P0[une]] if une is not None and np.ndim(P0) == 2 else P0)
         for i in ((D, G) if une is None else (une,)):
             g, l, a, n = p.prise[i]; o = (p.J[10 + 3 * i] + V(0, -.075, .06)) if sous else np.array(P0[i] if np.ndim(P0) == 2 else P0, float); T.tube(o, g - l * .045, r, C, reflet=False); T.tube(g - l * .05, g + l * .05, r * 1.2, C, reflet=False)
     return x
@@ -190,6 +199,8 @@ def _corps():
     return _C[0]
 MUSCLES = dict(pectoraux="chest", epaules="deltoids", triceps="triceps", biceps="biceps", avant_bras="forearm", trapezes="trapezius", dos="upper-back", lombaires="lower-back", abdos="abs", quadriceps="quadriceps", ischios="hamstring", fessiers="gluteal", mollets="calves", adducteurs="adductors")
 FACE = {"chest", "abs", "biceps", "quadriceps", "deltoids", "adductors", "forearm", "triceps", "obliques", "tibialis"}; DOS = {"upper-back", "trapezius", "lower-back", "hamstring", "gluteal", "calves", "triceps", "forearm", "deltoids", "adductors", "omoplate"}
+# le cardio : la bibliothèque ne nomme pas de muscle ; ceux que SmartWorkout colore, par genre d'effort
+CARDIO = [(re.compile(r), {k: int(v) for k, v in (x.split(":") for x in m.split())}) for r, m in (("rowing", "quadriceps:1 deltoids:0 biceps:0"), ("ski", "deltoids:1 triceps:0 abs:0 quadriceps:0"), ("rope", "deltoids:1 forearm:0 abs:0"), ("boxing|punch", "deltoids:1 triceps:0 abs:0"), ("burpee|wall ball", "quadriceps:1 deltoids:0 chest:0"), ("jumping jack|star jump", "quadriceps:1 deltoids:0 calves:0"), ("air bike|elliptical", "quadriceps:1 deltoids:0 calves:0"), ("shuffle|skater|lateral|squat jack|frog", "quadriceps:1 adductors:0 calves:0"), ("butt kick", "quadriceps:1 hamstring:0"), ("", "quadriceps:1 calves:0"))]
 class Scenes(dict):
     """Le cadrage d'un exercice de famille : mesuré à la première demande."""
     def __missing__(s, nom): s[nom] = r = cadrer(nom, mt.MATERIEL[nom]); return r
@@ -197,6 +208,7 @@ if not isinstance(mt.SCENES, Scenes):      # les classiques à la barre longue :
     mt.SCENES = Scenes({k: v for k, v in mt.SCENES.items() if mt.MATERIEL.get(k) not in (mt.squat, mt.developpe_barre, mt.souleve, mt.rowing_barre, mt.militaire, mt.hip_thrust)})
 def accorder(geste, mat):
     """La main se met dans l'axe de la barre ou de la poignée qu'elle tient : c'est le matériel, dessiné à blanc, qui dit où elle passe."""
+    geste = X_.prise_tenue(geste)
     def h(c, q):
         p = geste(c, q)
         if mat is None or X_.BRUT: return p
@@ -247,6 +259,7 @@ def inscrire(ligne, geste, mat, tour, plongee=4, vue=None, muscles=None, **k):
     vue = vue or ("dos" if abs(tour) > 95 else "face"); vus = DOS if vue == "dos" else FACE; mu = {}
     if muscles is None:
         mu = {p: 1} if p in vus else {}
+        if ligne[3] == "cardio": mu = next(m for r, m in CARDIO if re.search(r, ligne[2].lower()))
         for s in [MUSCLES.get(x) for x in ligne[4].split(",") if x]:
             if s and s in vus and s not in mu and len(mu) < 3: mu[s] = 0 if mu else 1
         if vue == "face" and mu.get("abs") and ventre < -.5: mu["obliques"] = mu["abs"]      # à plat ventre, les abdos ne se voient que par le côté
