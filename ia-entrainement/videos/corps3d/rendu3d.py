@@ -60,6 +60,9 @@ def scene(fort,aide,ech=24,taille=(520,900),cote=None,actif="actif.png"):
         O["Short"].hide_render=O["Cheveux"].hide_render=True
         for md in list(O["Corps"].modifiers):
             if md.type=="MASK": O["Corps"].modifiers.remove(md)
+    LISSE=os.environ.get("LISSE","25,.6")
+    if LISSE:      # la peau garde ses formes de repos quand elle se plie : ni creux ni accroc aux coudes, aux aisselles, à la poitrine
+        k,f=LISSE.split(","); md=O["Corps"].modifiers.new("lisse","CORRECTIVE_SMOOTH"); md.iterations=int(k); md.factor=float(f); md.smooth_type="LENGTH_WEIGHTED"; md.rest_source="ORCO"; md.use_pin_boundary=False
     w=sc.world or bpy.data.worlds.new("m"); sc.world=w; w.use_nodes=True; bg=w.node_tree.nodes["Background"]; bg.inputs[0].default_value=(*lin("FFF6EA"),1); bg.inputs[1].default_value=.55
     c=bpy.data.cameras.new("c"); co=bpy.data.objects.new("c",c); sc.collection.objects.link(co); sc.camera=co
     R=sc.render; R.engine="CYCLES"; sc.cycles.samples=ech; sc.cycles.use_denoising=True; R.resolution_x,R.resolution_y=taille; R.film_transparent=True; R.image_settings.file_format="PNG"; R.image_settings.color_mode="RGBA"; sc.view_settings.view_transform="Standard"; R.use_persistent_data=True; sc.cycles.max_bounces=4

@@ -256,6 +256,10 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   programme, détail d'une séance. `SeanceDuJour.swift` — le programme à proposer aujourd'hui.
 - `Programmes.swift` — l'éditeur de programmes et les exercices qu'on crée soi-même. `ChoixExercices.swift` — la
   bibliothèque telle qu'on y choisit un exercice (ordre, recherche, exercices proches).
+- `BibliothequeMachines.swift` — les 32 exercices des machines de salle que l'appli web n'a pas (convergentes, divergentes, V-squat, viking press…),
+  d'après les machines de Basic-Fit et de Fitness Park (`ia-entrainement/videos/machines-salles.md`) ; dans l'app seulement (`Regles.natives`).
+- `TransfertHistorique.swift` — ranger l'historique d'un exercice sous un autre (fiche d'un exercice, onglet Historique) : seul l'exercice change,
+  dans les séances passées et, si on le demande, dans les programmes et la séance en cours.
 - `FicheExercice.swift`, `FichesBase.swift`, `Faisceaux.swift` — la fiche d'un exercice : les photos et les
   consignes que l'appli web montre (embarquées, le second fichier est écrit par `Tests/generer-seances.js` ; les
   images des sources que l'app n'affiche pas n'y sont pas, ni leurs consignes), d'où vient chaque photo, les
@@ -594,6 +598,8 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   `corps-aplats.json` change. En séance, les noms sont les muscles principaux du programme, et un toucher ouvre la liste de tous ; dans « Ta semaine »
   (`SemaineMuscu.swift`), les plus travaillés ces 7 derniers jours, et un toucher ouvre Progrès › Force, où est le même corps. Une seule ligne au-dessus (« 58 séries · 2 séances ») : le reste
   (records, zones, progression) est dans Progrès.
+- **Exercices en 3D** : ceux des programmes de l'utilisateur d'abord, faits dans `ia-entrainement/videos/corps3d` (un corps écorché en 3D, la pose
+  calculée, la machine modelée d'après sa photo) ; même format de fichier et même dossier que les gestes à l'encre, qu'ils remplacent un par un.
 - **Gestes à l'encre** (`App/GestesEncre`, `GestesDessines.swift`) : nos propres vidéos d'exercices, faites dans `ia-entrainement/videos` (le geste calculé,
   le personnage par une IA locale, le matériel dessiné). Un seul fichier par exercice, `<id>.geste`, où `<id>` est l'exercice de la bibliothèque (ou `sw-…`
   pour un exercice de la table des vidéos) : le poser suffit, il passe avant la vidéo SmartWorkout. Tout est dans l'app, rien ne se télécharge.

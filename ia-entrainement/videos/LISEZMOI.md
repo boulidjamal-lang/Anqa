@@ -2,6 +2,10 @@
 
 But : remplacer les vidéos SmartWorkout par les nôtres, sans film de personne. Le geste est calculé, l'IA dessine le personnage, le matériel est dessiné par formule.
 
+## En 3D, sans IA (depuis le 31 décembre)
+
+`corps3d/` : un corps écorché en 3D, posé par calcul, et les machines des salles modelées d'après leurs photos. Plus juste (mains sur la prise, coudes, trajet des machines), plus léger (environ 60 Ko), sans carte graphique ni Kaggle : c'est la chaîne à suivre pour les vidéos à refaire. Son mode d'emploi est dans `corps3d/LISEZMOI.md`. La suite de cette page décrit la chaîne d'avant, au trait d'encre.
+
 ## Une vidéo pour l'app
 
 1. `exos.py` : le geste. Un squelette en 3D aux proportions du bonhomme, animé par une formule (où sont les mains, les coudes, le buste), et l'angle de vue. Ajouter un exercice = écrire sa formule et sa ligne dans `EXOS` (l'identifiant de l'exercice dans l'app, les muscles en couleur).

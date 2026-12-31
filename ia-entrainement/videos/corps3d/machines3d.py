@@ -34,7 +34,7 @@ class Assis(Exo):
 @exo("presse-pecs","e10")
 class PressePecs(Assis):
     """presse assise à grand arceau suspendu : les poignées avancent en montant un peu"""
-    fort=("pectoral",); aide=("deltoide_avant","triceps"); vue=(36,9,5.,(0,0,.9),80); taille=(900,900); PV=V((0,.02,1.86)); T=(math.asin(.155/.905),math.asin(.512/.905)); GL=V((.352,-.010,-.905))
+    fort=("pectoral",); aide=("deltoide_avant","triceps"); vue=(36,9,5.,(0,0,.9),80); taille=(900,900); PV=V((0,.02,1.86)); T=(math.asin(.155/.905),math.asin(.528/.905)); GL=V((.352,-.010,-.905))
     def mat(s):
         m=mm(); no,ca,ch=m["no"],m["ca"],m["ch"]; s.lev=tourpile(-.80,.16,-math.pi/2); dossier((0,.105,.505),D(11),m=m); siege(-.045,.470,-.10,m)
         bati([(0,.235,.02),(0,.300,.45),(0,.405,1.00),(0,.430,1.45),(0,.300,1.74),(0,.075,1.86)],.066,.080,m,haut=(1,0,0)); pied_rond(0,.233,m); bati([(.400,.52,.02),(.400,.53,.62),(.385,.53,1.08),(.300,.46,1.46),(.170,.26,1.76),(.095,.075,1.86)],.062,.074,m,haut=(1,0,0)); pied_rond(.400,.52,m)
@@ -112,7 +112,7 @@ class TirageVertical(Assis):
         m=lambda a,b:mel(a,b,q); d=s.assis((0,.055,.585),m(3,-15),dos=(m(0,-1),m(0,-2),m(0,-2),m(0,-2),m(0,-1)),cou=m(-10,8),tete=m(-8,4),pied=(.20,-.40),ouvre=10,genou=(.18,-1,.4)); s.epaules(m(8,-22),m(30,-9)); r=s.r
         if not hasattr(s,"C0"):
             A=r.porte("upperarm01.L").translation; La,Lf=r.longs("L"); y0=-.150; W0=V((s.XM,y0,0))+V((0,0,s.barre(s.XM).z))-r.prise("L",(1,0,-.27),(0,0,1),.0182); w=math.hypot(W0.x-A.x,W0.y-A.y); s.C0=V((0,y0,A.z+math.sqrt(((La+Lf)*.975)**2-w*w)-W0.z))
-        if q>=0 and not hasattr(s,"C1"): s.C1=V((0,-.212,1.105))
+        if q>=0 and not hasattr(s,"C1"): s.C1=V((0,-.050,1.125))
         C=s.C0.lerp(s.C1,q)+V((0,-.035*math.sin(math.pi*q),0)); d["C"]=C
         for c,g in (("L",1),("R",-1)): s.main(d,c,C+s.barre(g*s.XM),V((g,0,-.27)),None,(g*m(.75,.62),m(-.45,.20),m(-.45,-.95)),.0182)
         return d
