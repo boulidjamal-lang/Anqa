@@ -26,10 +26,10 @@ def P_penche(c, angle=50., plie=1., ecart=.15):
     """Debout, hanches en arrière, le buste penché de tant de degrés."""
     dos, dev = _buste(angle); k = angle / 52.; b = V(0, _hanche_debout(c, ecart) - .075 * plie * k, -.27 * min(k, 1.25)); return dict(bassin=b, dos=dos, dev=dev, chev=[V(-ecart, c.cheville, 0), V(ecart, c.cheville, 0)], genoux=[unit(AVANT + X * .2) for X in COTE])
 def P_ventre(c, incl=35., y=None):
-    """À plat ventre sur un banc incliné (la poitrine contre le dossier), pieds au sol derrière."""
-    dos, dev = _buste(90 - incl); yb = .62 if y is None else y; b = V(0, yb, -.16)
+    """À plat ventre sur un banc incliné (la poitrine contre le dossier), les jambes tendues derrière, sur la pointe des pieds : le corps droit de la nuque aux chevilles."""
+    dos, dev = _buste(90 - incl); L = (c.femur + c.tibia) * .997; b = V(0, .125 + L * sn(incl) if y is None else y, -.16)
     if incl < 12: return dict(bassin=V(0, .62, -.20), dos=dos, dev=dev, chev=[V(X[0] * .09, .60, -.20 - (c.femur + c.tibia) * .995) for X in COTE], genoux=[BAS, BAS], pointes=[unit(BAS * .8 - AVANT * .3) * c.pied] * 2)
-    return dict(bassin=b, dos=dos, dev=dev, chev=[V(X[0] * .20, c.cheville + .05, -.52) for X in COTE], genoux=[unit(BAS + AVANT * .6 + X * .3) for X in COTE], pointes=[unit(AVANT * .55 - HAUT * .80) * c.pied * .95] * 2)
+    return dict(bassin=b, dos=dos, dev=dev, chev=[V(X[0] * .12, .125, -.16 - L * cs(incl)) for X in COTE], genoux=[unit(BAS + AVANT) for X in COTE], pointes=[unit(AVANT * .75 - HAUT * .70) * c.pied * .95] * 2)
 def P_penche_assis(c, angle=62.): b = P_assis(c, angle, .48, .30, .12); return b
 
 def epaule(c, b, i, m=(0, 0)): return bras_de(c, b, i, m)
@@ -65,9 +65,9 @@ def M_banc_plat(y=.46, z0=-.36, z1=.52, l=.135):
 def M_banc_ventre(incl=35.):
     """Le banc incliné vu de l'autre côté : la poitrine s'y appuie."""
     def x(f, d, m, p, q, E):
-        dos, dev = _buste(90 - incl); b = V(0, .62, -.16) if incl >= 12 else V(0, .62, -.20)
+        dos, dev = _buste(90 - incl); b = (p.J[8] + p.J[11]) / 2 if incl >= 12 else V(0, .62, -.20)
         if incl < 12: f.coussin(V(0, .62 - .150, -.19), GA, AVANT, HAUT, (.135, .87, .035)); f.tube(V(0, .14, -.88), V(0, .14, .52), .024, f.t["cadre2"]); pieds(f, (-.88, .52), .42); return      # jusque sous les tibias : ses jambes y reposent
-        f.coussin(b + dos * .30 + dev * .150, GA, dos, dev, (.135, .40, .035)); ce = b + dos * .30 + dev * .19; f.tube(V(0, .05, ce[2] + .08), ce, .028, f.t["cadre"]); f.tube(V(0, .05, -.30), V(0, .05, .62), .028, f.t["cadre2"]); f.tube(V(-.24, .04, .60), V(.24, .04, .60), .026, f.t["cadre2"]); f.tube(V(-.24, .04, -.28), V(.24, .04, -.28), .026, f.t["cadre2"])
+        f.coussin(b + dos * .12 + dev * .150, GA, dos, dev, (.135, .33, .035)); ce = b + dos * .16 + dev * .19; f.tube(V(0, .05, ce[2] + .08), ce, .028, f.t["cadre"]); f.tube(V(0, .05, -.30), V(0, .05, .62), .028, f.t["cadre2"]); f.tube(V(-.24, .04, .60), V(.24, .04, .60), .026, f.t["cadre2"]); f.tube(V(-.24, .04, -.28), V(.24, .04, -.28), .026, f.t["cadre2"])
     return x
 def M_barre(r=.135, x0=.56, demi=.70, ou="fmd", ez=False):
     """ou : les calques du côté loin, d'entre les mains, du côté proche (« m » devant lui, « f » derrière, « d » devant tout)."""

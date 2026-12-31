@@ -261,13 +261,13 @@ def _outil_curl(l, n, u, mx=.235):
     if e == "kettlebell": return M_kettles(u, cache=True), "sup", None
     if e == "elastique": return M_bande(sous=True, une=u), "marteau" if "hammer" in n else "sup", None
     return None, "sup", mx
-@regle(r"wrist (curl|roll|roller)|finger curl|forearm curl|wrist twist|reverse wrist", "avant_bras")
+@regle(r"wrist (curl|roll|roller)|wrist dumbbell curl|finger curl|forearm curl|wrist twist|reverse wrist", "avant_bras")
 def _(l, n):
     if re.search("twist|push", n): return None
     e = l[5]; u = G if une_(n) else None; pr = "pro" if re.search("reverse|palms-down|back wrist", n) else "marteau" if "neutral" in n else "sup"; st = "standing" in n
     if "back wrist" in n: pr = "sup"
     if "roll" in n: return _rouleau(), M_rouleau_cable() if e == "poulie" else (lambda f, d, m, p, q, E: (m.tube(p.prise[D][0] + GA * -.08, p.prise[G][0] + GA * .08, .021, (206, 178, 134)), m.tube((p.prise[D][0] + p.prise[G][0]) / 2, (p.prise[D][0] + p.prise[G][0]) / 2 + BAS * mel(.75, .22, q), .006, m.t["corde"]), m.disque((p.prise[D][0] + p.prise[G][0]) / 2 + BAS * (mel(.75, .22, q) + .10), AVANT * .6 + GA, .10, .036, m.t["poids"]))), 46, 4, dict(buste=True)
-    g = g_poignets(pr, une=u, debout_=st); t = M_barre(.110, .38, .50) if e == "barre" else M_halteres(seul=u) if e == "haltere" else M_poulie((0, .25, .95), "barre", demi=.22) if e == "poulie" else M_machine_poignets() if e == "machine" else M_barre(.110, .38, .50); assis_ = M_banc_plat(.40, -.30, .26, .17)
+    g = g_poignets(pr, une=u, debout_=st); t = M_barre(.135) if e == "barre" else M_halteres(seul=u) if e == "haltere" else M_poulie((0, .25, .95), "barre", demi=.22) if e == "poulie" else M_machine_poignets() if e == "machine" else M_barre(.110, .38, .50); assis_ = M_banc_plat(.40, -.30, .26, .17)
     return g, tout(None if st else assis_, t), (-52 if not st else 44), 8 if not st else 3, dict(buste=st)
 def M_rouleau_cable(P=(0, .15, 1.02)):
     """Le rouleau tenu à bout de bras enroule le câble d'une poulie basse, devant."""
@@ -300,7 +300,7 @@ def _(l, n): return None
 def _(l, n):
     e = l[5]; u = None; mach = e == "machine"; alt = "altern" in n
     if une_(n) or re.search("concentration|cross body", n): u = G
-    if "single dumbbell curl" in n: u = G
+    if n == "single dumbbell curl": return g_flexion("debout:2", (4, 4), (22, 8), th=(16, 124), prise="marteau", mx=.055), M_haltere_deux(), 30, 3, dict(buste=True)
     t, pr, mx = _outil_curl(l, n, u); t = tout(t, M_bande(sous=True)) if "with band" in n else t; th = (14, 132); b = None; opt = dict(buste=True); tour, pl = 44, 3; k = dict(une=u, alterne=alt, prise=pr, mx=mx if u is None else None)
     if "21s" in n or "strict" in n or "cheat" in n or "arm blaster" in n: pass
     if "bottom-half" in n: th = (14, 88)
@@ -310,7 +310,7 @@ def _(l, n):
         P0 = (0, .16, .66); rope = "rope" in n or "hammer" in n; pr = "marteau" if rope else ("pro" if "reverse" in n else "sup"); k.update(prise=pr, mx=None if u is not None else (.10 if rope else .20))
         if "hercules" in n: return g_flexion("debout:0", (90, 82), th=(10, 118), prise="sup"), M_poulie([(-1.0, 1.55, .05), (1.0, 1.55, .05)], "etrier"), 14, 3, dict(buste=True)
         if "bayesian" in n: s = "seated" in n; uu = None if "seated" in n else G; return g_flexion("incline:62" if s else "debout:4", (-28, 6), bras1=(-18, 6), th=(10, 128), prise="sup", une=uu), tout(M_banc(62) if s else None, M_poulie([(-.26, .30, -.80), (.26, .30, -.80)], "etrier", une=uu)), -58, 4, dict(buste=not s)
-        if "lying" in n: return g_flexion("sol", (8, 6), th=(10, 128), prise="sup", mx=.18), tout(M_support("tapis", z0=-1.0, z1=.62), M_poulie((0, .20, 1.05), "barre", demi=.24)), -60, 14, {}
+        if "lying" in n: return g_flexion("allonge:0", (10, 5), th=(8, 128), prise="sup", mx=.18), tout(M_banc(0), M_poulie((0, .30, 1.35), "barre", demi=.24)), -60, 12, {}
         if "squatting" in n: return g_curl_accroupi(), M_poulie((0, .12, .92), "barre", demi=.24), -62, 5, {}
         t = M_poulie(P0, "corde" if rope and u is None else "etrier" if u is not None else "barre", une=u, demi=.26)
     if e == "autre": return g_curl_sangles(), M_sangles(2.25, 1.15, .12), -60, 4, {}
@@ -318,16 +318,16 @@ def _(l, n):
     if "reverse" in n and e == "barre" and "preacher" not in n and "spider" not in n: k["prise"] = "pro"
     post = "debout:2"; br = (3, 6)
     if re.search("preacher|curl machine|machine biceps|scott", n):
-        post, br, th = "assis:17", (50 + 17, 3), (16, 112); b = M_pupitre(u); opt, tour, pl = {}, -70, 5
+        post, br, th = "assis:17", (50 + 17, 3), (16, 112); b = M_pupitre(u); opt, tour, pl = {}, -40, 8
         if mach: return (X_.curl_pupitre, mt.curl_pupitre, -74, 4, {}) if u is None else (g_flexion(post, br, th=th, prise="sup", une=u, ou="corps"), tout(b, M_levier_curl()), -70, 5, {})
         if e == "poulie": t = M_poulie((0, .20, 1.15), "barre", demi=.24)
     elif re.search("spider|prone incline|lying against", n): post, br, b = "ventre:45", (47, 2), M_banc_ventre(45); opt, tour, pl = {}, -58, 6; t = M_poulie((0, .20, 1.1), "barre", demi=.24) if e == "poulie" else t; th = (8, 122); k["mx"] = k["mx"] and .15
-    elif "incline" in n or "seated incline" in n: post, br, b = "incline:52", (-36, 5), M_banc(52); opt, tour, pl = {}, -56, 6; k["ou"] = "corps"; t = M_poulie([(-.3, .25, .85), (.3, .25, .85)], "etrier") if e == "poulie" else t; th = (8, 126)
+    elif "incline" in n or "seated incline" in n: post, br, b = "incline:52", (-36, 5), M_banc(52); opt, tour, pl = {}, -56, 6; k["ou"] = "corps"; t = M_poulie((0, .20, 1.10), "barre", demi=.26) if e == "poulie" else t; br = (-10, 4) if e == "poulie" else br; th = (8, 126)
     elif "concentration" in n:
         return X_.bras_imposes(g_concentration("marteau" if "hammer" in n else "sup")), tout(M_banc_plat(.42, -.30, .26, .17), M_halteres(seul=G)), -46, 6, {}
-    elif "seated" in n: post, b = "assis:-4", M_banc(82); opt, tour, pl = {}, -46, 5
+    elif "seated" in n: post, b = ("assis:-4", M_banc(82)) if alt else ("assis:-2", M_banc_plat(.44, -.30, .22, .17)); opt, tour, pl = {}, -26, 5
     elif "wall" in n: b = M_support("mur", z=-.19); opt, tour = {}, -50
-    if "cross body" in n: return g_leve("debout:2", (.12, -1, .06), (-.42, -.05, .40), (-1, 0, 0), (-.4, 0, -.9), une=G, l=.60) if False else g_flexion("debout:2", (6, 6), th=(12, 124), prise="marteau", une=G, bras1=(16, -16)), M_halteres(seul=G), -30, 4, dict(buste=True)
+    if "cross body" in n: return g_leve("debout:2", (.12, -1, .06), (-.42, -.05, .40), (-1, 0, 0), (-.4, 0, -.9), une=G, l=.60) if False else g_flexion("debout:2", (6, 6), th=(12, 124), prise="marteau", alterne=True, bras1=(16, -16)), M_halteres(True), -24, 4, dict(buste=True)
     g = g_flexion(post, br, th=th, **k); return g, tout(b, t), tour, pl, opt
 def M_levier_curl():
     """Le bras de la machine, à l'intérieur du bras (derrière lui, vu de ce côté) : on voit l'avant-bras et la main sur sa poignée."""

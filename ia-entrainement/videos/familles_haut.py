@@ -176,8 +176,8 @@ def g_flexion(posture="debout", bras=(3, 5), bras1=None, th=(14, 132), prise="su
         b = _post(c, posture)
         def f(i, X, ep):
             z = q if not alterne or i == G else 1 - q; e, a = melS(bras, bras1 or bras, z)
-            if drag: e = mel(2, -42, z)
-            ep, co, w, k, v = _angle(c, b, i, e, a, mel(*(th if not drag else (12, 118)), z), 0., mont)
+            if drag: e = mel(2, -64, z)
+            ep, co, w, k, v = _angle(c, b, i, e, a, mel(*(th if not drag else (12, 146)), z), 0., mont)
             if mx is not None: w = w + X * (mx - w @ X)
             elif posture.split(":")[0] in ("assis", "incline") and w[2] > -.12: w = w + X * max(0., .315 - w @ X) * (1 - X_doux(.66, .86, w[1]))
             mm = {"sup": 90, "marteau": 0, "pro": -90}[prise] if not vrille else mel(0, 90, min(1, z * 1.4)); return w, vers(ep, co, w), k * sn(mm) - v * cs(mm), None
