@@ -206,13 +206,14 @@ def _(l, n):
 # ---------------------------------------------------------------- triceps
 @regle(r"push-?down|pressdown|single arm tricep|one arm tricep extension|single-arm cable extension|one-arm cable pushdown", "triceps")
 def _(l, n):
-    u = D if une_(n) else None; P0 = (-.18 if u is not None else 0, 2.03, .50); inv = "reverse" in n; corde = re.search("rope", n) or n == "cable triceps pushdown"; v = "v-bar" in n
+    u = D if une_(n) else None; P0 = (-.18 if u is not None else 0, 2.03, .50); inv = "reverse" in n; corde = re.search("rope", n); v = "v-bar" in n
     if l[5] == "elastique": return g_extension("debout:8", (5, 3), (104, 10), "marteau", .11), M_bande((0, 2.05, .46)), 56, 3, dict(buste=True)
     if u is not None: return g_extension("debout:6", (5, 3), (108, 9), "sup" if inv else "marteau", une=u), M_poulie(P0, "etrier", une=u), 54, 3, dict(buste=True)
     if corde: return X_.pousse_corde, mt.pousse_corde, 56, 3, dict(buste=True)
     return g_extension("debout:8", (5, 3), (106, 9), "sup" if inv else "marteau" if v else "pro", .085 if v else .17), M_poulie(P0, "v" if v else "barre", demi=.24), 54, 3, dict(buste=True)
 @regle(r"kickback", "triceps")
 def _(l, n):
+    if n == "one-arm dumbbell seated kickback": return TR.g_kickback_banc, tout(M_banc_plat(.46, -.62, .62, .14), M_halteres(seul=G)), -116, 8, {}
     u = G if re.search("one-arm|triceps cable|seated", n) and "double" not in n else None; e = l[5]; p = "penche-assis:58" if "seated" in n else "penche:58"; g = g_extension(p, (-6, 4), (92, 6), "marteau", une=u, ou="corps")
     return g, tout(M_banc_plat(.46, -.30, .26, .16) if "seated" in n else None, M_poulie((.24 if u is not None else 0, .32, .95), "etrier", une=u) if e == "poulie" else M_kettles(u) if e == "kettlebell" else M_halteres(seul=u)), -112, 6, {}
 @regle(r"skull crusher|lying.*extension|incline.*(triceps|skull)|tate press|french press|lying cable skull|triceps extension.*lying|barbell triceps pullover|decline.*(french|skull)", "triceps")
@@ -225,11 +226,12 @@ def _(l, n):
 def _tete(l, n):
     e = l[5]; assis_ = "seated" in n or "incline" in n; u = G if une_(n) else None; p = "assis:-4" if assis_ else "debout:4"; b = M_banc(80) if assis_ else None
     if "horizontal" in n: return g_extension("assis:-6", (92, 0), (112, 8), "pro", .15), tout(M_banc(80), M_poulie((0, 1.05, -.95), "barre", demi=.24)), -62, 6, {}
+    if e == "poulie" and u is None and not assis_ and ("high pulley" in n or re.search(r"bar\b", n)): bar = re.search(r"bar\b", n); return g_extension("penche:40", (150, 4), (118, 8), "pro" if bar else "marteau", .13 if bar else .09), M_poulie((0, 2.02, -1.05), "barre" if bar else "corde", demi=.24), -112, 5, {}      # penché en avant, dos à la poulie haute
     if e == "poulie": bar = re.search(r"bar|ez", n); high = "high pulley" in n; return (X_.nuque_corde, mt.nuque_corde, -130, 4, dict(buste=True)) if not bar and u is None and not assis_ else (g_extension(p, (168, 2), (118, 10), "pro" if bar else "marteau", .13 if u is None else None, une=u), tout(b, M_poulie((.2 if u is not None else 0, .42, -.66), "barre" if bar else "etrier" if u is not None else "corde", une=u, demi=.24)), -128, 5, dict(buste=not assis_))
     if e == "elastique": return g_extension(p, (168, 2), (118, 10), "marteau", .09), tout(b, M_bande(sous=True, devant=False)), -128, 5, {}
     if u is not None: return g_extension(p, (170, 4), (122, 8), "marteau", une=u), tout(b, M_halteres(seul=u) if e == "haltere" else M_kettles(u)), -126, 5, dict(buste=not assis_)
     if e in ("haltere", "kettlebell"): return g_extension(p, (170, 0), (120, 8), "marteau", .055), tout(b, M_haltere_deux() if e == "haltere" else M_kettle_deux()), -150, 5, dict(buste=not assis_)      # les deux mains serrées : de plus loin derrière, sinon la tête cache un bras
-    return g_extension(p, (170, 2), (118, 8), "pro", .15), tout(b, M_barre(.11, .36, .47)), -126, 5, dict(buste=not assis_)
+    return g_extension(p, (170, 2), (118, 8), "pro", .15), tout(M_banc_plat(.42, -.28, .26, .17) if "seated" in n else b, M_barre(.11, .36, .47)), 36, 5, dict(buste=not assis_)      # de face : la barre passe derrière la tête, les deux mains se voient
 @regle(r"overhead.*(extension|triceps)|triceps.*overhead|french press|seated triceps extension|standing.*(triceps|ez-bar) extension|ez-bar (seated|standing)|katana|triceps extension|cross.*triceps|horizontal french", "triceps")
 def _(l, n):
     e = l[5]

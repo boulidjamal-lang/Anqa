@@ -4,6 +4,7 @@ from familles_bas import _angle, _buste, _poignet, _bras_squat, _corps, _course,
 from regles_haut import *
 from regles_haut import R, _poteau
 from familles import _col
+import tirages as TR
 ROUGE = (196, 92, 74)
 # ---------------------------------------------------------------- matériel du bas
 def M_coupe(quoi="haltere"):
@@ -436,6 +437,8 @@ def _(l, n):
 def _(l, n):
     e = l[5]; u = bool(re.search("single|one-leg", n))
     if re.search("stretch|roll", n): return None
+    if n == "weighted seated calf raise": return g_mollets_assis(une=False), tout(M_support("banc", y=.40, z=0, l=.28, p=.17), M_caisse((0, .05, .58), (.26, .044, .09)), TR.M_halteres_genoux), -122, 6, {}
+    if n == "cable standing calf raise": return g_mollets("hanches", False, .16), tout(M_caisse((0, .080, .215), (.30, .074, .115)), TR.M_ceinture_poulie), 146, 4, {}
     if "seated" in n: s = M_support("banc", y=.40, z=0, l=.28, p=.17); bl = M_caisse((0, .05, .58), (.26, .044, .09)); return g_mollets_assis(une=u), tout(s, bl, M_smith_genoux() if "smith" in n else M_mollets_assis() if e == "machine" else (lambda f, d, m, p, q, E: [haltere((p.J[9 + 3 * i] + V(0, .125, -.05), GA, AVANT, HAUT), m, m, .066) for i in ((G,) if u else (D, G))])), -122, 6, {}
     if "donkey" in n: return g_mollets("hanches", penche=2) if False else g_ane(), tout(M_caisse((0, .08, .215), (.30, .080, .115)), M_support("banc", y=.80, z=1.02, l=.34) if e != "machine" else M_ane()), -112, 6, {}
     if "rotary" in n: return g_presse_jambes(16, 44, .47, .10, None, True), M_presse(16, 44, .47, None), -66, 8, {}      # assis, les jambes tendues, les pieds poussent le plateau

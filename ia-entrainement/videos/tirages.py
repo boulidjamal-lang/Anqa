@@ -140,6 +140,18 @@ def g_dips_assistes(c, q):
     for X in COTE: k = b + X * .10 + unit(BAS + AVANT * mel(.16, .30, q)) * c.femur; ch.append(k + unit(-AVANT + BAS * .10) * c.tibia)
     return figure(c, b, dos, dev, ch, [AVANT + BAS * .6] * 2, [V(X[0] * m, yw, 0) for X in COTE], [-AVANT + X * .30 for X in COTE], [-X for X in COTE], pointes=[unit(-AVANT * .9 + BAS * .35) * c.pied] * 2, doigts=(BAS, BAS), epaules=((mel(-.012, .03, q), 0),) * 2, cou=.65)
 
+# ---------------------------------------------------------------- triceps et mollets : ceux qui ne ressemblaient pas à SmartWorkout
+def g_kickback_banc(c, q):
+    """Kickback à un bras : le genou et la main droits sur le banc, le bras gauche collé au buste, coude haut ; seul l'avant-bras se tend vers l'arrière."""
+    dos, dev = _buste(76); b = V(0, .845, -.36); ep = b + dos * c.tronc + GA * c.epaule; co = ep + unit(-dos * .98 + GA * .10 - dev * .10) * c.bras; po = co + arc(unit(BAS * .95 + AVANT * .30), unit(-dos * .985 - dev * .05), q) * c.avantbras; ge = V(-.11, .515, b[2] + .05); epd = b + dos * c.tronc - GA * c.epaule
+    return figure(c, b, dos, dev, [V(-.11, .50, ge[2] - c.tibia * .99), V(.20, c.cheville, -.30)], [AVANT * .4 + BAS, AVANT + GA * .2], [V(-.20, .50, epd[2] + .04), po], [-AVANT + V(-.4, 0, 0), vers(ep, co, po)], [BAS, -GA], pointes=[unit(-AVANT + BAS * .15) * c.pied, unit(AVANT * .97 + GA * .2) * c.pied - HAUT * c.cheville * .75], doigts=(AVANT, None), tete=rad(-8), cou=.25, ouvertes=(True, False))
+def M_halteres_genoux(f, d, m, p, q, E):
+    """Un haltère posé debout sur chaque genou, tenu par la main."""
+    for i in (1 - E["pres"], E["pres"]): haltere((p.J[9 + 3 * i] + V(0, .175, -.045), HAUT, AVANT, GA), m, m, .062)
+def M_ceinture_poulie(f, d, m, p, q, E):
+    """Une ceinture à la taille, reliée à la poulie basse devant."""
+    h = (p.J[8] + p.J[11]) / 2 + p.dos * .05; P = V(0, .14, 1.05); K = h + p.dev * .16 + BAS * .05; [m.tube(h + p.lat * s * .135 + p.dev * .02, K, .012, m.t["coussin"]) for s in (-1, 1)]; c = _course(P, K, E, "c"); m.cable([K, P]); _col(f, P, c, 2.05)
+
 # ---------------------------------------------------------------- les classiques redessinés d'après SmartWorkout
 def refaire(cle, geste, mat, tour, plongee, **k):
     """Un classique d'exos.py change de geste ou de machine ; son cadre se mesure à nouveau."""
