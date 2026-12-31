@@ -165,14 +165,21 @@ def M_landmine(piv=(0, .04, 1.55), au_dela=.10, r=.17):
     return x
 
 # ================================================================ inscription : le cadrage de la scène se mesure tout seul
+_RAYONS = {2: .062, 5: .062, 3: .044, 6: .044, 8: .095, 11: .095, 9: .056, 12: .056, 10: .115, 13: .115, 16: .12, 17: .12, 18: .034, 19: .034}      # la silhouette autour des articulations
 def cadrer(nom, mat):
     """Le bonhomme en entier, et le matériel autour jusqu'à trois quarts de mètre."""
     e = EXOS[nom]; c = _corps(); v = X_.Vue(e, c); x0, x1, y0, y1 = v.cadre; x0, x1, y0, y1 = x0 + .07, x1 - .07, y0 + .02, y1 + .015; m = 60.; L = 300; pt = lambda P: (lambda a: np.array([(a[0] - v.ox) / v.e * m + L / 2, L / 2 - ((v.oy - a[1]) / v.e - v.cy) * m]))(v.voir(P)[0]); prof = lambda P: float(v.profondeur(P)[0]); E = {"pres": 0 if prof(V(-.3, 1, 0)) > prof(V(.3, 1, 0)) else 1}
-    B = []
+    B, H = [], []
     for q in (0, .17, .33, .5, .67, .83, 1):
         T = [mt.Toile(L, L, pt, prof, m, mt.TEINTES) for _ in range(3)]; mat(*T, e["geste"](c, q), q, E); a = np.maximum.reduce([t.image()[..., 3] for t in T]) > 60; ys, xs = np.where(a)
         if len(ys): B.append(((xs.min() - L / 2) / m, (xs.max() + 1 - L / 2) / m, v.cy + (L / 2 - ys.max() - 1) / m, v.cy + (L / 2 - ys.min()) / m))
-    if B: B = np.array(B); mx, my = e.get("loin", 1.05), .60; x0, x1, y0, y1 = max(min(x0, B[:, 0].min() - .06), x0 - mx), min(max(x1, B[:, 1].max() + .06), x1 + mx), max(min(y0, B[:, 2].min() - .05), y0 - my), min(max(y1, B[:, 3].max() + .05), y1 + my)
+        p = e["geste"](c, q)
+        for P, r in [(p.J[i], r) for i, r in _RAYONS.items()] + [(x, .016) for M in p.M for x in M]: a = pt(P); a = (a[0] - L / 2) / m, v.cy + (L / 2 - a[1]) / m; H.append((a[0] - r, a[0] + r, a[1] - r, a[1] + r))
+    H = np.array(H); x0, x1, y0, y1 = min(x0, H[:, 0].min() - .05), max(x1, H[:, 1].max() + .05), min(y0, H[:, 2].min() - .04), max(y1, H[:, 3].max() + .04)
+    if B:      # toute la machine si l'homme reste assez grand, sinon ce qui est près de lui
+        B = np.array(B); F = min(x0, B[:, 0].min() - .06), max(x1, B[:, 1].max() + .06), min(y0, B[:, 2].min() - .05), max(y1, B[:, 3].max() + .05)
+        mx, my = e.get("loin", 1.05), .60; P = max(F[0], x0 - mx), min(F[1], x1 + mx), max(F[2], y0 - my), min(F[3], y1 + my); aire = lambda z: (z[1] - z[0]) * (z[3] - z[2])
+        x0, x1, y0, y1 = next((z for z in (F, (*F[:2], *P[2:]), (*P[:2], *F[2:])) if aire(z) < 1.3 * aire(P)), P)
     if x1 - x0 < .78 * (y1 - y0): k = (.78 * (y1 - y0) - (x1 - x0)) / 2; x0, x1 = x0 - k, x1 + k
     if y1 - y0 < .52 * (x1 - x0): k = (.52 * (x1 - x0) - (y1 - y0)); y0, y1 = y0 - k * .35, y1 + k * .65
     return (x0, x1, y0, y1)
