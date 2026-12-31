@@ -172,7 +172,7 @@ def cadrer(nom, mat):
     for q in (0, .17, .33, .5, .67, .83, 1):
         T = [mt.Toile(L, L, pt, prof, m, mt.TEINTES) for _ in range(3)]; mat(*T, e["geste"](c, q), q, E); a = np.maximum.reduce([t.image()[..., 3] for t in T]) > 60; ys, xs = np.where(a)
         if len(ys): B.append(((xs.min() - L / 2) / m, (xs.max() + 1 - L / 2) / m, v.cy + (L / 2 - ys.max() - 1) / m, v.cy + (L / 2 - ys.min()) / m))
-    if B: B = np.array(B); mx, my = e.get("loin", .72), .60; x0, x1, y0, y1 = max(min(x0, B[:, 0].min() - .06), x0 - mx), min(max(x1, B[:, 1].max() + .06), x1 + mx), max(min(y0, B[:, 2].min() - .05), y0 - my), min(max(y1, B[:, 3].max() + .05), y1 + my)
+    if B: B = np.array(B); mx, my = e.get("loin", 1.05), .60; x0, x1, y0, y1 = max(min(x0, B[:, 0].min() - .06), x0 - mx), min(max(x1, B[:, 1].max() + .06), x1 + mx), max(min(y0, B[:, 2].min() - .05), y0 - my), min(max(y1, B[:, 3].max() + .05), y1 + my)
     if x1 - x0 < .78 * (y1 - y0): k = (.78 * (y1 - y0) - (x1 - x0)) / 2; x0, x1 = x0 - k, x1 + k
     if y1 - y0 < .52 * (x1 - x0): k = (.52 * (x1 - x0) - (y1 - y0)); y0, y1 = y0 - k * .35, y1 + k * .65
     return (x0, x1, y0, y1)

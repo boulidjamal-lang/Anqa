@@ -221,8 +221,8 @@ def tirage_une_main(f, d, m, p, q, E):
 _RIEN = skia.Surface(8, 8)
 class Releve(Toile):
     """Une toile qui ne dessine rien : elle note les barres et les poignées, pour savoir ce que chaque main tient."""
-    def __init__(s): s.L = s.H = 8; s.m = 1.; s.t = TEINTES; s.e = 1.6; s.pt = lambda P: np.array([P[0], P[1]], float); s.prof = lambda P: float(P[2]); s.s = _RIEN; s.c = _RIEN.getCanvas(); s.tubes = []
-    def tube(s, P, Q, r, c, reflet=True, bouts=True): s.tubes.append((np.array(P, float), np.array(Q, float), r))
+    def __init__(s): s.L = s.H = 8; s.m = 1.; s.t = TEINTES; s.e = 1.6; s.pt = lambda P: np.array([P[0], P[1]], float); s.prof = lambda P: float(P[2]); s.s = _RIEN; s.c = _RIEN.getCanvas(); s.tubes = []; s.couleurs = []
+    def tube(s, P, Q, r, c, reflet=True, bouts=True): s.tubes.append((np.array(P, float), np.array(Q, float), r)); s.couleurs.append(c)
     def cable(s, *a, **k): pass
     boite = coussin = disque = forme = cable
 OLYMPIQUE = .675; MANCHON = 1.02      # une vraie barre : 1,31 m entre les deux premiers disques, des bouts qui dépassent (1,10 m ; un peu moins, pour le cadre)

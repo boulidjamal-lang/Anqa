@@ -11,12 +11,13 @@ def repos(c, b, i, ou="hanche"):
     """Le bras qui ne travaille pas : main sur la hanche, sur le ventre, ou le long du corps. -> poignet, coude, paume, doigts"""
     X = COTE[i]; dos, dev = unit(b["dos"]), unit(b["dev"])
     if ou == "ventre": return b["bassin"] + dos * .17 + dev * .145 + X * .07, X * .9 - dev * .3, -dev, unit(-X * .8 - dos * .4)
+    if ou == "genou": from tirages import main_genou; return main_genou(c, b, i)
     if ou == "corps": ep = epaule(c, b, i); return ep + unit(-dos + X * .16 + dev * .05) * L_(c) * .985, -dev + X * .2, -X, None
     return b["bassin"] + X * (c.hanche + .073) + dos * .09 + dev * .035, X * .9 - dev * .5, -X - dos * .3 - dev * .2, unit(-dos * .5 + dev * .75 - X * .3)
 def mains(c, b, fais, une=None, ou="hanche", **k):
     """fais(i, X, épaule) -> (poignet, coude, paume, doigts) pour chaque côté qui travaille ; une : un seul côté."""
     R = [fais(i, COTE[i], epaule(c, b, i, k.get("ep", ((0, 0), (0, 0)))[i])) if une is None or une == i else repos(c, b, i, ou) for i in (D, G)]
-    if une is not None and ou == "ventre": k.setdefault("ouvertes", tuple(i != une for i in (D, G)))
+    if une is not None and ou in ("ventre", "genou"): k.setdefault("ouvertes", tuple(i != une for i in (D, G)))
     return fin(b, c, *[[r[j] for r in R] for j in range(3)], do=tuple(r[3] for r in R), **k)
 
 # ---------------------------------------------------------------- développés allongés
@@ -118,7 +119,7 @@ def g_dips_barre(coreen=False, y=1.10, m=.25):
 def _post(c, p, q=0.):
     k = p.split(":"); a = float(k[1]) if len(k) > 1 else None
     return {"debout": lambda: P_debout(c, penche=2 if a is None else a, ecart=.14), "large": lambda: P_debout(c, penche=2 if a is None else a, ecart=.19), "assis": lambda: P_assis(c, -8 if a is None else a), "genoux": lambda: P_genoux(c, 2 if a is None else a), "demi": lambda: P_genoux(c, 2, True), "penche": lambda: P_penche(c, a or 72.), "penche-assis": lambda: P_penche_assis(c, a or 62.),
-            "ventre": lambda: P_ventre(c, 35. if a is None else a), "incline": lambda: P_allonge(c, a or 50.), "allonge": lambda: P_allonge(c, a or 0.), "sol": lambda: P_allonge(c, 0., sol=True), "z": lambda: dict(P_assis(c, -2, .11), chev=[V(X[0] * .42, .085, .76) for X in COTE], genoux=[HAUT, HAUT], pointes=[unit(HAUT * .95 + X * .2) * c.pied for X in COTE])}[k[0]]()
+            "ventre": lambda: P_ventre(c, 35. if a is None else a), "incline": lambda: P_allonge(c, a or 50.), "allonge": lambda: P_allonge(c, a or 0.), "sol-assis": lambda: dict(P_assis(c, -8, .11), chev=[V(X[0] * .14, .075, .80) for X in COTE], genoux=[HAUT + X * .2 for X in COTE], pointes=[unit(HAUT * .90 + AVANT * .35 + X * .12) * c.pied for X in COTE]), "sol": lambda: P_allonge(c, 0., sol=True), "z": lambda: dict(P_assis(c, -2, .11), chev=[V(X[0] * .42, .085, .76) for X in COTE], genoux=[HAUT, HAUT], pointes=[unit(HAUT * .95 + X * .2) * c.pied for X in COTE])}[k[0]]()
 def g_epaules(posture="debout", tenue="barre", m=.275, nuque=False, une=None, elan=0., alterne=False, tourne=False, haut0=0.):
     """tenue : barre, pro (haltères paumes devant), neutre, kettle ; elan : les genoux plient d'abord (m) ; tourne : développé Arnold."""
     def g(c, q):
@@ -144,7 +145,7 @@ def g_leve(posture="debout", u0=(.16, -1, .04), u1=(1, 0, .30), pa0=(-1, 0, 0), 
             return w, r(X, coude0) * (1 - z) + r(X, coude1) * z, r(X, pa0) * math.cos(z * math.pi / 2) + r(X, pa1) * math.sin(z * math.pi / 2), None
         return mains(c, b, f, une, ou, ep=((h, 0), (h, 0)), cou=.35 if "penche" in posture or "ventre" in posture else .5, tete=rad(-6) if "penche" in posture else 0.)
     return g
-def g_menton(m=.11, haut=-.12, tenue="barre", une=None, posture="debout"):
+def g_menton(m=.11, haut=-.015, tenue="barre", une=None, posture="debout"):
     """Tirage menton : les mains montent le long du corps, les coudes plus haut que les mains."""
     def g(c, q):
         b = _post(c, posture); up = 50 + (.20 - m) * 100      # les coudes montent à hauteur d'épaules ; plus la prise est serrée, plus ils montent au lieu de s'ouvrir (sinon le poignet casse)

@@ -4,7 +4,8 @@ import os, re, sys, time, json, subprocess, numpy as np, cv2, torch, torch.nn as
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
 W = os.environ.get("WAN", os.path.expanduser("~/wan"))      # les modèles (telecharger.sh) et, dans prog/, ce qui est calculé
 from PIL import Image
-import mouvement as mv, exos, materiel as mt, pose, compresser, poses_fichier
+import mouvement as mv, exos, materiel as mt, pose, compresser, poses_fichier, poings, familles      # familles : le cadre des classiques à la barre se mesure, jusqu'au bout de la barre
+from types import SimpleNamespace
 from corps_encre import corps_mesure
 torch.set_num_threads(int(os.environ.get("FILS","2"))); LARGE=1080; ENCRE=np.array(mt.ENCRE,np.float32)
 
@@ -124,7 +125,8 @@ def geste_demande(nom):
     f=f"{W}/prog/{nom}-exos.py"
     if not os.path.exists(f): return exos
     import importlib.util; m=importlib.util.spec_from_file_location("exos_"+nom.replace("-","_"),f); x=importlib.util.module_from_spec(m); m.loader.exec_module(x); return x
-def monter(nom):
+def preparer(nom, seules=None):
+    """Tout ce qu'il faut pour composer les images : le bonhomme agrandi et détouré, la caméra, le cadre, et de combien ses mains s'écartent du geste demandé. seules : quelques images, pour un essai."""
     cle=nom; ex=geste_demande(cle); nom=re.sub(r"(-[gv]\d+)+$","",cle); e=ex.EXOS[nom] if nom in ex.EXOS else famille(nom); t0=time.time()      # « -g5 » : un autre tirage du même geste
     c=corps_mesure(); v=ex.Vue(e,c); petites=np.load(f"{W}/prog/{cle}-images.npy"); N=len(petites); q=[mv.doux(i/(N-1)) for i in range(N)]; f=f"{W}/prog/poses/{cle}.npz"; v,poses,q=poses_fichier.lire(f,ex) if os.path.exists(f) else (v,[e["geste"](c,x) for x in q],q); assert len(poses)==N
     x0,x1,y0,y1=mt.SCENES[e.get("comme",nom)]; buste=e.get("buste")
@@ -139,21 +141,26 @@ def monter(nom):
     if not all(os.path.exists(f) and os.path.getmtime(f)>os.path.getmtime(f"{W}/prog/{cle}-images.npy") for f in noms): [cv2.imwrite(f,g[...,::-1],[cv2.IMWRITE_PNG_COMPRESSION,1]) for f,g in zip(noms,agrandir(petites))]
     grandes=[cv2.imread(f)[...,::-1].copy() for f in noms]; fond=np.median(np.concatenate([g[:40].reshape(-1,3)[::7] for g in grandes]),0).astype(np.float32); print("  agrandi",round(time.time()-t0),"s, fond",fond,flush=True)
     A=np.array([[k/4,0,(-v.ox)/v.e*m-x0*m],[0,k/4,y1*m-v.oy/v.e*m]],np.float32); lui=[]
-    for g in grandes:
+    garder=list(range(N)) if seules is None else list(seules)
+    for g in (grandes[t] for t in garder):
         z=cv2.warpAffine(g,A,(L,H),flags=cv2.INTER_AREA if k<4 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT,borderValue=tuple(float(x) for x in fond)); c_,al_=detourer(z,fond); lui.append((c_,sans_taches(al_)))
-    lui=[(c_,sans_taches(sans_fils(al_,autour(p,pt,m,H,L,True),m))) for (c_,al_),p in zip(sans_objet(lui,poses,pt,m,H,L),poses)]
-    lui=[(couleurs_a_lui(c_,al_),al_) for c_,al_ in lui]
+    lui=[(c_,sans_taches(sans_fils(al_,autour(p,pt,m,H,L,True),m))) for (c_,al_),p in zip(sans_objet(lui,[poses[t] for t in garder],pt,m,H,L),[poses[t] for t in garder])]
+    lui=dict(zip(garder,[(couleurs_a_lui(c_,al_),al_) for c_,al_ in lui]))
     yy,xx=np.mgrid[0:H,0:L].astype(np.float32); bas=np.clip((H-1-yy)/(mt.FONDU.get(nom,.15)*m),0,1) if coupe else 1.; bord=np.clip(np.minimum(xx,L-1-xx)/(.05*m),0,1)*np.clip(yy/(.05*m),0,1); bas=bas*bas*(3-2*bas) if coupe else 1.
     E0={"pres":0 if prof(np.array([-.3,1,0]))>prof(np.array([.3,1,0])) else 1}; tv=e.get("vignette",N-1)
     droit=lambda x: np.where(x[...,3:]>0,x[...,:3]/np.maximum(x[...,3:]/255,1e-3),0) if PREMUL else x[...,:3]
-    E=dict(E0); im=[]
+    return SimpleNamespace(**locals())
+def composer(s, t, E):
+    """Une image : les calques, du fond vers l'œil."""
+    p=s.poses[t]; dec=s.dec[t]; p2=s.ex.Pose(p.J,p.M,[(g+s.droite*dec[i,0]+s.haut*dec[i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); [setattr(p2,k,x) for k,x in vars(p).items() if k not in vars(p2)]; T=[mt.Toile(s.L,s.H,s.pt,s.prof,s.m,mt.TEINTES) for _ in range(3)]; mt.poser_corps(*T,p2); mt.MATERIEL[s.e.get("comme",s.nom)](*T,p2,s.q[t],E)
+    K=[x.image().astype(np.float32) for x in T]; rgb,al=s.lui[t]; C=lambda k: (s.droit(k),k[...,3]/255,True)
+    if s.e.get("materiel")=="halteres": rgb=eclaircir_fonte(rgb,al,[s.pt(x[0]) for x in p2.prise],.20*s.m,s.yy,s.xx)
+    rgb,al,derriere,devant=poings.remplacer(rgb,al,p,dec,s.droite,s.haut,T[2],poings.tenus(p2,mt.MATERIEL[s.e.get("comme",s.nom)],s.q[t],E,E["pres"]))      # ses mains, trop petites chez le modèle, laissent la place aux nôtres, refermées sur ce qu'elles tiennent
+    return [C(K[0]),(s.droit(derriere),derriere[...,3]/255,False),(rgb,al,False),C(K[2]),(s.droit(devant),devant[...,3]/255,False),C(K[1])]
+def monter(nom):
+    s=preparer(nom); cle,nom,N,H,L,m,lui,buste,tv,W_,fond,t0,bord,bas,e=s.cle,s.nom,s.N,s.H,s.L,s.m,s.lui,s.buste,s.tv,W,s.fond,s.t0,s.bord,s.bas,s.e; E=dict(s.E0); im=[]
     for t in range(N):
-        p=poses[t]; p2=ex.Pose(p.J,p.M,[(g+droite*dec[t,i,0]+haut*dec[t,i,1],l,a,n) for i,(g,l,a,n) in enumerate(p.prise)]); [setattr(p2,k,x) for k,x in vars(p).items() if k not in vars(p2)]; T=[mt.Toile(L,H,pt,prof,m,mt.TEINTES) for _ in range(3)]; mt.poser_corps(*T,p2); mt.MATERIEL[e.get("comme",nom)](*T,p2,q[t],E)
-        K=[x.image().astype(np.float32) for x in T]; rgb,al=lui[t]; poings=np.zeros((H,L),np.float32)
-        for i in ((E0["pres"],) if nom in mt.POING_PROCHE else (0,1)): z=pt(p2.prise[i][0]); poings=np.maximum(poings,np.clip((e.get("poing",.056)*m-np.hypot(xx-z[0],yy-z[1]))/1.5+.5,0,1))
-        if e.get("materiel")=="halteres": rgb=eclaircir_fonte(rgb,al,[pt(x[0]) for x in p2.prise],.20*m,yy,xx)
-        calques=[(droit(K[0]),K[0][...,3]/255,True),(rgb,al,False),(droit(K[2]),K[2][...,3]/255,True),(rgb,al*poings,False),(droit(K[1]),K[1][...,3]/255,True)]
-        im.append(reunir(calques,bord,bas))
+        calques=composer(s,t,E); im.append(reunir(calques,bord,bas))
         if t==tv: vignette=reunir(calques,1.,1.)      # la vignette garde le bas entier, et les bords de la machine
     # la vignette : la fin du geste, lui et son matériel, dans un carré (la tête jusqu'aux hanches, ou tout le corps)
     ys,xs=np.where(lui[tv][1]>.5); x0v,x1v,y0v,y1v=xs.min(),xs.max(),ys.min(),ys.max(); cote=(max(x1v-x0v,min(.96*m,y1v-y0v)) if buste else max(x1v-x0v,y1v-y0v))*1.06; cote=min(cote,H,L)

@@ -202,7 +202,7 @@ def g_squat_genoux(saut=False):
     return g
 
 # ---------------------------------------------------------------- soulevés, charnières
-SO = (-118, 7); SUMO = (-155, 7)      # les pieds très écartés ne se voient que de dos
+SO = (-38, 8); SUMO = (-30, 8); DEVANT = dict(vue="face", muscles={"quadriceps": 1, "adductors": 0, "forearm": 0})      # de face, comme SmartWorkout : on voit les deux mains sur la barre, devant les tibias
 @regle(r"jefferson curl", None)
 def _(l, n): return g_charniere(112, .02, .16, m=.10, zb=(.12, .16)), tout(M_caisse((0, .10, .02), (.36, .10, .22)) if False else None, M_halteres()), *SO, {}
 @regle(r"good morning|hip hinge", None)
@@ -254,10 +254,11 @@ def _(l, n):
         if "suitcase" in n: k.update(m=.285)
     if e == "poulie": ch = M_poulie((0, .14, .80), "barre", demi=.28)
     if e == "elastique": ch = M_bande(sous=True); k.update(m=.285, prise="neutre", zb=(.05, .03), yb=.27, ep=.05)
-    if "trap" in n: return g_souleve(.17, .33, .62, -.22, 38, (.02, .02), .3, "neutre"), M_trap(), -118 if l[3] != "quadriceps" else 38, 6, {}
+    if "trap" in n: return g_souleve(.17, .33, .62, -.22, 38, (.02, .02), .3, "neutre"), M_trap(), -38, 7, DEVANT
     if "band" in n and e == "barre": mat.append(M_bandes_barre(.62, "reverse" not in n))
     if "chain" in n: mat.append(M_chaines(.60))
-    return g_tire(**k), tout(*mat, ch), *(SUMO if "sumo" in n else SO), dict(vignette=11)
+    if e == "haltere" and "sumo" in n: k.update(m=.115); ch = M_halteres()
+    return g_tire(**k), tout(*mat, ch), *(SUMO if "sumo" in n else SO), dict(vignette=11, **DEVANT)
 # ---------------------------------------------------------------- machines à jambes
 @regle(r"leg press|vertical leg press|donkey calf|calf (leg )?press", None)
 def _(l, n):
