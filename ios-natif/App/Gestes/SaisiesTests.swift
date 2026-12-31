@@ -421,6 +421,41 @@ final class SaisiesTests: TestAvecLApp {
         }
     }
 
+    /// L'historique d'un exercice passe sur un autre, choisi dans la bibliothèque : la fiche montre aussitôt ses séances là-bas.
+    func testTransfererLHistorique() {
+        ouvrir("seance", "Séance du jour")
+        let ligne = bouton("Bibliothèque d'exercices")
+        amener(ligne)
+        ligne.tap()
+        XCTAssertTrue(app.navigationBars["Bibliothèque"].waitForExistence(timeout: 8))
+        // Parmi ceux qu'elle a déjà faits.
+        app.segmentedControls.buttons["Pratiqués"].tap()
+        attendre(1)
+        amener(bouton("Tirage vertical à la poulie"))
+        bouton("Tirage vertical à la poulie").tap()
+        XCTAssertTrue(app.navigationBars["Tirage vertical à la poulie"].waitForExistence(timeout: 8))
+        app.segmentedControls.buttons["Historique"].tap()
+        let transferer = bouton("Transférer vers un autre exercice")
+        XCTAssertTrue(transferer.waitForExistence(timeout: 5))
+        photo("transfert-historique")
+        transferer.tap()
+        XCTAssertTrue(app.navigationBars["Exercices"].waitForExistence(timeout: 8))
+        // La bibliothèque est encore dessous : le champ de recherche qu'on peut toucher est celui du choix.
+        let champ = app.searchFields.allElementsBoundByIndex.first { $0.isHittable } ?? app.searchFields.firstMatch
+        champ.tap()
+        attendre(1)
+        champ.typeText("tirage vertical divergent")
+        attendre(1.5)
+        bouton("Tirage vertical divergent à la machine").tap()
+        let question = app.alerts["Transférer l'historique ?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 8))
+        photo("transfert-question")
+        question.buttons["Transférer, et dans mon programme aussi"].tap()
+        XCTAssertTrue(app.navigationBars["Tirage vertical divergent à la machine"].waitForExistence(timeout: 8), "la fiche montre l'exercice d'arrivée")
+        XCTAssertTrue(contenant("kg × rép.").waitForExistence(timeout: 5), "avec ses séances")
+        photo("transfert-fait")
+    }
+
     /// La bibliothèque des exercices s'ouvre, défile et se cherche sans accroc, et la fiche d'un exercice montre son geste sans attendre.
     /// L'app mesure elle-même ce que l'écran a perdu (`MesureFluidite`) et le temps que met le geste (`VueGeste.mesurer`).
     func testLaBibliothequeEstFluide() {

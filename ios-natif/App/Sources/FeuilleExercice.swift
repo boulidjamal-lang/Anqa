@@ -38,12 +38,23 @@ struct FeuilleExercice: View {
     @State private var modifie: ModeleSeance.ExercicePerso?
     /// Monte quand l'exercice vient d'être modifié : la fiche se relit.
     @State private var version = 0
+    /// L'historique vient de passer sur un autre exercice : la fiche montre celui-là.
+    @State private var ailleurs: String?
+    /// Le choix de l'autre exercice : vers lui, ou depuis lui.
+    @State private var choix: SensTransfert?
+    @State private var transfert: TransfertHistorique?
+    @State private var refus: String?
+
+    private enum SensTransfert: String, Identifiable {
+        case vers, depuis
+        var id: String { rawValue }
+    }
 
     var body: some View {
         NavigationStack {
             let _ = version
             Group {
-                if let fiche = modele.fiche(exercice) {
+                if let fiche = modele.fiche(ailleurs ?? exercice) {
                     contenu(fiche)
                 } else {
                     ContentUnavailableView("Exercice introuvable", systemImage: "questionmark.circle")
@@ -62,6 +73,36 @@ struct FeuilleExercice: View {
         .sheet(item: $modifie, onDismiss: { version += 1 }) { perso in
             FeuilleExercicePerso(modele: modele, exercice: perso)
         }
+        .sheet(item: $choix) { sens in
+            ChoixExercice(modele: modele, remplace: ailleurs ?? exercice) { autre in
+                let ici = ailleurs ?? exercice
+                let demande = sens == .vers ? modele.transfert(de: ici, vers: autre) : modele.transfert(de: autre, vers: ici)
+                // La fenêtre du choix se ferme d'abord : la question ne s'ouvre pas par-dessus elle.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))
+                    switch demande {
+                    case .success(let x): transfert = x
+                    case .failure(let r): refus = r.texte
+                    }
+                }
+            }
+        }
+        .alert("Transférer l'historique ?", isPresented: Binding(get: { transfert != nil }, set: { if !$0 { transfert = nil } }), presenting: transfert) { x in
+            if let texte = x.boutonProgrammes { Button(texte) { transferer(x, programmes: true) } }
+            Button(x.bouton) { transferer(x, programmes: false) }
+            Button("Annuler", role: .cancel) {}
+        } message: { Text($0.question) }
+        .alert("Transfert impossible", isPresented: Binding(get: { refus != nil }, set: { if !$0 { refus = nil } }), presenting: refus) { _ in
+            Button("D'accord", role: .cancel) {}
+        } message: { Text($0) }
+    }
+
+    private func transferer(_ x: TransfertHistorique, programmes: Bool) {
+        modele.transferer(x, programmes: programmes)
+        // On voit tout de suite les séances à leur nouvelle place.
+        ailleurs = x.cible
+        onglet = .historique
+        version += 1
     }
 
     private func contenu(_ fiche: Carnet.FicheExercice) -> some View {
@@ -255,6 +296,11 @@ struct FeuilleExercice: View {
         if fiche.passages.isEmpty {
             Section {
                 Text(Carnet.FicheExercice.jamaisPratique).foregroundStyle(Theme.gris)
+                Button { choix = .depuis } label: { Label("Reprendre l'historique d'un autre exercice", systemImage: "arrow.left.arrow.right") }
+            }
+        } else {
+            Section {
+                Button { choix = .vers } label: { Label("Transférer vers un autre exercice", systemImage: "arrow.left.arrow.right") }
             }
         }
         ForEach(fiche.passages) { passage in
