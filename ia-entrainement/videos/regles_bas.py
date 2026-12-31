@@ -215,7 +215,11 @@ def M_barre_dos_poulie(P0):
     P0 = np.array(P0, float)
     def x(f, d, m, p, q, E): c = p.J[1] - p.dev * .105 - p.dos * .01; m.tube(c - p.lat * .32, c + p.lat * .32, .0165, m.t["poids"]); m.disque(c - p.dev * .02, GA, .016, .014, m.t["acier"], trou=False); k = _course(P0, c, E, "c"); _col(f, P0, k, 2.12); m.cable([c - p.dev * .02, P0])
     return x
-def M_bande_nuque(): return lambda f, d, m, p, q, E: [m.tube(p.J[10 + 3 * i] + V(0, -.07, .12), p.J[1] - p.dos * .01 + p.dev * .115 + GA * s * .10, .0085, ROUGE, reflet=False) for i, s in ((D, -1), (G, 1))]
+def M_bande_nuque():
+    """L'élastique part de sous les pieds, monte devant, passe sur les épaules et derrière la nuque."""
+    def x(f, d, m, p, q, E):
+        for i, s in ((D, -1), (G, 1)): a = p.J[1] - p.dos * .01 + p.dev * .115 + GA * s * .10; b = p.J[1] + p.dos * .070 + GA * s * .090; c = p.J[1] + p.dos * .035 - p.dev * .125; m.tube(p.J[10 + 3 * i] + V(0, -.07, .12), a, .0085, ROUGE, reflet=False); m.tube(a, b, .0085, ROUGE, reflet=False); m.tube(b, c + GA * s * .02, .0085, ROUGE, reflet=False)
+    return x
 @regle(r"pull[- ]through", None)
 def _(l, n):
     if "plank" in n: return None

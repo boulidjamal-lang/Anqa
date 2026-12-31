@@ -1,7 +1,7 @@
 # Le croquis complet d'un exercice, donné à l'IA qui dessine tout par-dessus : le bonhomme en silhouette, ses mains refermées sur ce qu'elles tiennent, la machine,
 # les poids, le câble. Tout vient des formules (exos.py, familles*.py, materiel.py) : c'est lui qui fixe la posture, la prise et la machine ; le dessin, lui, est de l'IA.
 import math, numpy as np, skia
-import exos as X, materiel as mt, familles, poings; from exos import D, G, HAUT, GA, unit
+import exos as X, materiel as mt, familles, poings, mains; from exos import D, G, HAUT, GA, unit
 from mouvement import DOIGTS
 TEINTES = dict(mt.TEINTES, cadre=(208, 206, 214), cadre2=(180, 177, 188))      # l'acier des machines bien à part du fond : l'IA garde ces couleurs, et le détourage les voit
 FOND = (242, 234, 219); PEAU = (253, 251, 247); POIL = (92, 62, 44)
@@ -10,7 +10,9 @@ def regler(nom):
     e = X.EXOS[nom]
     if e.setdefault("reglage", 0): return e
     import regles; e["reglage"] = 1; mt.SCENES.pop(nom, None)
-    if e.get("buste") and regles.ligne(None).get(e["id"], [""] * 6)[5] not in ("barre", "haltere", "kettlebell"): e.pop("buste")
+    l = regles.ligne(None).get(e["id"], [""] * 6)
+    if e.get("buste") and l[5] not in ("barre", "haltere", "kettlebell"): e.pop("buste")
+    e["geste"] = mains.ouvrir(e["geste"], mt.MATERIEL[nom], l[2], familles._corps())
     return e
 def cadre(nom, pixels, c):
     """La caméra et le cadre de toute la scène. -> v, pt, prof, m, L, H, (x0, x1, y0, y1)"""
@@ -49,12 +51,18 @@ def corps(t, p):
         cv.restore(); x = t.trait(1); cv.drawOval(R, x); cv.restore()
     E.append((t.prof((J[16] + J[17]) / 2) + .02, tete))
     for _, f in sorted(E, key=lambda z: z[0]): f()
+def derriere(P, p, pt, prof, m):
+    """Cette main est-elle de l'autre côté du tronc, vu d'ici ? Toute la largeur du buste compte, pas seulement la colonne."""
+    import cv2
+    h, n = (p.J[8] + p.J[11]) / 2, p.J[1]; Q = np.concatenate([[np.asarray(pt(a), float) + r * m * np.array([math.cos(z), math.sin(z)]) for z in np.linspace(0, 2 * math.pi, 16, endpoint=False)] for a, r in ((p.J[2], .055), (p.J[5], .055), (p.J[8], .085), (p.J[11], .085), (n, .05))]).astype(np.float32)
+    if cv2.pointPolygonTest(cv2.convexHull(Q), tuple(map(float, pt(P))), False) < 0: return False
+    k = min(1., max(0., float((P - h) @ (n - h)) / float((n - h) @ (n - h)))); return prof(P) < prof(h + (n - h) * k) - .04
 def dessiner(nom, p, q, cam, E, libre=None):
     """Une image du croquis. cam : ce que rend `cadre` ; E : ce que le matériel garde d'une image à l'autre ; libre : une liste où ranger la place du corps (voir `place_du_corps`)."""
     v, pt, prof, m, L, H, _ = cam; T = [mt.Toile(L, H, pt, prof, m, TEINTES) for _ in range(6)]; mt.poser_corps(*T[:3], p); mat = mt.MATERIEL[nom]; mat(*T[:3], p, q, E); f, d, me, co, mf, md = T
     corps(co, p); tenu = poings.tenus(p, mat, q, E, E["pres"])
     for i in sorted((D, G), key=lambda i: prof(p.prise[i][0])):
-        t = mf if me.cache(p.prise[i][0]) else md
+        t = mf if me.cache(p.prise[i][0]) or derriere(p.prise[i][0], p, pt, prof, m) else md
         if getattr(p, "plates", (False, False))[i]: main_ouverte(t, p.M[i]); continue
         po, prise = p.J[4 + 3 * i], p.prise[i]
         if tenu[i] is not None: _, _, g1, l1 = tenu[i]; g, l, a, n = prise; a1 = unit(a - (a @ l1) * l1); n1 = np.cross(l1, a1); n1 = n1 if n1 @ n > 0 else -n1; po = g1 - (a1 * .076 + n1 * .030); prise = (g1, l1, a1, n1)

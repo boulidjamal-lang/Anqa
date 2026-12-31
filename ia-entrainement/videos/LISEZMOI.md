@@ -47,8 +47,8 @@ Le 31 décembre, les 532 vidéos ont été mises côte à côte avec la vidéo S
 
 Depuis le 31 décembre, l'homme, ses mains, la barre et la machine sont dessinés ensemble, dans la même image. Les formules ne posent plus rien sur le dessin final : elles donnent un croquis à suivre.
 
-1. `croquis_scene.py` : le croquis complet (silhouette, poings refermés de `poings.py`, machine, poids, câble) et la place du corps (`place_du_corps`).
-2. `consignes_ia.py` : la consigne écrite de l'exercice, mesurée sur le geste (position, prise, largeur des mains, angles) ; `textes.py` l'encode.
+1. `croquis_scene.py` : le croquis complet (silhouette, poings refermés de `poings.py`, machine, poids, câble) et la place du corps (`place_du_corps`). Le cadre (`familles.cadrer`) garde toute la silhouette, et toute la machine tant que l'homme reste assez grand. Une main qui ne tient rien s'ouvre (`mains.py`) : à plat au sol ou contre un mur, souple sur la hanche ou à la tempe.
+2. `consignes_ia.py` : la consigne écrite de l'exercice, mesurée sur le geste (position, prise, largeur des mains, angles, mains fixes ou libres), sauf les positions que la mesure dit mal (`POSTURES`) ; `textes.py` l'encode.
 3. `ferme/ferme.py`, quatre étapes : le corps se dessine d'après le personnage et le squelette ; les mains, la machine et le fond repartent du croquis tant que le bruit dépasse `FERME_TENUE` (0,8) ; les deux dernières étapes reprennent toute l'image ensemble. Partir du croquis partout donne un corps blanc, sans ses muscles ; n'en partir que sous 0,94 de bruit perd la machine.
 4. `monter_exercice.monter_entier` détoure et range ; `juger.noter_entier` compare au croquis.
 

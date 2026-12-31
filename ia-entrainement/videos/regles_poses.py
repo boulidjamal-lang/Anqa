@@ -453,7 +453,7 @@ def membres(p, c, bras=(None, None), jambes=(None, None)):
             w, pole, n, do = bras[i]; ep = J[2 + 3 * i]; v = w - ep; l = np.linalg.norm(v); m = (c.bras + c.avantbras) * .9985; w = ep + v / l * m if l > m else w; co = deux_os(ep, w, c.bras, c.avantbras, np.asarray(pole, float)); do = unit(w - co) if do is None else unit(do); n = unit(n - (n @ do) * do); pouce = np.cross(do, n) * (1 if i == D else -1)
             J[3 + 3 * i], J[4 + 3 * i] = co, w; M[i] = poing(w, do, n, pouce, c.k); P[i] = (w + c.k * (do * .076 + n * .030), pouce, do, n)
         if jambes[i] is not None: ch, pole, to = jambes[i]; J[9 + 3 * i] = deux_os(J[8 + 3 * i], ch, c.femur, c.tibia, np.asarray(pole, float)); J[10 + 3 * i] = ch; J[19 if i == D else 18] = ch + unit(to) * c.pied
-    r = Pose(J, M, P); [setattr(r, k, getattr(p, k)) for k in ("tete", "regard", "lat", "dos", "dev")]; return r
+    r = Pose(J, M, P); [setattr(r, k, getattr(p, k)) for k in ("tete", "regard", "lat", "dos", "dev")]; r.plates = tuple(x and bras[i] is None for i, x in enumerate(getattr(p, "plates", (False, False)))); return r
 
 # ---- rowing renégat : en planche sur deux haltères, un coude monte, puis l'autre ; et sur un banc, la jambe opposée tendue
 def RENE(s, y=.105, ye=.640):

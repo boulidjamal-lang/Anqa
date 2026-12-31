@@ -6,7 +6,7 @@ from mouvement import poing
 def tourner(p, axe, degres, o):
     """Toute la pose tournée autour d'un axe passant par o."""
     k = unit(np.array(axe, float)); a = rad(degres); K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]]); R_ = np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K; o = np.array(o, float); t = lambda P: (np.asarray(P) - o) @ R_.T + o
-    q = Pose(t(p.J), [t(m) for m in p.M], [(t(x[0]), R_ @ x[1], R_ @ x[2], R_ @ x[3]) for x in p.prise]); q.tete, q.regard, q.lat, q.dos, q.dev = t(p.tete), R_ @ p.regard, R_ @ p.lat, R_ @ p.dos, R_ @ p.dev; return q
+    q = Pose(t(p.J), [t(m) for m in p.M], [(t(x[0]), R_ @ x[1], R_ @ x[2], R_ @ x[3]) for x in p.prise]); q.tete, q.regard, q.lat, q.dos, q.dev = t(p.tete), R_ @ p.regard, R_ @ p.lat, R_ @ p.dos, R_ @ p.dev; q.plates = getattr(p, "plates", (False, False)); return q
 def corps(c, b, t, jD, jG, aD, aG, tl=0., vr=0., tt=0., cou=0., mains="poing", ep=(0, 0), roule=0., lacet=0., vh=0.):
     """b : le bassin ; t : le buste (0 droit, 90 à plat ventre, −90 sur le dos) ; tl : penché sur le côté ; vr : les épaules tournées ; vh : les hanches tournées ; roule : tout le corps
     tourné autour de lui-même ; lacet : autour de la verticale. Une jambe : ("p", x, y, z[, vers où plie le genou]) cheville posée, ou (levée, écartée, genou, pointe). Un bras :
@@ -37,6 +37,7 @@ def corps(c, b, t, jD, jG, aD, aG, tl=0., vr=0., tt=0., cou=0., mains="poing", e
     hh = unit(ds * (1 - cou) + HAUT * cou) if cou else ds; ff = unit(dv - (dv @ hh) * hh); hh, ff = hh * cs(tt) + ff * sn(tt), ff * cs(tt) - hh * sn(tt); base = nu + ds * c.cou * .45 + hh * c.cou * .55; J[0] = base + ff * .105 * c.k; lt = np.cross(hh, ff)
     for s, oe, oo in ((-1, 14, 16), (1, 15, 17)): J[oe] = base + hh * c.tete + ff * .085 * c.k + lt * s * .032 * c.k; J[oo] = base + hh * c.tete * .5 - ff * .005 * c.k + lt * s * .077 * c.k
     p = Pose(J, M, P); p.tete, p.regard, p.lat, p.dos, p.dev = base, ff, ls, ds, dv
+    if mains == "ouvertes": p.plates = (True, True)
     if roule: p = tourner(p, ds, roule, B)
     if lacet: p = tourner(p, HAUT, lacet, [B[0], 0, B[2]])
     return p

@@ -1,7 +1,7 @@
 # Les derniers écarts avec SmartWorkout, repris un par un : la machine, la prise et le trajet de chaque exercice. Ces règles passent avant les autres.
 from regles_poses import *
 from regles_poses import _mains
-from regles_bas import M_caisse, M_barre_dos, M_cable_cheville, M_rampe, g_laterale
+from regles_bas import M_caisse, M_barre_dos, M_cable_cheville, M_rampe, g_laterale, g_mollets, _4p
 from familles_bas import _angle, _buste, _corps, _course, _vers_oeil
 from familles import _col, M_cage_sous
 import tirages as TR_
@@ -301,3 +301,52 @@ def g_kayak(c, q):
 fx("Cable Thibaudeau Kayak Row", g_kayak, M_poulie((0, 1.98, 1.02), "barre", demi=.30), -66, 4)
 fx("Box Squat", g_squat("dos", .22, 1.0, 36, .36), tout(M_caisse((0, .200, -.42), (.25, .194, .19)), M_barre_dos()), -40, 6, vue="face")
 fx("Weighted Hanging Leg Raise", [S((0, 1.18, 0), 0, (2, 3, 6, 30), aD=("m", -.24, 2.20, 0, (-.6, 0, -.8), (0, 0, 1), (0, 1, 0))), S((0, 1.20, .04), -8, (86, 4, 78, 20), aD=("m", -.24, 2.20, 0, (-.6, 0, -.8), (0, 0, 1), (0, 1, 0)), tt=10)], tout(M_support("fixe", y=2.245), lambda f, d, m, p, q, E: (lambda a, b: haltere(((a + b) / 2 + V(0, -.01, 0), GA, HAUT, AVANT), m, m, .060))(p.J[10] * .5 + p.J[19] * .5, p.J[13] * .5 + p.J[18] * .5)), -46, 3)
+# ---------------------------------------------------------------- un haltère en travers, une paume à plat sur chaque bout
+BOUTS_ = "Each open palm presses on one end plate of the dumbbell, fingers spread: the dumbbell lies sideways between his two hands."
+def M_entre(r=.074):
+    """L'haltère en travers, tenu par ses deux bouts."""
+    def x(f, d, m, p, q, E): a, b = p.prise[D][0], p.prise[G][0]; T = f if m.cache((a + b) / 2) else m; haltere(((a + b) / 2, unit(b - a), HAUT, AVANT), T, T, r)
+    return x
+def RB_(s): return Z(46, (12, 4, 12, 25), aD=("b", -.29, .29, .172, (-.8, -.3, .6), (0, 0, -1), (-.1, 1, 0)), vr=42 * s, tt=4, mains="ouvertes")
+fx("Dumbbell Russian Twist", [RB_(-1), RB_(1)], tout(TAPIS, M_entre(.090)), -36, 15, tenue=BOUTS_)
+def CP_(r, tt): return Z(r, pied(), aD=("b", .02, .25, .170, (-.35, 1, .55), (0, 0, -1), (.95, .25, 0)), tt=tt, mains="ouvertes")
+fx("Weighted Ab Crunches", [CP_(3, 12), CP_(33, 26)], tout(TAPIS, M_entre()), -60, 16, tenue=BOUTS_)
+# ---------------------------------------------------------------- triceps à la poulie : dos à la poulie basse, la barre au-dessus de la tête ; à un bras, l'autre main tient la machine
+def NB_(f_a, e): return S((0, H0 - .035, .02), 14, f_(.12, .24), f_(-.12, -.26, g=(.1, 0, 1)), aD=("b", *((.075, -.155) if f_a else (.545, .03)), .13, (.1, 1, .35), (0, 1, 0) if f_a else (0, .9, .3), (.2, -1, 0) if f_a else (1, -.1, 0)), tt=-4, ep=(.03, 0))
+fx("Overhead Cable Triceps Extension (Bar)", [NB_(1, 0), NB_(0, 0)], M_poulie((0, .20, -1.0), "barre", demi=.24), 128, 5)
+def PU_(f_a): return S((0, H0 - .02, -.03), 15, f_(.11, -.20), f_(-.12, .14, g=(.1, 0, 1)), aD=(2, 4, f_a, 0, 0), aG=("m", .05, 1.27, .515, (.5, -.9, -.3), (-1, 0, 0), (0, .1, 1)), tt=-8)
+fx("One-Arm Cable Triceps Pushdown", [PU_(104), PU_(8)], M_poulie((-.16, 2.03, .22), "etrier", une=D), 118, 4, aussi="His left arm reaches forward and his left hand holds the steel upright of the machine for support.")
+# ---------------------------------------------------------------- à la ceinture : squat à la machine, mollets à la poulie
+MARCHE_C = .12
+def taille_(T, p, y=.085, h=.026):
+    """La ceinture autour de la taille : la moitié qu'on voit."""
+    o = (p.J[8] + p.J[11]) / 2 + p.dos * y; A = [2 * math.pi * k / 72 for k in range(72)]; N = [p.lat * math.cos(a) + p.dev * math.sin(a) for a in A]; z = [T.prof(o + n * .1) >= T.prof(o) for n in N]
+    if all(z) or not any(z): return
+    k0 = next(k for k in range(72) if z[k] and not z[k - 1]); K = [k % 72 for k in range(k0, k0 + 72) if z[k % 72]]; P = [o + p.lat * math.cos(A[k]) * .178 + p.dev * math.sin(A[k]) * .122 for k in K]; T.forme([T.pt(x + p.dos * h) for x in P] + [T.pt(x - p.dos * h) for x in P[::-1]], T.t["coussin"])
+def M_squat_ceinture(f, d, m, p, q, E):
+    """Un portique devant, ses deux poignées à hauteur de poitrine ; un levier chargé passe entre les jambes, une sangle le relie à la ceinture."""
+    h = (p.J[8] + p.J[11]) / 2; e = V(0, h[1] - .40, h[2] * .35 + .06); P = V(0, .22, 1.02); u = unit(P - e); f.boite(V(0, MARCHE_C / 2, -.02), GA, HAUT, AVANT, (.40, MARCHE_C / 2, .34), f.t["cadre2"]); i = E["pres"]; s0 = 1 if i == G else -1
+    for s in (-s0, s0): f.tube(V(s * .40, .04, .36), V(s * .40, .04, 1.16), .030, f.t["cadre2"]); f.tube(V(s * .40, .04, .56), V(s * .40, 1.62, .66), .034, f.t["cadre"]); f.tube(V(s * .40, .04, 1.10), V(s * .40, 1.62, .70), .030, f.t["cadre"])
+    f.tube(V(-.40, 1.62, .68), V(.40, 1.62, .68), .030, f.t["cadre"]); f.tube(V(-.40, .04, 1.12), V(.40, .04, 1.12), .028, f.t["cadre2"]); f.tube(V(0, .04, 1.12), P, .028, f.t["cadre"])
+    f.tube(P, e, .026, f.t["cadre"]); k = P - u * .36; [f.disque(k + GA * s * .10, GA, .19, .05, f.t["poids"]) for s in (-s0, s0)]
+    [m.tube(h + p.lat * s * .13 + p.dev * .06, e, .011, m.t["coussin"]) for s in (-1, 1)]; taille_(m, p)
+    for s in (D, G): g = p.prise[s][0]; x = -1 if s == D else 1; T = m if s == i else f; T.tube(V(x * .40, g[1], .64), V(x * .40, g[1], g[2]), .018, T.t["cadre"]); T.tube(V(x * .40, g[1], g[2]), V(x * .17, g[1], g[2]), .0165, T.t["poids"])
+def SC_(b, t, tt): return S(b, t, f_(.17, 0, y=CH + MARCHE_C, g=(-.30, 0, 1)), aD=("m", -.27, 1.29, .43, (-.6, -1, -.2), (0, -1, .1), (0, 0, 1)), tt=tt)
+fx("Machine Belt Squat", [SC_((0, H0 + MARCHE_C - .004, -.02), 2, 0), SC_((0, .56, -.30), 24, -12)], M_squat_ceinture, -118, 6, aussi="A thick belt around his hips is linked by a strap to the lever between his feet.")
+def M_mollet_ceinture(f, d, m, p, q, E):
+    """La colonne devant lui, sa poulie basse ; le câble part de la ceinture ; les orteils sur une marche."""
+    h = (p.J[8] + p.J[11]) / 2 + p.dos * .085; P = V(0, .30, .26); K = h + p.dev * .185 + BAS * .03; taille_(m, p); m.tube(h + p.dev * .11, K, .010, m.t["acier"]); c = _course(P, K, E, "c"); m.cable([K, P]); _col(f, P, c, 2.05); f.boite(V(0, .080, .215), GA, HAUT, AVANT, (.30, .074, .115), f.t["cadre2"])
+def g_mollet_colonne(c, q):
+    p = g_mollets("hanches", False, .16)(c, q); j = [("p", *p.J[10 + 3 * i], (0, 0, 1), tuple((p.J[19 if i == D else 18] - p.J[10 + 3 * i]) / c.pied)) for i in (D, G)]; b = (p.J[8] + p.J[11]) / 2
+    return corps(c, tuple(b), 2, *j, *[("m", s * .235, 1.24, .54 - .076, (s * .5, -1, -.4), (-s, 0, 0), (0, .10, 1)) for s in (-1, 1)], cou=.5)
+fx("Cable Standing Calf Raise", g_mollet_colonne, M_mollet_ceinture, -112, 4, tenue="Both hands hold the two steel uprights of the column. The cable is clipped to the thick belt around his waist.")
+# ---------------------------------------------------------------- lombaires à la machine : assis, un rouleau dans le haut du dos, un autre aux reins
+def M_rouleaux(f, d, m, p, q, E):
+    b = (p.J[8] + p.J[11]) / 2; siege(f, .445); f.tube(V(0, .05, -.62), V(0, .05, .72), .030, f.t["cadre2"]); [f.tube(V(-.27, .04, z), V(.27, .04, z), .026, f.t["cadre2"]) for z in (-.60, .70)]; A = V(0, .60, -.20); o = b + p.dos * .37 - p.dev * .185
+    f.tube(V(0, .05, .60), V(0, .20, .56), .026, f.t["cadre"]); f.tube(V(-.24, .20, .56), V(.24, .20, .56), .024, f.t["coussin"]); f.tube(V(-.20, .62, -.185), V(.20, .62, -.185), .062, f.t["coussin"]); f.tube(V(0, .05, -.30), V(0, .62, -.22), .030, f.t["cadre"])
+    for s in (-1, 1): f.tube(V(s * .27, .62, -.22), o + GA * s * .27, .022, f.t["cadre"])
+    f.tube(o - GA * .27, o + GA * .27, .022, f.t["cadre"]); f.tube(o - GA * .20, o + GA * .20, .064, f.t["coussin"]); colonne(f, 0, -.72, .26 * q, haut=1.5, pile=(.20, .92))
+def LB_(t): return S((0, .55, 0), t, ("p", -.13, .285, .47, (0, 1, .4)), aD=(40, 10, 124, -58, 0), cou=.35)
+fx("Lever Back Extension", [LB_(24), LB_(-20)], M_rouleaux, -112, 5)
+# ---------------------------------------------------------------- à quatre pattes : la cuisse s'ouvre, puis la jambe se tend sur le côté
+fx("Fire Hydrant Kick", [_4p(), _4p(jG=(84, 60, 90, 50)), _4p(jG=(84, 74, 5, 40))], M_support("tapis", z0=-.75, z1=.75), -160, 14, temps=[0, .55, 1], vue="dos", mains="ouvertes", images=33, aussi="One knee lifts out to the side, then that leg straightens out to the side.")

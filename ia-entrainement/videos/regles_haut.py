@@ -515,7 +515,7 @@ def _incline_corps(g, a):
     """Tout le corps penché sur le côté, accroché de la main gauche à un montant."""
     def h(c, q):
         p = g(c, q); r = rad(a); R_ = np.array([[math.cos(r), math.sin(r), 0], [-math.sin(r), math.cos(r), 0], [0, 0, 1]]); o = V(.10, .085, 0); t = lambda P: (np.asarray(P) - o) @ R_.T + o
-        J = t(p.J); from exos import Pose; k = Pose(J, [t(m) for m in p.M], [(t(x[0]), R_ @ x[1], R_ @ x[2], R_ @ x[3]) for x in p.prise]); k.tete, k.regard, k.lat, k.dos, k.dev = t(p.tete), R_ @ p.regard, R_ @ p.lat, R_ @ p.dos, R_ @ p.dev; return k
+        J = t(p.J); from exos import Pose; k = Pose(J, [t(m) for m in p.M], [(t(x[0]), R_ @ x[1], R_ @ x[2], R_ @ x[3]) for x in p.prise]); k.tete, k.regard, k.lat, k.dos, k.dev = t(p.tete), R_ @ p.regard, R_ @ p.lat, R_ @ p.dos, R_ @ p.dev; k.plates = getattr(p, "plates", (False, False)); return k
     return h
 def M_lateral_machine():
     def x(f, d, m, p, q, E):
