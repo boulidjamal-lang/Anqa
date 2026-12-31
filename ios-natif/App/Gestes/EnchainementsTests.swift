@@ -1230,9 +1230,10 @@ final class EnchainementsTests: TestAvecLApp {
         // Pas de séance aujourd'hui : l'onglet Séance passe à la prochaine, le jeudi. Et retour.
         for (geste, titre) in [("Pas de séance aujourd'hui", "Prochaine séance"), ("J'ai une séance aujourd'hui", "Séance du jour")] {
             app.buttons["Mon profil"].tap()
-            XCTAssertTrue(contenant("Ma vitrine").waitForExistence(timeout: 5))
-            attendre(1)
+            // Dans cette démonstration, le profil descend tout seul jusqu'aux jours de séance : son haut n'est plus à l'écran.
             let b = app.buttons[geste].firstMatch
+            XCTAssertTrue(b.waitForExistence(timeout: 8), "« \(geste) » dans le profil")
+            attendre(2)
             amener(b)
             b.tap()
             attendre(1)
