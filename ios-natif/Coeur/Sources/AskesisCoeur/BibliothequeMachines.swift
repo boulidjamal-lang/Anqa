@@ -111,14 +111,10 @@ m-extension-hanche-45	Extension de hanche à 45° à la machine à disques	Plate
         m-triceps-tete-guide
         m-presse-45-guidee
         m-power-runner-guide
-        m-ecarte-assis-disques
         m-ecarte-allonge-disques
         m-rowing-circulaire-disques
-        m-arriere-epaules-disques
         m-triceps-tete-disques
         m-kickback-disques
-        m-abduction-assise-disques
-        m-adduction-assise-disques
         m-glute-press
         m-fessiers-a-genoux
         m-mollets-penche-disques
