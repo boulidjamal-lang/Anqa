@@ -1258,6 +1258,29 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertTrue(app.buttons["Commencer"].isHittable)
     }
 
+    /// La synchro tourne et l'iPhone passe au sombre : le rond continue de tourner, seul. Les couleurs changent une fois et s'arrêtent là
+    /// (tout l'écran clignotait entre clair et sombre, sans fin).
+    func testLeThemeNeClignotePas() {
+        XCUIDevice.shared.appearance = .light
+        addTeardownBlock { XCUIDevice.shared.appearance = .light }
+        ouvrir("halo", "Tes repas du jour")
+        let carte = app.staticTexts["Tes repas du jour"].firstMatch.frame, rond = app.buttons["Mon profil"].frame
+        let blanc = [255, 255, 255], surface = Int(carte.width * carte.height)
+        XCTAssertGreaterThan(points(carte, de: blanc), 3 * surface, "la carte est claire au départ")
+        XCUIDevice.shared.appearance = .dark
+        attendre(2)
+        var clairs: [Int] = [], tours: [Int] = []
+        for _ in 0..<12 {
+            clairs.append(points(carte, de: blanc))
+            tours.append(points(CGRect(x: rond.minX, y: rond.minY, width: rond.width, height: rond.height / 4), de: [0xA6, 0xBA, 0x55]))
+            attendre(0.05)
+        }
+        photo("theme-sombre")
+        XCTAssertLessThan(clairs.max() ?? .max, 3 * surface, "l'écran repasse au clair : \(clairs)")
+        XCTAssertLessThan((clairs.max() ?? 0) - (clairs.min() ?? 0), surface, "les couleurs bougent encore : \(clairs)")
+        XCTAssertGreaterThan((tours.max() ?? 0) - (tours.min() ?? 0), 20, "le rond de synchro ne tourne plus : \(tours)")
+    }
+
     /// La première journée guidée : son bouton mène à ce qu'elle propose, la croix la range.
     func testLaPremiereJourneeGuidee() {
         ouvrir("premiers-pas", "Ta première journée · 1 sur")

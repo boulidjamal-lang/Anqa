@@ -255,6 +255,7 @@ struct HaloSynchro: View {
     let synchro: Application.Synchro
     @State private var tourne = false
     @Environment(\.accessibilityReduceMotion) private var reduire
+    @Environment(\.ecranDeDemonstration) private var demonstration
 
     static func texte(_ s: Application.Synchro) -> String {
         switch s {
@@ -275,15 +276,14 @@ struct HaloSynchro: View {
 
     var body: some View {
         Group {
-            if synchro == .enCours {
+            if synchro == .enCours || demonstration == "halo" {
                 Circle()
                     .trim(from: 0, to: 0.7)
                     .stroke(couleur, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    .rotationEffect(.degrees(tourne ? 360 : 0))
-                    .onAppear {
-                        guard !reduire else { return }
-                        withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { tourne = true }
-                    }
+                    // La boucle ne tient que la rotation. Lancée par `withAnimation`, elle prenait tout ce qui changeait au même instant : un
+                    // thème qui passe au sombre (l'app qui revient, la nuit qui tombe) faisait clignoter l'écran entier sans fin.
+                    .animation(tourne ? .linear(duration: 0.9).repeatForever(autoreverses: false) : nil) { $0.rotationEffect(.degrees(tourne ? 360 : 0)) }
+                    .onAppear { tourne = !reduire }
                     .onDisappear { tourne = false }
             } else {
                 Circle().stroke(couleur, lineWidth: 3)

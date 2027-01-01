@@ -41,12 +41,13 @@ struct Olive: View {
                     .fill(Color(uiColor: UIColor(hexa: schema == .dark ? 0x17121F : 0xFFFDF8)))
             }
             .frame(width: taille * cadre.largeur / 512, height: taille)
-            .scaleEffect(x: 1, y: inspire ? 1.018 : 1, anchor: .bottom)
+            // La boucle ne tient que la respiration : par `withAnimation`, elle emportait les couleurs qui changeaient au même instant.
+            .animation(inspire ? .easeInOut(duration: 2.2).repeatForever(autoreverses: true) : nil) { $0.scaleEffect(x: 1, y: inspire ? 1.018 : 1, anchor: .bottom) }
             .rotationEffect(.degrees(incline ? -5 : 0), anchor: .bottom)
             .accessibilityHidden(true)
             .task(id: immobile || reduireMouvements) {
                 guard !immobile, !reduireMouvements else { return }
-                withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { inspire = true }
+                inspire = true
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(Double.random(in: 2.8...5.2)))
                     if Task.isCancelled { break }
