@@ -1157,7 +1157,7 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertTrue(gymbros.isHittable && contenant("Séance du jour").exists, "de retour sur Musculation")
     }
 
-    /// Ce qui part du profil : plus de Gymbro (il est dans Séance), « Revoir les premiers pas » mène à Jour, se déconnecter à la connexion.
+    /// Ce qui part du profil : plus de Gymbro (il est dans Séance), « Refaire la première journée » mène à Jour, se déconnecter à la connexion.
     func testDepuisLeProfil() {
         ouvrir("resume", "Où tu en es")
         app.buttons["Mon profil"].tap()
@@ -1166,7 +1166,7 @@ final class EnchainementsTests: TestAvecLApp {
         let affichage = bouton("Affichage et aide")
         amener(affichage)
         affichage.tap()
-        let premiers = bouton("Revoir les premiers pas")
+        let premiers = bouton("Refaire la première journée")
         XCTAssertTrue(premiers.waitForExistence(timeout: 5))
         attendre(0.7)
         premiers.tap()
@@ -1188,6 +1188,84 @@ final class EnchainementsTests: TestAvecLApp {
         photo("profil-deconnecte")
         let champ = app.textFields.firstMatch
         XCTAssertTrue(champ.waitForExistence(timeout: 8) && champ.isHittable, "l'écran de connexion, sans rien par-dessus")
+    }
+
+    /// Sans compte : la présentation, page après page, mène à la création du compte ; elle se rouvre de là, et « J'ai déjà un compte » mène à la connexion.
+    func testLaPresentationMeneAuCompte() {
+        ouvrir("presentation", "Entraîne-toi mieux")
+        app.buttons["Comment ça marche"].tap()
+        for (titre, suite) in [("en dix secondes", "Suivant"), ("guidée", "Suivant"), ("en clair", "Créer mon compte")] {
+            attendre(1)
+            XCTAssertTrue(contenant(titre).isHittable, "la page « \(titre) »")
+            photo("presentation-" + titre.replacingOccurrences(of: " ", with: "-"))
+            let b = app.buttons[suite].firstMatch
+            XCTAssertTrue(b.isHittable, "« \(suite) » sur la page « \(titre) »")
+            b.tap()
+        }
+        XCTAssertTrue(contenant("Salut, moi c'est Hector").waitForExistence(timeout: 5), "le formulaire de création")
+        let revoir = app.buttons["À quoi sert Askēsis ?"]
+        amener(revoir)
+        revoir.tap()
+        attendre(1)
+        // Le doigt fait aussi glisser les pages, dans les deux sens.
+        app.swipeLeft()
+        attendre(1)
+        XCTAssertTrue(contenant("en dix secondes").isHittable, "la page suivante, au doigt")
+        app.swipeRight()
+        attendre(1)
+        app.buttons["J'ai déjà un compte"].tap()
+        XCTAssertTrue(app.buttons["Se connecter"].waitForExistence(timeout: 5), "la connexion")
+    }
+
+    /// Le profil d'un nouveau compte : chaque étape refuse de passer sans réponse, revient en arrière, et finit sur l'objectif expliqué.
+    func testLeProfilDuNouveauCompte() {
+        ouvrir("bienvenue", "Étape 1 sur 4")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Prendre du muscle'")).firstMatch.tap()
+        app.buttons["Continuer"].tap()
+        XCTAssertTrue(contenant("Étape 2 sur 4").waitForExistence(timeout: 5))
+        app.buttons["Continuer"].tap()
+        XCTAssertTrue(contenant("Choisis une réponse pour le sexe").waitForExistence(timeout: 5), "le sexe manque")
+        app.buttons["Femme"].tap()
+        for (champ, valeur) in [("Âge, en ans", "28"), ("Taille, en cm", "166"), ("Poids actuel, en kg", "61")] {
+            let c = app.textFields[champ]
+            c.tap()
+            // Ce que le compte savait déjà est remplacé.
+            if let deja = c.value as? String, deja != "–" { c.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: deja.count)) }
+            c.typeText(valeur)
+        }
+        XCTAssertTrue(contenant("environ 1").waitForExistence(timeout: 5), "ce que le corps brûle, calculé")
+        photo("profil-nouveau-toi")
+        app.buttons["Continuer"].tap()
+        XCTAssertTrue(contenant("Étape 3 sur 4").waitForExistence(timeout: 5))
+        app.buttons["Retour"].tap()
+        XCTAssertTrue(contenant("Étape 2 sur 4").waitForExistence(timeout: 5), "le retour")
+        app.buttons["Continuer"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Actif'")).firstMatch.tap()
+        app.buttons["Continuer"].tap()
+        XCTAssertTrue(contenant("Étape 4 sur 4").waitForExistence(timeout: 5))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mon cardio'")).firstMatch.tap()
+        app.buttons["Voir mon plan"].tap()
+        XCTAssertTrue(contenant("Pour prendre environ").waitForExistence(timeout: 5), "l'objectif, expliqué")
+        photo("profil-nouveau-pret")
+        XCTAssertTrue(contenant("Choisir ton programme").exists && !contenant("Noter une séance de cardio").exists, "la première journée suit ce qu'on a choisi")
+        XCTAssertTrue(app.buttons["Commencer"].isHittable)
+    }
+
+    /// « Comment marche cet écran », en bas de Jour et de Séance : la feuille s'ouvre et se referme.
+    func testLAideDeChaqueEcran() {
+        for (ecran, repere, titre) in [("repas", "Tes repas du jour", "Comment marche Jour"), ("seance", "Mes programmes", "Comment marche Séance"), ("resume", "Où tu en es", "Comment marche Progrès")] {
+            ouvrir(ecran, repere)
+            let aide = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Comment marche cet écran'")).firstMatch
+            amener(aide)
+            aide.tap()
+            XCTAssertTrue(app.staticTexts[titre].waitForExistence(timeout: 5), titre)
+            attendre(1)
+            photo("aide-" + ecran)
+            let fin = app.buttons.matching(NSPredicate(format: "label IN {'Me guider pas à pas', \"J'ai compris\"}")).firstMatch
+            fin.tap()
+            attendre(1.5)
+            XCTAssertFalse(app.staticTexts[titre].exists, "la feuille se referme")
+        }
     }
 
     /// Les jours de séance et le programme de chacun se choisissent dans le profil ; l'onglet Séance suit. Le compte de démonstration

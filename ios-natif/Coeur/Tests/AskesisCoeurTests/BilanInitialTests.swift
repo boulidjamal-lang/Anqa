@@ -43,23 +43,34 @@ final class BilanInitialTests: XCTestCase {
         let modele = ModeleBilanInitial(application: a)
         // Les étapes se refusent tant que la précédente est fausse.
         modele.aller(2)
-        XCTAssertEqual(modele.erreur, "Choisis une réponse pour le sexe.")
+        XCTAssertEqual(modele.erreur, "Choisis ce que tu veux.")
         XCTAssertEqual(modele.etape, 1)
-        modele.genre = "f"; modele.age = "31"; modele.taille = "168"; modele.poids = "61,5"
-        // Au clavier français, « 61,5 » se lit 61,5.
-        modele.aller(2)
-        XCTAssertEqual(modele.erreur, "")
-        XCTAssertEqual(modele.etape, 2)
-        modele.aller(3)
-        XCTAssertEqual(modele.erreur, "Choisis ton niveau d'activité.")
-        modele.pas = 6000
-        modele.aller(3)
-        modele.aller(4)
-        XCTAssertEqual(modele.erreur, "Choisis un objectif.")
         modele.objectif = "seche"
+        modele.aller(2)
+        XCTAssertEqual(modele.etape, 2)
+        XCTAssertEqual(modele.libelleEtape, "Étape 2 sur 4")
+        modele.aller(3)
+        XCTAssertEqual(modele.erreur, "Choisis une réponse pour le sexe.")
+        XCTAssertNil(modele.auRepos)
+        modele.genre = "f"; modele.age = "31"; modele.taille = "168"; modele.poids = "61,5"
+        // Au clavier français, « 61,5 » se lit 61,5 ; ce que le corps brûle au repos se dit aussitôt (Mifflin-St Jeor : 1 349).
+        XCTAssertEqual(modele.auRepos?.filter(\.isNumber), "1349")
+        modele.aller(3)
+        XCTAssertEqual(modele.erreur, "")
         modele.aller(4)
-        XCTAssertEqual(modele.etape, 4)
-        XCTAssertNotNil(modele.apercu)
+        XCTAssertEqual(modele.erreur, "Choisis la journée qui ressemble à la tienne.")
+        modele.pas = 6000
+        modele.aller(4)
+        modele.interets = []
+        modele.aller(5)
+        XCTAssertEqual(modele.erreur, "Choisis au moins une chose à suivre.")
+        modele.interets = ["nutrition", "muscu"]
+        modele.aller(5)
+        XCTAssertEqual(modele.etape, 5)
+        // Le calcul affiché tombe juste : dépense, moins l'écart, égale l'objectif.
+        let compte = try XCTUnwrap(modele.apercu?.compte).map { Double($0.valeur.filter(\.isNumber)) ?? -1 }
+        XCTAssertEqual(compte[0] - compte[1], compte[2])
+        XCTAssertEqual(modele.apercu?.compte[1].libelle.hasPrefix("Pour perdre environ 0,"), true)
         XCTAssertFalse(a.bilanInitialAFaire, "le compte de démonstration a déjà été relu et a son profil")
         modele.terminer()
         let profil = depot.coffre.profil
@@ -68,7 +79,7 @@ final class BilanInitialTests: XCTestCase {
         XCTAssertEqual(profil["height"], .nombre(168))
         XCTAssertEqual(profil["pasHabituels"], .nombre(6000))
         XCTAssertTrue(MathJS.vrai(profil["onboarding"]))
-        XCTAssertEqual(profil["premiersPas"]?["interets"], .liste([.texte("nutrition"), .texte("muscu"), .texte("cardio")]))
+        XCTAssertEqual(profil["premiersPas"]?["interets"], .liste([.texte("nutrition"), .texte("muscu")]))
         let jour = depot.coffre.journees[a.aujourdHui()]
         XCTAssertEqual(jour?["weight"], .nombre(61.5))
         XCTAssertEqual(jour?["goal"], .texte("seche"))

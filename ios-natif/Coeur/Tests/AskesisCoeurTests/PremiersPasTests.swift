@@ -46,6 +46,20 @@ final class PremiersPasTests: XCTestCase {
         XCTAssertGreaterThan(finies, 10)
     }
 
+    /// La première journée : une seule chose à la fois, dans l'ordre, et rien quand tout est fait.
+    func testLaPremiereJourneeMontreUneSeuleChose() {
+        func pas(_ faits: Set<String>) -> PremiersPas {
+            PremiersPas(etapes: ["profil", "repas", "sante", "muscu"].map { .init(cle: $0, titre: "", sous: "", fait: faits.contains($0)) })
+        }
+        let debut = pas(["profil"]).prochaine(heure: 20)
+        XCTAssertEqual(debut?.titre, "Note ton dîner")
+        XCTAssertEqual(debut.map { [$0.rang, $0.total] }, [1, 3])
+        XCTAssertEqual(pas(["profil"]).prochaine(heure: 8)?.titre, "Note ton petit-déjeuner")
+        XCTAssertEqual(pas(["profil", "repas", "muscu"]).prochaine(heure: 12)?.cle, "sante")
+        XCTAssertEqual(pas(["profil", "repas", "sante"]).prochaine(heure: 12)?.rang, 3)
+        XCTAssertNil(pas(["profil", "repas", "sante", "muscu"]).prochaine(heure: 12))
+    }
+
     func testLeRepasQueProposeLHeure() {
         XCTAssertEqual(Calculs.repasDuMoment(heure: 7), "breakfast")
         XCTAssertEqual(Calculs.repasDuMoment(heure: 12), "lunch")

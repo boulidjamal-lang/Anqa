@@ -23,9 +23,6 @@ struct EcranProfil: View {
     var body: some View {
         NavigationStack(path: $chemin) {
             ScrollViewReader { proxy in
-            // Les astuces de l'écran : l'objectif, puis les réglages plus bas.
-            let astuce = application.astuce(ecran: "reglages", presentes: modele != nil ? ["profil-objectif", "profil-reglages"] : ["profil-reglages"])
-            let defiler = { proxy.montrerAstuce() }
             List {
                 SectionVitrineProfil()
                 // Seulement pour le compte que le serveur reconnaît comme administrateur.
@@ -37,11 +34,9 @@ struct EcranProfil: View {
                     }
                 }
                 if let modele {
-                    SectionAstuce(affichee: astuce, id: "profil-objectif", defiler: defiler)
                     objectif(modele)
                     corps(modele)
                 }
-                SectionAstuce(affichee: astuce, id: "profil-reglages", defiler: defiler)
                 reglages
             }
             .fondOlive()
@@ -55,18 +50,10 @@ struct EcranProfil: View {
                     Button("OK") { champ = nil }.fontWeight(.semibold)
                 }
             }
-            .animation(.snappy, value: astuce?.astuce.id)
             .task {
                 guard surObjectif else { return }
                 try? await Task.sleep(for: .milliseconds(450))
                 withAnimation(.smooth) { proxy.scrollTo("objectif", anchor: .center) }
-            }
-            // Les captures de l'écran : les astuces relancées, la première à l'écran.
-            .task {
-                guard demonstration == "astuces-profil" else { return }
-                application.relancerAstuces(ouvrir: false)
-                try? await Task.sleep(for: .milliseconds(500))
-                proxy.scrollTo("astuce", anchor: .center)
             }
             // Les captures de l'écran : la liste défilée jusqu'à la section de l'IA.
             .task {
@@ -83,6 +70,7 @@ struct EcranProfil: View {
                     try? await Task.sleep(for: .milliseconds(400))
                     chemin = ["ia"]
                 }
+                if demonstration == "guides" { chemin = ["guides"] }
             }
             }
         }
@@ -119,7 +107,7 @@ struct EcranProfil: View {
                                    : (application.etatIAIphone == nil ? MoteurIA.gemini.nom : application.moteurIAChoisi.nom))
             }
             NavigationLink(value: "affichage") {
-                LibelleReglage(symbole: "circle.lefthalf.filled", titre: "Affichage et aide", precision: "Thème, astuces, premiers pas")
+                LibelleReglage(symbole: "circle.lefthalf.filled", titre: "Affichage et aide", precision: "Thème, présentation, comment marche chaque écran")
             }
             NavigationLink(value: "compte") {
                 LibelleReglage(symbole: "person.crop.circle.fill", titre: "Compte",
@@ -358,6 +346,7 @@ private struct PageReglages: View {
         case "ia": PageIA()
         case "affichage": PageAffichage()
         case "sources": PageSources()
+        case "guides": PageGuides()
         default: PageCompte()
         }
     }
@@ -638,11 +627,13 @@ private struct PageIA: View {
     }
 }
 
-/// Le thème, et de quoi revoir les astuces et les premiers pas.
+/// Le thème, et de quoi revoir la présentation, l'aide de chaque écran et la première journée.
 private struct PageAffichage: View {
     @Environment(Application.self) private var application
     @AppStorage(ThemeChoisi.cle) private var theme = "auto"
     @State private var signalement = false
+    /// « Revoir la présentation ».
+    @State private var presentation = false
 
     var body: some View {
         List {
@@ -665,16 +656,18 @@ private struct PageAffichage: View {
                 Text("Auto suit le réglage clair ou sombre de l'iPhone.")
             }
             Section {
-                Button {
-                    application.relancerAstuces()
-                } label: {
-                    LigneVers(symbole: "lightbulb.fill", titre: "Revoir les astuces", precision: "Elles réapparaissent dans chaque écran, musculation comprise")
+                Button { presentation = true } label: {
+                    LigneVers(symbole: "sparkles", titre: "Revoir la présentation", precision: "À quoi sert Askēsis, en quatre pages")
+                }
+                NavigationLink(value: "guides") {
+                    LibelleReglage(symbole: "questionmark", titre: "Comment marche chaque écran", precision: "Jour, Séance, Progrès : ce que tu vois, ce que tu peux toucher")
                 }
                 Button {
+                    application.relancerAstuces(ouvrir: false)
                     application.reafficherPremiersPas()
                     application.rappelTouche = "repas"
                 } label: {
-                    LigneVers(symbole: "flag.fill", titre: "Revoir les premiers pas", precision: "Les étapes pour bien démarrer, en haut de Jour")
+                    LigneVers(symbole: "flag.fill", titre: "Refaire la première journée", precision: "Hector te guide pas à pas, sur l'écran Jour")
                 }
                 NavigationLink(value: "sources") {
                     LibelleReglage(symbole: "text.book.closed.fill", titre: "D'où viennent les calculs", precision: "Les études derrière les calories, les protéines, l'eau…")
@@ -688,6 +681,7 @@ private struct PageAffichage: View {
         }
         .navigationTitle("Affichage et aide")
         .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $presentation) { EcranPresentation(fermer: { presentation = false }) }
         .sheet(isPresented: $signalement) { FeuilleSignalement() }
     }
 }

@@ -152,8 +152,6 @@ public final class Application {
     /// Ce qu'un autre écran (le coach de Repas, Progrès) demande d'ouvrir dans Séance : `cardio`, `programme:` suivi de l'identifiant du
     /// programme, `passee:` suivi du rang d'une séance passée.
     public var seanceDemandee: String?
-    /// « Par où veux-tu commencer ? » est à montrer : le questionnaire d'accueil vient d'être fini.
-    public var interetsAChoisir = false
     /// Monte d'un cran quand les astuces sont relancées : l'écran où elles commencent revient à la première.
     public internal(set) var astucesRelancees = 0
 
@@ -169,13 +167,19 @@ public final class Application {
         version += 1
     }
 
+    /// Reste-t-il une chose à faire de la première journée guidée, même rangée ?
+    public var premiereJourneeAFinir: Bool {
+        _ = version
+        guard let depot, let pas = Calculs(coffre: depot.coffre, aujourdHui: aujourdHui()).premiersPas(memeMasques: true) else { return false }
+        return (Regles.natives && sourceSante != nil ? pas.avecSante(reliee: santeConnectee) : pas).prochaine(heure: 12) != nil
+    }
+
     /// Retient les centres d'intérêt choisis (`validerInterets`) et ouvre l'écran du premier : Repas pour la nutrition, sinon Séance.
     public func choisirInterets(_ choix: [String]) {
         let retenus = choix.isEmpty ? PremiersPas.interets : PremiersPas.interets.filter { choix.contains($0) }
         // Nouveau compte : les astuces s'afficheront au fil des écrans.
         depot?.modifierProfil { Astuces.activerSiNouveau(profil: &$0) }
         depot?.enregistrerPremiersPas(interets: retenus, masque: false)
-        interetsAChoisir = false
         version += 1
         if !retenus.contains("nutrition") { seanceDemandee = retenus.contains("muscu") ? "muscu" : "cardio-onglet" }
     }

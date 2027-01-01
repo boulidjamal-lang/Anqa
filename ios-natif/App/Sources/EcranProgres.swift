@@ -153,7 +153,7 @@ struct EcranProgres: View {
         "muscu": [.force], "muscu2": [.force, .muscles], "reglages-zones": [.force, .muscles], "muscu3": [.force, .seances], "programme-progres": [.force, .seances],
         "records": [.force, .records], "niveau": [.force, .niveau], "progression": [.force, .exercice],
         "activite": [.cardio], "activite2": [.cardio, .pas], "minutes": [.cardio, .minutes], "allure": [.cardio, .allure],
-        "resume": [], "ajout-mesure": [], "analyse-periode": [], "astuces-progres": []
+        "resume": [], "ajout-mesure": [], "analyse-periode": [], "astuces-progres": [], "guide-progres": []
     ]
 
     /// Un nom de capture s'ouvre dans cet onglet (« progres-… » : la page d'un compte dans un cas particulier).
@@ -220,6 +220,8 @@ struct PageProgres: View {
                         }
                         Spacer(minLength: 8)
                         CarteConseil(conseil: reperes.conseil, agir: action)
+                        // (Les données d'un autre compte, dans l'Administration : pas d'aide.)
+                        if rond { BoutonGuide(guide: .progres).frame(height: BoutonGuide.hauteur).padding(.top, 6) }
                     }
                     .padding(.horizontal, Self.bord)
                     .padding(.bottom, 8)
@@ -245,7 +247,7 @@ struct PageProgres: View {
     /// page reste entière. Les deux vides de la page se partagent le reste.
     private func enPlus(_ place: CGFloat, largeur: CGFloat) -> CGFloat {
         let chemin = largeur * CheminVue.rapport
-        let libre = place - 2 - chemin - 24 - 4 * LigneRepere.hauteur - CarteConseil.hauteur - 8
+        let libre = place - 2 - chemin - 24 - 4 * LigneRepere.hauteur - CarteConseil.hauteur - 8 - (rond ? BoutonGuide.hauteur + 6 : 0)
         return min(4, max(-3, (libre - 40) / 8))
     }
 

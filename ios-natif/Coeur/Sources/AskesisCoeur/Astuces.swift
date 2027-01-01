@@ -1,8 +1,8 @@
 import Foundation
 
-/// Une astuce (`ASTUCES`) : la première fois qu'on ouvre un écran, une petite carte apparaît juste au-dessus de l'élément
-/// qu'elle explique. Rien ne s'assombrit, rien ne s'ouvre : on continue d'utiliser l'écran. « Compris » passe à l'astuce
-/// suivante de l'écran ; la croix les masque toutes pour cet écran.
+/// Une astuce (`ASTUCES`) : Hector l'explique dans une bulle, au moment du geste, et une seule fois. L'app n'en montre que trois
+/// (`repas-plus` à l'ajout d'un aliment, `session-series` à la première série, `stats-onglets` dans Progrès) ; le reste est dans
+/// « Comment marche cet écran ». Le site, lui, les montre toutes.
 ///
 /// Celles déjà vues sont gardées dans le profil (`astucesVues`, synchronisé), donc jamais remontrées, sur aucun appareil :
 /// les identifiants sont ceux du site. Les textes, eux, décrivent les écrans de l'app (pas d'engrenage dans Profil, un + par
@@ -43,8 +43,8 @@ public enum Astuces {
             a("repas-bilan", "repas", "Bilan de la journée",
               "Tes calories et tes macros face à ton objectif. Touche-le pour ta dépense du jour" + (ia ? " et une analyse de ta journée par l'IA." : ".")),
             a("repas-stats", "repas", "Pas et eau", "+ et − ajoutent 500 pas ou 250 ml ; garde le doigt appuyé pour aller plus vite. Touche la chaussure ou la gourde pour une valeur exacte."),
-            a("repas-plus", "repas", "Tes repas",
-              "Touche un repas noté : ses aliments s'ouvrent dessous. Un repas vide s'ajoute d'un toucher : " + (ia ? "une recette, un aliment, une photo ou un code-barres." : "une recette, un aliment ou un code-barres.")),
+            a("repas-plus", "repas", "Le plus rapide",
+              ia ? "Prends ton assiette en photo : je compte pour toi." : "Tape un aliment, ou scanne son code-barres : je compte pour toi."),
             // Séance
             a("seance-mode", "seance", groupe: "muscu", "Musculation ou cardio", "Juste au-dessus, passe à ton cardio : course, vélo, natation, HIIT…"),
             a("seance-corps", "seance", groupe: "muscu", "Ta semaine de muscu", "Ton corps se colore selon tes séries des 7 derniers jours : vert en zone idéale. Autour, tes muscles les plus travaillés. Touche-le pour le détail."),
@@ -53,8 +53,8 @@ public enum Astuces {
             a("seance-ia", "seance", groupe: "muscu", ia: true, "Programme par l'IA",
               "Ton objectif, tes jours et ton matériel : l'IA te propose un programme complet, à modifier ensuite."),
             // La séance en cours
-            a("session-series", "seance", partie: "session", groupe: "muscu", "Un exercice à la fois",
-              "Règle la charge et les répétitions, puis valide : le repos démarre. Touche le nom de la série pour la marquer (échauffement, dégressif…), et une série déjà faite pour la corriger. Glisse de côté pour changer d'exercice."),
+            a("session-series", "seance", partie: "session", groupe: "muscu", "Une série à la fois",
+              "Mets la charge et les répétitions, puis valide : je lance le repos, et je retiens tout pour la prochaine fois."),
             a("session-glisser", "seance", partie: "session", groupe: "muscu", "Toute ta séance",
               "Touche un exercice pour y aller, garde le doigt dessus pour le déplacer. Son « … » le retire ou le remplace. Ton programme, lui, ne change pas."),
             a("session-volume", "seance", partie: "session", groupe: "muscu", "Le volume de ta semaine",
@@ -62,8 +62,8 @@ public enum Astuces {
             a("session-terminer", "seance", partie: "session", groupe: "muscu", "Terminer la séance",
               "Ta séance rejoint ton historique, avec tes records : 1RM, charge, volume."),
             // Progrès
-            a("stats-onglets", "stats", "Tes progrès",
-              "Une phrase par sujet : le rond, c'est toi, la bande verte, l'idéal. Touche une ligne pour voir pourquoi, jour après jour."),
+            a("stats-onglets", "stats", "En un coup d'œil",
+              "Le rond, c'est toi. La bande verte, l'idéal. Touche une ligne pour savoir pourquoi."),
             // Profil : l'objectif vient avant les réglages dans l'app.
             a("profil-objectif", "reglages", "Ton objectif", "Sèche, maintien, prise de masse ou recomposition : il règle tes calories et tes macros."),
             a("profil-reglages", "reglages", "Tes réglages", "Ici et plus bas : ton compte, Apple Santé, ta balance Withings, l'IA et ces astuces."),

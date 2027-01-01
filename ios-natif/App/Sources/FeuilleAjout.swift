@@ -439,7 +439,13 @@ struct FeuilleAjout: View {
             if !dernierActif {
                 champDeRecherche
                 if !rechercheActive {
-                    if !modele.enRecherche { facons.padding(.top, 9) }
+                    if !modele.enRecherche {
+                        // La photo, dite une fois : la bulle d'Hector pointe dessus, par-dessus la recherche.
+                        facons.padding(.top, 9).overlay(alignment: .top) {
+                            EmplacementAstuce(affichee: application.iaPourRepas && modele.dernier == nil ? application.astuce(ecran: "repas", presentes: ["repas-plus"]) : nil, id: "repas-plus")
+                                .alignmentGuide(.top) { $0[.bottom] - 4 }
+                        }
+                    }
                     resume.padding(.top, 13)
                 }
             }

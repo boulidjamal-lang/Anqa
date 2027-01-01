@@ -15,38 +15,29 @@ struct PageDeToutLaSeance: View {
 
     var body: some View {
         let lignes = modele.lignesDeSeance
-        let astuce = application.astuce(ecran: "seance", partie: "session", presentes: Set(
-            (modele.corpsEnCours != nil ? ["session-volume"] : []) + (lignes.isEmpty ? [] : ["session-glisser"]) + ["session-terminer"]))
-        ScrollViewReader { defilement in
-            let defiler = { defilement.montrerAstuce() }
-            ScrollView {
-                VStack(spacing: 14) {
-                    BandeauNotifications()
-                    if application.duoEnCours != nil { ZoneDuo { montrer(.inviter) } }
-                    EmplacementAstuce(affichee: astuce, id: "session-glisser", defiler: defiler)
-                    liste(lignes)
-                    if let corps = modele.corpsEnCours {
-                        EmplacementAstuce(affichee: astuce, id: "session-volume", defiler: defiler)
-                        CorpsDeLaSeance(corps: corps, femme: modele.femme)
-                    }
-                    HStack(spacing: 10) {
-                        Bouton(symbole: "note.text", titre: (modele.ecran?.notes ?? "").isEmpty ? "Note" : "Ta note", action: ecrireLaNote)
-                        if application.directActif && application.duoEnCours == nil && application.gymbroAmis > 0 {
-                            Bouton(symbole: "person.badge.plus", titre: "Avec un gymbro") { montrer(.inviter) }
-                        }
-                    }
-                    if let note = modele.ecran?.notes, !note.isEmpty {
-                        Text(note).font(.subheadline).foregroundStyle(Theme.gris).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
-                    }
-                    EmplacementAstuce(affichee: astuce, id: "session-terminer", defiler: defiler)
+        ScrollView {
+            VStack(spacing: 14) {
+                BandeauNotifications()
+                if application.duoEnCours != nil { ZoneDuo { montrer(.inviter) } }
+                liste(lignes)
+                if let corps = modele.corpsEnCours {
+                    CorpsDeLaSeance(corps: corps, femme: modele.femme)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 20)
+                HStack(spacing: 10) {
+                    Bouton(symbole: "note.text", titre: (modele.ecran?.notes ?? "").isEmpty ? "Note" : "Ta note", action: ecrireLaNote)
+                    if application.directActif && application.duoEnCours == nil && application.gymbroAmis > 0 {
+                        Bouton(symbole: "person.badge.plus", titre: "Avec un gymbro") { montrer(.inviter) }
+                    }
+                }
+                if let note = modele.ecran?.notes, !note.isEmpty {
+                    Text(note).font(.subheadline).foregroundStyle(Theme.gris).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
+                }
             }
-            .scrollDisabled(reordre.actif)
-            .animation(.snappy, value: astuce?.astuce.id)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 20)
         }
+        .scrollDisabled(reordre.actif)
         .overlay { VoileDeplacement(reordre: reordre) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {

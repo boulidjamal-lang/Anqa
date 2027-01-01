@@ -86,9 +86,12 @@ struct EcranRepas: View {
                         await hector.modele?.envoyer(question)
                     }
                 }
-                // … ou les astuces, relancées : la première, celle de la semaine.
-                if demonstration == "astuces" { application.relancerAstuces() }
-                // … ou la carte « Premiers pas », au début.
+                // … ou la bulle d'Hector dans la fenêtre d'ajout.
+                if demonstration == "astuces" {
+                    application.relancerAstuces(ouvrir: false)
+                    ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
+                }
+                // … ou la première journée guidée, au début.
                 if demonstration == "premiers-pas" {
                     application.depot?.enregistrerPremiersPas(interets: PremiersPas.interets, masque: false)
                     ecran.rafraichir()
@@ -150,16 +153,15 @@ struct EcranRepas: View {
     /// au-dessus de la barre).
     private func disposition(_ hauteur: CGFloat) -> DispositionJour {
         let hectorParle = !constats.isEmpty || application.iaPourTexte
-        return DispositionJour(place: hauteur - SalutDemarrage.hauteur - BarreOnglets.hauteur - 2,
-                               cartes: [SemaineRepas.hauteur, hauteurResume] + (hectorParle ? [hauteurHector] : []))
+        let place = hauteur - SalutDemarrage.hauteur - BarreOnglets.hauteur - 2
+        let cartes = [SemaineRepas.hauteur, hauteurResume] + (hectorParle ? [hauteurHector] : [])
+        // « Comment marche cet écran » tient aussi, si la place y est ; sinon il attend dessous, et les repas restent entiers à l'écran.
+        let avecAide = DispositionJour(place: place - BoutonGuide.hauteur, cartes: cartes)
+        return avecAide.tient && avecAide.titreDesRepas ? avecAide : DispositionJour(place: place, cartes: cartes)
     }
 
     @ViewBuilder
     private func liste(_ modele: ModeleRepas, _ defilement: ScrollViewProxy, _ disposition: DispositionJour) -> some View {
-        // L'astuce de l'écran (une à la fois), une fois le salut du démarrage replié.
-        let astuce = application.salutAffiche && demonstration == nil ? nil
-            : application.astuce(ecran: "repas", presentes: ["repas-semaine", "repas-bilan", "repas-stats", "repas-plus"])
-        let defiler = { defilement.montrerAstuce() }
         List {
             // Le message de l'administrateur à tous (`annonce`), jusqu'à ce que la personne le ferme.
             if let annonce = application.annonce {
@@ -169,23 +171,12 @@ struct EcranRepas: View {
                         .ligneDeCartes()
                 }
             }
-            // Les premiers pas, tant qu'ils ne sont pas masqués : des étapes qui se cochent toutes seules.
-            if let premiersPas = modele.premiersPas {
-                Section {
-                    CartePremiersPas(premiersPas: premiersPas, masquer: { withAnimation { modele.masquerPremiersPas() } }, faire: { fairePremierPas($0, modele) },
-                                     revoirAstuces: { withAnimation(.snappy) { application.relancerAstuces() } })
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                }
-            }
             // La semaine du jour affiché (un anneau par jour), puis le résumé du jour : anneaux, ce qu'il reste, les macros.
-            SectionAstuce(affichee: astuce, id: "repas-semaine", defiler: defiler)
             Section {
                 SemaineRepas(modele: modele)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
-            SectionAstuce(affichee: astuce, id: "repas-bilan", defiler: defiler)
             SurLeFond(id: "resume", ecart: disposition.ecart) {
                 ResumeRepas(modele: modele, detail: { journee = true }, macro: { application.progresDemande = .repas }, profil: { application.rappelTouche = "profil" })
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteurResume = $0 }
@@ -216,14 +207,12 @@ struct EcranRepas: View {
                 }
             }
             // Les pas (la chaussure) et l'eau (la gourde), côte à côte.
-            SectionAstuce(affichee: astuce, id: "repas-stats", defiler: defiler)
             SurLeFond(id: "suivi", ecart: disposition.ecart) {
                 CarteEauPas(modele: modele, hauteur: disposition.tuile) { mode in
                     // La pesée est toujours celle d'aujourd'hui : elle ne se propose pas sur un autre jour.
                     if mode != .poids || modele.estAujourdHui { saisie = modele.saisie(mode) }
                 }
             }
-            SectionAstuce(affichee: astuce, id: "repas-plus", defiler: defiler)
             // Tes repas du jour : un rond par repas, reliés par un fil qui avance avec les repas notés. Repliés, ils sont tous là.
             Section {
                 FriseJournee(modele: modele, titre: disposition.titreDesRepas, ouverts: ouverts, moment: modele.estAujourdHui ? Calculs.repasDuMoment(heure: Calendar.current.component(.hour, from: application.maintenant)) : nil) { section in
@@ -264,6 +253,15 @@ struct EcranRepas: View {
                         }
                     }
             }
+            // Juste sous les repas, sans l'écart des cartes.
+            Section {
+                BoutonGuide(guide: .jour)
+                    .frame(height: BoutonGuide.hauteur)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+            .listSectionSpacing(0)
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(disposition.ecart)
@@ -304,9 +302,17 @@ struct EcranRepas: View {
             }
         }
         .animation(.default, value: modele.annulation)
-        .animation(.snappy, value: astuce?.astuce.id)
-        // Les astuces relancées (Profil › Aide, carte « Premiers pas ») : la première vient à l'écran.
-        .onChange(of: application.astucesRelancees) { _, _ in defilement.montrerAstuce() }
+        // La première journée, guidée : une seule chose à faire, posée au-dessus de la barre.
+        .overlay(alignment: .bottom) {
+            if let premiersPas = modele.premiersPas, modele.annulation == nil, modele.estAujourdHui, !(application.salutAffiche && demonstration == nil) {
+                CartePremiereJournee(prochaine: premiersPas.prochaine(heure: Calendar.current.component(.hour, from: application.maintenant)),
+                                     faire: { fairePremierPas($0, modele) }, ranger: { withAnimation(.snappy) { modele.masquerPremiersPas() } })
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 10)
+                    .auDessusDeLaBarreOlive()
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         .sheet(item: $ajout) { feuille in
             FeuilleAjout(modele: feuille, ecran: modele)
         }

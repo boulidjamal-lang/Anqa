@@ -208,7 +208,7 @@ struct Racine: View {
         Group {
             switch application.etat {
             case .demarrage: EcranDeLancement()
-            case .deconnectee: EcranConnexion()
+            case .deconnectee: EcranAccueil()
             case .accordRequis: EcranAccord()
             case .connectee: Onglets()
             }
@@ -269,17 +269,7 @@ struct Onglets: View {
 
     /// Le questionnaire de la première connexion, une fois le nom choisi.
     private var questionnaireOuvert: Binding<Bool> {
-        Binding(get: { (application.bilanInitialAFaire && !demandeDuNom) || demonstration == "bienvenue" }, set: { _ in })
-    }
-
-    /// « Par où veux-tu commencer ? », juste après le questionnaire (une liaison à part : le compilateur la vérifie plus vite).
-    private var interetsOuverts: Binding<Bool> {
-        Binding(get: {
-            let apresQuestionnaire = application.interetsAChoisir && !application.bilanInitialAFaire && !demandeDuNom
-            return apresQuestionnaire || demonstration == "interets"
-        }, set: { ouvert in
-            if !ouvert && application.interetsAChoisir { application.choisirInterets([]) }
-        })
+        Binding(get: { (application.bilanInitialAFaire && !demandeDuNom) || demonstration?.hasPrefix("bienvenue") == true }, set: { _ in })
     }
 
     var body: some View {
@@ -420,12 +410,10 @@ struct Onglets: View {
             }
         }
         .fullScreenCover(isPresented: $adminOuvert) { EcranAdmin() }
-        // La première connexion : le questionnaire (sexe, âge, taille, poids, activité, objectif), une fois le profil relu au serveur et le nom choisi.
+        // La première connexion : le profil (but, sexe, âge, taille, poids, activité, ce qu'on veut suivre), une fois relu au serveur et le nom choisi.
         .fullScreenCover(isPresented: questionnaireOuvert) {
             FeuilleBilanInitial()
         }
-        // Juste après le questionnaire : « Par où veux-tu commencer ? ».
-        .sheet(isPresented: interetsOuverts) { FeuilleInterets() }
         .sheet(isPresented: $demandeDuNom, onDismiss: { application.remettreLeChoixDuPseudo() }) { FeuillePseudo() }
         .bilanDeSaisonEnAttente()
         .environment(\.hauteurBandeaux, bandeaux)
@@ -443,7 +431,7 @@ struct Onglets: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 // (Les captures de Jour et de Progrès s'en passent, sauf « corps », où un test regarde qu'il ne couvre rien.)
-                if !["salut", "repas", "repas-liste", "palier-badges", "profil", "premiers-pas", "astuces", "astuces-seance", "astuces-profil", "annonce"].contains(demonstration ?? "")
+                if !["salut", "repas", "repas-liste", "palier-badges", "profil", "premiers-pas", "guide-jour", "guide-seance", "annonce"].contains(demonstration ?? "")
                     && !(demonstration ?? "").hasPrefix("admin") && (demonstration == "corps" || !EcranProgres.demonstration(demonstration ?? "")) {
                     BandeauInvitationDuo { invitationOuverte = $0 }
                 }
@@ -490,9 +478,9 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
+            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif", "guides"].contains(demonstration ?? "") { profilOuvert = true }
             if EcranProgres.demonstration(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saisiecardio-fin", "seance-corps", "seance-femme", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "encours-repos", "encours-tout", "encours-geste", "consignes-geste", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saisiecardio-fin", "seance-corps", "seance-femme", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "encours-repos", "encours-tout", "encours-geste", "consignes-geste", "guide-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

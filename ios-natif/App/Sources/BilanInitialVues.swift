@@ -1,80 +1,127 @@
 import SwiftUI
 import AskesisCoeur
 
-/// La première connexion : quelques questions pour calculer les besoins en calories (sexe, âge, taille, poids, activité, objectif),
-/// puis l'objectif qui en découle. Tout reste modifiable ensuite dans le Profil (`modal-bienvenue`).
+/// Le profil d'un nouveau compte : ce qu'on veut, soi, son quotidien, ce qu'on veut suivre, puis l'objectif expliqué ligne par ligne.
+/// Chaque question dit à quoi elle sert. Tout se change ensuite dans Mon profil (`modal-bienvenue`).
 struct FeuilleBilanInitial: View {
     @Environment(Application.self) private var application
+    @Environment(\.ecranDeDemonstration) private var demonstration
     @State private var modele: ModeleBilanInitial?
     @FocusState private var champ: Champ?
 
     private enum Champ { case age, taille, poids }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let modele { contenu(modele) } else { AttenteDePage() }
-            }
-            .navigationBarTitleDisplayMode(.inline)
+        Group {
+            if let modele { contenu(modele) } else { AttenteDePage() }
         }
+        .background(Theme.fond.ignoresSafeArea())
         .interactiveDismissDisabled()
-        .task { if modele == nil { modele = ModeleBilanInitial(application: application) } }
+        .task {
+            guard modele == nil else { return }
+            let m = ModeleBilanInitial(application: application)
+            preparerDemonstration(m)
+            modele = m
+        }
     }
 
-    @ViewBuilder
     private func contenu(_ modele: ModeleBilanInitial) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 6) {
-                    ProgressView(value: modele.avancement)
-                        .tint(Theme.olive)
-                        .animation(.easeOut(duration: 0.3), value: modele.avancement)
-                    Text(modele.libelleEtape).font(.footnote.weight(.semibold)).foregroundStyle(Theme.gris)
+        VStack(spacing: 0) {
+            avancement(modele)
+            ScrollViewReader { page in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        switch modele.etape {
+                        case 1: but(modele)
+                        case 2: toi(modele)
+                        case 3: quotidien(modele)
+                        case 4: suivi(modele)
+                        default: resultat(modele)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+                    .padding(.bottom, 20)
+                    .id("haut")
                 }
-                switch modele.etape {
-                case 1: identite(modele)
-                case 2: activite(modele)
-                case 3: objectif(modele)
-                default: resultat(modele)
-                }
+                .scrollDismissesKeyboard(.interactively)
+                // Chaque étape commence par son début.
+                .onChange(of: modele.etape) { _, _ in page.scrollTo("haut", anchor: .top) }
             }
-            .padding(20)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Theme.fond)
-    }
-
-    /// L'en-tête d'une étape : Hector à gauche, qui pose la question.
-    private func entete(_ titre: String, _ symbole: String, _ aide: String) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            Olive(humeur: symbole == "sparkles" ? .joyeuse : .contente, salue: symbole == "sparkles", taille: 96)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(titre).font(.system(size: 26, weight: .black, design: .rounded)).foregroundStyle(Theme.encre)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(aide).font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(Theme.gris)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            pied(modele)
         }
     }
 
-    private func option(_ titre: String, _ sous: String?, _ symbole: String, choisi: Bool, _ action: @escaping () -> Void) -> some View {
+    /// La barre, l'étape, et le retour à la question d'avant.
+    private func avancement(_ modele: ModeleBilanInitial) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ProgressView(value: modele.avancement)
+                .tint(Theme.olive)
+                .animation(.easeOut(duration: 0.3), value: modele.avancement)
+            HStack {
+                Text(modele.libelleEtape).font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.gris)
+                Spacer()
+                if modele.etape > 1 {
+                    Button {
+                        champ = nil
+                        withAnimation(.snappy) { modele.aller(modele.etape - 1) }
+                    } label: {
+                        Text("Retour").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.accent).toucherLarge()
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(minHeight: 24)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+    }
+
+    private func pied(_ modele: ModeleBilanInitial) -> some View {
+        VStack(spacing: 9) {
+            if !modele.erreur.isEmpty {
+                Text(modele.erreur).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.alerte).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button {
+                champ = nil
+                if modele.etape == ModeleBilanInitial.derniere { modele.terminer() } else { withAnimation(.snappy) { modele.aller(modele.etape + 1) } }
+            } label: {
+                Text(modele.etape == ModeleBilanInitial.derniere ? "Commencer" : modele.etape == ModeleBilanInitial.derniere - 1 ? "Voir mon plan" : "Continuer")
+                    .frame(maxWidth: .infinity, minHeight: 30)
+            }
+            .buttonStyle(BoutonOlive())
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 14)
+    }
+
+    private func titre(_ texte: String, _ sous: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(texte).font(.system(size: 32, weight: .black, design: .rounded)).foregroundStyle(Theme.encre)
+            if let sous { Text(sous).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Theme.gris) }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityAddTraits(.isHeader)
+        .padding(.bottom, 4)
+    }
+
+    private func option(_ titre: String, _ sous: String?, choisi: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: sous == nil ? 10 : 14) {
-                Image(systemName: symbole)
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(Theme.encre)
-                    .frame(width: 42, height: 42)
-                    .background(Theme.creux, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     // « Homme » et « Femme », côte à côte : le mot rapetisse sur un petit iPhone, il ne se coupe pas.
-                    Text(titre).font(.headline).foregroundStyle(Theme.encre).lineLimit(sous == nil ? 1 : nil).minimumScaleFactor(0.6)
-                    if let sous { Text(sous).font(.footnote).foregroundStyle(Theme.gris).multilineTextAlignment(.leading) }
+                    Text(titre).font(.system(size: 18, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre).lineLimit(sous == nil ? 1 : nil).minimumScaleFactor(0.6)
+                    if let sous { Text(sous).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.gris) }
                 }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                if choisi { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(Theme.accent).opacity(choisi ? 1 : 0)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
             .carteOlive(18)
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(choisi ? Theme.accent : Color.clear, lineWidth: 2))
         }
@@ -82,126 +129,153 @@ struct FeuilleBilanInitial: View {
         .accessibilityAddTraits(choisi ? .isSelected : [])
     }
 
-    private func erreur(_ modele: ModeleBilanInitial) -> some View {
-        Text(modele.erreur).font(.footnote).foregroundStyle(Theme.alerte).frame(maxWidth: .infinity, alignment: .leading).opacity(modele.erreur.isEmpty ? 0 : 1)
-    }
-
-    @ViewBuilder
-    private func bouton(_ titre: String, principal: Bool = true, _ action: @escaping () -> Void) -> some View {
-        let libelle = Text(titre).font(.headline).frame(maxWidth: .infinity, minHeight: 50)
-        if principal {
-            Button(action: action) { libelle }.buttonStyle(BoutonOlive())
-        } else {
-            Button(action: action) { libelle }.buttonStyle(BoutonOlive.blanc)
-        }
-    }
-
-    // MARK: Étape 1 : identité
-
-    @ViewBuilder
-    private func identite(_ modele: ModeleBilanInitial) -> some View {
-        @Bindable var m = modele
-        entete("Bienvenue sur Askēsis", "sparkles", "Quelques questions pour calculer tes besoins caloriques. Tout reste modifiable ensuite.")
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Sexe").font(.footnote.weight(.semibold)).foregroundStyle(Theme.gris)
-            HStack(spacing: 12) {
-                option("Homme", nil, "figure.stand", choisi: modele.genre == "m") { modele.genre = "m" }
-                option("Femme", nil, "figure.stand.dress", choisi: modele.genre == "f") { modele.genre = "f" }
+    /// Ce qu'Hector fait de la réponse.
+    private func aQuoiCaSert(_ texte: String) -> some View {
+        HStack(alignment: .top, spacing: 11) {
+            Olive(humeur: .joyeuse, taille: 56, immobile: true).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("À quoi ça sert").font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(Theme.accent)
+                Text(texte).font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.encre).contentTransition(.numericText())
             }
-            Text("Le métabolisme de base se calcule différemment.").font(.caption).foregroundStyle(Theme.gris)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(13)
+        .background(Pastel.hector.fond, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .padding(.top, 6)
+    }
+
+    // MARK: Les étapes
+
+    @ViewBuilder
+    private func but(_ modele: ModeleBilanInitial) -> some View {
+        titre("Qu'est-ce que\ntu veux ?")
+        ForEach(BilanInitial.buts, id: \.cle) { b in
+            option(b.titre, b.sous, choisi: modele.objectif == b.cle) { modele.objectif = b.cle }
+        }
+        aQuoiCaSert("Ton but règle tes calories et les conseils que je te donne. Il se change quand tu veux.")
+    }
+
+    @ViewBuilder
+    private func toi(_ modele: ModeleBilanInitial) -> some View {
+        @Bindable var m = modele
+        titre("Parle-moi\nde toi")
+        HStack(spacing: 12) {
+            option("Homme", nil, choisi: modele.genre == "m") { modele.genre = "m" }
+            option("Femme", nil, choisi: modele.genre == "f") { modele.genre = "f" }
         }
         HStack(spacing: 12) {
             saisie("Âge", "ans", $m.age, .numberPad, .age)
             saisie("Taille", "cm", $m.taille, .numberPad, .taille)
         }
         saisie("Poids actuel", "kg", $m.poids, .decimalPad, .poids)
-        erreur(modele)
-        bouton("Continuer") { champ = nil; modele.aller(2) }
+        aQuoiCaSert(modele.auRepos.map { "Avec ça, je calcule ce que ton corps brûle sans rien faire : environ \($0) kcal par jour pour toi." }
+            ?? "Avec ça, je calcule ce que ton corps brûle chaque jour sans rien faire.")
     }
 
     private func saisie(_ titre: String, _ unite: String, _ texte: Binding<String>, _ clavier: UIKeyboardType, _ id: Champ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(titre).font(.footnote.weight(.semibold)).foregroundStyle(Theme.gris)
-            HStack {
-                TextField(unite, text: texte)
+        VStack(alignment: .leading, spacing: 1) {
+            Text(titre).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.gris)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                TextField("–", text: texte)
                     .keyboardType(clavier)
                     .focused($champ, equals: id)
-                    .font(.title3.weight(.semibold))
-                Text(unite).foregroundStyle(Theme.gris)
+                    .font(.system(size: 22, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Theme.encre)
+                    .accessibilityLabel("\(titre), en \(unite)")
+                Text(unite).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.gris)
             }
-            .champDeSaisie()
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .carteOlive(18, fond: Theme.champ)
+        .contentShape(Rectangle())
+        .onTapGesture { champ = id }
     }
-
-    // MARK: Étape 2 : activité
 
     @ViewBuilder
-    private func activite(_ modele: ModeleBilanInitial) -> some View {
-        entete("Ton quotidien", "figure.walk", "Il sert à estimer ta dépense les jours où tes pas ne sont pas notés.")
-        let symboles = ["chair.lounge", "figure.walk", "figure.run", "hammer"]
-        VStack(spacing: 10) {
-            ForEach(Array(BilanInitial.activites.enumerated()), id: \.offset) { i, a in
-                option(a.titre, a.sous, symboles[i], choisi: modele.pas == a.pas) { modele.pas = a.pas }
-            }
+    private func quotidien(_ modele: ModeleBilanInitial) -> some View {
+        titre("Ta journée\nhabituelle ?", "Hors séances de sport.")
+        ForEach(BilanInitial.activites, id: \.pas) { a in
+            option(a.titre, a.sous, choisi: modele.pas == a.pas) { modele.pas = a.pas }
         }
-        erreur(modele)
-        HStack(spacing: 10) {
-            bouton("Retour", principal: false) { modele.aller(1) }
-            bouton("Continuer") { modele.aller(3) }
-        }
+        aQuoiCaSert("Plus tu bouges, plus tu peux manger. Je m'en sers les jours où je ne connais pas tes pas.")
     }
 
-    // MARK: Étape 3 : objectif
+    private static let suivis: [(cle: String, titre: String, sous: String)] = [
+        ("nutrition", "Mes repas", "Calories, protéines, eau"), ("muscu", "Ma muscu", "Programmes, charges, records"), ("cardio", "Mon cardio et mes pas", "Course, vélo, marche")
+    ]
 
     @ViewBuilder
-    private func objectif(_ modele: ModeleBilanInitial) -> some View {
-        entete("Ton objectif", "target", "Modifiable à tout moment dans ton Profil, sans toucher à tes journées passées.")
-        let symboles = ["arrow.down", "equal", "arrow.up", "arrow.triangle.2.circlepath"]
-        VStack(spacing: 10) {
-            ForEach(Array(BilanInitial.objectifs.enumerated()), id: \.offset) { i, o in
-                option(o.titre, o.sous, symboles[i], choisi: modele.objectif == o.cle) { modele.objectif = o.cle }
-            }
+    private func suivi(_ modele: ModeleBilanInitial) -> some View {
+        titre("Que veux-tu\nsuivre ?", "Choisis-en un ou plusieurs. Je ne t'explique que ceux-là.")
+        ForEach(Self.suivis, id: \.cle) { s in
+            let choisi = modele.interets.contains(s.cle)
+            option(s.titre, s.sous, choisi: choisi) { if choisi { modele.interets.remove(s.cle) } else { modele.interets.insert(s.cle) } }
         }
-        erreur(modele)
-        HStack(spacing: 10) {
-            bouton("Retour", principal: false) { modele.aller(2) }
-            bouton("Voir mon objectif") { modele.aller(4) }
-        }
+        aQuoiCaSert("Ta première journée sera faite pour toi. Le reste de l'app reste ouvert.")
     }
 
-    // MARK: Étape 4 : c'est prêt
+    // MARK: C'est prêt
+
+    /// La première journée, d'après ce qu'on veut suivre (dans l'ordre où Hector la propose ensuite).
+    private func premiereJournee(_ i: Set<String>) -> [(String, String)] {
+        (i.contains("nutrition") ? [("camera", "Noter ton prochain repas")] : [])
+            + (i.contains("nutrition") || i.contains("cardio") ? [("heart", "Relier Santé : tes pas arrivent seuls")] : [])
+            + (i.contains("muscu") ? [("dumbbell", "Choisir ton programme")] : [])
+            + (i.contains("cardio") ? [("figure.run", "Noter une séance de cardio")] : [])
+    }
 
     @ViewBuilder
     private func resultat(_ modele: ModeleBilanInitial) -> some View {
-        entete("C'est prêt", "checkmark.seal.fill", "")
         if let a = modele.apercu {
-            VStack(spacing: 2) {
-                Text(a.cible).font(.system(size: 64, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre).monospacedDigit()
-                Text("kcal par jour").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.gris)
+            VStack(spacing: 0) {
+                Text(a.cible).font(.system(size: 68, weight: .black, design: .rounded)).foregroundStyle(Theme.encre).monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
+                Text("kcal par jour").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Theme.gris)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
+            .accessibilityElement(children: .combine)
+            .padding(.bottom, 4)
             VStack(spacing: 0) {
-                ForEach(Array(a.lignes.enumerated()), id: \.offset) { i, l in
-                    HStack {
-                        Text(l.libelle)
-                        Spacer()
-                        Text(l.valeur).fontWeight(.semibold).monospacedDigit()
+                ForEach(Array(a.compte.enumerated()), id: \.offset) { i, l in
+                    let total = i == a.compte.count - 1
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(l.libelle).font(.system(size: total ? 18 : 16, weight: total ? .black : .semibold, design: total ? .rounded : .default))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 12)
+                        Text(l.valeur).font(.system(size: total ? 18 : 17, weight: .black, design: .rounded)).monospacedDigit().lineLimit(1).layoutPriority(1)
                     }
-                    .padding(.vertical, 11)
-                    if i < a.lignes.count - 1 { Divider() }
+                    .foregroundStyle(Theme.encre)
+                    .padding(.vertical, 12)
+                    .accessibilityElement(children: .combine)
+                    if !total { Divider() }
                 }
             }
             .padding(.horizontal, 16)
             .carteOlive(18)
-            if let plancher = a.plancher {
-                Text(plancher).font(.footnote).foregroundStyle(Theme.gris)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Soit " + a.macros)
+                if let plancher = a.plancher { Text(plancher) }
+                Text("Il bouge un peu chaque jour, avec tes pas et tes séances.")
             }
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(Theme.gris)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        Text("Ce chiffre s'ajuste chaque jour selon tes pas et tes séances. Il n'est pas figé.").font(.footnote).foregroundStyle(Theme.gris)
-        HStack(spacing: 10) {
-            bouton("Retour", principal: false) { modele.aller(3) }
-            bouton("Commencer") { modele.terminer() }
-        }
+        Text("Ta première journée").font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(Theme.encre).padding(.top, 8)
+        ForEach(premiereJournee(modele.interets), id: \.1) { LigneDePresentation(symbole: $0.0, texte: $0.1) }
+    }
+
+    /// Pour les captures : « bienvenue-3 » ouvre la troisième étape, les précédentes remplies.
+    private func preparerDemonstration(_ m: ModeleBilanInitial) {
+        #if DEBUG
+        guard let nom = demonstration, nom.hasPrefix("bienvenue") else { return }
+        m.objectif = "seche"
+        guard let etape = nom.split(separator: "-").last.flatMap({ Int($0) }), etape > 1 else { return }
+        (m.genre, m.age, m.taille, m.poids, m.pas) = ("m", "31", "178", "74", 6000)
+        m.interets = ["nutrition", "muscu"]
+        for k in 2...min(etape, ModeleBilanInitial.derniere) { m.aller(k) }
+        #endif
     }
 }

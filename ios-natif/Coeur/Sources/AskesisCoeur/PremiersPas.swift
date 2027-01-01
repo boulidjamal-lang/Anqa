@@ -23,6 +23,33 @@ public struct PremiersPas: Equatable, Sendable {
     public var sousTitre: String { reste > 0 ? "Encore \(reste) étape\(reste > 1 ? "s" : "") pour bien démarrer" : "Tu connais l'essentiel de l'appli." }
     public var boutonMasquer: String { reste > 0 ? "Masquer" : "Fermer" }
 
+    /// La première journée, guidée : la prochaine chose à faire, une seule, et à quoi elle sert.
+    public struct Prochaine: Equatable, Sendable {
+        public let cle: String
+        public let rang: Int
+        public let total: Int
+        public let titre: String
+        public let pourquoi: String
+        public let bouton: String
+    }
+
+    /// `nil` : tout est fait. Le profil, rempli juste avant, n'est pas compté.
+    public func prochaine(heure: Int) -> Prochaine? {
+        let liste = etapes.filter { $0.cle != "profil" }
+        guard let k = liste.firstIndex(where: { !$0.fait }) else { return nil }
+        let textes: (String, String, String)
+        switch liste[k].cle {
+        case "repas":
+            let noms = ["breakfast": "ton petit-déjeuner", "lunch": "ton déjeuner", "snack": "ta collation", "dinner": "ton dîner"]
+            textes = ("Note " + (noms[Calculs.repasDuMoment(heure: heure)] ?? "ton repas"), "C'est le geste qui compte le plus : sans lui, je ne peux pas te conseiller.", "On y va")
+        case "sante": textes = ("Relie Apple Santé", "Tes pas et ton poids arrivent tout seuls, et je règle tes calories dessus.", "Relier")
+        case "pas": textes = ("Note tes pas du jour", "Plus tu marches, plus tu peux manger : je règle tes calories dessus.", "Noter mes pas")
+        case "muscu": textes = ("Choisis ton programme", "Je te dirai quoi soulever à chaque séance, d'après la précédente.", "Voir les programmes")
+        default: textes = ("Note une séance de cardio", "Elle compte dans tes calories du jour.", "Ajouter")
+        }
+        return Prochaine(cle: liste[k].cle, rang: k + 1, total: liste.count, titre: textes.0, pourquoi: textes.1, bouton: textes.2)
+    }
+
     /// Sur l'iPhone, Apple Santé donne les pas : l'étape la relie, au lieu de faire recopier un nombre. Faite dès qu'elle est reliée,
     /// ou des pas notés à la main.
     func avecSante(reliee: Bool) -> PremiersPas {
@@ -33,9 +60,9 @@ public struct PremiersPas: Equatable, Sendable {
 }
 
 extension Calculs {
-    /// Les premiers pas à montrer, ou `nil` : la carte est masquée, ou le compte n'a pas encore cet état.
-    public func premiersPas() -> PremiersPas? {
-        guard let pp = profil["premiersPas"], MathJS.vrai(pp), !MathJS.vrai(pp["masque"]) else { return nil }
+    /// Les premiers pas à montrer, ou `nil` : la carte est masquée (sauf `memeMasques`), ou le compte n'a pas encore cet état.
+    public func premiersPas(memeMasques: Bool = false) -> PremiersPas? {
+        guard let pp = profil["premiersPas"], MathJS.vrai(pp), memeMasques || !MathJS.vrai(pp["masque"]) else { return nil }
         let choisis = (pp["interets"]?.liste ?? []).compactMap(\.texte)
         let interets = choisis.isEmpty ? PremiersPas.interets : choisis
         let aRepas = journees.values.contains { ($0["meals"]?.objet ?? [:]).values.contains { !($0.liste ?? []).isEmpty } }

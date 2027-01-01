@@ -35,7 +35,7 @@ struct Demo {
             let a = await Demonstration.application(dossier: dossier, horloge: { Date().timeIntervalSince1970 })
             if ecran == "notification-rouverte" { a.entrainement?.demarrer(programme: "p-haut") }
             return a
-        case "connexion", "creation", "oubli": return await Demonstration.application(dossier: dossier, connectee: false)
+        case "connexion", "creation", "oubli", "presentation", "presentation1", "presentation2", "presentation3": return await Demonstration.application(dossier: dossier, connectee: false)
         case "accord": return await Demonstration.application(dossier: dossier, accord: false)
         case "profil-ia", "analyse-apple", "ia-serveur", "olive", "olive-ajout", "olive-ajouts", "analyse-periode", "ajout-mesure":
             // Apple Intelligence est « là » : un faux moteur répond à sa place (un simulateur n'en a pas). « ia-serveur » : avec

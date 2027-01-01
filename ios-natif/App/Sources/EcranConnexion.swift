@@ -6,7 +6,10 @@ import AskesisCoeur
 struct EcranConnexion: View {
     @Environment(Application.self) private var application
     @Environment(\.ecranDeDemonstration) private var demonstration
-    @State private var creation = false
+    /// Créer un compte, ou se connecter.
+    @State private var creation: Bool
+    /// Revoir à quoi sert Askēsis.
+    private let presentation: (() -> Void)?
     @State private var email = ""
     @State private var motDePasse = ""
     @State private var pseudo = ""
@@ -22,6 +25,11 @@ struct EcranConnexion: View {
 
     private enum Champ {
         case email, motDePasse, pseudo
+    }
+
+    init(creation: Bool = false, presentation: (() -> Void)? = nil) {
+        _creation = State(initialValue: creation)
+        self.presentation = presentation
     }
 
     /// Les pages des conditions et de la confidentialité sont celles du site.
@@ -138,6 +146,11 @@ struct EcranConnexion: View {
                 .font(.subheadline)
                 .frame(maxWidth: .infinity, alignment: creation ? .center : .leading)
                 .disabled(enCours)
+                if let presentation {
+                    Button(action: presentation) { Text("À quoi sert Askēsis ?").toucherLarge() }
+                        .font(.subheadline)
+                        .disabled(enCours)
+                }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 32)

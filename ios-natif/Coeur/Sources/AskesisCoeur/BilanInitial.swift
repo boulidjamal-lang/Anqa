@@ -16,6 +16,12 @@ public enum BilanInitial {
         ("masse", "Prise de masse", "Prendre du muscle · environ 15 % au-dessus"), ("recomposition", "Recomposition", "Moins de gras, plus de muscle · à l'équilibre, protéines hautes")
     ]
 
+    /// Les mêmes objectifs, dits comme on les pense : la première question du profil.
+    public static let buts: [(cle: String, titre: String, sous: String)] = [
+        ("seche", "Perdre du gras", "Sèche : manger un peu moins que tu ne dépenses"), ("masse", "Prendre du muscle", "Prise de masse : manger un peu plus, et soulever plus lourd"),
+        ("maintien", "Garder mon poids", "Maintien : manger autant que tu dépenses"), ("recomposition", "Les deux à la fois", "Recomposition : moins de gras, plus de muscle, plus lentement")
+    ]
+
     /// Le centre d'intérêt de « Premiers pas » : tous, tant que la personne n'a pas choisi.
     public static let interets = ["nutrition", "muscu", "cardio"]
 
@@ -42,6 +48,10 @@ public enum BilanInitial {
         public let lignes: [(libelle: String, valeur: String)]
         /// Ce qui est dit quand l'objectif a été relevé au plancher, ou quand la sèche n'a pas tout son déficit.
         public let plancher: String?
+        /// Le calcul, ligne par ligne : ce que le corps dépense, ce que le but y change, l'objectif.
+        public var compte: [(libelle: String, valeur: String)] = []
+        /// « 158 g de protéines, 204 g de glucides, 59 g de lipides ».
+        public var macros = ""
 
         public static func == (a: Apercu, b: Apercu) -> Bool {
             a.cible == b.cible && a.plancher == b.plancher && a.lignes.count == b.lignes.count && zip(a.lignes, b.lignes).allSatisfy { $0.libelle == $1.libelle && $0.valeur == $1.valeur }
@@ -61,7 +71,16 @@ public enum BilanInitial {
             ? "Ton objectif ne descend pas sous \(n(t.cible)) kcal, le minimum conseillé pour rester en forme."
             : "Ton objectif ne descend pas sous ton métabolisme de base : en dessous, tu perdrais surtout du muscle et de l'énergie."
         let notes = [t.noteDeficit, plancher].compactMap { $0 }
-        return Apercu(cible: n(t.cible), lignes: lignes, plancher: notes.isEmpty ? nil : notes.joined(separator: " "))
+        var a = Apercu(cible: n(t.cible), lignes: lignes, plancher: notes.isEmpty ? nil : notes.joined(separator: " "))
+        // L'écart de chaque jour, et ce qu'il donne sur la balance (7 700 kcal par kilo de gras).
+        let ecart = t.cible.rounded() - t.depense.rounded(), kilos = (abs(ecart) * 7 / 7700 * 10).rounded() / 10
+        let parSemaine = JSONValeur.nombreFr(kilos, decimales: 1) + " kg par semaine"
+        a.compte = [("Ton corps dépense", n(t.depense) + " kcal"),
+                    (kilos < 0.1 ? "Pour garder ton poids" : ecart < 0 ? "Pour perdre environ " + parSemaine : "Pour prendre environ " + parSemaine,
+                     abs(ecart) < 1 ? "0" : (ecart < 0 ? "− " : "+ ") + n(abs(ecart))),
+                    ("Ton objectif", n(t.cible) + " kcal")]
+        a.macros = "\(n(t.proteines)) g de protéines, \(n(t.glucides)) g de glucides, \(n(t.lipides)) g de lipides."
+        return a
     }
 }
 
@@ -98,7 +117,7 @@ extension Depot {
 @MainActor
 @Observable
 public final class ModeleBilanInitial {
-    /// 1 : identité ; 2 : activité ; 3 : objectif ; 4 : « C'est prêt ».
+    /// 1 : le but ; 2 : toi ; 3 : ton quotidien ; 4 : ce que tu veux suivre ; 5 : « C'est prêt ».
     public private(set) var etape = 1
     public var genre: String?
     public var age = ""
@@ -106,6 +125,8 @@ public final class ModeleBilanInitial {
     public var poids = ""
     public var pas: Int?
     public var objectif: String?
+    /// Ce que la personne veut suivre : la première journée ne parle que de ça.
+    public var interets: Set<String> = Set(BilanInitial.interets)
     public private(set) var erreur = ""
     public private(set) var apercu: BilanInitial.Apercu?
     @ObservationIgnored private let application: Application
@@ -123,18 +144,31 @@ public final class ModeleBilanInitial {
         if w != 70 { poids = ecrit(w) }
     }
 
-    public var libelleEtape: String { etape < 4 ? "Étape \(etape) sur 3" : "Ton objectif est prêt" }
-    public var avancement: Double { Double(etape) * 0.25 }
+    public static let derniere = 5
+    public var libelleEtape: String { etape < Self.derniere ? "Étape \(etape) sur \(Self.derniere - 1)" : "C'est prêt" }
+    public var avancement: Double { Double(etape) / Double(Self.derniere) }
+
+    /// Ce que le corps brûle au repos (« 1 700 »), dès que l'âge, la taille et le poids sont là.
+    public var auRepos: String? {
+        guard let g = genre, BilanInitial.erreurIdentite(genre: g, age: age, taille: taille, poids: poids) == nil else { return nil }
+        let t = calcul("maintien", pas: 0).lignes.first?.valeur
+        return t?.replacingOccurrences(of: " kcal", with: "")
+    }
+
+    private func calcul(_ objectif: String, pas: Int) -> BilanInitial.Apercu {
+        BilanInitial.apercu(genre: genre ?? "m", age: BilanInitial.nombre(age), taille: BilanInitial.nombre(taille), poids: BilanInitial.nombre(poids), pas: pas, objectif: objectif,
+                            aujourdHui: application.aujourdHui())
+    }
 
     /// Passe à l'étape `cible` si ce qui précède est valable (`onbSuivant`).
     public func aller(_ cible: Int) {
         if cible > etape {
-            if cible == 2, let e = BilanInitial.erreurIdentite(genre: genre, age: age, taille: taille, poids: poids) { erreur = e; return }
-            if cible == 3 && pas == nil { erreur = "Choisis ton niveau d'activité."; return }
-            if cible == 4 {
-                guard let o = objectif else { erreur = "Choisis un objectif."; return }
-                apercu = BilanInitial.apercu(genre: genre ?? "m", age: BilanInitial.nombre(age), taille: BilanInitial.nombre(taille), poids: BilanInitial.nombre(poids),
-                                             pas: pas ?? 0, objectif: o, aujourdHui: application.aujourdHui())
+            if cible == 2 && objectif == nil { erreur = "Choisis ce que tu veux."; return }
+            if cible == 3, let e = BilanInitial.erreurIdentite(genre: genre, age: age, taille: taille, poids: poids) { erreur = e; return }
+            if cible == 4 && pas == nil { erreur = "Choisis la journée qui ressemble à la tienne."; return }
+            if cible == 5 {
+                if interets.isEmpty { erreur = "Choisis au moins une chose à suivre."; return }
+                apercu = calcul(objectif ?? "maintien", pas: pas ?? 0)
             }
         }
         erreur = ""
@@ -146,7 +180,6 @@ public final class ModeleBilanInitial {
         guard let depot = application.depot, let g = genre, let p = pas, let o = objectif else { return }
         depot.terminerBilanInitial(genre: g, age: BilanInitial.nombre(age), taille: BilanInitial.nombre(taille), poids: BilanInitial.nombre(poids), pas: p, objectif: o, jour: application.aujourdHui())
         application.profilModifieParLeBilan()
-        // Juste après le bilan : « Par où veux-tu commencer ? ».
-        application.interetsAChoisir = true
+        application.choisirInterets(Array(interets))
     }
 }

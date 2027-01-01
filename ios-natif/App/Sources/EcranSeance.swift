@@ -196,8 +196,6 @@ struct EcranSeance: View {
             // Le dernier exercice du programme a son geste à l'encre (l'extension des triceps à la corde).
             if demonstration == "encours-geste", let dernier = ecran.scene?.segments.last { ecran.allerA(exercice: dernier.id) }
             enGrand = true
-        case "astuces-seance":
-            application.relancerAstuces(groupe: "muscu", ouvrir: false)
         case "ajout-seance":
             ajoutOuvert = true
         default:
@@ -207,15 +205,9 @@ struct EcranSeance: View {
 
     @ViewBuilder
     private func contenu(_ modele: ModeleSeance) -> some View {
-        // L'astuce de l'écran : le choix musculation / cardio, puis, en musculation, la semaine, les programmes, l'IA.
         let muscu = modeAffiche.wrappedValue != "cardio"
-        let astuce = application.astuce(ecran: "seance", presentes: muscu
-            ? Set(["seance-mode", "seance-programmes"] + (modele.corps != nil ? ["seance-corps"] : []) + (application.iaPourProgramme ? ["seance-ia"] : []))
-            : ["seance-mode"])
         ScrollViewReader { defilement in
-        let defiler = { defilement.montrerAstuce() }
         List {
-            SectionAstuce(affichee: astuce, id: "seance-mode", defiler: defiler)
             Section {
                 RangeeGymbros { gymbro = $0 }
                     .listRowInsets(EdgeInsets())
@@ -246,14 +238,17 @@ struct EcranSeance: View {
                     saisieCardio = modele.saisieCardio(jour: ligne.jour, index: ligne.index)
                 }
             } else {
-                musculation(modele, astuce: astuce, defiler: defiler)
+                musculation(modele)
+                Section {
+                    BoutonGuide(guide: .seance)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
             }
         }
-        .animation(.snappy, value: astuce?.astuce.id)
         // Musculation / Cardio se change même au bas de la page : l'autre commence par son début.
         .onChange(of: modeAffiche.wrappedValue) { _, _ in defilement.scrollTo("haut", anchor: .top) }
-        // « Astuces de la musculation » (Profil › Aide) : la première vient à l'écran.
-        .onChange(of: application.astucesRelancees) { _, _ in defilement.montrerAstuce() }
         .task {
             // Pour les captures : le corps de la semaine, entier.
             guard ["seance-corps", "seance-femme"].contains(demonstration ?? "") else { return }
@@ -375,13 +370,12 @@ struct EcranSeance: View {
 
     /// Séance › Musculation : la séance à faire, les programmes, la bibliothèque, les séances passées.
     @ViewBuilder
-    private func musculation(_ modele: ModeleSeance, astuce: AstuceAffichee?, defiler: @escaping () -> Void) -> some View {
+    private func musculation(_ modele: ModeleSeance) -> some View {
             // Une semaine commencée, ou une séance en cours : « Ta semaine » d'abord ; sinon la séance à faire passe devant
             // (`renderVitrineMuscu`).
             if let corps = modele.corps, corps.commencee || modele.enSeance {
-                SectionAstuce(affichee: astuce, id: "seance-corps", defiler: defiler)
                 // Sans séance en cours, elle suit la rangée des gymbros, qui a déjà son écart en bas.
-                semaine(modele, corps, suite: !modele.enSeance && astuce?.astuce.id != "seance-corps")
+                semaine(modele, corps, suite: !modele.enSeance)
             }
             // Pendant une séance, aucune autre n'est proposée.
             if !modele.enSeance {
@@ -400,13 +394,11 @@ struct EcranSeance: View {
                 }
             }
             if let corps = modele.corps, !corps.commencee, !modele.enSeance {
-                SectionAstuce(affichee: astuce, id: "seance-corps", defiler: defiler)
                 semaine(modele, corps)
             }
-            SectionAstuce(affichee: astuce, id: "seance-programmes", defiler: defiler)
             // Juste sous « Ta semaine », qui a déjà son écart en bas.
             let sousLaSemaine = modele.corps.map { modele.enSeance || !$0.commencee } ?? false
-            SurLeFond(id: "programmes", ecart: EcartOnglet.cartes, suite: sousLaSemaine && astuce?.astuce.id != "seance-programmes") {
+            SurLeFond(id: "programmes", ecart: EcartOnglet.cartes, suite: sousLaSemaine) {
                 VStack(alignment: .leading, spacing: 10) {
                     TitreSurFond(texte: "Mes programmes").padding(.bottom, 2)
                     if modele.programmes.isEmpty {
@@ -445,7 +437,6 @@ struct EcranSeance: View {
             }
             // Les actions dans leur propre bloc : collées sous les vignettes (fond transparent), leur fond gris commençait
             // sans coins arrondis, sous un trait.
-            SectionAstuce(affichee: astuce, id: "seance-ia", defiler: defiler)
             Section {
                 Button {
                     modele.creerProgramme()

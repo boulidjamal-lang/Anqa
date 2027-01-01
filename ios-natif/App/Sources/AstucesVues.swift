@@ -1,85 +1,41 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Une astuce (`.astuce` du site) : une petite carte juste au-dessus de l'élément qu'elle explique, avec une pointe vers lui.
-/// Rien ne s'assombrit, rien ne bloque : on continue d'utiliser l'écran. « Compris » passe à la suivante de l'écran ; la
-/// croix les masque toutes pour cet écran.
-struct CarteAstuce: View {
-    let affichee: AstuceAffichee
-    /// Après « Compris » : amène la suivante à l'écran (elle peut être plus bas).
-    var defiler: (() -> Void)?
+/// Une explication d'Hector, au moment du geste : une bulle qui pointe vers l'élément dessous, montrée une seule fois. Rien ne
+/// s'assombrit, rien ne bloque : on continue d'utiliser l'écran.
+struct BulleHector: View {
+    let astuce: Astuce
     @Environment(Application.self) private var application
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "lightbulb")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Theme.carte)
-                .frame(width: 36, height: 36)
-                .background(Theme.encre, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(affichee.astuce.titre)
-                    .font(.system(size: 16, weight: .heavy))
-                    .foregroundStyle(Theme.encre)
-                    .padding(.top, 1)
-                Text(affichee.astuce.texte)
-                    .font(.system(size: 14.5))
-                    .foregroundStyle(Theme.gris)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 3)
-                HStack(spacing: 10) {
-                    Text(affichee.pied)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.gris)
-                    Spacer(minLength: 0)
-                    Button {
-                        withAnimation(.snappy) { application.noterAstuce(affichee.astuce) }
-                        defiler?()
-                    } label: {
-                        Text("Compris")
-                            .font(.system(size: 15, weight: .heavy))
-                            .foregroundStyle(Theme.encre)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+        HStack(alignment: .top, spacing: 11) {
+            Olive(humeur: .joyeuse, taille: 52, immobile: true).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(astuce.titre).font(.system(size: 17, weight: .black, design: .rounded)).foregroundStyle(Theme.encre)
+                Text(astuce.texte).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.encre).fixedSize(horizontal: false, vertical: true)
+                Button {
+                    withAnimation(.snappy) { application.noterAstuce(astuce) }
+                } label: {
+                    Text("Compris")
+                        .font(.system(size: 15, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.surAccent)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 34)
+                        .background(Theme.accent, in: Capsule())
+                        .toucherLarge(6)
                 }
+                .buttonStyle(.plain)
+                .padding(.top, 7)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                withAnimation(.snappy) { application.masquerAstuces(comme: affichee.astuce) }
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.gris)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.top, -10)
-            .accessibilityLabel("Masquer les astuces de cet écran")
         }
-        .padding(.top, 12)
-        .padding(.leading, 14)
-        .padding(.trailing, 4)
-        .padding(.bottom, 2)
-        .carteOlive(22)
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.encre.opacity(0.08)))
-        // La pointe, vers l'élément expliqué juste en dessous ; elle recouvre le trait du bas de la carte.
+        .padding(14)
+        .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(alignment: .bottom) {
-            ZStack {
-                PointeAstuce(ferme: true).fill(Theme.carte)
-                PointeAstuce(ferme: false).stroke(Theme.encre.opacity(0.08), lineWidth: 1)
-            }
-            .frame(width: 18, height: 9)
-            .offset(y: 8)
-            .accessibilityHidden(true)
+            PointeAstuce(ferme: true).fill(Theme.carte).frame(width: 20, height: 10).offset(y: 9).accessibilityHidden(true)
         }
-        .shadow(color: Color.black.opacity(0.14), radius: 14, y: 8)
-        .padding(.bottom, 9)
-        .accessibilityElement(children: .contain)
+        .shadow(color: .black.opacity(0.2), radius: 16, y: 6)
+        .padding(.bottom, 10)
     }
 }
 
@@ -97,46 +53,14 @@ struct PointeAstuce: Shape {
     }
 }
 
-/// La section d'une liste qui porte l'astuce, juste avant l'élément `id` qu'elle explique ; rien si ce n'est pas elle.
-struct SectionAstuce: View {
-    let affichee: AstuceAffichee?
-    let id: String
-    var defiler: (() -> Void)?
-
-    var body: some View {
-        if let a = affichee, a.astuce.id == id {
-            Section {
-                CarteAstuce(affichee: a, defiler: defiler)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                    .id("astuce")
-                    .transition(.opacity.combined(with: .offset(y: 6)))
-            }
-        }
-    }
-}
-
-/// La même astuce dans une pile (la séance en cours), juste avant l'élément `id`.
+/// La bulle dans une pile, juste avant l'élément `id` ; rien si ce n'est pas elle, ou si elle a déjà été lue.
 struct EmplacementAstuce: View {
     let affichee: AstuceAffichee?
     let id: String
-    var defiler: (() -> Void)?
 
     var body: some View {
         if let a = affichee, a.astuce.id == id {
-            CarteAstuce(affichee: a, defiler: defiler)
-                .id("astuce")
-                .transition(.opacity.combined(with: .offset(y: 6)))
-        }
-    }
-}
-
-extension ScrollViewProxy {
-    /// Amène l'astuce à l'écran, juste assez pour la voir (après « Compris », ou quand les astuces sont relancées).
-    func montrerAstuce() {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(120))
-            withAnimation(.snappy) { scrollTo("astuce") }
+            BulleHector(astuce: a.astuce).fixedSize(horizontal: false, vertical: true).transition(.opacity.combined(with: .offset(y: 6)))
         }
     }
 }
