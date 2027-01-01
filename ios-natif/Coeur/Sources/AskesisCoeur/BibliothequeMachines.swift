@@ -48,6 +48,23 @@ m-velo-a-bras	Vélo à bras	Arm Ergometer	cardio	epaules,biceps,triceps	machine	
 e189	Glute ham raise au banc	Glute-Ham Raise	ischios	fessiers,mollets,lombaires	poids_corps		Chevilles bloquées entre les rouleaux, genoux juste derrière le coussin, buste penché vers le bas, dos droit.	Tendez les hanches jusqu'à l'horizontale, puis fléchissez les genoux pour redresser tout le corps.	Redescendez lentement par le même chemin.
 """#
 
+    /// Les machines qu'on charge avec des disques ; toutes les autres sont guidées (pile de poids, ou barre guidée de la Smith). Relevé sur la
+    /// machine que montre la vidéo de chaque exercice. L'appli web n'a qu'une sorte de machine : le matériel reste « machine » dans les données.
+    static let aDisques = Set(#"""
+        e107 e108 e1122 e1123 e1124 e1151 e1266 e130 e159 e182 e192 e237 e241 e260 e313 e367 e368 e82 e88
+        sw-curl-au-pupitre-a-un-bras-a-la-machine sw-developpe-couche-decline sw-developpe-couche-prise-marteau sw-developpe-des-epaules-a-la-machine-a-disques
+        sw-developpe-incline-marteau sw-elevation-des-mollets-a-une-jambe-sur-machine-assise sw-extension-des-mollets-a-la-machine-a-squat-hack
+        sw-hand-gripper-poignee-de-musculation sw-hyperextension-inversee-a-la-machine sw-presse-a-cuisses-a-45-degres-avec-pieds-rapproches
+        sw-presse-a-cuisses-avec-ceinture sw-presse-a-cuisses-en-position-large sw-presse-a-cuisses-horizontale sw-presse-a-cuisses-verticale
+        sw-presse-a-pectoraux-a-prise-marteau-sur-machine sw-presse-pectorale-a-la-machine sw-pull-over-a-la-machine sw-releve-de-genoux-a-l-x27-ab-coaster
+        sw-squat-a-la-machine-avec-ceinture sw-squat-hack-inverse-a-la-machine sw-squat-pendulaire sw-tirage-a-un-bras-sur-machine-avec-support-pour-la-poitrine
+        sw-tirage-assis-a-un-bras sw-tirage-bas-avec-levier sw-tirage-circulaire sw-tirage-haut-a-la-machine sw-tirage-haut-a-un-bras-avec-levier sw-traineau-prowler
+        m-abduction-debout m-cou-arriere m-cou-avant m-cou-cote m-crunch-oblique m-developpe-couche-convergent m-developpe-debout m-developpe-decline-convergent
+        m-developpe-epaules-convergent-disques m-developpe-incline-convergent m-developpe-tres-incline m-ecarte-decline m-ecarte-incline m-elevation-laterale-debout
+        m-extension-jambes-inclinee m-fente-poignees m-hip-thrust-debout m-leg-curl-genoux m-nordique-assiste m-presse-assise-convergente m-presse-pectoraux-large
+        m-rowing-disques m-rowing-supination m-souleve-de-terre m-squat-poignees m-tibias m-v-squat m-viking-press
+        """#.split(whereSeparator: \.isWhitespace).map(String.init))
+
     /// Ce que l'app dit autrement que l'appli web pour un exercice de sa bibliothèque : ce qui reste vide ne change pas.
     struct Retouche {
         var nom: String?
@@ -81,7 +98,27 @@ e189	Glute ham raise au banc	Glute-Ham Raise	ischios	fessiers,mollets,lombaires	
     ]
 }
 
+extension Exercice {
+    /// Une machine à disques (dans l'app seulement).
+    public var aDisques: Bool { Regles.natives && materiel == "machine" && (disques || BibliothequeMachines.aDisques.contains(id)) }
+    /// Le nom de son matériel : « Machine à disques » ou « Machine guidée » dans l'app.
+    public var nomMateriel: String { aDisques ? Bibliotheque.machineADisques.nom : Bibliotheque.nomMateriel(materiel) }
+    /// Ce matériel choisi dans un filtre est-il le sien ?
+    func estAvec(_ choisi: String) -> Bool { choisi == Bibliotheque.machineADisques.cle ? aDisques : materiel == choisi && !(choisi == "machine" && aDisques) }
+}
+
 extension Bibliotheque {
+    /// La machine à disques, comme un matériel à part dans les listes où on choisit ; les données gardent « machine ».
+    static let machineADisques = (cle: "machine_disques", nom: "Machine à disques")
+
+    /// Le matériel à choisir (filtre, exercice personnalisé) : celui de l'appli web et, dans l'app, la machine à disques après la machine guidée.
+    public static var choixDeMateriel: [(cle: String, nom: String)] {
+        materiels.flatMap { m in Regles.natives && m.cle == "machine" ? [(cle: m.cle, nom: m.nom), machineADisques] : [(cle: m.cle, nom: m.nom)] }
+    }
+
+    /// Le nom d'un matériel là où les deux sortes de machines vont ensemble (pas de progression, programme par l'IA).
+    public static func nomMaterielEntier(_ cle: String) -> String { Regles.natives && cle == "machine" ? "Machine (guidée ou à disques)" : nomMateriel(cle) }
+
     /// Les exercices des machines, tels que l'app les ajoute à la bibliothèque, chacun à sa place dans l'ordre alphabétique.
     public static let machines: [Exercice] = aLeurPlace.filter { BibliothequeMachines.retouches[$0.id] == nil }
     /// Les exercices de l'appli web que l'app nomme autrement, à la place de leur nouveau nom.

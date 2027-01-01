@@ -42,9 +42,7 @@ struct FeuilleExercicePerso: View {
                 }
                 Section {
                     Picker("Matériel", selection: $exercice.materiel) {
-                        ForEach(Bibliotheque.materiels.map { $0.cle }, id: \.self) { cle in
-                            Text(Bibliotheque.nomMateriel(cle)).tag(cle)
-                        }
+                        ForEach(Bibliotheque.choixDeMateriel, id: \.cle) { Text($0.nom).tag($0.cle) }
                     }
                     Picker("Chaque série se note en", selection: $exercice.auTemps) {
                         Text("Répétitions").tag(false)

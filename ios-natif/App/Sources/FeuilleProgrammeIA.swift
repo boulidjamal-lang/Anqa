@@ -253,7 +253,7 @@ struct FeuilleProgrammeIA: View {
                     ForEach(Bibliotheque.materiels, id: \.cle) { x in
                         let on = m.reponses.materiels.contains(x.cle)
                         Button { m.basculerMateriel(x.cle) } label: {
-                            Text(x.nom).font(.subheadline).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 40)
+                            Text(Bibliotheque.nomMaterielEntier(x.cle)).font(.subheadline).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 40)
                                 .foregroundStyle(on ? Theme.surAccent : Theme.encre)
                                 .background(on ? Theme.accent : Theme.champ, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }

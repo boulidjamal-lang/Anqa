@@ -305,7 +305,7 @@ public final class ModeleExercicesAdmin {
 
     /// « alex@… · Pectoraux · Haltères ».
     public func meta(_ e: ExerciceAdmin) -> String {
-        e.source + " · " + Bibliotheque.nomGroupe(e.exercice.groupe) + " · " + Bibliotheque.nomMateriel(e.exercice.materiel)
+        e.source + " · " + Bibliotheque.nomGroupe(e.exercice.groupe) + " · " + e.exercice.nomMateriel
     }
 
     // MARK: Modifier

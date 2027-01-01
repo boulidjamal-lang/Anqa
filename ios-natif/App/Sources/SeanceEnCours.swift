@@ -399,9 +399,7 @@ struct ChoixExercice: View {
                     Menu {
                         Picker("Matériel", selection: $materiel) {
                             Text("Tout matériel").tag("")
-                            ForEach(Bibliotheque.materiels.map { $0.cle }, id: \.self) { cle in
-                                Text(Bibliotheque.nomMateriel(cle)).tag(cle)
-                            }
+                            ForEach(Bibliotheque.choixDeMateriel, id: \.cle) { Text($0.nom).tag($0.cle) }
                         }
                         Divider()
                         Button {

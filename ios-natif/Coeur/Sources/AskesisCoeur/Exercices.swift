@@ -19,6 +19,8 @@ public struct Exercice: Equatable, Sendable, Identifiable {
     /// bibliothèque sont dans `Bibliotheque.media`.
     public var photos: [String] = []
     public var consignes: [String] = []
+    /// Un exercice créé par quelqu'un sur une machine à disques (`disques`, écrit par l'app).
+    public var disques = false
     /// Les faisceaux choisis à la main (Administration), par groupe : un niveau, 1 ou 2, par faisceau.
     public var faisceaux: JSONValeur?
     /// Le nom et le nom anglais écrits pour la recherche : minuscules, sans accents.
@@ -58,6 +60,7 @@ public struct Exercice: Equatable, Sendable, Identifiable {
                   materiel: o["materiel"]?.texte ?? "", charge: o["charge"]?.bool, temps: o["temps"] == .bool(true), perso: true)
         photos = (o["img"]?.liste ?? []).compactMap(\.texte)
         consignes = (o["ins"]?.liste ?? []).compactMap(\.texte)
+        disques = o["disques"] == .bool(true)
         faisceaux = o["faisceaux"]
     }
 
@@ -74,6 +77,7 @@ public struct Exercice: Equatable, Sendable, Identifiable {
         e.ordre = ordre
         e.photos = d["img"].map { ($0.liste ?? []).compactMap(\.texte) } ?? photos
         e.consignes = d["ins"].map { ($0.liste ?? []).compactMap(\.texte) } ?? consignes
+        e.disques = disques
         e.faisceaux = d["faisceaux"] ?? faisceaux
         return e
     }

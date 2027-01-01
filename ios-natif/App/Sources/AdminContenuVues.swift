@@ -617,7 +617,7 @@ private struct FusionExerciceAdmin: View {
                             VignetteExercice(exerciceId: e.id, groupe: e.groupe, taille: 40)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(e.nom).font(.subheadline).foregroundStyle(Theme.encre)
-                                Text(Bibliotheque.nomGroupe(e.groupe) + " · " + Bibliotheque.nomMateriel(e.materiel)).font(.caption).foregroundStyle(Theme.gris)
+                                Text(Bibliotheque.nomGroupe(e.groupe) + " · " + e.nomMateriel).font(.caption).foregroundStyle(Theme.gris)
                             }
                         }
                     }

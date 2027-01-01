@@ -260,6 +260,8 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
 - `BibliothequeMachines.swift` — les 37 exercices des machines de salle que l'appli web n'a pas (convergentes, divergentes, V-squat, viking press…),
   d'après les machines de Basic-Fit et de Fitness Park (`ia-entrainement/videos/machines-salles.md`) ; dans l'app seulement (`Regles.natives`). Ses `retouches` : les exercices de
   l'appli web que l'app nomme, range ou explique autrement (tirage circulaire = la machine, « marteau » = la marque Hammer, pont KAS).
+  `aDisques` : les machines qu'on charge avec des disques ; les autres sont guidées. L'app les nomme et les filtre à part (`Exercice.nomMateriel`,
+  `Bibliotheque.choixDeMateriel`) ; dans les données le matériel reste « machine », un exercice personnalisé y ajoute `disques`.
 - `TransfertHistorique.swift` — ranger l'historique d'un exercice sous un autre (fiche d'un exercice, onglet Historique) : seul l'exercice change,
   dans les séances passées et, si on le demande, dans les programmes et la séance en cours.
 - `FicheExercice.swift`, `FichesBase.swift`, `Faisceaux.swift` — la fiche d'un exercice : les photos et les

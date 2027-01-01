@@ -63,7 +63,7 @@ public final class ModeleReglagesMuscu {
             return LigneZone(groupe: g.cle, nom: g.nom, mv: Int(s.mv), mev: Int(s.mev), mav: Int(s.mav), mrv: Int(s.mrv), perso: perso)
         }
         increments = Bibliotheque.materiels.map { m in
-            LigneIncrement(materiel: m.cle, nom: m.nom, valeur: Bibliotheque.increment(m.cle, profil: p), parDefaut: m.increment)
+            LigneIncrement(materiel: m.cle, nom: Bibliotheque.nomMaterielEntier(m.cle), valeur: Bibliotheque.increment(m.cle, profil: p), parDefaut: m.increment)
         }
         rirDemande = p["demanderRir"] != .bool(false)
         reposDefaut = Int(MathJS.nombre(p["reposDefaut"], ou: Double(Self.reposParDefaut)))

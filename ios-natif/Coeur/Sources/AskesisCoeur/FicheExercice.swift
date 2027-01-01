@@ -393,7 +393,7 @@ extension Carnet {
                              principal: Bibliotheque.nomsGroupes[exo.groupe] ?? "", secondaires: exo.secondaires.filter { $0 != exo.groupe }.compactMap { Bibliotheque.nomsGroupes[$0] },
                              groupe: exo.groupe, groupesSecondaires: exo.secondaires.filter { $0 != exo.groupe }, video: exo.perso ? nil : VideosSW.video(exo.id),
                              coiffe: Carnet.texteCoiffe(exo), faisceaux: fx.lignes, faisceauxEstimes: fx.estimes,
-                             materiel: Bibliotheque.nomsMateriels[exo.materiel] ?? "", modifiable: exo.perso && biblio.siens.contains(exo.id),
+                             materiel: exo.aDisques ? exo.nomMateriel : Bibliotheque.nomsMateriels[exo.materiel] ?? "", modifiable: exo.perso && biblio.siens.contains(exo.id),
                              dUnAutre: exo.perso && !biblio.siens.contains(exo.id), consignes: media.consignes,
                              seances: fois.count, series: nbSeries, derniere: fois.first.map { DatesFr.proche(jour($0.h), aujourdHui: aujourdHui) } ?? "—", records: records,
                              jauge: niveau.map { jauge($0, aujourdHui: aujourdHui) }, sansRepere: !mes.aPart && niveau == nil, mesures: Carnet.mesures(mes), passages: passes)

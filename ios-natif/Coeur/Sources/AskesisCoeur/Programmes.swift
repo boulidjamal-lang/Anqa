@@ -318,7 +318,7 @@ extension Entrainement {
     /// Crée un exercice personnalisé, ou modifie le sien (`validerExercicePerso`) — même identifiant, pour ne pas
     /// perdre l'historique de ses séances. Rend le message à dire s'il manque un nom ou si le lien de la photo ne va pas.
     @discardableResult
-    public func enregistrerExercice(_ id: String? = nil, nom: String, groupe: String, secondaires: [String], materiel: String, auTemps: Bool, photo: String = "") -> String? {
+    public func enregistrerExercice(_ id: String? = nil, nom: String, groupe: String, secondaires: [String], materiel: String, disques: Bool = false, auTemps: Bool, photo: String = "") -> String? {
         let propre = Repas.rogner(nom)
         if propre.isEmpty { return "Donne un nom à cet exercice." }
         let image = Repas.rogner(photo)
@@ -332,6 +332,7 @@ extension Entrainement {
                 e["groupe"] = .texte(groupe)
                 e["secondaires"] = sec
                 e["materiel"] = .texte(materiel)
+                e["disques"] = disques ? true : nil
                 e["maj"] = .nombre(t)
                 e["temps"] = auTemps ? true : nil
                 e["img"] = image.isEmpty ? nil : [.texte(image)]
@@ -339,6 +340,7 @@ extension Entrainement {
             } else {
                 var e: [String: JSONValeur] = ["id": .texte(Entrainement.idUnique("perso", t)), "nom": .texte(propre), "groupe": .texte(groupe), "secondaires": sec, "materiel": .texte(materiel),
                                                "perso": true, "maj": .nombre(t)]
+                if disques { e["disques"] = true }
                 if auTemps { e["temps"] = true }
                 if !image.isEmpty { e["img"] = [.texte(image)] }
                 liste.append(.objet(e))
@@ -406,7 +408,7 @@ extension Entrainement {
             func champ(_ v: JSONValeur?) -> String { v == nil || v == .nul ? "" : v!.chaineJS }
             let tempo = MathJS.vrai(pe.champs["tempo"]) ? pe.champs["tempo"]!.chaineJS : ""
             return VueEdition.Exercice(id: pe.id, rang: i, exerciceId: pe.champs["exerciceId"]?.texte, nom: exo?.nom ?? "Exercice supprimé", groupe: exo.map { Bibliotheque.nomsGroupes[$0.groupe] ?? "" },
-                                       materiel: exo.map { Bibliotheque.nomMateriel($0.materiel) } ?? "Exercice introuvable",
+                                       materiel: exo?.nomMateriel ?? "Exercice introuvable",
                                        superset: i == e.exercices.count - 1 ? nil : MathJS.vrai(pe.champs["supersetSuivant"]),
                                        tempo: mesure.temps ? nil : tempo, resumeTempo: mesure.temps || tempo.isEmpty ? "" : Series.resumeTempo(tempo),
                                        objectif: Series.normaliserPlage(pe.champs["plage"]) ?? "", exempleObjectif: mesure.temps ? "30-60" : "8-12",

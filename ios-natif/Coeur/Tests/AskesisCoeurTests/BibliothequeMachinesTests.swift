@@ -76,6 +76,42 @@ final class BibliothequeMachinesTests: XCTestCase {
         XCTAssertTrue(trouves("incliné machine").contains("sw-developpe-incline-marteau"))
     }
 
+    /// Machine à disques ou machine guidée : chacune son nom et son filtre, sans rien changer aux données.
+    func testLesDeuxSortesDeMachines() {
+        let b = Bibliotheque(), connus = Dictionary((Bibliotheque.retires + b.exercices).map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        for id in BibliothequeMachines.aDisques {
+            guard let e = connus[id] else { XCTFail("\(id) : inconnu"); continue }
+            XCTAssertEqual(e.materiel, "machine", id)
+            XCTAssertNotEqual(e.groupe, "cardio", id)
+            XCTAssertFalse(e.cle.contains("smith"), id)
+            XCTAssertEqual(e.nomMateriel, "Machine à disques", id)
+        }
+        // Un nom qui parle de disques ou de levier ne peut pas être une machine guidée.
+        for e in connus.values where e.materiel == "machine" && (e.cle.contains("disques") || e.cleEn.contains("plate-loaded") || e.cleEn.contains("leverage")) { XCTAssertTrue(e.aDisques, "\(e.id) : \(e.nom)") }
+        XCTAssertEqual(b.trouver("e10")?.nomMateriel, "Machine guidée")
+        XCTAssertEqual(b.trouver("m-rowing-divergent")?.nomMateriel, "Machine guidée")
+        XCTAssertEqual(Bibliotheque.choixDeMateriel.map(\.cle), ["barre", "haltere", "machine", "machine_disques", "poulie", "poids_corps", "kettlebell", "elastique", "autre"])
+        XCTAssertEqual(b.trouver("m-v-squat")?.mesure.sansCharge, false)
+
+        let carnet = Carnet(programmes: [], historique: [], profil: [:], biblio: b)
+        func filtre(_ m: String) -> Set<String> { Set(b.exercices.filter { $0.estAvec(m) }.map(\.id)) }
+        let toutes = Set(b.exercices.filter { $0.materiel == "machine" }.map(\.id)), guidees = filtre("machine"), disques = filtre("machine_disques")
+        XCTAssertEqual(guidees.union(disques).symmetricDifference(toutes), [])
+        XCTAssertTrue(guidees.isDisjoint(with: disques))
+        XCTAssertTrue(disques.contains("sw-tirage-circulaire") && guidees.contains("m-presse-pectoraux-convergente"))
+        XCTAssertEqual(carnet.choix(recherche: "viking", aujourdHui: "2027-01-01").principaux.first?.sousTitre, "Machine à disques")
+        XCTAssertEqual(carnet.choix(recherche: "viking", materiel: "machine_disques", aujourdHui: "2027-01-01").principaux.map(\.id), ["m-viking-press"])
+        XCTAssertTrue(carnet.choix(recherche: "viking", materiel: "machine", aujourdHui: "2027-01-01").principaux.isEmpty)
+
+        // Un exercice créé par quelqu'un : « machine » pour l'appli web, les disques en plus.
+        let sien = Exercice(perso: .objet(["id": .texte("perso-1"), "nom": .texte("Ma presse"), "groupe": .texte("pectoraux"), "materiel": .texte("machine"), "disques": .bool(true)]))
+        XCTAssertEqual(sien?.nomMateriel, "Machine à disques")
+        Regles.natives = false
+        XCTAssertEqual(sien?.nomMateriel, "Machine guidée")
+        XCTAssertEqual(Bibliotheque.choixDeMateriel.count, Bibliotheque.materiels.count)
+        XCTAssertTrue(Set(Bibliotheque.base.filter { $0.materiel == "machine" }.map(\.id)).isSubset(of: filtre("machine")))
+    }
+
     func testAvecLesDecisionsDeLAdministration() {
         let b = Bibliotheque(corrections: [.objet(["id": .texte("m-v-squat"), "donnees": .objet(["nom": .texte("V-squat")])]), .objet(["id": .texte("m-tibias"), "donnees": .objet(["supprime": .bool(true)])])])
         XCTAssertEqual(b.trouver("m-v-squat")?.nom, "V-squat")

@@ -512,6 +512,7 @@ public final class ModeleSeance {
         x.groupe = v["groupe"]?.texte ?? x.groupe
         x.secondaires = (v["secondaires"]?.liste ?? []).compactMap(\.texte)
         x.materiel = v["materiel"]?.texte ?? x.materiel
+        if x.materiel == "machine" && v["disques"] == .bool(true) { x.materiel = Bibliotheque.machineADisques.cle }
         x.auTemps = v["temps"] == .bool(true)
         x.photo = v["img"]?.liste?.first?.texte ?? ""
         return x
@@ -526,8 +527,9 @@ public final class ModeleSeance {
     /// qui ne va pas), rien quand c'est fait.
     public func enregistrer(_ x: ExercicePerso) -> String? {
         guard let e = moteur else { return nil }
-        // Le muscle principal ne reste pas parmi les secondaires.
-        let message = e.enregistrerExercice(x.id, nom: x.nom, groupe: x.groupe, secondaires: x.secondaires.filter { $0 != x.groupe }, materiel: x.materiel, auTemps: x.auTemps, photo: x.photo)
+        // « Machine à disques » est une machine pour l'appli web ; l'app y ajoute les disques. Le muscle principal ne reste pas parmi les secondaires.
+        let disques = x.materiel == Bibliotheque.machineADisques.cle
+        let message = e.enregistrerExercice(x.id, nom: x.nom, groupe: x.groupe, secondaires: x.secondaires.filter { $0 != x.groupe }, materiel: disques ? "machine" : x.materiel, disques: disques, auTemps: x.auTemps, photo: x.photo)
         if message == nil { rafraichir() }
         return message
     }

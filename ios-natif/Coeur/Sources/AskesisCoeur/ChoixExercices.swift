@@ -94,7 +94,7 @@ extension Carnet {
         var principal = Bibliotheque.nomsGroupes[e.groupe] ?? ""
         if !principal.isEmpty && Carnet.coiffe(e) { principal += " (coiffe des rotateurs)" }
         let secondaires = e.secondaires.filter { $0 != e.groupe }.compactMap { Bibliotheque.nomsGroupes[$0] }.joined(separator: ", ")
-        var sousTitre = Bibliotheque.nomMateriel(e.materiel)
+        var sousTitre = e.nomMateriel
         if let d = dates[e.id] {
             var quand = DatesFr.proche(d.texte ?? MathJS.cle(d), aujourdHui: aujourdHui)
             if quand == "Hier" || quand == "Aujourd'hui" { quand = quand.lowercased() }
@@ -125,7 +125,7 @@ extension Carnet {
             if onglet != .tous && dates[e.id] == nil { return false }
             if onglet == .niveau && niveaux[e.id] == nil { return false }
             if !groupe.isEmpty && e.groupe != groupe && !secondaire(e) { return false }
-            if !materiel.isEmpty && e.materiel != materiel { return false }
+            if !materiel.isEmpty && !e.estAvec(materiel) { return false }
             if !q.isEmpty && !direct(e) && !(mots.count > 1 && (motAMot(e.cle) || motAMot(e.cleEn))) { return false }
             return true
         }
