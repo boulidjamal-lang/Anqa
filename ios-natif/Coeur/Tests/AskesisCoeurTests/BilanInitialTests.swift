@@ -57,6 +57,18 @@ final class BilanInitialTests: XCTestCase {
         modele.age = "31"; modele.taille = "168"; modele.poids = "61,5"
         // Au clavier français, « 61,5 » se lit 61,5 ; ce que le corps brûle au repos se dit aussitôt (Mifflin-St Jeor : 1 349).
         XCTAssertEqual(modele.auRepos?.filter(\.isNumber), "1349")
+        // Le poids visé : pas au-dessus pour une sèche, pas maigre (IMC 18,5 : 52,2 kg à 1,68 m), vide permis.
+        for (v, dit) in [("64", "vise moins que tes 61,5 kg"), ("50", "vise au moins 53 kg"), ("7", "entre 30 et 300"), ("58,5", ""), ("", "")] {
+            let e = BilanInitial.erreurPoidsVise(v, objectif: "seche", taille: "168", poids: "61,5")
+            XCTAssertTrue(dit.isEmpty ? e == nil : e?.contains(dit) == true, "« \(v) » : \(e ?? "rien")")
+        }
+        XCTAssertNotNil(BilanInitial.erreurPoidsVise("60", objectif: "masse", taille: "168", poids: "61,5"))
+        XCTAssertNil(BilanInitial.erreurPoidsVise("50", objectif: "masse", taille: "168", poids: "46"), "remonter vers un poids normal est permis")
+        XCTAssertNil(BilanInitial.erreurPoidsVise("80", objectif: "maintien", taille: "168", poids: "61,5"), "garder son poids : il ne se demande pas")
+        modele.vise = "64"
+        modele.aller(3)
+        XCTAssertEqual(modele.etape, 2)
+        modele.vise = "58,5"
         modele.aller(3)
         XCTAssertEqual(modele.erreur, "")
         modele.aller(4)
@@ -73,6 +85,7 @@ final class BilanInitialTests: XCTestCase {
         let compte = try XCTUnwrap(modele.apercu?.compte).map { Double($0.valeur.filter(\.isNumber)) ?? -1 }
         XCTAssertEqual(compte[0] - compte[1], compte[2])
         XCTAssertEqual(modele.apercu?.compte[1].libelle.hasPrefix("Pour perdre environ 0,"), true)
+        XCTAssertEqual(modele.apercu?.arrivee?.hasPrefix("À ce rythme, tu arrives à 58,5 kg "), true, modele.apercu?.arrivee ?? "rien")
         XCTAssertFalse(a.bilanInitialAFaire, "le compte de démonstration a déjà été relu et a son profil")
         modele.terminer()
         let profil = depot.coffre.profil
@@ -80,6 +93,7 @@ final class BilanInitialTests: XCTestCase {
         XCTAssertEqual(profil["age"], .nombre(31))
         XCTAssertEqual(profil["height"], .nombre(168))
         XCTAssertEqual(profil["pasHabituels"], .nombre(6000))
+        XCTAssertEqual(profil["poidsVise"], .nombre(58.5))
         XCTAssertTrue(MathJS.vrai(profil["onboarding"]))
         XCTAssertEqual(profil["premiersPas"]?["interets"], .liste([.texte("nutrition"), .texte("muscu")]))
         let jour = depot.coffre.journees[a.aujourdHui()]

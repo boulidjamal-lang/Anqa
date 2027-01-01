@@ -1226,7 +1226,7 @@ final class EnchainementsTests: TestAvecLApp {
         app.buttons["Continuer"].tap()
         XCTAssertTrue(contenant("Choisis une réponse pour le sexe").waitForExistence(timeout: 5), "le sexe manque")
         app.buttons["Femme"].tap()
-        for (champ, valeur) in [("Âge, en ans", "28"), ("Taille, en cm", "166"), ("Poids actuel, en kg", "61")] {
+        for (champ, valeur) in [("Âge, en ans", "28"), ("Taille, en cm", "166"), ("Poids actuel, en kg", "61"), ("Poids visé, en kg", "58")] {
             let c = app.textFields[champ]
             c.tap()
             // Ce que le compte savait déjà est remplacé.
@@ -1234,6 +1234,12 @@ final class EnchainementsTests: TestAvecLApp {
             c.typeText(valeur)
         }
         XCTAssertTrue(contenant("environ 1").waitForExistence(timeout: 5), "ce que le corps brûle, calculé")
+        // Elle veut prendre du muscle : viser moins se refuse, et se corrige.
+        app.buttons["Continuer"].tap()
+        XCTAssertTrue(contenant("vise plus que tes 61 kg").waitForExistence(timeout: 5), "un poids visé qui contredit le but")
+        let vise = app.textFields["Poids visé, en kg"]
+        vise.tap()
+        vise.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2) + "63")
         photo("profil-nouveau-toi")
         app.buttons["Continuer"].tap()
         XCTAssertTrue(contenant("Étape 3 sur 4").waitForExistence(timeout: 5))
@@ -1246,6 +1252,7 @@ final class EnchainementsTests: TestAvecLApp {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mon cardio'")).firstMatch.tap()
         app.buttons["Voir mon plan"].tap()
         XCTAssertTrue(contenant("Pour prendre environ").waitForExistence(timeout: 5), "l'objectif, expliqué")
+        XCTAssertTrue(contenant("tu arrives à 63 kg").exists, "quand le poids visé est atteint")
         photo("profil-nouveau-pret")
         XCTAssertTrue(contenant("Choisir ton programme").exists && !contenant("Noter une séance de cardio").exists, "la première journée suit ce qu'on a choisi")
         XCTAssertTrue(app.buttons["Commencer"].isHittable)

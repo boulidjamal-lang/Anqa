@@ -172,10 +172,16 @@ struct LectureBut {
         guard let r = p.connu, let reste, !atteint, !contraire, !garder, r != 0, (r < 0) == (reste < 0) else { return nil }
         let dans = reste / r * 7 - Double(p.age)
         guard dans > 0, dans <= 365 else { return nil }
-        let (_, m, j) = Jours.civil(Jours.numero(Jours.decaler(c.aujourdHui, Int(dans))) ?? 0), nom = DatesFr.mois[m - 1]
+        let d = Self.date(dans: dans, aujourdHui: c.aujourdHui)
+        return (Int(dans), d.avant, d.texte)
+    }
+
+    /// Une date à venir, dite sans faire croire qu'on la connaît au jour près : « début mars », « à la mi-février », « en juin ».
+    static func date(dans: Double, aujourdHui: String) -> (avant: String, texte: String) {
+        let (_, m, j) = Jours.civil(Jours.numero(Jours.decaler(aujourdHui, Int(dans))) ?? 0), nom = DatesFr.mois[m - 1]
         // Le jour exact serait faux de deux semaines une fois sur dix.
-        if dans > 75 { return (Int(dans), "en ", nom) }
-        return (Int(dans), j > 10 && j <= 20 ? "à la " : "", j <= 10 ? "début " + nom : j <= 20 ? "mi-" + nom : "fin " + nom)
+        if dans > 75 { return ("en ", nom) }
+        return (j > 10 && j <= 20 ? "à la " : "", j <= 10 ? "début " + nom : j <= 20 ? "mi-" + nom : "fin " + nom)
     }
 
     var quand: String { p.age <= 7 ? "en ce moment" : p.age < 300 ? Mots.leCourt(p.dernier) : "il y a longtemps" }

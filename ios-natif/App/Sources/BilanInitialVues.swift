@@ -9,7 +9,7 @@ struct FeuilleBilanInitial: View {
     @State private var modele: ModeleBilanInitial?
     @FocusState private var champ: Champ?
 
-    private enum Champ { case age, taille, poids }
+    private enum Champ { case age, taille, poids, vise }
 
     var body: some View {
         Group {
@@ -169,14 +169,18 @@ struct FeuilleBilanInitial: View {
             saisie("Âge", "ans", $m.age, .numberPad, .age)
             saisie("Taille", "cm", $m.taille, .numberPad, .taille)
         }
-        saisie("Poids actuel", "kg", $m.poids, .decimalPad, .poids)
+        HStack(spacing: 12) {
+            saisie("Combien tu pèses ?", lu: "Poids actuel", "kg", $m.poids, .decimalPad, .poids)
+            // Garder son poids : rien à viser.
+            if BilanInitial.poidsSeVise(modele.objectif) { saisie("Combien tu vises ?", lu: "Poids visé", "kg", $m.vise, .decimalPad, .vise) }
+        }
         aQuoiCaSert(modele.auRepos.map { "Avec ça, je calcule ce que ton corps brûle sans rien faire : environ \($0) kcal par jour pour toi." }
             ?? "Avec ça, je calcule ce que ton corps brûle chaque jour sans rien faire.")
     }
 
-    private func saisie(_ titre: String, _ unite: String, _ texte: Binding<String>, _ clavier: UIKeyboardType, _ id: Champ) -> some View {
+    private func saisie(_ titre: String, lu: String? = nil, _ unite: String, _ texte: Binding<String>, _ clavier: UIKeyboardType, _ id: Champ) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(titre).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.gris)
+            Text(titre).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.gris).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 TextField("–", text: texte)
                     .keyboardType(clavier)
@@ -184,7 +188,7 @@ struct FeuilleBilanInitial: View {
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.encre)
                     .fixedSize()
-                    .accessibilityLabel("\(titre), en \(unite)")
+                    .accessibilityLabel("\(lu ?? titre), en \(unite)")
                 Text(unite).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.gris)
             }
         }
@@ -256,6 +260,13 @@ struct FeuilleBilanInitial: View {
             }
             .padding(.horizontal, 16)
             .carteOlive(18)
+            if let arrivee = a.arrivee {
+                HStack(spacing: 11) {
+                    Image(systemName: "flag.fill").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.corail).accessibilityHidden(true)
+                    Text(arrivee).font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 2)
+            }
             VStack(alignment: .leading, spacing: 5) {
                 Text("Soit " + a.macros)
                 if let plancher = a.plancher { Text(plancher) }
@@ -275,7 +286,7 @@ struct FeuilleBilanInitial: View {
         guard let nom = demonstration, nom.hasPrefix("bienvenue") else { return }
         m.objectif = "seche"
         guard let etape = nom.split(separator: "-").last.flatMap({ Int($0) }), etape > 1 else { return }
-        (m.genre, m.age, m.taille, m.poids, m.pas) = ("m", "31", "178", "74", 6000)
+        (m.genre, m.age, m.taille, m.poids, m.vise, m.pas) = ("m", "31", "178", "74", "72", 6000)
         m.interets = ["nutrition", "muscu"]
         for k in 2...min(etape, ModeleBilanInitial.derniere) { m.aller(k) }
         #endif

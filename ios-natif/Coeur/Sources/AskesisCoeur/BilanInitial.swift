@@ -35,6 +35,23 @@ public enum BilanInitial {
         return nil
     }
 
+    /// Le poids visé se demande quand on veut en changer.
+    public static func poidsSeVise(_ objectif: String?) -> Bool { objectif != nil && objectif != "maintien" }
+
+    /// Ce que le poids visé a d'impossible, ou `nil` ; vide : on n'en veut pas.
+    public static func erreurPoidsVise(_ vise: String, objectif: String?, taille: String, poids: String) -> String? {
+        guard poidsSeVise(objectif), !vise.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        let v = nombre(vise), p = nombre(poids), t = nombre(taille) / 100
+        func kg(_ x: Double) -> String { JSONValeur.nombreFr(x, decimales: 1) + " kg" }
+        if !(v >= 30 && v <= 300) { return "Renseigne un poids visé entre 30 et 300 kg, ou laisse-le vide." }
+        if objectif == "seche" && v >= p { return "Pour perdre du gras, vise moins que tes \(kg(p))." }
+        if objectif == "masse" && v <= p { return "Pour prendre du muscle, vise plus que tes \(kg(p))." }
+        // Sous un IMC de 18,5 : de la maigreur, déconseillé pour la santé (y remonter reste permis).
+        let plancher = (18.5 * t * t).rounded(.up)
+        if v < p && v < 18.5 * t * t { return "C'est trop maigre pour ta taille : vise au moins \(kg(plancher))." }
+        return nil
+    }
+
     /// Un champ saisi, lu comme `Number(…)` : la virgule française passe pour un point ; vide ou illisible : 0 / NaN.
     static func nombre(_ texte: String) -> Double {
         let t = texte.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
@@ -52,6 +69,8 @@ public enum BilanInitial {
         public var compte: [(libelle: String, valeur: String)] = []
         /// « 158 g de protéines, 204 g de glucides, 59 g de lipides ».
         public var macros = ""
+        /// « À ce rythme, tu arrives à 72 kg en avril. » ; `nil` sans poids visé, ou quand le poids n'est pas ce qui change.
+        public var arrivee: String?
 
         public static func == (a: Apercu, b: Apercu) -> Bool {
             a.cible == b.cible && a.plancher == b.plancher && a.lignes.count == b.lignes.count && zip(a.lignes, b.lignes).allSatisfy { $0.libelle == $1.libelle && $0.valeur == $1.valeur }
@@ -59,7 +78,7 @@ public enum BilanInitial {
     }
 
     /// L'objectif d'une personne : calculé avec la vraie fonction de l'appli plutôt qu'une formule copiée.
-    static func apercu(genre: String, age: Double, taille: Double, poids: Double, pas: Int, objectif: String, aujourdHui: String) -> Apercu {
+    static func apercu(genre: String, age: Double, taille: Double, poids: Double, pas: Int, objectif: String, vise: Double? = nil, aujourdHui: String) -> Apercu {
         let profil: [String: JSONValeur] = ["height": .nombre(taille), "age": .nombre(age), "gender": .texte(genre)]
         let c = Calculs(journees: [:], profil: profil, aujourdHui: aujourdHui)
         let jour: JSONValeur = .objet(["weight": .nombre(poids), "steps": .nombre(Double(pas)), "workouts": .liste([]), "goal": .texte(objectif)])
@@ -79,6 +98,11 @@ public enum BilanInitial {
                     (kilos < 0.1 ? "Pour garder ton poids" : ecart < 0 ? "Pour perdre environ " + parSemaine : "Pour prendre environ " + parSemaine,
                      abs(ecart) < 1 ? "0" : (ecart < 0 ? "− " : "+ ") + n(abs(ecart))),
                     ("Ton objectif", n(t.cible) + " kcal")]
+        if let vise, (vise < poids) == (ecart < 0), kilos >= 0.1 {
+            let dans = abs(vise - poids) * 7700 / abs(ecart), but = JSONValeur.nombreFr(vise, decimales: 1) + " kg"
+            let d = LectureBut.date(dans: dans, aujourdHui: aujourdHui)
+            a.arrivee = dans > 365 ? "À ce rythme, il faut plus d'un an pour arriver à \(but)." : "À ce rythme, tu arrives à \(but) \(d.avant)\(d.texte)."
+        }
         a.macros = "\(n(t.proteines)) g de protéines, \(n(t.glucides)) g de glucides, \(n(t.lipides)) g de lipides."
         return a
     }
@@ -103,6 +127,12 @@ extension Depot {
         }
     }
 
+    /// Le poids à atteindre, celui que suit Progrès ; `nil` : plus de but chiffré.
+    func fixerPoidsVise(_ v: Double?) {
+        guard v != nil || MathJS.vrai(coffre.profil["poidsVise"]) else { return }
+        modifierProfil { $0["poidsVise"] = v.map { .nombre($0) } ?? .nul }
+    }
+
     /// Une date ISO 8601 avec millisecondes, en UTC (`toISOString`) : `maintenant` est en secondes (ou millisecondes) depuis 1970.
     static func horodatageISO(_ t: Double) -> String {
         let secondes = t > 1e11 ? t / 1000 : t
@@ -124,6 +154,8 @@ public final class ModeleBilanInitial {
     public var age = "" { didSet { erreur = "" } }
     public var taille = "" { didSet { erreur = "" } }
     public var poids = "" { didSet { erreur = "" } }
+    /// Le poids à atteindre ; vide : pas de but chiffré.
+    public var vise = "" { didSet { erreur = "" } }
     public var pas: Int? { didSet { erreur = "" } }
     public var objectif: String? { didSet { erreur = "" } }
     /// Ce que la personne veut suivre : la première journée ne parle que de ça.
@@ -143,6 +175,7 @@ public final class ModeleBilanInitial {
         func ecrit(_ x: Double) -> String { JSONValeur.chaineJS(x).replacingOccurrences(of: ".", with: ",") }
         if h.isFinite, h > 0, h != 175 { taille = ecrit(h) }
         if w != 70 { poids = ecrit(w) }
+        if let v = c.poidsViseSur { vise = ecrit(v) }
     }
 
     public static let derniere = 5
@@ -156,8 +189,14 @@ public final class ModeleBilanInitial {
         return t?.replacingOccurrences(of: " kcal", with: "")
     }
 
+    /// Le poids visé retenu : celui qui est écrit, si le but s'y prête.
+    private var poidsVise: Double? {
+        let v = BilanInitial.nombre(vise)
+        return BilanInitial.poidsSeVise(objectif) && v > 0 ? MathJS.arrondi(v * 10) / 10 : nil
+    }
+
     private func calcul(_ objectif: String, pas: Int) -> BilanInitial.Apercu {
-        BilanInitial.apercu(genre: genre ?? "m", age: BilanInitial.nombre(age), taille: BilanInitial.nombre(taille), poids: BilanInitial.nombre(poids), pas: pas, objectif: objectif,
+        BilanInitial.apercu(genre: genre ?? "m", age: BilanInitial.nombre(age), taille: BilanInitial.nombre(taille), poids: BilanInitial.nombre(poids), pas: pas, objectif: objectif, vise: poidsVise,
                             aujourdHui: application.aujourdHui())
     }
 
@@ -165,7 +204,7 @@ public final class ModeleBilanInitial {
     public func aller(_ cible: Int) {
         if cible > etape {
             if cible == 2 && objectif == nil { erreur = "Choisis ce que tu veux."; return }
-            if cible == 3, let e = BilanInitial.erreurIdentite(genre: genre, age: age, taille: taille, poids: poids) { erreur = e; return }
+            if cible == 3, let e = BilanInitial.erreurIdentite(genre: genre, age: age, taille: taille, poids: poids) ?? BilanInitial.erreurPoidsVise(vise, objectif: objectif, taille: taille, poids: poids) { erreur = e; return }
             if cible == 4 && pas == nil { erreur = "Choisis la journée qui ressemble à la tienne."; return }
             if cible == 5 {
                 if interets.isEmpty { erreur = "Choisis au moins une chose à suivre."; return }
@@ -180,6 +219,7 @@ public final class ModeleBilanInitial {
     public func terminer() {
         guard let depot = application.depot, let g = genre, let p = pas, let o = objectif else { return }
         depot.terminerBilanInitial(genre: g, age: BilanInitial.nombre(age), taille: BilanInitial.nombre(taille), poids: BilanInitial.nombre(poids), pas: p, objectif: o, jour: application.aujourdHui())
+        depot.fixerPoidsVise(poidsVise)
         application.profilModifieParLeBilan()
         application.choisirInterets(Array(interets))
     }
