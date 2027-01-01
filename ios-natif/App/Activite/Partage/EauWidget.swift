@@ -6,7 +6,7 @@ import Foundation
 
 /// L'eau bue depuis le widget, en attendant l'app.
 enum EauEnAttente {
-    private static let debut = "eau-widget-"
+    private static let debut = "eau-widget" + ResumeWidget.suffixe + "-"
     private static var reserve: UserDefaults? { UserDefaults(suiteName: ResumeWidget.groupe) }
 
     /// Une clé par verre : l'app et le widget peuvent y toucher en même temps sans en perdre un.

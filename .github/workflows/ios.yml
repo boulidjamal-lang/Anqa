@@ -418,9 +418,14 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-      BUNDLE_ID: com.jambou.askesis
+      # « app:2 » dans ecrans : la seconde app TestFlight (Askēsis 2), pour tester avec un autre compte sur le même iPhone.
+      BUNDLE_ID: ${{ contains(inputs.ecrans, 'app:2') && 'com.jambou.askesis.natif' || 'com.jambou.askesis' }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Seconde app TestFlight (Askēsis 2)
+        if: ${{ contains(inputs.ecrans, 'app:2') }}
+        run: bash scripts/seconde-app.sh
 
       - name: Secrets présents
         run: |

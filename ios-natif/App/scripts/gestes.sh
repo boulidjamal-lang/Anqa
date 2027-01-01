@@ -30,7 +30,7 @@ if [[ "$QUOI" == "gestes "* ]]; then
       vite) REGLAGES=(SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule); continue ;;
       profil) PROFIL=oui; continue ;;
       iphone:*) MODELE="${t#iphone:}"; continue ;;
-      parts:*|lot:*) continue ;;
+      parts:*|lot:*|app:*) continue ;;
     esac
     f=$(grep -lE "func $t\(\)" Gestes/*.swift | head -1)
     [ -n "$f" ] || { echo "test inconnu : $t"; exit 1; }

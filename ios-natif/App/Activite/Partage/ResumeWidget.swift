@@ -27,7 +27,10 @@ struct ResumeWidget: Codable, Equatable {
     var partEau: Double { eauBesoin > 0 ? min(1, eauBue / eauBesoin) : 0 }
 
     static let groupe = "group.com.jambou.askesis"
-    static let cle = "resume-jour"
+    /// La seconde app TestFlight (com.jambou.askesis.natif, `scripts/seconde-app.sh`) a le même groupe : ses clés sont à part,
+    /// pour que chaque widget montre le compte de son app.
+    static let suffixe = (Bundle.main.bundleIdentifier ?? "").hasPrefix("com.jambou.askesis.natif") ? "2" : ""
+    static let cle = "resume-jour" + suffixe
 
     static func lire() -> ResumeWidget? {
         guard let d = UserDefaults(suiteName: groupe)?.data(forKey: cle) else { return nil }

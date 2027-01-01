@@ -86,7 +86,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         # L'analyse IA d'un repas continue quand on quitte l'app (tâche continuée d'iOS 26 : `AnalyseDeFond`).
-        BGTaskSchedulerPermittedIdentifiers: ["com.jambou.askesis.analyse.*"]
+        BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).analyse.*"]
         UIBackgroundModes: [processing]
         # Le serveur d'Askēsis et sa clé publique : ceux de l'appli web (ils sont dans la page du site, et ne donnent
         # accès à rien sans un compte).
