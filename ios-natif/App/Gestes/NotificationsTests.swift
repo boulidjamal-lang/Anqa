@@ -49,12 +49,8 @@ final class NotificationsTests: TestAvecLApp {
 
     /// La série à faire est cochée : un repos de quinze secondes part, sa notification est programmée.
     private func valider() {
-        // Le repos d'avant tient l'écran : on le passe, comme en vrai.
-        let passer = app.buttons["Passer le repos"]
-        if passer.exists {
-            passer.tap()
-            attendre(1.2)
-        }
+        // Le repos d'avant tient l'écran : on le passe, comme en vrai. Il dure quinze secondes : il peut aussi finir juste à cet instant.
+        if toucherSIlEstLa(app.buttons["Passer le repos"]) { attendre(1.2) }
         let bouton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Valider'")).firstMatch
         for _ in 0..<6 where !bouton.exists || !bouton.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(bouton.exists, "pas de série à cocher")

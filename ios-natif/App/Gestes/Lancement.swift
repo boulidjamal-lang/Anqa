@@ -5,10 +5,16 @@ import XCTest
 class TestAvecLApp: XCTestCase {
     private var enLancement = false
     private var pasPrete = false
+    private var peutPartir = false
+    private var parti = false
 
     override func record(_ issue: XCTIssue) {
         if enLancement, issue.compactDescription.contains("has not loaded accessibility") {
             pasPrete = true
+            return
+        }
+        if peutPartir, issue.compactDescription.contains("No matches found") {
+            parti = true
             return
         }
         super.record(issue)
@@ -26,6 +32,20 @@ class TestAvecLApp: XCTestCase {
         }
         enLancement = false
         continueAfterFailure = continuer
+    }
+
+    /// Touche un bouton qui peut s'en aller tout seul entre le regard et le doigt (« Passer le repos », quand le repos finit à cet instant) :
+    /// faux s'il n'était plus là. Toute autre erreur compte comme d'habitude.
+    @discardableResult
+    func toucherSIlEstLa(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let continuer = continueAfterFailure
+        continueAfterFailure = true
+        (peutPartir, parti) = (true, false)
+        element.tap()
+        peutPartir = false
+        continueAfterFailure = continuer
+        return !parti
     }
 
     /// Des photos prises pendant un geste : il occupe le fil principal, elles viennent d'un autre.
