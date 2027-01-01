@@ -38,6 +38,11 @@ struct Demo {
             let a = await Demonstration.application(dossier: dossier, horloge: { Date().timeIntervalSince1970 })
             if ecran == "notification-rouverte" { a.entrainement?.demarrer(programme: "p-haut") }
             return a
+        // Un compte tout neuf : le questionnaire s'ouvre tout seul, et « Commencer » mène à Jour.
+        case "nouveau":
+            let a = await Demonstration.application(dossier: dossier)
+            a.depot?.modifierProfil { $0 = [:] }
+            return a
         case "connexion", "creation", "oubli", "presentation", "presentation1", "presentation2", "presentation3": return await Demonstration.application(dossier: dossier, connectee: false)
         case "accord": return await Demonstration.application(dossier: dossier, accord: false)
         case "profil-ia", "analyse-apple", "ia-serveur", "olive", "olive-ajout", "olive-ajouts", "analyse-periode", "ajout-mesure":

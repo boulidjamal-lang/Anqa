@@ -1232,7 +1232,7 @@ final class EnchainementsTests: TestAvecLApp {
 
     /// Le profil d'un nouveau compte : chaque étape refuse de passer sans réponse, revient en arrière, et finit sur l'objectif expliqué.
     func testLeProfilDuNouveauCompte() {
-        ouvrir("bienvenue", "Étape 1 sur 4")
+        ouvrir("nouveau", "Étape 1 sur 4")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Prendre du muscle'")).firstMatch.tap()
         app.buttons["Continuer"].tap()
         XCTAssertTrue(contenant("Étape 2 sur 4").waitForExistence(timeout: 5))
@@ -1268,7 +1268,14 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertTrue(contenant("tu arrives à 63 kg").exists, "quand le poids visé est atteint")
         photo("profil-nouveau-pret")
         XCTAssertTrue(contenant("Choisir ton programme").exists && !contenant("Noter une séance de cardio").exists, "la première journée suit ce qu'on a choisi")
-        XCTAssertTrue(app.buttons["Commencer"].isHittable)
+        // « Commencer » referme le questionnaire : Jour, avec la première journée guidée.
+        app.buttons["Commencer"].tap()
+        let jour = app.buttons["Jour"].firstMatch
+        XCTAssertTrue(jour.waitForExistence(timeout: 8), "« Commencer » ne fait rien")
+        attendre(2)
+        photo("profil-nouveau-jour")
+        XCTAssertTrue(jour.isHittable && !contenant("C'est prêt").exists, "le questionnaire est refermé")
+        XCTAssertTrue(contenant("Ta première journée").exists, "la première journée guidée")
     }
 
     /// La synchro se met à tourner et l'iPhone passe au sombre au même instant : le rond continue de tourner, seul. Les couleurs changent une fois et s'arrêtent là

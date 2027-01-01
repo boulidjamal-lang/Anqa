@@ -1,3 +1,4 @@
+import Observation
 import XCTest
 @testable import AskesisCoeur
 
@@ -89,7 +90,11 @@ final class BilanInitialTests: XCTestCase {
         XCTAssertEqual(modele.apercu?.compte[1].libelle.hasPrefix("Pour perdre environ 0,"), true)
         XCTAssertEqual(modele.apercu?.arrivee?.hasPrefix("À ce rythme, tu arrives à 58,5 kg "), true, modele.apercu?.arrivee ?? "rien")
         XCTAssertFalse(a.bilanInitialAFaire, "le compte de démonstration a déjà été relu et a son profil")
+        // « Commencer » referme le questionnaire : l'écran doit apprendre que ce qui l'ouvre a changé (il restait affiché, sans rien faire).
+        let temoin = Temoin()
+        withObservationTracking { _ = a.bilanInitialAFaire } onChange: { temoin.prevenu = true }
         modele.terminer()
+        XCTAssertTrue(temoin.prevenu, "« Commencer » ne referme rien")
         let profil = depot.coffre.profil
         XCTAssertEqual(profil["gender"], .texte("f"))
         XCTAssertEqual(profil["age"], .nombre(31))
@@ -104,3 +109,5 @@ final class BilanInitialTests: XCTestCase {
         XCTAssertFalse(a.bilanInitialAFaire)
     }
 }
+
+private final class Temoin: @unchecked Sendable { var prevenu = false }

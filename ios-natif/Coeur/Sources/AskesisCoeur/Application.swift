@@ -251,6 +251,8 @@ public final class Application {
     /// Le questionnaire de la première connexion (le bilan initial) est à faire : le profil du compte n'a pas son marqueur `onboarding`
     /// (synchronisé : un compte qui se reconnecte depuis un autre téléphone ne le repasse pas).
     public var bilanInitialAFaire: Bool {
+        // Les données ne préviennent pas l'écran d'elles-mêmes : sans cette lecture, « Commencer » laissait le questionnaire affiché.
+        _ = version
         guard etat == .connectee, profilRelu, let profil = depot?.coffre.profil else { return false }
         return !MathJS.vrai(profil["onboarding"])
     }
