@@ -23,10 +23,12 @@ def carte_muscles(fort,aide,f="actif.png",cote=None):
         if n.startswith("tendon"): L3[i+1]=255
         elif any(n.startswith(k) for k in fort): L1[i+1]=255
         elif any(n.startswith(k) for k in aide): L2[i+1]=255
-    C=[]
+    C=[]; cote,*deux=(cote or "").split("+"); LD=np.zeros(256,np.uint8)      # « R+abdos » : le côté droit seul, sauf les abdos
+    for i,n in enumerate(noms):
+        if any(n.startswith(k) for k in deux): LD[i+1]=255
     for l in (L1,L2):
         x=cv2.LUT(lab,l); k,z,st,_=cv2.connectedComponentsWithStats(x,connectivity=8); x[(st[:,4]<1500)[z]]=0      # pas de petite tache isolée
-        if cote: x[cote_de()!=(255 if cote=="L" else 90)]=0
+        if cote: x[(cote_de()!=(255 if cote=="L" else 90))&(cv2.LUT(lab,LD)==0)]=0
         C.append(cv2.GaussianBlur(cv2.erode(x,np.ones((3,3),np.uint8)),(0,0),1.6))
     a,b=C; cv2.imwrite(f,np.dstack([cv2.GaussianBlur(cv2.LUT(lab,L3),(0,0),1.2),b,a])); return os.path.abspath(f)
 def peau(actif):

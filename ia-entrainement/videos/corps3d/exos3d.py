@@ -117,13 +117,13 @@ class DeveloppeIncline(Couche):
         return d
 # ------------------------------------------------------------------ barre de traction
 class Suspendu(Exo):
-    HB=2.34; xm=.45; cote=None
+    HB=2.34; xm=.45; cote=None; AXL=(1,0,0)      # AXL : axe de la prise gauche, index -> auriculaire
     def mat(s): portique(-.52,s.HB,1.30 if s.xm>.35 else 1.10)
     def accroche(s,q,y,incl,dos,cou,tete,av,ha,ouvert,plis):
         """le bassin monte jusqu'à ce que la distance épaule-main vaille 'ouvert' (part de la longueur du bras)"""
         r=s.r; z=1.2
         for k in range(12):
-            r.neuf(); r.tronc((0,y,z),D(incl),dos=[D(a) for a in dos],cou=D(cou),tete=D(tete)); s.epaules(av,ha); A=r.porte("upperarm01.L").translation; La,Lf=r.longs("L"); v=(V((s.xm,0,s.HB))-A).normalized(); v=(V((s.xm,0,s.HB))-r.prise("L",(1,0,0),v,.0168)-A).normalized(); W=V((s.xm,0,s.HB))-r.prise("L",(1,0,0),v,.0168); w=V((W.x-A.x,W.y-A.y,0)).length; L=(La+Lf)*ouvert; z+=(W.z-math.sqrt(max(L*L-w*w,.01)))-A.z
+            r.neuf(); r.tronc((0,y,z),D(incl),dos=[D(a) for a in dos],cou=D(cou),tete=D(tete)); s.epaules(av,ha); A=r.porte("upperarm01.L").translation; La,Lf=r.longs("L"); v=(V((s.xm,0,s.HB))-A).normalized(); v=(V((s.xm,0,s.HB))-r.prise("L",s.AXL,v,.0168)-A).normalized(); W=V((s.xm,0,s.HB))-r.prise("L",s.AXL,v,.0168); w=V((W.x-A.x,W.y-A.y,0)).length; L=(La+Lf)*ouvert; z+=(W.z-math.sqrt(max(L*L-w*w,.01)))-A.z
         d={"G":{},"N":{}}
         for c,g in (("L",1),("R",-1)):
             h=r.t["upperleg01."+c]-r.mil; H=V((0,y,z))+Matrix.Rotation(D(incl),3,"X")@h; an,ge,cr=plis; T=dire(an,g*.02); K=H+T*.455; F=K+dire(ge,-g*.03)*.4515+V((0,cr*g,0)); d["g"+c]=r.jambe(c,F,Matrix.Rotation(D(ge*-1),3,"X")@Matrix.Rotation(D(42),3,"X"),(g*.12,-1,.0))
@@ -131,7 +131,7 @@ class Suspendu(Exo):
     def mains(s,d,pole):
         for c,g in (("L",1),("R",-1)):
             G=V((g*s.xm,0,s.HB)); A=s.r.porte("upperarm01."+c).translation; v=(G-A).normalized(); p=V((g*pole[0],pole[1],pole[2]))
-            for k in range(4): E,W,e=s.r.bras(c,G,(g,0,0),v,p,r=.0168); v=(W-E).normalized()
+            for k in range(4): E,W,e=s.r.bras(c,G,(g*s.AXL[0],s.AXL[1],s.AXL[2]),v,p,r=.0168); v=(W-E).normalized()
             d["b"+c]=(E,W,e); d["G"][c]=G
         return d
 @exo("tractions","sw-tractions-prise-large")
@@ -142,3 +142,21 @@ class Tractions(Suspendu):
 class Retractions(Suspendu):
     fort=("trapeze_bas","trapeze_moyen","dorsal"); aide=("grand_rond","infra","flechisseurs","cubital"); xm=.285; vue=(150,-2,7.6,(0,-.10,1.42),62)
     def corps(s,q): m=lambda a,b:mel(a,b,q); d=s.accroche(q,m(.02,.050),m(1,-10),(0,m(0,-1),m(0,-3),m(0,-3),m(0,-2)),m(4,-2),m(2,-2),m(11,-13),m(22,-9),.988,(m(10,14),m(-62,-62),.03)); return s.mains(d,(.6,-.5,-.4))
+@exo("tractions-neutre","sw-traction-en-prise-neutre")
+class TractionsNeutre(Suspendu):
+    """tractions paumes face à face, sur deux poignées parallèles fixées à la barre"""
+    fort=("dorsal","grand_rond"); aide=("trapeze_moyen","trapeze_bas","infra","deltoide_arriere","biceps","brachial","long_sup"); vue=(134,-5,7.6,(0,-.10,1.42),62); xm=.255; AXL=(0,-1,0)
+    def mat(s):
+        portique(-.52,s.HB,1.16,yb=-.175); m=mm()
+        for g in (1,-1): x=g*s.xm; M.rond("bras_prise",(x,-.190,s.HB),(x,.098,s.HB),.0150,m["ch"],n=32); M.poignee("prise",(x,-.068,s.HB),(x,.088,s.HB),.0168,m["ca"],None,13); M.rond("embout",(x,.086,s.HB),(x,.102,s.HB),.0200,m["ch"],n=32); M.rond("soudure",(x,-.160,s.HB),(x,-.145,s.HB),.0200,m["no"],n=28)
+    def corps(s,q): m=lambda a,b:mel(a,b,q); d=s.accroche(q,m(.03,.095),m(2,-12),(0,m(0,-1),m(0,-2),m(0,-2),m(0,-2)),m(-6,8),m(-6,2),m(8,-18),m(26,-6),m(.985,.500),(m(4,9),m(-14,-24),0)); return s.mains(d,(m(.45,.34),m(-.75,-.30),m(-.45,-.90)))
+@exo("corde-bras-tendus","sw-tirage-a-la-corde-bras-tendus")
+class CordeBrasTendus(CurlCorde):
+    """tirage à la corde bras tendus : buste penché, hanches en arrière, la corde descend du haut jusqu'aux cuisses"""
+    fort=("dorsal","grand_rond"); aide=("triceps_long","deltoide_arriere"); vue=(-114,7,6.9,(0,-.60,1.045),90); taille=(900,900)
+    def mat(s): s.to=Tour(0,-1.48,0,2.02,cote=-1); s.ac=Corde()
+    def corps(s,q):
+        m=lambda a,b:mel(a,b,q); d=s.debout(q,incl=m(55,47),y=.215,fl=.088,ecart=.145,ouvre=8,dos=(0,0,m(0,1),m(0,1),m(1,1)),cou=m(-10,-24),tete=m(-8,-16)); s.epaules(m(6,-3),m(26,-6)); d["G"],d["N"]={},{}
+        for c,g in (("L",1),("R",-1)):
+            b=m(112,6); u=dire(b-m(5,5),g*m(.03,.10)); f=dire(b+m(7,7),-g*m(.13,.02)); l=X.cross(f).normalized(); de=D(m(26,20)); ax=(l*math.cos(de)+f*math.sin(de)).normalized(); E,W,e,G=s.r.bras_dir(c,u,f,ax,r=.0150); d["b"+c]=(E,W,e); d["G"][c]=G; d["N"][c]=ax
+        return d

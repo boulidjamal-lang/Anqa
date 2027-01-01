@@ -144,7 +144,6 @@ sw-squat-a-la-machine-avec-ceinture
 sw-squat-avec-epaule
 sw-squat-hack-a-la-machine-smith
 sw-supination-couchee-avec-halteres
-sw-tirage-a-la-corde-bras-tendus
 sw-tirage-a-un-bras-sur-machine-avec-support-pour-la-poitrine
 sw-tirage-assis-a-la-poulie-avec-prise-neutre
 sw-tirage-bas-a-un-bras-a-la-poulie
