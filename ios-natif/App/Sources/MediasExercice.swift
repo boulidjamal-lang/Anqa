@@ -47,7 +47,7 @@ enum GestesEncre {
     /// Le fichier de l'exercice : le sien (selon le nom affiché : `GestesDessines`), ou celui de l'exercice dans lequel il a été fusionné.
     static func geste(_ exercice: String, nom: @autoclosure () -> String?) -> URL? {
         VideosSW.suites(GestesDessines.exercice(exercice, nom: nom())).lazy
-            .compactMap { fichiers["\($0).geste"] }.first
+            .compactMap { Bibliotheque.photoACacher($0) ? nil : fichiers["\($0).geste"] }.first
     }
 
     static func existe(_ exercice: String, nom: String) -> Bool { geste(exercice, nom: nom) != nil }

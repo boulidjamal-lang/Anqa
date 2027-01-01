@@ -7,20 +7,20 @@ Basic-Fit	Matrix G3-S20	Développé épaules	e47
 Basic-Fit	Matrix G3-S21	Élévations latérales	e51
 Basic-Fit	Matrix G3-S30	Tirage vertical	sw-tirage-vertical-a-la-poulie
 Basic-Fit	Matrix G3-S33	Tirage vertical divergent	m-tirage-divergent	divergent
-Basic-Fit	Matrix G3-S31	Rowing assis	e159
+Basic-Fit	Matrix G3-S31	Rowing assis	m-rowing-guide
 Basic-Fit	Matrix G3-S34	Rowing assis divergent	m-rowing-divergent	divergent
 Basic-Fit	Matrix G3-S60	Tractions et dips assistés	e154,e1003
 Basic-Fit	Matrix G3-S52	Extension lombaire	sw-extension-dorsale-sur-machine
 Basic-Fit	Matrix G3-S40	Curl biceps	sw-curl-biceps-a-la-machine
 Basic-Fit	Matrix G3-S45	Extension triceps	e76
 Basic-Fit	Matrix G3-S42	Presse à triceps	sw-presse-a-triceps-a-la-machine
-Basic-Fit	Matrix G3-S70	Presse à jambes assise	sw-presse-a-cuisses-horizontale
+Basic-Fit	Matrix G3-S70	Presse à jambes assise	m-presse-cuisses-guidee
 Basic-Fit	Matrix G3-S71	Leg extension	e87,sw-extension-unilaterale-de-la-jambe
 Basic-Fit	Matrix G3-S72	Leg curl assis	e94,sw-curl-ischio-jambiers-assis-a-une-jambe
 Basic-Fit	Matrix G3-S73	Leg curl allongé	sw-curl-des-ischio-jambiers-en-position-couchee,sw-curl-ischio-jambier-unilateral-couche
 Basic-Fit	Matrix G3-S74	Adducteurs	sw-adduction-des-hanches-assis
 Basic-Fit	Matrix G3-S75	Abducteurs	sw-abduction-de-la-hanche-assis
-Basic-Fit	Matrix G3-S76	Hanche multi-directions	m-abduction-debout,m-adduction-debout,m-flexion-hanche-debout,sw-extension-des-hanches-a-la-machine
+Basic-Fit	Matrix G3-S76	Hanche multi-directions	m-abduction-debout-guidee,m-adduction-debout,m-flexion-hanche-debout,sw-extension-des-hanches-a-la-machine
 Basic-Fit	Matrix G3-S77	Presse à mollets	e108
 Basic-Fit	Matrix G3-S51	Crunch machine	sw-crunchs-abdominaux-a-la-machine
 Basic-Fit	Matrix G3-S55	Rotation du buste	sw-rotation-du-tronc-a-la-machine-assise
@@ -39,7 +39,7 @@ Basic-Fit	Matrix MG-PL72	Leg curl à genoux	m-leg-curl-genoux
 Basic-Fit	Matrix MG-PL73	Leg extension inclinée	m-extension-jambes-inclinee
 Basic-Fit	Matrix MG-405	Reverse hyper	sw-hyperextension-inversee-a-la-machine
 Basic-Fit	Matrix MG-PL77	Mollets assis	e260
-Basic-Fit	Matrix MG-PL76	Mollets debout	sw-elevation-des-mollets-debout-a-la-machine
+Basic-Fit	Matrix MG-PL76	Mollets debout	m-mollets-debout-disques
 Basic-Fit	Matrix MG-PL50	Crunch à disques	sw-crunch-allonge-a-la-machine
 Basic-Fit	Matrix MG-PL13	Développé couché machine	m-developpe-couche-convergent	convergent
 Basic-Fit	Matrix MG-PL12	Presse à pectoraux à disques	m-presse-assise-convergente	convergent
@@ -47,14 +47,14 @@ Basic-Fit	Matrix MG-PL14	Développé incliné	m-developpe-incline-convergent	con
 Basic-Fit	Matrix MG-PL15	Développé décliné	m-developpe-decline-convergent	convergent
 Basic-Fit	Matrix MG-PL22	Écartés déclinés	m-ecarte-decline
 Basic-Fit	Matrix MG-PL23	Développé épaules à disques	m-developpe-epaules-convergent-disques	convergent
-Basic-Fit	Matrix MG-PL21	Élévations latérales assis	e51
+Basic-Fit	Matrix MG-PL21	Élévations latérales assis	m-elevation-laterale-assise-disques
 Basic-Fit	Matrix MG-PL33	Tirage vertical à disques	e1266	divergent
 Basic-Fit	Matrix MG-PL37	High row	sw-tirage-haut-a-la-machine,sw-tirage-haut-a-un-bras-avec-levier
 Basic-Fit	Matrix MG-PL34	Rowing assis à disques	m-rowing-disques	divergent
 Basic-Fit	Matrix MG-PL38	Low row	sw-tirage-bas-avec-levier
 Basic-Fit	Matrix MG-PL35	Rowing barre en T	sw-rameur-a-la-barre-en-t-penche
 Basic-Fit	Matrix MG-PL36	Rowing poitrine appuyée	sw-rowing-t-bar-avec-appui-poitrine
-Basic-Fit	Matrix MG-PL41	Curl biceps à disques	e417
+Basic-Fit	Matrix MG-PL41	Curl biceps à disques	m-curl-disques
 Basic-Fit	Matrix Magnum	Développé couché olympique	e1
 Basic-Fit	Matrix Magnum	Demi-rack avec plateforme	e265,e29
 Fitness Park	Technogym	Chest press assis	e10
@@ -77,7 +77,7 @@ Fitness Park	Hammer Strength	D.Y. Row	m-rowing-supination	divergent
 Fitness Park	Technogym	Low row	sw-tirage-bas-avec-levier
 Fitness Park	Technogym	Rowing assis à disques	m-rowing-disques
 Fitness Park	Technogym	Rowing multi-prises	m-rowing-divergent
-Fitness Park	Technogym	Low row guidé	e159
+Fitness Park	Technogym	Low row guidé	m-rowing-guide
 Fitness Park	Technogym	Upper back	m-rowing-haut-du-dos
 Fitness Park	Gym80	Rowing incliné 55°	sw-rowing-t-bar-avec-appui-poitrine
 Fitness Park	Gym80	Rowing poitrine appuyée	e159,sw-rowing-a-prise-large-sur-banc-incline
@@ -90,15 +90,15 @@ Fitness Park	Technogym	Développé épaules	e47
 Fitness Park	Hammer Strength	Développé épaules à disques	m-developpe-epaules-convergent-disques	convergent
 Fitness Park	Gym80	Viking press	m-viking-press
 Fitness Park	Gym80	Élévations latérales debout	m-elevation-laterale-debout
-Fitness Park	Hammer Strength	Élévations latérales assis	e51
+Fitness Park	Hammer Strength	Élévations latérales assis	m-elevation-laterale-assise-disques
 Fitness Park	Technogym	Élévations latérales guidées	e51
 Fitness Park	Technogym	Curl biceps guidé	sw-curl-biceps-a-la-machine
-Fitness Park	Technogym	Curl biceps à disques	e417,sw-curl-au-pupitre-a-un-bras-a-la-machine
+Fitness Park	Technogym	Curl biceps à disques	m-curl-disques,sw-curl-au-pupitre-a-un-bras-a-la-machine
 Fitness Park	Technogym	Pupitre à biceps	e61
 Fitness Park	Technogym	Extension triceps	e76
 Fitness Park	Technogym	Dips assis	sw-presse-a-triceps-a-la-machine
 Fitness Park	Hammer Strength	Gripper	sw-hand-gripper-poignee-de-musculation
-Fitness Park	Technogym	Presse à jambes guidée	sw-presse-a-cuisses-horizontale
+Fitness Park	Technogym	Presse à jambes guidée	m-presse-cuisses-guidee
 Fitness Park	Technogym	Presse linéaire	e82
 Fitness Park	Technogym	Presse allongée	e82
 Fitness Park	Technogym	Presse à cuisses à disques	sw-presse-a-cuisses-horizontale
@@ -114,7 +114,7 @@ Fitness Park	Hammer Strength	Ground Base Squat Lunge	m-squat-poignees,m-fente-po
 Fitness Park	Technogym	Soulevé de terre	m-souleve-de-terre
 Fitness Park	Technogym	Leg curl assis	e94
 Fitness Park	Technogym	Leg curl allongé	sw-curl-des-ischio-jambiers-en-position-couchee
-Fitness Park	Technogym	Leg curl debout	sw-curl-des-ischio-jambiers-debout
+Fitness Park	Technogym	Leg curl debout	m-leg-curl-debout-disques
 Fitness Park	Hammer Strength	Leg curl à genoux	m-leg-curl-genoux
 Fitness Park	Hammer Strength	Glute ham / reverse hyper	e189,sw-hyperextension-inversee-a-la-machine
 Fitness Park	Technogym	Banc glute ham	e189
