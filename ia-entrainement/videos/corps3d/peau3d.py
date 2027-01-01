@@ -33,7 +33,7 @@ class Peau:
         for k, bas in (("upperarm", "lowerarm"), ("upperleg", "lowerleg")):
             for c in "LR":
                 w1, w2 = W[f"{k}01.{c}"] / np.maximum(tot, 1e-6), W[f"{k}02.{c}"] / np.maximum(tot, 1e-6); a, b = np.array(s.rig.t[f"{k}01.{c}"]), np.array(s.rig.t[f"{bas}01.{c}"]); u = b - a; t = ((s.X - a) @ u) / (u @ u); w = w1 + w2; i = np.nonzero(w > .004)[0]
-                S = pas(t[i], .04, .92) if k == "upperarm" else pas(t[i], .0, .95); B = (w1[i] * rig3d.K1 + w2[i] * rig3d.K2) / w[i]; s.seg[f"{k}.{c}"] = (i, (S - B) * np.clip(w[i] * 1.0, 0, 1), bas)
+                K1, K2 = rig3d.KS[k]; S = pas(t[i], .02, .52) if k == "upperarm" else pas(t[i], .0, .95); B = (w1[i] * K1 + w2[i] * K2) / w[i]; s.seg[f"{k}.{c}"] = (i, (S - B) * np.clip(w[i] * 1.0, 0, 1), bas)
     def _volume(s):
         """la peau en 2 000 carrés : leur aire, posée puis au repos, dit combien le muscle s'est raccourci"""
         X = s.X; cle = np.round(X / .021).astype(int); _, pre = np.unique(cle, axis=0, return_index=True); g = X[pre]; s.car = cKDTree(g).query(X)[1]; s.nc = len(g); d, j = cKDTree(g).query(X, k=8); w = np.exp(-(d / .019) ** 2) + 1e-9; w /= w.sum(1, keepdims=True); s.lis = csr_matrix((w.ravel(), (np.repeat(np.arange(s.n), 8), j.ravel())), shape=(s.n, s.nc)); s.a0 = s._aires(X)

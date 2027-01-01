@@ -25,7 +25,7 @@ class Corps(Exo):
         s.r.epaule(c, avant=D(avant), haut=D(haut)); s.d["b" + c] = s.r.bras_dir(c, u, f, axe, vers, libre=True)
     def droit(s, c, u, b, axe, avant=0, haut=0, ang=9.):
         """bras tendu : à peine plié, dans le sens du biceps (b)"""
-        u = V(u).normalized(); b = V(b); b = (b - u * b.dot(u)).normalized(); s.bras_(c, u, u * math.cos(D(ang)) + b * math.sin(D(ang)), axe, avant, haut)
+        s.r.epaule(c, avant=D(avant), haut=D(haut)); u = V(u).normalized(); b = s.r.biceps(c, u) if b is None else V(b); b = (b - u * b.dot(u)).normalized(); s.r.suit("clavicle." + c, "shoulder01." + c); s.bras_(c, u, u * math.cos(D(ang)) + b * math.sin(D(ang)), axe, avant, haut)
     def relache(s, cs="LR"):
         for c in cs: g = 1 if c == "L" else -1; s.bras_(c, (g * .17, .04, -.98), (g * .04, -.16, -.98), (0, .97, -.16), 2, -2)
 HAUT, BAS, TOUT = (0, -.02, 1.36), (0, -.02, .62), (0, -.04, .98)
@@ -46,7 +46,7 @@ class _(Corps):
 class _(Corps):
     def corps(s, q):
         d = s.dos(); s.debout_(); a = mel(5, 172, q)
-        for c, g in (("L", 1), ("R", -1)): u = dire(a, g * .10); s.droit(c, u, dire(a + 90), dire(a - 90), 10 * math.sin(D(a)), 18 * adou(max(0, (a - 30) / 142)))
+        for c, g in (("L", 1), ("R", -1)): u = dire(a, g * .10); s.droit(c, u, None, dire(a - 90), 10 * math.sin(D(a)), 18 * adou(max(0, (a - 30) / 142)))
         return d
 @mouv("bras-arriere", "Coudes tirés en arrière", ("dorsal", "trapeze_moyen", "deltoide_arriere"), ("grand_rond", "infra"), V2(150, 6, 2.9, (0, 0, 1.36)), V2(-60, 4, 2.9, (0, -.05, 1.36)))
 class _(Corps):

@@ -7,7 +7,8 @@ def rep(a,h):
 def R4(m,p): r=m.to_4x4(); r.translation=p; return r
 def rotx(a): return Matrix.Rotation(a,3,"X")
 DOIGTS={2:"metacarpal1",3:"metacarpal2",4:"metacarpal3",5:"metacarpal4"}
-K1,K2=.12,.55
+# part de la rotation d'un os sur lui-même que prennent ses deux moitiés (haut, bas) ; le deltoïde se tord, le biceps et le triceps tournent avec l'os
+KS={"upperarm":(.22,.92),"upperleg":(.12,.55)}
 class Rig:
     def __init__(s,arm):
         s.a=arm; s.B=arm.data.bones; s.rest={b.name:b.matrix_local.copy() for b in s.B}; s.par={b.name:(b.parent.name if b.parent else None) for b in s.B}
@@ -57,9 +58,17 @@ class Rig:
     def main0(s,c):
         t=s.t; i=t["finger2-1."+c]; o=t["finger5-1."+c]; m=(t["finger3-1."+c]+t["finger4-1."+c])/2; w=t["wrist."+c]; l=(o-i).normalized(); d=m-w; d=(d-l*d.dot(l)).normalized(); n=(l.cross(d) if c=="L" else d.cross(l)).normalized()
         return w,(i+o)/2,d,l,n
+    def _neutre(s,seg,c,P,a0,u):
+        """l'os tourné vers u sans se tordre. Le bras passe par le milieu de son champ (devant et de côté, à l'horizontale) : bras en l'air le biceps regarde la tête, bras en bas il regarde devant"""
+        ap=(P@a0).normalized()
+        if seg=="upperleg": return ap.rotation_difference(u).to_matrix()@P
+        m=P@V((.707 if c=="L" else -.707,-.707,0)); return m.rotation_difference(u).to_matrix()@ap.rotation_difference(m).to_matrix()@P
+    def biceps(s,c,u):
+        """de quel côté regarde le biceps quand le bras, tourné vers u, ne se tord pas"""
+        t=s.t; n="upperarm01."+c; a0=t["lowerarm01."+c]-t[n]; f0=t["wrist."+c]-t["lowerarm01."+c]; P=s.porte(n).to_3x3()@s.rest[n].to_3x3().inverted(); u=V(u).normalized(); k=a0.normalized(); b=(f0-k*f0.dot(k)).normalized(); return s._neutre("upperarm",c,P,a0,u)@b
     def _reparti(s,seg,c,R,a0,a1):
         """le muscle reste accroché en haut : l'os du haut suit la direction, sa rotation sur lui-même se fait surtout vers le bas du segment"""
-        n1,n2=seg+"01."+c,seg+"02."+c; P=s.porte(n1).to_3x3()@s.rest[n1].to_3x3().inverted(); ap=(P@a0).normalized(); u=V(a1).normalized(); Rs=ap.rotation_difference(u).to_matrix()@P
+        n1,n2=seg+"01."+c,seg+"02."+c; P=s.porte(n1).to_3x3()@s.rest[n1].to_3x3().inverted(); u=V(a1).normalized(); Rs=s._neutre(seg,c,P,a0,u); K1,K2=KS[seg]
         q=(R@Rs.inverted()).to_quaternion(); t=2*math.atan2(V((q.x,q.y,q.z)).dot(u),q.w); t=(t+math.pi)%(2*math.pi)-math.pi; s.tw=getattr(s,"tw",{}); s.tw[seg+"."+c]=t
         s.met(n1,Matrix.Rotation(t*K1,3,u)@Rs); s.met(n2,Matrix.Rotation(t*K2,3,u)@Rs)
     def bras(s,c,centre,axe,vers,coude,r=.016,recul=.013,paume=.017,torsion=.6,libre=False):

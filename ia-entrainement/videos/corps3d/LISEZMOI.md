@@ -13,7 +13,7 @@ Une machine se modèle d'après une vraie photo (`../machines-salles.md`), sans 
 
 ## Le reste
 
-- `rig3d.py` : la pose exacte (jambes et bras par calcul inverse, doigts refermés sur le diamètre de la prise, pouce). `bras` : la main est donnée ; `bras_dir` : les directions du bras et de l'avant-bras sont données.
+- `rig3d.py` : la pose exacte (jambes et bras par calcul inverse, doigts refermés sur le diamètre de la prise, pouce). L'humérus tourne autour d'une position neutre (`_neutre`) : bras en bas le biceps regarde devant, bras en l'air il regarde la tête ; le deltoïde se tord, le biceps et le triceps tournent avec l'os. `bras` : la main est donnée ; `bras_dir` : les directions du bras et de l'avant-bras sont données.
 - `mat3d.py` : tubes, disques, coussins, tôles. `salle3d.py` : colonne à pile. `kit3d.py` : tour à poulie réglable, corde, étrier, haltères, bancs, cage.
 - `peau3d.py` : la peau, après les os. La rotation d'un os sur lui-même se répartit le long du segment (le deltoïde reste à l'épaule), un muscle qui se raccourcit s'épaissit et un muscle étiré s'amincit, le relief vient en dernier. L'objet « Peau » est le seul que l'on rend.
 - `epaule3d.py` : l'épaule élastique. Chaque muscle reste accroché où il l'est vraiment : le dentelé, les obliques et le bas des pectoraux aux côtes, le sous-épineux et les ronds à l'omoplate (qui pivote d'un tiers de la montée du bras), les tendons à l'humérus. Entre ces attaches la chair garde sa forme. Un nouveau muscle du tronc s'y déclare avec son attache, sinon il s'étire avec le bras.

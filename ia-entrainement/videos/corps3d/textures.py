@@ -47,13 +47,16 @@ def une(j):
     ln = np.linalg.norm(np.diff(g, axis=0), axis=2).sum(0).mean(); ev = np.gradient(g, axis=0); dv = np.linalg.norm(ev, axis=2, keepdims=True); ev = ev / np.maximum(dv, 1e-9); Wn = jv / (nv - 1.); W = Wn * ln + np.clip((r * ev.reshape(-1, 3)[j]).sum(1), -.004, .004)
     return sel.astype(np.int32), s.astype(np.float32), (U + i * .37).astype(np.float32), W.astype(np.float32), Wn.astype(np.float32)
 import multiprocessing as mp
-T_ = [(i, [[tuple(x) for x in l] for l in f], ep) for i, nom in enumerate(noms) for f, h, ep in mus[nom]]; peint = {}
+T_ = [(i, [[tuple(x) for x in l] for l in f], ep) for i, nom in enumerate(noms) for f, h, ep in mus[nom]]; peint = {}; couvre = {}
 with mp.get_context("fork").Pool(4) as bassin:
     for (i, f, ep), R in zip(T_, bassin.imap(une, T_, chunksize=1)):
         if R is None: continue
         sel, s, U, W, Wn = R
         if noms[i].startswith("peint"):      # sourcils, lèvres : une couleur, pas un muscle
             q = peint.setdefault(noms[i], np.full(N, 9., np.float32)); q[sel] = np.minimum(q[sel], s); continue
+        if noms[i] in MU.DESSUS: q = couvre.setdefault(noms[i], np.full(N, 9., np.float32)); q[sel] = np.minimum(q[sel], s)      # un muscle de surface
+        d_ = MU.dessous(noms[i])
+        if d_ in couvre: s = np.maximum(s, -couvre[d_][sel])      # celui qui passe dessous s'arrête à son bord
         meme = lab[sel] == i; mieux = s < s1[sel]; k = sel[mieux & ~meme]; s2[k] = s1[k]; lab2[k] = lab[k]; k = sel[mieux]; s1[k] = s[mieux]; lab[k] = i; fib[k] = U[mieux]; lon[k] = W[mieux]; bout[k] = np.interp(Wn[mieux], [0, .93, 1], [.5, .87, 1]) if MU.charnu(noms[i]) else Wn[mieux]
         k = ~mieux & ~meme & (s < s2[sel]); s2[sel[k]] = s[k]; lab2[sel[k]] = i
 dit("muscles", len(noms))
