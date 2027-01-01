@@ -44,7 +44,7 @@ struct GuideEcran: Identifiable {
 
 /// Le petit bouton en bas de chaque écran, et sa feuille.
 struct BoutonGuide: View {
-    /// Le moins qu'iOS donne à une ligne de liste : avec deux points de moins, Jour dépassait d'autant et défilait.
+    /// Le moins qu'iOS donne à une ligne de liste.
     static let hauteur: CGFloat = 44
 
     let guide: GuideEcran
