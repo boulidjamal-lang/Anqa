@@ -9,7 +9,12 @@ def police(t):
 def titre(t,k,n):
     im=Image.new("RGB",(2*L,BANDE),(246,241,231)); d=ImageDraw.Draw(im); d.text((26,16),t,font=police(38),fill=(34,42,54)); e=f"{k} / {n}"; p=police(28); d.text((2*L-26-d.textlength(e,font=p),24),e,font=p,fill=(150,142,130)); return np.array(im)[...,::-1]
 def lire(f):
-    a=cv2.imread(f,cv2.IMREAD_UNCHANGED); a=a.astype(np.float32); x=a[...,:3]*(a[...,3:]/255)+FOND*(1-a[...,3:]/255); return cv2.resize(x.astype(np.uint8),(L,H),interpolation=cv2.INTER_AREA)
+    a=cv2.imread(f,cv2.IMREAD_UNCHANGED); n,l,st,_=cv2.connectedComponentsWithStats((a[...,3]<128).astype(np.uint8),connectivity=4); m=np.zeros(a.shape[:2],np.uint8)
+    for k in range(1,n):
+        x,y,w,h,s=st[k]
+        if s<.00022*a.shape[0]*a.shape[1] and x>0 and y>0 and x+w<a.shape[1] and y+h<a.shape[0]: m[l==k]=1      # un jour minuscule : un point noir
+    if m.any(): m=cv2.dilate(m,np.ones((9,9),np.uint8)); a[...,:3]=cv2.inpaint(a[...,:3].copy(),m,4,cv2.INPAINT_TELEA); a[...,3][m>0]=np.maximum(a[...,3][m>0],255*(cv2.erode((a[...,3]>127).astype(np.uint8)|m,np.ones((1,1),np.uint8))[m>0]))
+    a=a.astype(np.float32); x=a[...,:3]*(a[...,3:]/255)+FOND*(1-a[...,3:]/255); return cv2.resize(x.astype(np.uint8),(L,H),interpolation=cv2.INTER_AREA)
 if __name__=="__main__":
     noms=sys.argv[2:] or [n for n,_ in ORDRE]; T=dict(ORDRE); W=cv2.VideoWriter("film_revue.tmp.mp4",cv2.VideoWriter_fourcc(*"mp4v"),FPS,(2*L,H+BANDE)); N=len(noms)
     for k,n in enumerate(noms):

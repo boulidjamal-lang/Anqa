@@ -98,9 +98,18 @@ def lampes(sc,az,vise):
     kl=float(os.environ.get("CLE","125")); l(-48,52,3.6,kl,1.1,"FFFAF2"); l(150,38,3.6,80,.9,"FFFFFF"); l(58,18,4.,26,1.6,"F6F4FF")
 def camera(co,az,el,d,vise,focale=62):
     az,el=math.radians(az),math.radians(el); P=V(vise)+V((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)))*d; co.location=P; co.rotation_euler=(V(vise)-P).to_track_quat("-Z","Y").to_euler(); co.data.lens=focale
+def petits_trous(A):
+    """les jours minuscules (entre les cuisses, sous un bras) : cernés d'encre, ils font un point noir"""
+    H,W=A.shape; n,l,st,_=cv2.connectedComponentsWithStats((A<128).astype(np.uint8),connectivity=4); m=np.zeros((H,W),np.uint8)
+    for k in range(1,n):
+        x,y,w,h,a=st[k]
+        if a<.00022*H*W and x>0 and y>0 and x+w<W and y+h<H: m[l==k]=1
+    return m
 def encre(f,prof,force=float(os.environ.get("ENCRE","1"))):
     """trait d'encre : le contour, et partout où une forme passe devant une autre"""
     I=cv2.imread(f,cv2.IMREAD_UNCHANGED).astype(np.float32); Z=cv2.imread(prof,cv2.IMREAD_UNCHANGED).astype(np.float32); Z=Z[...,0] if Z.ndim==3 else Z; Z=np.minimum(Z,60.); H,W=Z.shape; k=W/760.
+    t=petits_trous(I[...,3])
+    if t.any(): g=cv2.dilate(t,np.ones((3,3),np.uint8)); I[...,:3]=cv2.inpaint(I[...,:3].astype(np.uint8),g,3,cv2.INPAINT_TELEA); I[...,3][t>0]=255; Z=np.where(t>0,cv2.erode(Z,np.ones((9,9),np.uint8)),Z).astype(np.float32)
     E=np.zeros((H,W),np.float32)
     for ax in (0,1):
         a=np.roll(Z,1,ax); b=np.roll(Z,-1,ax); s=np.maximum(a,b)-Z; c=a+b-2*Z; E=np.maximum(E,np.clip((np.minimum(s,c)-.014)/.022,0,1))      # le bord de la forme de devant
