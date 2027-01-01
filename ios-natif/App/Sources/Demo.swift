@@ -9,7 +9,10 @@ struct Demo {
 
     private static let cleRouverte = "demo-rouverte"
 
-    static func demandee() -> Demo? {
+    /// Lue une seule fois : la relecture ne trouverait plus la marque laissée pour l'app rouverte.
+    static func demandee() -> Demo? { lue }
+
+    private static let lue: Demo? = {
         let arguments = ProcessInfo.processInfo.arguments
         if let i = arguments.firstIndex(of: "-demo"), i + 1 < arguments.count {
             UserDefaults.standard.set(arguments[i + 1] == "notification", forKey: cleRouverte)
@@ -20,7 +23,7 @@ struct Demo {
         guard UserDefaults.standard.bool(forKey: cleRouverte) else { return nil }
         UserDefaults.standard.removeObject(forKey: cleRouverte)
         return Demo(ecran: "notification-rouverte")
-    }
+    }()
 
     /// « notification » : les vraies notifications de l'iPhone et l'heure qui passe, pour le test qui les touche.
     var notifications: Bool { ["notification", "notification-rouverte"].contains(ecran) }
