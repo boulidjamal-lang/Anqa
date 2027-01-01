@@ -410,6 +410,13 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.natif_app_store && needs.coeur-natif.result == 'success' && needs.app-native.result == 'success' }}
     runs-on: ${{ inputs.image == 'xcode-27-envoi' && 'xcode-27' || inputs.image || 'macos-latest' }}
     timeout-minutes: 60
+    # « app:2 » dans ecrans : seulement la seconde app TestFlight (Askēsis natif), pour tester avec un autre compte sur le même
+    # iPhone ; « app:1+2 » : les deux, l'une après l'autre (chaque envoi range les certificats de signature du précédent).
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        identifiant: ${{ fromJSON(contains(inputs.ecrans, 'app:1+2') && '["com.jambou.askesis","com.jambou.askesis.natif"]' || contains(inputs.ecrans, 'app:2') && '["com.jambou.askesis.natif"]' || '["com.jambou.askesis"]') }}
     defaults:
       run:
         working-directory: ios-natif/App
@@ -418,13 +425,12 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-      # « app:2 » dans ecrans : la seconde app TestFlight (Askēsis natif), pour tester avec un autre compte sur le même iPhone.
-      BUNDLE_ID: ${{ contains(inputs.ecrans, 'app:2') && 'com.jambou.askesis.natif' || 'com.jambou.askesis' }}
+      BUNDLE_ID: ${{ matrix.identifiant }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Seconde app TestFlight (Askēsis natif)
-        if: ${{ contains(inputs.ecrans, 'app:2') }}
+        if: ${{ matrix.identifiant == 'com.jambou.askesis.natif' }}
         run: bash scripts/seconde-app.sh
 
       - name: Secrets présents
