@@ -52,7 +52,9 @@ final class BilanInitialTests: XCTestCase {
         modele.aller(3)
         XCTAssertEqual(modele.erreur, "Choisis une réponse pour le sexe.")
         XCTAssertNil(modele.auRepos)
-        modele.genre = "f"; modele.age = "31"; modele.taille = "168"; modele.poids = "61,5"
+        modele.genre = "f"
+        XCTAssertEqual(modele.erreur, "", "le reproche s'efface dès qu'on répond")
+        modele.age = "31"; modele.taille = "168"; modele.poids = "61,5"
         // Au clavier français, « 61,5 » se lit 61,5 ; ce que le corps brûle au repos se dit aussitôt (Mifflin-St Jeor : 1 349).
         XCTAssertEqual(modele.auRepos?.filter(\.isNumber), "1349")
         modele.aller(3)

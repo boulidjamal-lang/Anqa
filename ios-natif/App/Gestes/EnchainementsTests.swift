@@ -1251,6 +1251,24 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertTrue(app.buttons["Commencer"].isHittable)
     }
 
+    /// La première journée guidée : son bouton mène à ce qu'elle propose, la croix la range.
+    func testLaPremiereJourneeGuidee() {
+        ouvrir("premiers-pas", "Ta première journée · 1 sur")
+        photo("premiere-journee")
+        XCTAssertTrue(contenant("sans lui, je ne peux pas te conseiller").exists, "à quoi sert ce qu'elle propose")
+        app.buttons["On y va"].tap()
+        XCTAssertTrue(app.buttons["Terminé"].waitForExistence(timeout: 8), "la fenêtre d'ajout")
+        attendre(1)
+        app.buttons["Terminé"].tap()
+        attendre(1.5)
+        let croix = app.buttons["Ranger la première journée"]
+        XCTAssertTrue(croix.isHittable, "elle attend toujours")
+        croix.tap()
+        attendre(1)
+        XCTAssertFalse(contenant("Ta première journée").exists, "rangée")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Comment marche cet écran'")).firstMatch.isHittable, "l'aide, sous les repas")
+    }
+
     /// « Comment marche cet écran », en bas de Jour et de Séance : la feuille s'ouvre et se referme.
     func testLAideDeChaqueEcran() {
         for (ecran, repere, titre) in [("repas", "Tes repas du jour", "Comment marche Jour"), ("seance", "Mes programmes", "Comment marche Séance"), ("resume", "Où tu en es", "Comment marche Progrès")] {

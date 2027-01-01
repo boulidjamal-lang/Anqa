@@ -23,7 +23,6 @@ struct PageDeLaSerie: View {
     private var sens: String { repos.map { "repos-\($0.ei)-\($0.si)" } ?? "serie-\(scene.exercice?.id ?? -1)-\(scene.serie ?? -1)-\(scene.faite)" }
 
     var body: some View {
-        let astuce = application.astuce(ecran: "seance", partie: "session", presentes: repos == nil && scene.pave != nil ? ["session-series"] : [])
         GeometryReader { g in
             ScrollView {
                 VStack(spacing: 10) {
@@ -49,7 +48,6 @@ struct PageDeLaSerie: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
         }
-        .overlay(alignment: .top) { EmplacementAstuce(affichee: astuce, id: "session-series").padding(.horizontal, 16).padding(.top, 4) }
         .safeAreaInset(edge: .bottom, spacing: 0) { bas }
         .background(Theme.fond.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
@@ -114,6 +112,12 @@ struct PageDeLaSerie: View {
             .padding(.bottom, 12)
             .frame(maxWidth: .infinity)
             .background { SocleDuBas() }
+            // La première série : la bulle d'Hector pointe sur les réglages.
+            .overlay(alignment: .top) {
+                EmplacementAstuce(affichee: application.astuce(ecran: "seance", partie: "session", presentes: repos == nil && scene.pave != nil ? ["session-series"] : []), id: "session-series")
+                    .padding(.horizontal, 16)
+                    .alignmentGuide(.top) { $0[.bottom] - 6 }
+            }
         }
     }
 

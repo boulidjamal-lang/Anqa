@@ -38,6 +38,7 @@ struct CartePremiereJournee: View {
         }
         .padding(16)
         .background(Theme.carte, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.encre.opacity(0.1), lineWidth: 1) }
         .shadow(color: .black.opacity(0.22), radius: 18, y: 6)
         .accessibilityElement(children: .contain)
     }

@@ -13,9 +13,9 @@ CATALOGUE = pathlib.Path(__file__).resolve().parent.parent / "Ressources/Assets.
 # nom : (écran, x, y, largeur, hauteur, largeur affichée au plus)
 IMAGES = {
     "vue-jour": ("repas", 0, 0, 440, 790, 224), "vue-encours": ("encours", 0, 0, 440, 790, 224), "vue-progres": ("progres-route", 0, 0, 440, 790, 224),
-    "guide-anneaux": ("repas", 14, 204, 142, 142, 104), "guide-hector": ("repas", 26, 388, 52, 62, 56), "guide-pas": ("repas", 52, 490, 70, 92, 66),
-    "guide-repas": ("repas", 44, 686, 78, 102, 78), "guide-corps": ("seance", 150, 260, 140, 140, 104), "guide-video": ("encours", 76, 236, 288, 216, 112),
-    "guide-charge": ("encours", 24, 708, 196, 86, 112), "guide-chemin": ("progres-route", 14, 128, 412, 168, 112), "guide-ligne": ("progres-route", 14, 412, 412, 40, 112),
+    "guide-anneaux": ("repas", 16, 214, 142, 142, 104), "guide-hector": ("repas", 26, 388, 56, 66, 56), "guide-pas": ("repas", 58, 494, 62, 90, 62),
+    "guide-repas": ("repas", 44, 684, 78, 102, 78), "guide-corps": ("seance", 155, 486, 126, 176, 84), "guide-video": ("encours", 66, 222, 300, 280, 112),
+    "guide-charge": ("encours", 14, 716, 206, 96, 112), "guide-chemin": ("progres-route", 216, 124, 216, 146, 112), "guide-ligne": ("progres-route", 120, 403, 190, 24, 112),
 }
 total = 0
 for nom, (ecran, x, y, l, h, affichee) in IMAGES.items():

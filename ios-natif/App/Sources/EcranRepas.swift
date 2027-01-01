@@ -305,7 +305,7 @@ struct EcranRepas: View {
         // La première journée, guidée : une seule chose à faire, posée au-dessus de la barre.
         .overlay(alignment: .bottom) {
             if let premiersPas = modele.premiersPas, modele.annulation == nil, modele.estAujourdHui, !(application.salutAffiche && demonstration == nil) {
-                CartePremiereJournee(prochaine: premiersPas.prochaine(heure: Calendar.current.component(.hour, from: application.maintenant)),
+                CartePremiereJournee(prochaine: (demonstration == "premiers-pas" ? premiersPas.vierge : premiersPas).prochaine(heure: Calendar.current.component(.hour, from: application.maintenant)),
                                      faire: { fairePremierPas($0, modele) }, ranger: { withAnimation(.snappy) { modele.masquerPremiersPas() } })
                     .padding(.horizontal, 14)
                     .padding(.bottom, 10)

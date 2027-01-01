@@ -119,14 +119,15 @@ extension Depot {
 public final class ModeleBilanInitial {
     /// 1 : le but ; 2 : toi ; 3 : ton quotidien ; 4 : ce que tu veux suivre ; 5 : « C'est prêt ».
     public private(set) var etape = 1
-    public var genre: String?
-    public var age = ""
-    public var taille = ""
-    public var poids = ""
-    public var pas: Int?
-    public var objectif: String?
+    /// Une réponse donnée ou changée : le reproche d'avant s'efface.
+    public var genre: String? { didSet { erreur = "" } }
+    public var age = "" { didSet { erreur = "" } }
+    public var taille = "" { didSet { erreur = "" } }
+    public var poids = "" { didSet { erreur = "" } }
+    public var pas: Int? { didSet { erreur = "" } }
+    public var objectif: String? { didSet { erreur = "" } }
     /// Ce que la personne veut suivre : la première journée ne parle que de ça.
-    public var interets: Set<String> = Set(BilanInitial.interets)
+    public var interets: Set<String> = Set(BilanInitial.interets) { didSet { erreur = "" } }
     public private(set) var erreur = ""
     public private(set) var apercu: BilanInitial.Apercu?
     @ObservationIgnored private let application: Application

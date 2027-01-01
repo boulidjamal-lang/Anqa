@@ -183,10 +183,12 @@ struct FeuilleBilanInitial: View {
                     .focused($champ, equals: id)
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.encre)
+                    .fixedSize()
                     .accessibilityLabel("\(titre), en \(unite)")
                 Text(unite).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.gris)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .carteOlive(18, fond: Theme.champ)

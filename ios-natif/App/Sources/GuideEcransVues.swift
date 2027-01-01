@@ -25,7 +25,7 @@ struct GuideEcran: Identifiable {
     ])
     static let seance = GuideEcran(id: "seance", nom: "Séance", but: "Savoir quoi faire à la salle aujourd'hui.", points: [
         .init(titre: "Ta semaine", texte: "Ton corps se colore avec tes séries des 7 derniers jours. Vert : le bon volume.", image: "guide-corps"),
-        .init(titre: "Ta séance du jour", texte: "Celle de ton programme qui tombe aujourd'hui. « Commencer » et c'est parti."),
+        .init(titre: "Ta séance du jour", texte: "Celle de ton programme qui tombe aujourd'hui. Touche « C'est parti ! »."),
         .init(titre: "Tes programmes", texte: "Touche-en un pour le voir ou le changer. « Nouveau programme » est juste dessous."),
         .init(titre: "Tes jours de séance", texte: "Dans les réglages, en haut à droite, avec le repos et les charges."),
     ])

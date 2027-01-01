@@ -50,6 +50,9 @@ public struct PremiersPas: Equatable, Sendable {
         return Prochaine(cle: liste[k].cle, rang: k + 1, total: liste.count, titre: textes.0, pourquoi: textes.1, bouton: textes.2)
     }
 
+    /// Comme au tout premier jour (les captures : le compte de démonstration a déjà tout fait).
+    public var vierge: PremiersPas { PremiersPas(etapes: etapes.map { Etape(cle: $0.cle, titre: $0.titre, sous: $0.sous, fait: $0.cle == "profil") }) }
+
     /// Sur l'iPhone, Apple Santé donne les pas : l'étape la relie, au lieu de faire recopier un nombre. Faite dès qu'elle est reliée,
     /// ou des pas notés à la main.
     func avecSante(reliee: Bool) -> PremiersPas {

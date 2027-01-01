@@ -31,6 +31,7 @@ struct BulleHector: View {
         }
         .padding(14)
         .background(Theme.carte, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.encre.opacity(0.1), lineWidth: 1) }
         .overlay(alignment: .bottom) {
             PointeAstuce(ferme: true).fill(Theme.carte).frame(width: 20, height: 10).offset(y: 9).accessibilityHidden(true)
         }
