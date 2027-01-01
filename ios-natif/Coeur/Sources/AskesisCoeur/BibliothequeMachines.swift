@@ -74,7 +74,7 @@ m-hack-squat-guide	Hack squat à la machine guidée	Selectorized Hack Squat	quad
 m-power-runner-guide	Poussée de sprint à la machine guidée	Selectorized Power Runner	quadriceps	fessiers,ischios,mollets	machine		Buste contre l'appui, mains sur les poignées, un pied sur la pédale.	Poussez la jambe vers l'arrière comme pour un sprint.	Revenez avec contrôle, puis changez de jambe.
 m-leg-curl-genoux-guide	Curl des ischio-jambiers à genoux à la machine guidée	Selectorized Kneeling Leg Curl	ischios	mollets	machine		Genoux sur les coussins, avant-bras sur l'appui, chevilles sous le rouleau.	Ramenez le talon vers les fessiers.	Redescendez lentement.
 m-hip-thrust-debout-guide	Hip thrust debout à la machine guidée	Selectorized Standing Hip Thrust	fessiers	ischios,quadriceps	machine		Debout, rouleau contre les hanches, pieds à plat, hanches en arrière.	Poussez les hanches vers l'avant jusqu'à vous redresser.	Serrez les fessiers, puis revenez lentement.
-m-ecarte-assis-disques	Écarté assis à la machine à disques	Plate-Loaded Pec Fly	pectoraux	epaules	machine		Assis face au dossier, saisissez les poignées bras ouverts, coudes légèrement fléchis.	Rapprochez les mains devant la poitrine.	Rouvrez les bras lentement.
+m-ecarte-assis-disques	Écarté assis à la machine à disques	Plate-Loaded Pec Fly	pectoraux	epaules	machine		Assis, dos calé contre le dossier, saisissez les poignées bras ouverts, coudes légèrement fléchis.	Rapprochez les mains devant la poitrine.	Rouvrez les bras lentement.
 m-ecarte-allonge-disques	Écarté allongé à la machine à disques	Plate-Loaded Horizontal Fly	pectoraux	epaules	machine		Allongé sur le banc, bras ouverts contre les coussins.	Rapprochez les bras au-dessus de la poitrine.	Rouvrez les bras lentement.
 m-rowing-circulaire-disques	Rowing circulaire à la machine à disques	Plate-Loaded Circular Row	dos	biceps,avant_bras,epaules	machine		Assis, poitrine contre le support, saisissez les poignées bras tendus.	Tirez les coudes vers l'arrière : les mains suivent un arc de cercle.	Revenez lentement par le même chemin.
 m-elevation-laterale-assise-disques	Élévation latérale assise à la machine à disques	Plate-Loaded Seated Lateral Raise	epaules		machine		Assis, bras contre les coussins, coudes fléchis.	Écartez les coudes sur les côtés jusqu'à hauteur d'épaules.	Redescendez lentement.
@@ -103,9 +103,7 @@ m-extension-hanche-45	Extension de hanche à 45° à la machine à disques	Plate
 
     /// Encore la photo du fabricant : elle ne sort pas dans une version publique (comme `VideosSW.actif`).
     static let enPhoto = Set(#"""
-        m-rowing-guide
         m-presse-cuisses-guidee
-        m-abduction-debout-guidee
         m-hip-thrust-guide
         m-developpe-incline-guide
         m-developpe-decline-guide
@@ -118,7 +116,6 @@ m-extension-hanche-45	Extension de hanche à 45° à la machine à disques	Plate
         m-cou-guide-avant
         m-cou-guide-arriere
         m-cou-guide-cote
-        m-elevation-laterale-debout-guidee
         m-curl-un-bras-guide
         m-triceps-tete-guide
         m-presse-45-guidee
@@ -131,7 +128,6 @@ m-extension-hanche-45	Extension de hanche à 45° à la machine à disques	Plate
         m-rowing-circulaire-disques
         m-elevation-laterale-assise-disques
         m-arriere-epaules-disques
-        m-curl-disques
         m-triceps-disques
         m-triceps-tete-disques
         m-presse-triceps-disques
