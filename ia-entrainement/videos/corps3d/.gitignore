@@ -2,3 +2,7 @@ films/
 gestes/
 actif*.png
 *.blend1
+revue/
+fibres.npz
+forme/
+textures.npz

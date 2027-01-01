@@ -54,7 +54,7 @@ with mp.get_context("fork").Pool(4) as bassin:
         sel, s, U, W, Wn = R
         if noms[i].startswith("peint"):      # sourcils, lèvres : une couleur, pas un muscle
             q = peint.setdefault(noms[i], np.full(N, 9., np.float32)); q[sel] = np.minimum(q[sel], s); continue
-        meme = lab[sel] == i; mieux = s < s1[sel]; k = sel[mieux & ~meme]; s2[k] = s1[k]; lab2[k] = lab[k]; k = sel[mieux]; s1[k] = s[mieux]; lab[k] = i; fib[k] = U[mieux]; lon[k] = W[mieux]; bout[k] = Wn[mieux]
+        meme = lab[sel] == i; mieux = s < s1[sel]; k = sel[mieux & ~meme]; s2[k] = s1[k]; lab2[k] = lab[k]; k = sel[mieux]; s1[k] = s[mieux]; lab[k] = i; fib[k] = U[mieux]; lon[k] = W[mieux]; bout[k] = np.interp(Wn[mieux], [0, .93, 1], [.5, .87, 1]) if MU.charnu(noms[i]) else Wn[mieux]
         k = ~mieux & ~meme & (s < s2[sel]); s2[sel[k]] = s[k]; lab2[sel[k]] = i
 dit("muscles", len(noms))
 # un bord libre déborde de PL ; entre deux muscles voisins le vide se comble, jusqu'à PG de chaque côté

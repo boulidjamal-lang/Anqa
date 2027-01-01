@@ -15,19 +15,22 @@ Une machine se modèle d'après une vraie photo (`../machines-salles.md`), sans 
 
 - `rig3d.py` : la pose exacte (jambes et bras par calcul inverse, doigts refermés sur le diamètre de la prise, pouce). `bras` : la main est donnée ; `bras_dir` : les directions du bras et de l'avant-bras sont données.
 - `mat3d.py` : tubes, disques, coussins, tôles. `salle3d.py` : colonne à pile. `kit3d.py` : tour à poulie réglable, corde, étrier, haltères, bancs, cage.
-- `peau3d.py` : la peau, après les os. Bras levé, l'os seul écarte le dos comme une aile ; la peau se retend donc entre le flanc et le bras (rien sous 55°, tout à 125°), puis reprend son relief. L'objet « Peau » est le seul que l'on rend.
+- `peau3d.py` : la peau, après les os. La rotation d'un os sur lui-même se répartit le long du segment (le deltoïde reste à l'épaule), un muscle qui se raccourcit s'épaissit et un muscle étiré s'amincit, le relief vient en dernier. L'objet « Peau » est le seul que l'on rend.
+- `epaule3d.py` : l'épaule élastique. Chaque muscle reste accroché où il l'est vraiment : le dentelé, les obliques et le bas des pectoraux aux côtes, le sous-épineux et les ronds à l'omoplate (qui pivote d'un tiers de la montée du bras), les tendons à l'humérus. Entre ces attaches la chair garde sa forme. Un nouveau muscle du tronc s'y déclare avec son attache, sinon il s'étire avec le bras.
 - `rendu3d.py` : la scène, l'écorché (couleurs, fibres, muscles qui travaillent), les lampes, la caméra, le trait d'encre. Le trait se tire de la profondeur de l'image : le contour, et partout où une forme passe devant une autre.
-- `corps3d.blend`, `carte.png`, `lab.png`, `bout.png`, `peint.png`, `cote.png`, `noms.txt` : le corps prêt à l'emploi.
+- `corps3d.blend`, `carte.png`, `lab.png`, `bout.png`, `peint.png`, `cote.png`, `noms.txt`, `grossier.npz`, `vlab.npy` : le corps prêt à l'emploi.
 
 ## Refaire le corps
 
 Dans l'ordre (3 minutes en tout) :
 
 1. `corps3d.py` (MPFB2, corps MakeHuman CC0), puis `ecorche.py` : la peau fine sur laquelle les muscles se posent.
-2. `muscles3d.py` : 56 muscles et 11 tendons, chacun décrit par quelques fibres. `couture` dit si le sillon entre deux muscles est franc ou léger (deux chefs du même muscle), `famille` et `masse` ce qui forme une seule bosse.
+2. `muscles3d.py` : les muscles et les tendons, chacun décrit par quelques fibres. `couture` dit si le sillon entre deux muscles est franc ou léger (deux chefs du même muscle), `famille` et `masse` ce qui forme une seule bosse.
 3. `textures.py` : pour chaque point de la peau (4 096 × 4 096), son muscle, la distance au bord, le sens des fibres. Une nappe qui se replie n'enferme que ce qui la touche ; les petits trous entre trois muscles se comblent.
-4. `corps3d.py carrure`, puis `carrure.py` : la même peau, plus athlétique (épaules, dos en V, taille). Mêmes points, même dépliage : la carte des muscles reste bonne.
-5. `corps_final.py` : chaque muscle est gonflé comme une toile tendue sur son contour ; la bouche est fermée. `GONFLE` règle la force du relief.
+4. `corps3d.py carrure`, puis `carrure.py` : la même peau aux proportions voulues. Mêmes points, même dépliage : la carte des muscles reste bonne. Les largeurs (épaules, côtes, taille) ont été mesurées sur une vidéo de référence, rapportées à la taille : épaules 27 % bras le long du corps, tronc 22 % sous les bras écartés, taille 15 %.
+5. `corps_final.py` : chaque muscle est gonflé comme une toile tendue sur son contour ; la bouche est fermée, le mamelon effacé. Le relief est gardé à part (`relief_mm`), la peau est enregistrée sans lui. `GONFLE` règle sa force.
+
+`python revue.py nom,nom… 15` : le corps sur toute l'amplitude de chaque articulation (17 mouvements, deux angles), puis `film_revue.py sortie.mp4` pour la vidéo et `bilan_revue.py` pour les muscles qui s'étirent ou grossissent trop. À regarder après tout changement du corps.
 
 `python exo3d.py mesure nom,nom…` puis `python controle.py nom nom…` : les 32 poses sans image, en quelques secondes. Rien ne doit être signalé (mains et pieds sur leur prise, poignets, sauts). À refaire après tout changement du corps.
 

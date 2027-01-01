@@ -7,6 +7,7 @@ def rep(a,h):
 def R4(m,p): r=m.to_4x4(); r.translation=p; return r
 def rotx(a): return Matrix.Rotation(a,3,"X")
 DOIGTS={2:"metacarpal1",3:"metacarpal2",4:"metacarpal3",5:"metacarpal4"}
+K1,K2=.12,.55
 class Rig:
     def __init__(s,arm):
         s.a=arm; s.B=arm.data.bones; s.rest={b.name:b.matrix_local.copy() for b in s.B}; s.par={b.name:(b.parent.name if b.parent else None) for b in s.B}
@@ -50,12 +51,17 @@ class Rig:
         a0=t["lowerleg01."+c]-t["upperleg01."+c]; f0=t["foot."+c]-t["lowerleg01."+c]; x0=V((1,0,0))
         K,C,e=s._coude(A,V(cheville),a0.length,f0.length,genou); a1=K-A; f1=C-K; h1=a1.cross(f1)
         if h1.length<1e-5 or h1.dot(s.lat)<0: h1=s.lat
-        s.met("upperleg01."+c,rep(a1,h1)@rep(a0,x0).inverted()); s.suit("upperleg02."+c)
+        s._reparti("upperleg",c,rep(a1,h1)@rep(a0,x0).inverted(),a0,a1)
         s.met("lowerleg01."+c,rep(f1,h1)@rep(f0,x0).inverted()); s.suit("lowerleg02."+c)
         s.met("foot."+c,Rpied); return K,C,e
     def main0(s,c):
         t=s.t; i=t["finger2-1."+c]; o=t["finger5-1."+c]; m=(t["finger3-1."+c]+t["finger4-1."+c])/2; w=t["wrist."+c]; l=(o-i).normalized(); d=m-w; d=(d-l*d.dot(l)).normalized(); n=(l.cross(d) if c=="L" else d.cross(l)).normalized()
         return w,(i+o)/2,d,l,n
+    def _reparti(s,seg,c,R,a0,a1):
+        """le muscle reste accroché en haut : l'os du haut suit la direction, sa rotation sur lui-même se fait surtout vers le bas du segment"""
+        n1,n2=seg+"01."+c,seg+"02."+c; P=s.porte(n1).to_3x3()@s.rest[n1].to_3x3().inverted(); ap=(P@a0).normalized(); u=V(a1).normalized(); Rs=ap.rotation_difference(u).to_matrix()@P
+        q=(R@Rs.inverted()).to_quaternion(); t=2*math.atan2(V((q.x,q.y,q.z)).dot(u),q.w); t=(t+math.pi)%(2*math.pi)-math.pi; s.tw=getattr(s,"tw",{}); s.tw[seg+"."+c]=t
+        s.met(n1,Matrix.Rotation(t*K1,3,u)@Rs); s.met(n2,Matrix.Rotation(t*K2,3,u)@Rs)
     def bras(s,c,centre,axe,vers,coude,r=.016,recul=.013,paume=.017,torsion=.6,libre=False):
         """centre = milieu de la prise sur l'axe du tube ; axe = direction index->auriculaire ; vers = direction poignet->doigts"""
         w,k,d0,l0,n0=s.main0(c); l1=V(axe).normalized(); d1=V(vers); d1=(d1-l1*d1.dot(l1)).normalized(); n1=l1.cross(d1) if c=="L" else d1.cross(l1)
@@ -64,7 +70,7 @@ class Rig:
         A=s.porte("upperarm01."+c).translation; t=s.t; a0=t["lowerarm01."+c]-t["upperarm01."+c]; f0=t["wrist."+c]-t["lowerarm01."+c]; h0=a0.cross(f0)
         E,C,e=s._coude(A,W,a0.length,f0.length,coude); a1=E-A; f1=C-E; h1=a1.cross(f1)
         if h1.length<1e-4: h1=a1.cross(V(coude))
-        s.met("upperarm01."+c,rep(a1,h1)@rep(a0,h0).inverted()); s.suit("upperarm02."+c)
+        s._reparti("upperarm",c,rep(a1,h1)@rep(a0,h0).inverted(),a0,a1)
         Rf=rep(f1,h1)@rep(f0,h0).inverted(); s.met("lowerarm01."+c,Rf)
         # torsion de l'avant-bras vers la main
         u=f1.normalized(); q=(Rm@Rf.inverted()).to_quaternion(); tw=2*math.atan2(V((q.x,q.y,q.z)).dot(u),q.w); tw=(tw+math.pi)%(2*math.pi)-math.pi

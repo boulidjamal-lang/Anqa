@@ -18,7 +18,7 @@ def humain(sexe=1.0,muscle=1.0,poids=.42,cibles=CIBLES,rig="default"):
     a=HumanService.add_builtin_rig(b,rig) if rig else None
     return b,a
 # --- carrure : ce qui s'ajoute une fois la carte des muscles faite (mêmes points, même dépliage)
-CARRURE={"torso-vshape-incr":.85,"hip-scale-horiz-decr":.35,"measure-waist-circ-decr":.12,"measure-shoulder-dist-incr":.10,"neck-scale-horiz-incr":.35,"neck-scale-depth-incr":.25,"buttocks-volume-incr":.15,"torso-muscle-pectoral-incr":.9,"l-upperarm-shoulder-muscle-incr":1.0,"r-upperarm-shoulder-muscle-incr":1.0,"l-upperarm-muscle-incr":.95,"r-upperarm-muscle-incr":.95}
+CARRURE={"torso-muscle-dorsi-incr":.45,"torso-vshape-incr":.0,"torso-vshape-decr":.50,"torso-muscle-pectoral-incr":.45,"torso-scale-depth-decr":.25,"measure-underbust-circ-incr":.35,"hip-scale-horiz-decr":.45,"measure-shoulder-dist-decr":1.0,"neck-scale-horiz-incr":.35,"neck-scale-depth-incr":.25,"buttocks-volume-incr":.15,"l-upperarm-shoulder-muscle-incr":1.0,"r-upperarm-shoulder-muscle-incr":1.0,"l-upperarm-muscle-incr":.95,"r-upperarm-muscle-incr":.95}
 if __name__=="__main__":
     import sys
     for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)

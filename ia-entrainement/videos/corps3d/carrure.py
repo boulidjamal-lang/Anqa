@@ -23,8 +23,10 @@ def subdivise(o,n):
     for m in list(o.modifiers): o.modifiers.remove(m)
     s=o.modifiers.new("s","SUBSURF"); s.levels=s.render_levels=n; s.subdivision_type="CATMULL_CLARK"; bpy.ops.object.modifier_apply(modifier="s")
     m=o.modifiers.new("Armature","ARMATURE"); m.object=arm; m.use_deform_preserve_volume=True
+c.data.calc_loop_triangles(); T0=np.array([t.vertices[:] for t in c.data.loop_triangles],np.int32); n0=len(c.data.vertices); C0=np.array([v.co[:] for v in c.data.vertices])
 NIV=int(os.environ.get("NIV","2")); subdivise(c,NIV); subdivise(y,1); me=c.data; n=len(me.vertices); dit("fin",n)
 co=np.empty(n*3,np.float32); me.vertices.foreach_get("co",co); co=co.reshape(-1,3).astype(float); no=np.empty(n*3,np.float32); me.vertices.foreach_get("normal",no); no=no.reshape(-1,3).astype(float)
+dit("ordre des points gardé", float(np.linalg.norm(co[:n0]-C0,axis=1).max().round(4))); np.savez_compressed("grossier.npz",tri=T0,n0=n0,c0=np.load("ecorche.npz",allow_pickle=True)["co"][:n0].astype(np.float32))      # c0 : les mêmes points sur le corps qui porte la carte des muscles
 for p in me.polygons: p.use_smooth=True
 for p in y.data.polygons: p.use_smooth=True
 bpy.data.objects.remove(b,do_unlink=True); np.savez_compressed("forme/ecorche.npz",co=co); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("forme/ecorche.blend"),compress=True); dit("enregistré"); os._exit(0)

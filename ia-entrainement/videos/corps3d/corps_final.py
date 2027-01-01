@@ -17,6 +17,9 @@ ed=np.empty(len(me.edges)*2,np.int32); me.edges.foreach_get("vertices",ed); ed=e
 def lisse(v,k,a=.5):
     for _ in range(k): v=(1-a)*v+a*((A@v)/(deg if v.ndim==1 else deg[:,None]))
     return v
+# le mamelon s'efface : la surface lisse qui l'entoure (un paraboloïde) prend sa place
+for g_ in (1,-1):
+    d_=np.linalg.norm((base*[g_,0,1]-[.0984,0,1.3231]),axis=1); dv_=base[:,1]<-.05; i_=np.nonzero(dv_&(d_<.017))[0]; a_=np.nonzero(dv_&(d_>.015)&(d_<.034))[0]; m_=co[i_].mean(0); f_=lambda P:(lambda x,z:np.stack([x*0+1,x,z,x*x,x*z,z*z],1))(P[:,0]-m_[0],P[:,2]-m_[2]); k_=np.linalg.lstsq(f_(co[a_]),co[a_,1],rcond=None)[0]; w_=np.clip((.017-d_[i_])/.006,0,1); co[i_,1]+=(f_(co[i_])@k_-co[i_,1])*w_*w_*(3-2*w_)
 # --- membrane : pour chaque muscle, la hauteur d'une toile tendue sur son contour et gonflée ; racine : section en demi-cercle
 me.calc_loop_triangles(); nt=len(me.loop_triangles); tr=np.empty(nt*3,np.int32); me.loop_triangles.foreach_get("vertices",tr); tr=tr.reshape(-1,3); P=co[tr]
 I=[];J=[];W=[]; aire=np.zeros(n); S=np.linalg.norm(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]),axis=1); [np.add.at(aire,tr[:,k],S/6) for k in range(3)]
@@ -27,7 +30,7 @@ dg=np.asarray(C.sum(1)).ravel(); r_,c_=C.nonzero(); cv=np.asarray(C[r_,c_]).rave
 def membrane(L_):
     """hauteur de la toile, et sa hauteur rapportée au plus épais"""
     cl=np.where(L_>=0,L_*2+cote,-1); garde=(cl[r_]==cl[c_])&(cl[r_]>=0); D=coo_matrix((cv[garde],(r_[garde],c_[garde])),shape=(n,n)).tocsr(); k=np.nonzero(L_>=0)[0]; M=(diags(dg)-D)[k][:,k]; x,info=cg(M,aire[k],rtol=1e-5,maxiter=4000,M=diags(1/M.diagonal())); h=np.zeros(n); h[k]=np.sqrt(np.clip(2*x,0,None)); g=np.zeros(L_.max()+2); np.maximum.at(g,L_[k],h[k]); return h,np.where(L_>=0,h/np.maximum(g[L_],1e-6),0.)
-IM=[MU.masse(k) for k in noms]; IM=np.array([IM.index(k) for k in IM]+[-1]); h,rel=membrane(np.where((Lv>=0)&(dans|(Cv<.03)),IM[Lv],-1)); fam=[MU.famille(k) for k in noms]; nf=sorted(set(fam)); IF=np.array([nf.index(k) for k in fam]+[-1]); hf,relf=membrane(np.where((Lv>=0)&(dans|(Cv<.95)),IF[Lv],-1)); dit("membranes","hauteur max",(h.max()*1000).round(1),"mm")
+IM=[MU.masse(k) for k in noms]; IM=np.array([IM.index(k) for k in IM]+[-1]); np.save("vlab.npy",Lv.astype(np.int16)); h,rel=membrane(np.where((Lv>=0)&(dans|(Cv<.03)),IM[Lv],-1)); fam=[MU.famille(k) for k in noms]; nf=sorted(set(fam)); IF=np.array([nf.index(k) for k in fam]+[-1]); hf,relf=membrane(np.where((Lv>=0)&(dans|(Cv<.95)),IF[Lv],-1)); dit("membranes","hauteur max",(h.max()*1000).round(1),"mm")
 G=float(os.environ.get("GONFLE","1.45")); ep=H[Lv]*.001*(Lv>=0); pente=1-np.exp(-h/.0085); pentef=1-np.exp(-hf/.0095)
 dep=G*ep*(.40*pente*(.30+.70*Ev)+.26*pentef*(.45+.55*Ev)+.42*rel**1.2+.50*relf**1.2)
 sill=-.0020*np.exp(-(Bv/.0032)**2)*(np.abs(Bv)<.012)*np.clip(H[Lv]/4,.10,1)*np.clip(Cv*1.15,0,1); dep=lisse(dep+sill,1); new=co+no*dep[:,None]
@@ -37,7 +40,7 @@ for q,i in enumerate(b_):
     r=[bvh.ray_cast(V((co[i,0],-1.,z_)),V((0,1,0)))[0] for z_ in (1.6275,1.6110)]; l_=bvh.ray_cast(V((co[i,0],-1.,co[i,2])),V((0,1,0)))[0]; av_[q]=max([k[1] for k in r]+([l_[1]] if l_ and l_[1]<-.10 else [])) if all(r) else 9.
 f_=(new[b_,1]-av_>.0035)&(av_<0); new[b_[f_],1]=av_[f_]+.0035; dit("bouche",int(f_.sum()))
 at_=me.attributes.get("relief_mm") or me.attributes.new("relief_mm","FLOAT","POINT"); at_.data.foreach_set("value",(dep*1000).astype(np.float32))
-me.vertices.foreach_set("co",new.astype(np.float32).ravel()); me.update(); dit("relief","moyen",(dep[dans].mean()*1000).round(1),"max",(dep.max()*1000).round(1),"mm")
+np.save("base.npy",(new-no*dep[:,None]).astype(np.float32)); me.vertices.foreach_set("co",(new-no*dep[:,None]).astype(np.float32).ravel()); me.update(); dit("relief","moyen",(dep[dans].mean()*1000).round(1),"max",(dep.max()*1000).round(1),"mm")
 # --- volume et étiquette dessinés dans le dépliage
 tl=np.empty(nt*3,np.int32); me.loop_triangles.foreach_get("loops",tl); tl=tl.reshape(-1,3); T2=2048; vol=np.zeros((T2,T2),np.float32); pl=np.clip(np.clip(h/.018,0,1)**.8*.38+rel*.30+relf*.32,0,1)
 Q=uv[tl]*T2-.5; lo=np.floor(Q.min(1)).astype(int); w=(np.ceil(Q.max(1)).astype(int)-lo+1).max(1); X=pl[lv[tl]]; ar=(Q[:,1,0]-Q[:,0,0])*(Q[:,2,1]-Q[:,0,1])-(Q[:,1,1]-Q[:,0,1])*(Q[:,2,0]-Q[:,0,0]); ok=np.abs(ar)>1e-9
