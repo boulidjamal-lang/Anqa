@@ -105,15 +105,10 @@ m-extension-hanche-45	Extension de hanche à 45° à la machine à disques	Plate
     static let enPhoto = Set(#"""
         m-presse-cuisses-guidee
         m-hip-thrust-guide
-        m-developpe-incline-guide
-        m-developpe-decline-guide
-        m-developpe-couche-guide
         m-ecarte-debout-guide
-        m-tirage-circulaire-guide
         m-tirage-haut-guide
         m-rowing-circulaire-guide
         m-pull-over-guide
-        m-cou-guide-avant
         m-cou-guide-arriere
         m-cou-guide-cote
         m-curl-un-bras-guide
@@ -121,16 +116,12 @@ m-extension-hanche-45	Extension de hanche à 45° à la machine à disques	Plate
         m-presse-45-guidee
         m-hack-squat-guide
         m-power-runner-guide
-        m-leg-curl-genoux-guide
-        m-hip-thrust-debout-guide
         m-ecarte-assis-disques
         m-ecarte-allonge-disques
         m-rowing-circulaire-disques
         m-elevation-laterale-assise-disques
         m-arriere-epaules-disques
-        m-triceps-disques
         m-triceps-tete-disques
-        m-presse-triceps-disques
         m-leg-curl-assis-disques
         m-leg-curl-allonge-disques
         m-leg-curl-debout-disques
