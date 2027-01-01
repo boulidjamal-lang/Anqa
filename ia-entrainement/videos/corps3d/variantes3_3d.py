@@ -94,7 +94,7 @@ class TricepsTete_(Assis):
         m=mm(); no,ca,ch=m["no"],m["ca"],m["ch"]; E=s.E; dossier((0,.105,.505),D(6),tete=False,m=m); siege(-.045,.470,-.10,m); tube_([(0,.265,.05),(0,.265,.60),(0,.285,1.02)],.066,.085,m,n=10); chassis(m,(.265,),w=s.XM+.05,axe=False); tube_([(0,.265,.058),(0,-.50,.058)],.066,.085,m,n=5,bouts=ca); M.tube("patte",(0,.25,.62),(0,.19,.62),.05,.05,no)
         for g in (1,-1): tube_([(g*s.XM,.265,.055),(g*s.XM,.245,.60),(g*s.XM,.13,1.05),(g*s.XM,E.y,E.z+.03)],.052,.075,m,n=50); M.rond("arbre",(g*(s.XL-.030),E.y,E.z),(g*(s.XM+.045),E.y,E.z),.024,ch,n=34)
         carre((-s.XM,.25,.48),(s.XM,.25,.48),.055,.070,m,haut=(0,0,1)); L=s.L=vide("levier",loc=E); x=s.XL
-        for g in (1,-1): M.rond("moyeu",(g*(x-.028),0,0),(g*(x+.030),0,0),.046,no,L,n=44); M.balaye("bras",[(g*x,0,0),(g*x,0,-.18),(g*x,0,-s.RB+.05),(g*(x-.045),0,-s.RB),(g*(x-.10),0,-s.RB)],.036,.036,no,L,n=60,ns=26); M.poignee("prise",(g*.030,0,-s.RB),(g*.185,0,-s.RB),.0175,ca,L,12); corne((g*(x+.022),0,-.245),(g,0,0),m,L,n=1,ray=.135,L=.12)
+        for g in (1,-1): M.rond("moyeu",(g*(x-.028),0,0),(g*(x+.030),0,0),.046,no,L,n=44); M.balaye("bras",[(g*x,0,0),(g*x,0,-.18),(g*x,0,-s.RB+.05),(g*(x-.045),0,-s.RB),(g*(x-.10),0,-s.RB)],.036,.036,no,L,haut=(0,1,0),n=60,ns=26); M.poignee("prise",(g*.030,0,-s.RB),(g*.185,0,-s.RB),.0175,ca,L,12); corne((g*(x+.022),0,-.245),(g,0,0),m,L,n=1,ray=.135,L=.12)
         M.rond("barre",(-x+.09,0,-s.RB),(x-.09,0,-s.RB),.0160,ch,L,n=30)
     def corps(s,q):
         m=lambda a,b:mel(a,b,q); a=m(*s.F); d=s.assis((0,.0,.562),-6,dos=(0,0,-1,-1,0),cou=7,tete=6); s.epaules(m(6,4),m(34,38)); e=dire(a)

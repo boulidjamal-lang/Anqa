@@ -118,7 +118,7 @@ class KickbackDisques(Corps):
         for y,w in ((yb,.34),(.74,.36)): tube_([(-w,y,.055),(0,y,.055),(w,y,.055)],.062,.085,m,haut=(0,0,1),n=6,bouts=ca); [patin(g*(w-.05),y,m) for g in (1,-1)]
         strie((-.155,.02,.050),.24,.56,.022,m); x=s.XC; h=s.H0; tube_([(x+.085,-.18,.055),(x+.085,-.10,.50),(x+.085,h.y,h.z+.035)],.055,.078,m,n=10); tube_([(0,-.18,.055),(x+.085,-.18,.055)],.06,.08,m,haut=(0,0,1),n=3,bouts=ca)
         L=s.L=vide("levier",loc=(0,h.y,h.z)); M.rond("arbre",(x-.05,h.y,h.z),(x+.13,h.y,h.z),.025,ch,n=34); M.rond("moyeu",(x-.033,0,0),(x+.030,0,0),.048,no,L,n=44)
-        an,a=s.chev(0); R0=rx(D(s.AC[0])).inverted() if 0 else rx(D(s.AC[0])); loc_=R0@(an-V((0,h.y,h.z))); s.l0=loc_; z=loc_.z; y=loc_.y; n2=(R0@rx(-D(s.pl(0))))@Z; c=V((.100,y,z))-n2*.077+(R0@rx(-D(s.pl(0))))@V((0,-.055,0)); M.balaye("bras",[(x,0,0),(x,y*.4,z*.45),(x,y+.02,z*.80),(x-.02,y+.05,z-.05),(x-.10,y+.05,z-.115)],.046,.060,no,L,n=70,ns=26,r=.014); strie(c,.170,.310,.022,m,R=R0@rx(-D(s.pl(0))),parent=L); corne((x+.030,y*.28,z*.45),(1,0,0),m,L,n=2,ray=.150,L=.16)
+        an,a=s.chev(0); R0=rx(D(s.AC[0])).inverted() if 0 else rx(D(s.AC[0])); loc_=R0@(an-V((0,h.y,h.z))); s.l0=loc_; z=loc_.z; y=loc_.y; n2=(R0@rx(-D(s.pl(0))))@Z; c=V((.100,y,z))-n2*.077+(R0@rx(-D(s.pl(0))))@V((0,-.055,0)); M.balaye("bras",[(x,0,0),(x,y*.4,z*.45),(x,y+.02,z*.80),(x-.02,y+.05,z-.05),(x-.10,y+.05,z-.115)],.046,.060,no,L,haut=(1,0,0),n=70,ns=26,r=.014); strie(c,.170,.310,.022,m,R=R0@rx(-D(s.pl(0))),parent=L); corne((x+.030,y*.28,z*.45),(1,0,0),m,L,n=2,ray=.150,L=.16)
     def pl(s,q): return mel(s.AC[0]-s.GE[0],s.AC[0]-s.GE[0],q)+4
     def chev(s,q):
         """cheville : portée par le levier, à distance fixe de la hanche"""

@@ -142,7 +142,7 @@ class PullOverGuide(Assis):
         bati([(-.88,.12,.275),(-.45,.20,.275),(0,.235,.275)],.050,.088,m); bati([(-.88,.12,1.10),(-.62,.10,1.08),(-.47,.072,1.035)],.050,.07,m); came(m,(-.545,s.P.y,s.P.z),(-.515,s.P.y,s.P.z),.13); tube_([(-.42,.235,.055),(0,.235,.055),(.42,.235,.055)],.062,.085,m,haut=(0,0,1),n=6,bouts=ca); tube_([(0,.235,.058),(0,-.48,.058)],.066,.085,m,n=5,bouts=ca)
         L=s.L=vide("bras",loc=s.P); x=.405      # dessiné vers le bas (0 deg) : e = vers le bas, le coussin est du côté -n (le sens du mouvement)
         for g in (1,-1):
-            M.rond("moyeu",(g*(x-.028),0,0),(g*.445,0,0),.046,no,L,n=44); M.balaye("bras",[(g*x,0,0),(g*x,0,-.25),(g*x,0,-s.RB+.06),(g*(x-.05),0,-s.RB),(g*(x-.12),0,-s.RB)],.038,.038,no,L,n=70,ns=26)
+            M.rond("moyeu",(g*(x-.028),0,0),(g*.445,0,0),.046,no,L,n=44); M.balaye("bras",[(g*x,0,0),(g*x,0,-.25),(g*x,0,-s.RB+.06),(g*(x-.05),0,-s.RB),(g*(x-.12),0,-s.RB)],.038,.038,no,L,haut=(0,1,0),n=70,ns=26)
             planche("coude",(g*.300,.152,-.262),.150,.190,.055,plan_de(Z,(0,-1,0)),m,L,rayon=.045); M.tube("porte",(g*x,.0,-.262),(g*x,.190,-.262),.034,.045,no,L); M.tube("porte",(g*(x+.015),.192,-.262),(g*.26,.192,-.262),.045,.030,no,L,haut=(0,0,1))
         M.rond("barre",(-x+.10,0,-s.RB),(x-.10,0,-s.RB),.0165,ch,L,n=30); [M.poignee("prise",(g*.090,0,-s.RB),(g*.235,0,-s.RB),.0175,ca,L,12) for g in (1,-1)]
     def corps(s,q):

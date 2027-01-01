@@ -103,12 +103,6 @@ m-extension-hanche-45	Extension de hanche à 45° à la machine à disques	Plate
 
     /// Encore la photo du fabricant : elle ne sort pas dans une version publique (comme `VideosSW.actif`).
     static let enPhoto = Set(#"""
-        m-mollets-penche-disques
-        m-tractions-assistees-disques
-        m-dips-assistes-disques
-        m-flexion-poignets-disques
-        m-rotation-buste-disques
-        m-extension-hanche-45
         """#.split(whereSeparator: \.isWhitespace).map(String.init))
 
     /// Les machines qu'on charge avec des disques ; toutes les autres sont guidées (pile de poids, ou barre guidée de la Smith). Relevé sur la
