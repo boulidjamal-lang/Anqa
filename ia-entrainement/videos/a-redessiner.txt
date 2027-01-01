@@ -114,7 +114,6 @@ sw-presse-tate
 sw-pression-debout-circulaire
 sw-pull-over-avec-halteres-et-jambes-elevees
 sw-pullover-avec-barre
-sw-rameur-a-la-barre-en-t-penche
 sw-rameur-assis-a-la-poulie-en-flexion
 sw-rameur-kayak-thibaudeau-a-cable
 sw-rotation-avec-barre-en-t
@@ -129,7 +128,6 @@ sw-rotation-russe-avec-halteres
 sw-rowing-a-la-barre-en-pronation-inversee-penche-en-avant
 sw-rowing-a-prise-large-sur-banc-incline
 sw-rowing-a-un-bras-avec-barre-fixee-au-sol-en-position-penchee
-sw-rowing-assis-a-un-bras-avec-poulie-basse
 sw-rowing-barre-incline-prise-large
 sw-rowing-barre-penche-depuis-pin
 sw-rowing-incline-avec-barre-poitrine-soutenue
