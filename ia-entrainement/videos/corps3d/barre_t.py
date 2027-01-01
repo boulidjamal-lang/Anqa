@@ -46,8 +46,8 @@ def place(lev,q): lev.rotation_euler=(-angle(q),0,0)
 def corps(r,q):
     """genoux nettement fléchis au départ, hanches en arrière, dos plat ; la poignée vient au ventre"""
     m=lambda a,b:a+(b-a)*q; D=math.radians; r.neuf()
-    r.tronc((0,YA+m(.165,.110),m(1.062,1.165)),D(m(38,43)),dos=[D(x) for x in (m(0,-1),m(0,-1),m(1,-1),m(1,-2),m(1,-2))],cou=D(m(-15,-12)),tete=D(m(-14,-12)))
-    for c in "LR": r.epaule(c,avant=D(m(24,-22)),haut=D(m(-2,-5)))
+    r.tronc((0,YA+m(.165,.110),m(1.056,1.161)),D(m(39,44)),dos=[D(x) for x in (m(0,-1),m(0,-1),m(1,-1),m(1,-2),m(1,-2))],cou=D(m(-15,-12)),tete=D(m(-14,-12)))
+    for c in "LR": r.epaule(c,avant=D(m(26,-22)),haut=D(m(-2,-5)))
     dep={}
     for c,g in (("L",1),("R",-1)):
         dep["g"+c]=r.jambe(c,(g*XP,YA,ZP+.075),Matrix.Rotation(D(g*9),3,"Z")@Matrix.Rotation(D(-2.5),3,"X"),(g*.17,-1,.1))

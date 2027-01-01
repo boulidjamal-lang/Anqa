@@ -107,7 +107,8 @@ def encre(f,prof,force=float(os.environ.get("ENCRE","1"))):
     E[:1]=E[-1:]=0; E[:,:1]=E[:,-1:]=0
     E=cv2.GaussianBlur(E,(0,0),1.0*max(k,.7)); E=np.clip(E*2.3,0,1)*force*.84
     A=I[...,3]/255.; C=I[...,:3]; enc=np.array([0x22,0x2A,0x36],np.float32); C=C*(1-E[...,None])+enc*E[...,None]; cv2.imwrite(f,np.dstack([C,A*255.]).round().clip(0,255).astype(np.uint8))
-def rend(f):
-    t=time.time(); sc=bpy.context.scene; PEAU.poser(); f=os.path.abspath(f); sc.render.filepath=f; bpy.ops.render.render(write_still=True); p=os.path.abspath(f"prof-{os.getpid()}-{sc.frame_current:04d}.exr")
+def rend(f,pose=True):
+    """pose=False : la peau est déjà posée (autre angle de la même pose)"""
+    t=time.time(); sc=bpy.context.scene; PEAU.poser() if pose else None; f=os.path.abspath(f); sc.render.filepath=f; bpy.ops.render.render(write_still=True); p=os.path.abspath(f"prof-{os.getpid()}-{sc.frame_current:04d}.exr")
     if os.path.exists(p): encre(f,p); os.remove(p)
     return round(time.time()-t,1)

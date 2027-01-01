@@ -171,6 +171,6 @@ if __name__ == "__main__":
             for j, v in enumerate(X.vues):
                 for o in list(bpy.data.objects):
                     if o.type == "LIGHT": bpy.data.objects.remove(o)
-                lampes(sc, v[0], v[3]); camera(co, *v); rend(f"revue/{n}/{j}-{i:02d}.png")
+                lampes(sc, v[0], v[3]); camera(co, *v); rend(f"revue/{n}/{j}-{i:02d}.png", False)
         json.dump(J, open(f"revue/{n}.json", "w")); print("revue", n, len(J), flush=True)
     os._exit(0)

@@ -35,6 +35,7 @@ def carte(bvh):
     # dentelé antérieur : cinq doigts pointus accrochés aux côtes ; entre leurs pointes s'emboîtent ceux de l'oblique
     den=((1.326,1.309,74,76,1.303,54),(1.305,1.286,77,79,1.271,54),(1.278,1.258,80,82,1.239,58),(1.250,1.231,84,86,1.206,65),(1.222,1.206,90,92,1.178,74)); me=lambda a,b,u=.5:a+(b-a)*u
     for i,(zh,zb,ah,ab,zt,at) in enumerate(den): M(f"dentele{i}",[T(zh,ah),T(me(zh,zt)+.007,me(ah,at)),T(zt+.0025,at+1)],[T(zb,ab),T(me(zb,zt)-.005,me(ab,at)+1),T(zt-.0015,at)],h=5,ep=.001)
+    M("sous_scapulaire",[T(1.316,59),T(1.340,61),S(.184,-.086,1.362)],[T(1.323,67),T(1.343,66),S(.194,-.070,1.365)],h=2.5)      # le fond de l'aisselle
     for i in range(4):
         z0,a0,z1,a1=den[i][4],den[i][5],den[i+1][4],den[i+1][5]; zp,b=me(z0,z1)+.003,max(a0,a1)+8
         M(f"oblique{i}",[T(zp+.001,b),T(z0-.004,a0-2),T(z0-.020,me(a0,30)),T(z0-.036,30)],[T(zp-.003,b+1),T(z1+.003,a1-1),T(z1-.016,me(a1,30)),T(z1-.034,30)],h=4.5)
@@ -126,6 +127,7 @@ def couture(a,b):
     if "peint" in (A,B): return 0.
     if A=="tete" or B=="tete": return .10
     if "tendon" in (A,B): return .30
+    if "sous_scapulaire" in (a,b): return .45
     if b is None: return .42
     if A in("main","pied") or B in("main","pied"): return .40
     if famille(a)==famille(b): return {"trapeze":.0,"pectoral":.34,"deltoide":.50,"abdos":.80,"quadriceps":.85,"triceps":.62,"jumeau":.90,"ischios":.75,"dentele":.85,"oblique":.50,"extenseurs":.55,"flechisseurs":.55,"scapula":.70}.get(famille(a),.6)

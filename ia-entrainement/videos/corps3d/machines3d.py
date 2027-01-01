@@ -34,7 +34,7 @@ class Assis(Exo):
 @exo("presse-pecs","e10")
 class PressePecs(Assis):
     """presse assise à grand arceau suspendu : les poignées avancent en montant un peu"""
-    fort=("pectoral",); aide=("deltoide_avant","triceps"); vue=(36,9,5.,(0,0,.9),80); taille=(900,900); PV=V((0,.02,1.86)); T=(math.asin(.155/.905),math.asin(.528/.905)); GL=V((.352,-.010,-.905))
+    fort=("pectoral",); aide=("deltoide_avant","triceps"); vue=(36,9,5.,(0,0,.9),80); taille=(900,900); PV=V((0,.02,1.86)); T=(math.asin(.155/.905),math.asin(.518/.905)); GL=V((.352,-.010,-.905))
     def mat(s):
         m=mm(); no,ca,ch=m["no"],m["ca"],m["ch"]; s.lev=tourpile(-.80,.16,-math.pi/2); dossier((0,.105,.505),D(11),m=m); siege(-.045,.470,-.10,m)
         bati([(0,.235,.02),(0,.300,.45),(0,.405,1.00),(0,.430,1.45),(0,.300,1.74),(0,.075,1.86)],.066,.080,m,haut=(1,0,0)); pied_rond(0,.233,m); bati([(.400,.52,.02),(.400,.53,.62),(.385,.53,1.08),(.300,.46,1.46),(.170,.26,1.76),(.095,.075,1.86)],.062,.074,m,haut=(1,0,0)); pied_rond(.400,.52,m)
@@ -46,14 +46,14 @@ class PressePecs(Assis):
             M.rond("embout",(k*.432,0,-.958),(k*.432,0,-.950),.026,ca,L,n=32); M.rond("collet",(k*.424,-.002,-.905),(k*.404,-.004,-.905),.0205,ch,L,n=32); M.balaye("poignee",[(k*.404,-.004,-.905),(k*.355,-.010,-.905),(k*.305,-.017,-.907),(k*.272,-.024,-.925),(k*.262,-.030,-.965),(k*.260,-.036,-1.060)],.0365,.0365,ca,L,n=60,ns=24); M.rond("embout2",(k*.260,-.0355,-1.052),(k*.260,-.037,-1.074),.0205,ch,L,n=32)
     def angle(s,q): return -(s.T[0]+(s.T[1]-s.T[0])*q)
     def corps(s,q):
-        m=lambda a,b:mel(a,b,q); d=s.assis((0,.0,.562),-11,dos=(-1,-1,-1,0,1),cou=5,tete=4); s.epaules(m(-22,4),m(-5,-5)); R=Matrix.Rotation(s.angle(q),3,"X")
+        m=lambda a,b:mel(a,b,q); d=s.assis((0,.0,.562),-11,dos=(-1,-1,-1,0,1),cou=5,tete=4); s.epaules(m(-22,7),m(-5,-5)); R=Matrix.Rotation(s.angle(q),3,"X")
         for c,g in (("L",1),("R",-1)): G=s.PV+R@V((g*s.GL.x,s.GL.y,s.GL.z)); s.main(d,c,G,R@V((g,g*.0-.02,0)),None,(g*m(.85,.8),m(.45,.3),m(-.50,-.55)),.0185)
         return d
     def place(s,d,q): s.L.rotation_euler=(s.angle(q),0,0); S.monte(s.lev,.30*q)
 @exo("presse-triceps","sw-presse-a-triceps-a-la-machine")
 class PresseTriceps(Assis):
     """presse à triceps assise : deux leviers qui pivotent derrière le dossier, on pousse vers le bas"""
-    fort=("triceps",); aide=("pectoral_bas","deltoide_avant"); vue=(116,11,5.,(0,.1,.8),80); taille=(900,900); PV=V((0,.660,.545)); LG=.690; XP=.345; T=(D(17),D(-12.2))
+    fort=("triceps",); aide=("pectoral_bas","deltoide_avant"); vue=(116,11,5.,(0,.1,.8),80); taille=(900,900); PV=V((0,.660,.545)); LG=.690; XP=.345; T=(D(17),D(-10.2))
     def mat(s):
         m=mm(); no,ca,ch=m["no"],m["ca"],m["ch"]; s.lev=tourpile(-.86,.12,-math.pi/2); dossier((0,.105,.505),D(5),m=m); siege(-.045,.470,-.09,m)
         bati([(0,.235,.02),(0,.235,.50),(0,.225,1.00),(0,.215,1.30)],.066,.080,m,haut=(1,0,0)); pied_rond(0,.235,m); bati([(0,.215,1.27),(.10,.42,1.12),(.19,.62,.88),(.200,.690,.60),(.200,.690,.02)],.062,.074,m,haut=(1,0,0)); pied_rond(.200,.690,m)
