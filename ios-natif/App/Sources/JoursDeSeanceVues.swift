@@ -1,7 +1,7 @@
 import SwiftUI
 import AskesisCoeur
 
-/// Les jours de séance (Mon profil) : repérés tout seuls, choisis, ou aucun ; « Pas de séance aujourd'hui » pour une exception ; et le
+/// Les jours de séance (Réglages musculation) : repérés tout seuls, choisis, ou aucun ; « Pas de séance aujourd'hui » pour une exception ; et le
 /// programme de chaque jour. La séance du jour et la prochaine sont dans l'onglet Séance : elles ne sont pas redites ici.
 struct SectionsJoursDeSeance: View {
     let modele: ModeleSeancesPrevues

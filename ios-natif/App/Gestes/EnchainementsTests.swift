@@ -1223,16 +1223,15 @@ final class EnchainementsTests: TestAvecLApp {
         photo("programme-choisi")
         app.buttons["Fermer"].firstMatch.tap()
         attendre(1.5)
-        app.buttons["Séance"].firstMatch.tap()
         XCTAssertTrue(bouton("Commencer Jambes").waitForExistence(timeout: 8), "la séance du jour suit le programme choisi")
         XCTAssertTrue(contenant("Séance du jour").exists)
         photo("seance-du-jour-suit")
         // Pas de séance aujourd'hui : l'onglet Séance passe à la prochaine, le jeudi. Et retour.
         for (geste, titre) in [("Pas de séance aujourd'hui", "Prochaine séance"), ("J'ai une séance aujourd'hui", "Séance du jour")] {
-            app.buttons["Mon profil"].tap()
-            // Dans cette démonstration, le profil descend tout seul jusqu'aux jours de séance : son haut n'est plus à l'écran.
+            app.buttons["Réglages musculation"].tap()
+            app.buttons["Jours"].firstMatch.tap()
             let b = app.buttons[geste].firstMatch
-            XCTAssertTrue(b.waitForExistence(timeout: 8), "« \(geste) » dans le profil")
+            XCTAssertTrue(b.waitForExistence(timeout: 8), "« \(geste) » dans les réglages de musculation")
             attendre(2)
             amener(b)
             b.tap()

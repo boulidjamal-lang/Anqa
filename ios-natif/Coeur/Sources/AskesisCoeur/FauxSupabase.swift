@@ -94,6 +94,13 @@ actor FauxSupabase: Transport {
     func poser(_ table: String, _ lignes: [[String: JSONValeur]]) { tables[table] = lignes }
     func viderJournal() { journal = [] }
 
+    /// Le lien d'un email touché : l'adresse est confirmée, et voici ce que le serveur ajoute à l'adresse de retour.
+    func toucherLeLien(_ email: String, _ type: String) -> String {
+        comptes[email.lowercased()]?.confirme = true
+        let s = session(comptes[email.lowercased()]?.id ?? "", email)
+        return "#access_token=\(s["access_token"]?.texte ?? "")&expires_in=3600&refresh_token=\(s["refresh_token"]?.texte ?? "")&token_type=bearer&type=\(type)"
+    }
+
     private func session(_ id: String, _ email: String) -> JSONValeur {
         numero += 1
         let a = "acces-\(numero)-\(id)", r = "renouvellement-\(numero)-\(id)"

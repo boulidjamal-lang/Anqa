@@ -16,16 +16,79 @@ final class ComptesTests: XCTestCase {
     }
 
     @MainActor
-    private func app(_ faux: any Transport, _ garde: GardeEnMemoire = GardeEnMemoire()) -> Application {
+    private func app(_ faux: any Transport, _ garde: GardeEnMemoire = GardeEnMemoire(), retourApp: String? = nil) -> Application {
         var r = Reglages(serveur: Banc.base, clePublique: "cle-publique", dossier: racine)
         r.delaiEnvoi = .milliseconds(15)
         r.retourEmail = "https://site.test/"
+        r.retourApp = retourApp
         let a = Application(reglages: r, transport: faux, garde: garde, maintenant: { 1_796_724_000 })
         a.aujourdHui = { "2026-12-08" }
         return a
     }
 
     private let nouveau = "nouveau@exemple.test"
+
+    /// Le lien d'un email rouvre l'app : l'adresse confirmée, le compte est ouvert sans rien retaper.
+    @MainActor
+    func testLeLienDeConfirmationRouvreLAppConnectee() async throws {
+        let faux = FauxSupabase()
+        let a = app(faux, retourApp: "com.test.app://compte")
+        await a.demarrer()
+        let suite = await a.creerCompte(email: nouveau, motDePasse: "mot-de-passe-neuf", pseudo: "nouveau.compte", conditions: true, sante: true)
+        XCTAssertEqual(suite, .aConfirmer("Compte créé : ouvre sur cet iPhone le lien reçu par email, il te ramène ici. Sinon, reviens toucher « Se connecter »."))
+        let journal = await faux.journal
+        XCTAssertTrue(journal.contains { $0.contains("signup") && $0.contains("redirect_to=com.test.app://compte") }, "\(journal)")
+        let lien = "com.test.app://compte" + (await faux.toucherLeLien(nouveau, "signup"))
+        await a.ouvrirLien(try XCTUnwrap(URL(string: lien)))
+        XCTAssertEqual(a.etat, .connectee)
+        XCTAssertEqual(a.email, nouveau)
+        XCTAssertFalse(a.nouveauMotDePasseDemande)
+        XCTAssertNil(a.messageLien)
+    }
+
+    /// « Mot de passe oublié ? » : le lien ouvre le compte et demande le nouveau mot de passe, dans l'app.
+    @MainActor
+    func testLeLienDuMotDePasseOublieDemandeLeNouveauDansLApp() async throws {
+        let faux = FauxSupabase()
+        await faux.ajouterCompte(Banc.email, Banc.motDePasse, id: "u1")
+        let a = app(faux, retourApp: "com.test.app://compte")
+        await a.demarrer()
+        _ = await a.motDePasseOublie(email: Banc.email) { _ in true }
+        let envoyes = await faux.reinitialisations
+        XCTAssertEqual(envoyes.map(\.retour), ["com.test.app://compte"])
+        let lien = "com.test.app://compte" + (await faux.toucherLeLien(Banc.email, "recovery"))
+        await a.ouvrirLien(try XCTUnwrap(URL(string: lien)))
+        XCTAssertEqual(a.etat, .connectee)
+        XCTAssertTrue(a.nouveauMotDePasseDemande)
+        let erreur = await a.changerMotDePasse("un-tout-nouveau")
+        XCTAssertNil(erreur)
+        let change = await faux.comptes[Banc.email]?.motDePasse
+        XCTAssertEqual(change, "un-tout-nouveau")
+        // Touché une seconde fois : le lien ne sert plus, et on le dit ; le compte reste ouvert.
+        await a.ouvrirLien(try XCTUnwrap(URL(string: "com.test.app://compte#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid")))
+        XCTAssertEqual(a.messageLien, "Ce lien a expiré ou a déjà servi. Connecte-toi, ou touche « Mot de passe oublié ? » pour en recevoir un autre.")
+        XCTAssertEqual(a.etat, .connectee)
+    }
+
+    /// Le lien d'un autre compte que le compte ouvert ne le remplace pas ; une adresse quelconque ne fait rien.
+    @MainActor
+    func testUnLienDUnAutreCompteNeRemplacePasCeluiQuiEstOuvert() async throws {
+        let faux = FauxSupabase()
+        await faux.ajouterCompte(Banc.email, Banc.motDePasse, id: "u1")
+        await faux.ajouterCompte("autre@exemple.test", "secret-autre", id: "u2")
+        let a = app(faux, retourApp: "com.test.app://compte")
+        await a.demarrer()
+        let erreur = await a.connecter(email: Banc.email, motDePasse: Banc.motDePasse)
+        XCTAssertNil(erreur)
+        let lien = "com.test.app://compte" + (await faux.toucherLeLien("autre@exemple.test", "recovery"))
+        await a.ouvrirLien(try XCTUnwrap(URL(string: lien)))
+        XCTAssertEqual(a.email, Banc.email)
+        XCTAssertFalse(a.nouveauMotDePasseDemande)
+        XCTAssertEqual(a.messageLien?.contains(Banc.email), true)
+        a.messageLien = nil
+        await a.ouvrirLien(try XCTUnwrap(URL(string: "com.test.app://autre?x=1")))
+        XCTAssertNil(a.messageLien)
+    }
 
     @MainActor
     func testLesVerificationsDeLaCreationSontCellesDeLAppliWeb() async throws {

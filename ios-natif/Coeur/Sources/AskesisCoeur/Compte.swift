@@ -51,6 +51,28 @@ public enum Inscription: Equatable, Sendable {
     case existeDeja
 }
 
+/// Ce que porte le lien d'un email du compte quand il rouvre l'app : `…://compte#access_token=…&refresh_token=…&type=recovery`.
+public enum LienCompte: Equatable, Sendable {
+    /// Une session à ouvrir ; `motDePasse` : le lien vient de « Mot de passe oublié ? ».
+    case session(renouvellement: String, motDePasse: Bool)
+    /// Le serveur a refusé le lien (périmé, déjà utilisé).
+    case refuse
+
+    /// `nil` : cette adresse n'est pas un lien du compte.
+    public init?(url: URL) {
+        guard let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        var valeurs: [String: String] = [:]
+        for partie in [c.percentEncodedQuery, c.percentEncodedFragment] {
+            var morceau = URLComponents()
+            morceau.percentEncodedQuery = partie
+            for v in morceau.queryItems ?? [] { valeurs[v.name] = v.value ?? "" }
+        }
+        if let r = valeurs["refresh_token"], !r.isEmpty { self = .session(renouvellement: r, motDePasse: valeurs["type"] == "recovery") }
+        else if valeurs["error"] != nil || valeurs["error_code"] != nil { self = .refuse }
+        else { return nil }
+    }
+}
+
 /// Là où la session est gardée entre deux ouvertures de l'app (le trousseau de l'iPhone).
 public protocol GardeSession: Sendable {
     func lire() -> JSONValeur?
@@ -135,6 +157,22 @@ public actor Compte {
     /// Demande l'email qui permet de choisir un nouveau mot de passe (`resetPasswordForEmail`).
     public func motDePasseOublie(email: String, retour: String) async throws {
         _ = try await demander("/auth/v1/recover", [("redirect_to", retour)], corps: ["email": .texte(email)])
+    }
+
+    /// Un lien d'un autre compte que celui qui est ouvert ici.
+    public enum AutreCompte: Error { case ouvert(String) }
+
+    /// Ouvre la session que porte le lien d'un email (confirmation de l'adresse, mot de passe oublié) : son jeton de renouvellement
+    /// en donne une neuve, avec le compte. Un autre compte déjà ouvert ici n'est pas remplacé.
+    @discardableResult
+    public func ouvrirLien(_ renouvellement: String) async throws -> Session {
+        let r = try await demander("/auth/v1/token", [("grant_type", "refresh_token")], corps: ["refresh_token": .texte(renouvellement)])
+        if let ici = session, let j = try? JSONValeur(donnees: r.corps), let s = Session(reponse: j, maintenant: maintenant()), s.id != ici.id {
+            _ = try? await demander("/auth/v1/logout", [("scope", "local")], corps: [:], jeton: s.acces)
+            throw AutreCompte.ouvert(ici.email)
+        }
+        renouvellementEnCours = nil
+        return try poser(r)
     }
 
     /// Change le mot de passe du compte connecté (`updateUser`). Les autres appareils restent connectés.

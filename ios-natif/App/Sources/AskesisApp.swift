@@ -172,7 +172,7 @@ extension Reglages {
         let serveur = (infos["AskesisServeur"] as? String).flatMap { URL(string: $0) } ?? URL(string: "https://serveur.invalid")!
         let dossier = (FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory)
             .appendingPathComponent("Askesis", isDirectory: true)
-        return Reglages(serveur: serveur, clePublique: infos["AskesisCle"] as? String ?? "", dossier: dossier)
+        return Reglages(serveur: serveur, clePublique: infos["AskesisCle"] as? String ?? "", dossier: dossier, retourApp: Bundle.main.bundleIdentifier.map { $0 + "://compte" })
     }
 }
 
@@ -214,6 +214,14 @@ struct Racine: View {
             }
         }
         .animation(.default, value: application.etat)
+        // Le lien d'un email du compte ramène ici (confirmer son adresse, choisir un nouveau mot de passe).
+        .onOpenURL { url in Task { await application.ouvrirLien(url) } }
+        .sheet(isPresented: Binding(get: { application.nouveauMotDePasseDemande }, set: { application.nouveauMotDePasseDemande = $0 })) { FeuilleMotDePasse() }
+        .alert("Lien reçu par email", isPresented: Binding(get: { application.messageLien != nil }, set: { if !$0 { application.messageLien = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(application.messageLien ?? "")
+        }
         .task {
             // La chaîne de compilation attend cette ligne pour photographier l'écran.
             guard let demonstration else { return }
@@ -482,9 +490,9 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "seances-prevues", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
+            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif", "astuces-profil"].contains(demonstration ?? "") { profilOuvert = true }
             if EcranProgres.demonstration(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saisiecardio-fin", "seance-corps", "seance-femme", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "encours-repos", "encours-tout", "encours-geste", "consignes-geste", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saisiecardio-fin", "seance-corps", "seance-femme", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "encours-repos", "encours-tout", "encours-geste", "consignes-geste", "astuces-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

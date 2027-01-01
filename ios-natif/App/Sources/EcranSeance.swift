@@ -77,6 +77,7 @@ struct EcranSeance: View {
             // Une séance laissée en plan depuis plus de 30 min : l'app a pu s'ouvrir pour elle (« Séance en pause »).
             ecran.auRetour()
             if demonstration == "reglages-seance" { reglages = .seance }
+            if demonstration == "seances-prevues" { reglages = .jours }
             if (demonstration ?? "").hasPrefix("programme-ia") { programmeIA = true }
         }
         // Pour les captures : l'écran Gymbro ouvert.

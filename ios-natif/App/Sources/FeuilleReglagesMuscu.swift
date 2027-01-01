@@ -1,17 +1,19 @@
 import SwiftUI
 import AskesisCoeur
 
-/// « Réglages musculation » : les seuils des zones de volume muscle par muscle, puis le RIR, le repos par défaut et le pas de
-/// charge de chaque matériel.
+/// « Réglages musculation » : les jours de séance et leur programme ; le RIR, le repos par défaut et le pas de charge de chaque
+/// matériel ; les seuils des zones de volume muscle par muscle.
 struct FeuilleReglagesMuscu: View {
     enum Page: String, Identifiable {
-        case zones, seance
+        case jours, seance, zones
         var id: String { rawValue }
     }
 
     @Environment(Application.self) private var application
     @Environment(\.dismiss) private var fermer
     @State private var modele: ModeleReglagesMuscu?
+    /// Les jours de séance et le programme de chacun.
+    @State private var seances: ModeleSeancesPrevues?
     @State private var page: Page
     @State private var confirmation = false
     @AppStorage(EcranAllume.cle) private var garderAllume = true
@@ -25,14 +27,19 @@ struct FeuilleReglagesMuscu: View {
                     List {
                         Section {
                             Picker("Section", selection: $page) {
-                                Text("Zones de volume").tag(Page.zones)
+                                Text("Jours").tag(Page.jours)
                                 Text("Séance").tag(Page.seance)
+                                Text("Volume").tag(Page.zones)
                             }
                             .pickerStyle(.segmented)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                         }
-                        if page == .zones { zones(modele) } else { seance(modele) }
+                        switch page {
+                        case .jours: if let seances { SectionsJoursDeSeance(modele: seances) }
+                        case .seance: seance(modele)
+                        case .zones: zones(modele)
+                        }
                     }
                     .listStyle(.insetGrouped)
                 } else {
@@ -56,7 +63,11 @@ struct FeuilleReglagesMuscu: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .task { if modele == nil { modele = ModeleReglagesMuscu(application: application) } }
+        .task {
+            if modele == nil { modele = ModeleReglagesMuscu(application: application) }
+            if seances == nil { seances = ModeleSeancesPrevues(application: application) }
+        }
+        .onChange(of: application.version) { _, _ in seances?.relire() }
     }
 
     // MARK: Zones

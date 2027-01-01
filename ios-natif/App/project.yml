@@ -77,6 +77,10 @@ targets:
         NSHealthShareUsageDescription: Askēsis lit tes pas, ton poids, ta masse grasse et tes séances de sport (durée, distance, cœur moyen) dans Santé pour compléter tes journées. Rien n'est écrit dans Santé.
         NSHealthUpdateUsageDescription: Askēsis n'écrit rien dans Santé, il lit seulement tes pas, ton poids, ta masse grasse et tes séances de sport.
         LSRequiresIPhoneOS: true
+        # Les liens des emails du compte rouvrent l'app : chacune son adresse (com.jambou.askesis://, com.jambou.askesis.natif://).
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: ["$(PRODUCT_BUNDLE_IDENTIFIER)"]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Le fond et le logo de l'app dès que l'icône est touchée, puis `EcranDeLancement` au même endroit (images : Dessins/logo).

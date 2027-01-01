@@ -13,8 +13,12 @@ public struct Reglages: Sendable {
     /// Où mènent les liens reçus par email (confirmer son adresse, choisir un nouveau mot de passe) : le site d'Askēsis.
     /// L'adresse doit figurer parmi celles que le projet accepte.
     public var retourEmail = "https://boulidjamal-lang.github.io/mon-coach/"
+    /// L'adresse qui rouvre l'app elle-même (`com.jambou.askesis://compte`) : les emails du compte y mènent quand elle est connue.
+    /// Tant que le projet ne l'accepte pas, le serveur renvoie vers le site, comme avant.
+    public var retourApp: String?
 
-    public init(serveur: URL, clePublique: String, dossier: URL) {
+    public init(serveur: URL, clePublique: String, dossier: URL, retourApp: String? = nil) {
+        self.retourApp = retourApp
         self.serveur = serveur
         self.clePublique = clePublique
         self.dossier = dossier
@@ -54,6 +58,10 @@ public final class Application {
     public private(set) var email = ""
     /// Ce qu'il faut dire à la personne en revenant à l'écran de connexion (session fermée par le serveur…).
     public private(set) var avis: String?
+    /// Le lien « mot de passe oublié » a rouvert l'app : le nouveau mot de passe est à choisir.
+    public var nouveauMotDePasseDemande = false
+    /// Ce qu'il faut dire d'un lien reçu par email qui n'a pas marché.
+    public var messageLien: String?
     /// Monte d'un cran à chaque changement des données : les écrans se redessinent quand il bouge.
     public internal(set) var version = 0
     /// L'IA du compte est prête : ce qui mène à l'IA ne se montre que dans ce cas (`.ia-seulement`).
@@ -425,7 +433,7 @@ public final class Application {
         if await compte.pseudoDisponible(pseudoSaisi) == false { return .refus("Ce nom d'utilisateur est déjà pris : choisis-en un autre.") }
         let accord: JSONValeur = ["conditions": 1, "sante": true, "le": .texte(Application.instantISO(horloge()))]
         do {
-            switch try await compte.creerCompte(email: adresse, motDePasse: motDePasse, consentement: accord, retour: reglages.retourEmail) {
+            switch try await compte.creerCompte(email: adresse, motDePasse: motDePasse, consentement: accord, retour: reglages.retourApp ?? reglages.retourEmail) {
             case .existeDeja:
                 return .existeDeja("Un compte existe déjà avec cette adresse : connecte-toi, ou touche « Mot de passe oublié ? ».")
             case .connecte(let s):
@@ -438,7 +446,9 @@ public final class Application {
                 return .connecte
             case .aConfirmer:
                 gardePseudoEnAttente(pseudoSaisi, pour: adresse)
-                return .aConfirmer("Compte créé : ouvre le lien reçu par email pour confirmer ton adresse, puis reviens ici toucher « Se connecter ».")
+                return .aConfirmer(reglages.retourApp == nil
+                    ? "Compte créé : ouvre le lien reçu par email pour confirmer ton adresse, puis reviens ici toucher « Se connecter »."
+                    : "Compte créé : ouvre sur cet iPhone le lien reçu par email, il te ramène ici. Sinon, reviens toucher « Se connecter ».")
             }
         } catch {
             return .refus(Messages.compte(error))
@@ -455,10 +465,35 @@ public final class Application {
         if adresse.isEmpty { return "Tape d'abord ton adresse email, puis touche « Mot de passe oublié ? »." }
         guard await confirmer(adresse) else { return nil }
         do {
-            try await compte.motDePasseOublie(email: adresse, retour: reglages.retourEmail)
+            try await compte.motDePasseOublie(email: adresse, retour: reglages.retourApp ?? reglages.retourEmail)
             return "Email envoyé à \(adresse) : suis le lien pour choisir un nouveau mot de passe."
         } catch {
             return Messages.compte(error)
+        }
+    }
+
+    /// Le lien d'un email du compte a rouvert l'app : la session qu'il porte s'ouvre ; pour un mot de passe oublié, le nouveau est
+    /// demandé aussitôt (`nouveauMotDePasseDemande`). Un lien périmé, ou celui d'un autre compte que le compte ouvert : `messageLien`.
+    public func ouvrirLien(_ url: URL) async {
+        guard let lien = LienCompte(url: url) else { return }
+        switch lien {
+        case .refuse:
+            messageLien = "Ce lien a expiré ou a déjà servi. Connecte-toi, ou touche « Mot de passe oublié ? » pour en recevoir un autre."
+        case .session(let renouvellement, let motDePasse):
+            do {
+                let s = try await compte.ouvrirLien(renouvellement)
+                avis = nil
+                ouvrir(s)
+                if etat == .connectee, motDePasse { nouveauMotDePasseDemande = true }
+                guard etat == .connectee else { return }
+                await synchroniser(.connexion)
+                await chargerPseudo()
+                await chargerRecettes()
+            } catch Compte.AutreCompte.ouvert(let email) {
+                messageLien = "Ce lien est celui d'un autre compte. Ici, tu es connecté avec \(email) : déconnecte-toi d'abord, puis demande un nouvel email."
+            } catch {
+                messageLien = Messages.compte(error)
+            }
         }
     }
 
