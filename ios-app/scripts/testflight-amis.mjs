@@ -100,7 +100,11 @@ if (!detail.attributes.autoNotifyEnabled) {
 if (detail.attributes.externalBuildState === 'READY_FOR_BETA_SUBMISSION') {
   try {
     await api('/betaAppReviewSubmissions', 'POST', { data: { type: 'betaAppReviewSubmissions', relationships: lienBuild } });
-  } catch (e) { arret(`build ${BUILD} dans le groupe, mais pas soumis à Apple : ${e.message}`); }
+  } catch (e) {
+    // Apple n'examine qu'un build à la fois pour une même version : celui-ci attendra son tour.
+    if (!/ANOTHER_BUILD|another build/i.test(e.message)) arret(`build ${BUILD} dans le groupe, mais pas soumis à Apple : ${e.message}`);
+    console.log(`::warning::Un autre build est encore en validation chez Apple : une fois validé, relancer avec « amis:${BUILD} ».`);
+  }
 }
 const { data: apres } = await api(`/builds/${build.id}/buildBetaDetail?fields[buildBetaDetails]=externalBuildState`);
 console.log(`Build ${BUILD}, côté externe : ${apres.attributes.externalBuildState}.`);
