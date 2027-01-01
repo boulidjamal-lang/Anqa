@@ -1,7 +1,7 @@
 """usage : exo3d.py voir nom[,nom…] "(0,.5,1)" préfixe   |   exo3d.py film nom dossier [de] [a]     (env ECH, ECHELLE, VUE)"""
 import sys,os; sys.path.insert(0,os.getcwd())
 from rendu3d import *
-import exos3d, machines3d, pousser3d, tirer3d, jambes3d, magnum3d, autres3d, cou3d, oblique3d, velo3d
+import exos3d, machines3d, pousser3d, tirer3d, jambes3d, magnum3d, autres3d, cou3d, oblique3d, velo3d, sol3d
 def ouvrir(n,ech,k=1.):
     X=exos3d.EXOS[n](); W,H=X.taille; sc,co,r=scene(X.fort,X.aide,ech,(int(W*k)//2*2,int(H*k)//2*2),X.cote,f"actif-{n}.png"); X.r=r; X.mat(); v=eval(os.environ["VUE"]) if "VUE" in os.environ else cadrer(X,co); lampes(sc,v[0],v[3]); camera(co,*v); return X,sc,co,r
 def cadrer(X,co,marge=.035,qs=(0.,.5,1.)):
