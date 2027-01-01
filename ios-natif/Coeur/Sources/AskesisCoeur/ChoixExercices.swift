@@ -117,12 +117,16 @@ extension Carnet {
         let dates = dernieresDates()
         let niveaux = niveauxDeForce(poidsCorps: poidsCorps)
         func secondaire(_ e: Exercice) -> Bool { !groupe.isEmpty && e.groupe != groupe && e.secondaires.contains(groupe) }
+        func direct(_ e: Exercice) -> Bool { e.cle.contains(q) || (!e.nomEn.isEmpty && e.cleEn.contains(q)) }
+        // L'app cherche aussi mot à mot, après ceux-là : « presse à pec » trouve « Presse pectorale à la machine ».
+        let mots: [Substring] = Regles.natives ? q.split(separator: " ").filter { $0.count > 1 } : []
+        func motAMot(_ cle: String) -> Bool { let m: [Substring] = cle.split(separator: " "); return mots.allSatisfy { x in m.contains { $0.hasPrefix(x) } } }
         var liste = biblio.exercices.filter { e in
             if onglet != .tous && dates[e.id] == nil { return false }
             if onglet == .niveau && niveaux[e.id] == nil { return false }
             if !groupe.isEmpty && e.groupe != groupe && !secondaire(e) { return false }
             if !materiel.isEmpty && e.materiel != materiel { return false }
-            if !q.isEmpty && !e.cle.contains(q) && !(!e.nomEn.isEmpty && e.cleEn.contains(q)) { return false }
+            if !q.isEmpty && !direct(e) && !(mots.count > 1 && (motAMot(e.cle) || motAMot(e.cleEn))) { return false }
             return true
         }
         if onglet == .niveau {
@@ -130,9 +134,9 @@ extension Carnet {
             func position(_ e: Exercice) -> Double { niveaux[e.id]?.position.flatMap { $0 == 0 || $0.isNaN ? nil : $0 } ?? -1 }
             liste = liste.enumerated().sorted { a, b in position(a.element) != position(b.element) ? position(a.element) > position(b.element) : a.offset < b.offset }.map(\.element)
         } else if onglet == .tous {
-            // Les noms qui commencent par la recherche, puis les grands classiques, puis l'ordre alphabétique.
+            // Les noms qui commencent par la recherche, puis ceux qui la contiennent, puis ceux trouvés mot à mot ; à chaque fois les grands classiques d'abord, puis l'ordre alphabétique.
             let cles: [(debut: Int, phare: Int, ordre: Double)] = liste.map { e in
-                (!q.isEmpty && e.cle.hasPrefix(q) ? 0 : 1, Bibliotheque.phares[e.id] ?? Bibliotheque.phares.count, e.ordre)
+                (!q.isEmpty && e.cle.hasPrefix(q) ? 0 : q.isEmpty || direct(e) ? 1 : 2, Bibliotheque.phares[e.id] ?? Bibliotheque.phares.count, e.ordre)
             }
             liste = liste.indices.sorted { a, b in
                 if cles[a].debut != cles[b].debut { return cles[a].debut < cles[b].debut }

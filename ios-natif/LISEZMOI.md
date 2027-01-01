@@ -255,7 +255,8 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   performance, records, séries de travail, séance bâtie d'un programme, charge proposée ; cartes, aperçu d'un
   programme, détail d'une séance. `SeanceDuJour.swift` — le programme à proposer aujourd'hui.
 - `Programmes.swift` — l'éditeur de programmes et les exercices qu'on crée soi-même. `ChoixExercices.swift` — la
-  bibliothèque telle qu'on y choisit un exercice (ordre, recherche, exercices proches).
+  bibliothèque telle qu'on y choisit un exercice (ordre, recherche, exercices proches). L'app cherche aussi mot à mot, après les noms tapés tels quels :
+  « presse à pec » montre « Presse pectorale à la machine ».
 - `BibliothequeMachines.swift` — les 37 exercices des machines de salle que l'appli web n'a pas (convergentes, divergentes, V-squat, viking press…),
   d'après les machines de Basic-Fit et de Fitness Park (`ia-entrainement/videos/machines-salles.md`) ; dans l'app seulement (`Regles.natives`).
 - `TransfertHistorique.swift` — ranger l'historique d'un exercice sous un autre (fiche d'un exercice, onglet Historique) : seul l'exercice change,

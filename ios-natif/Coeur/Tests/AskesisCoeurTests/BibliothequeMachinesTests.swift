@@ -59,6 +59,21 @@ final class BibliothequeMachinesTests: XCTestCase {
         XCTAssertEqual(Set(b.exercices.map(\.ordre)).count, b.exercices.count)
     }
 
+    /// Les presses à pectoraux s'appellent « Presse à pectoraux… » ou « Presse pectorale… » : la recherche les montre toutes, les noms tapés tels quels d'abord.
+    func testLaRechercheMotAMot() {
+        let carnet = Carnet(programmes: [], historique: [], profil: [:], biblio: Bibliotheque())
+        func trouves(_ q: String) -> [String] { carnet.choix(recherche: q, aujourdHui: "2027-01-01").principaux.map(\.id) }
+        let presses = trouves("Presse a pec")
+        for id in ["e10", "m-presse-pectoraux-convergente", "m-presse-pectoraux-large", "m-presse-assise-convergente", "sw-presse-pectorale-a-la-machine"] { XCTAssertTrue(presses.contains(id), "\(id) : \(presses)") }
+        let tels = presses.map { Bibliotheque().trouver($0)?.cle.hasPrefix("presse a pec") == true }
+        XCTAssertEqual(tels, tels.filter { $0 } + tels.filter { !$0 }, "les noms tapés tels quels d'abord : \(presses)")
+        XCTAssertTrue(trouves("machine decline").contains("sw-developpe-couche-decline"), "les mots dans l'autre ordre")
+        XCTAssertTrue(trouves("presse zzz").isEmpty)
+        // L'appli web cherche les mots collés, comme ils sont écrits.
+        Regles.natives = false
+        XCTAssertFalse(trouves("presse a pec").contains("sw-presse-pectorale-a-la-machine"))
+    }
+
     func testLAppliWebGardeSaBibliotheque() {
         Regles.natives = false
         let b = Bibliotheque()
