@@ -283,7 +283,11 @@ struct HaloSynchro: View {
                     // La boucle ne tient que la rotation. Lancée par `withAnimation`, elle prenait tout ce qui changeait au même instant : un
                     // thème qui passe au sombre (l'app qui revient, la nuit qui tombe) faisait clignoter l'écran entier sans fin.
                     .animation(tourne ? .linear(duration: 0.9).repeatForever(autoreverses: false) : nil) { $0.rotationEffect(.degrees(tourne ? 360 : 0)) }
-                    .onAppear { tourne = !reduire }
+                    .onAppear {
+                        tourne = !reduire
+                        // Le test du clignotement : le thème change à l'instant où la boucle part.
+                        if demonstration == "halo" { ThemeChoisi.appliquer("sombre") }
+                    }
                     .onDisappear { tourne = false }
             } else {
                 Circle().stroke(couleur, lineWidth: 3)

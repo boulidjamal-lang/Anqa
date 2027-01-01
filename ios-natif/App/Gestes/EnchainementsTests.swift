@@ -1258,17 +1258,13 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertTrue(app.buttons["Commencer"].isHittable)
     }
 
-    /// La synchro tourne et l'iPhone passe au sombre : le rond continue de tourner, seul. Les couleurs changent une fois et s'arrêtent là
+    /// La synchro se met à tourner et l'iPhone passe au sombre au même instant : le rond continue de tourner, seul. Les couleurs changent une fois et s'arrêtent là
     /// (tout l'écran clignotait entre clair et sombre, sans fin).
     func testLeThemeNeClignotePas() {
-        XCUIDevice.shared.appearance = .light
-        addTeardownBlock { XCUIDevice.shared.appearance = .light }
+        // La démonstration passe au sombre à l'instant où le rond se met à tourner.
         ouvrir("halo", "Tes repas du jour")
         let carte = app.staticTexts["Tes repas du jour"].firstMatch.frame, rond = app.buttons["Mon profil"].frame
         let blanc = [255, 255, 255], surface = Int(carte.width * carte.height)
-        XCTAssertGreaterThan(points(carte, de: blanc), 3 * surface, "la carte est claire au départ")
-        XCUIDevice.shared.appearance = .dark
-        attendre(2)
         var clairs: [Int] = [], tours: [Int] = []
         for _ in 0..<12 {
             clairs.append(points(carte, de: blanc))

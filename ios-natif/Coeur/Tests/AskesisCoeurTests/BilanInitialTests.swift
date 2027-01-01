@@ -68,6 +68,8 @@ final class BilanInitialTests: XCTestCase {
         modele.vise = "64"
         modele.aller(3)
         XCTAssertEqual(modele.etape, 2)
+        modele.vise = "64"; modele.poids = "61,5"
+        XCTAssertTrue(modele.erreur.contains("vise moins"), "le clavier qui se ferme réécrit la même valeur : le reproche reste")
         modele.vise = "58,5"
         modele.aller(3)
         XCTAssertEqual(modele.erreur, "")

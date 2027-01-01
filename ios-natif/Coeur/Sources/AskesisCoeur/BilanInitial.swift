@@ -149,17 +149,17 @@ extension Depot {
 public final class ModeleBilanInitial {
     /// 1 : le but ; 2 : toi ; 3 : ton quotidien ; 4 : ce que tu veux suivre ; 5 : « C'est prêt ».
     public private(set) var etape = 1
-    /// Une réponse donnée ou changée : le reproche d'avant s'efface.
-    public var genre: String? { didSet { erreur = "" } }
-    public var age = "" { didSet { erreur = "" } }
-    public var taille = "" { didSet { erreur = "" } }
-    public var poids = "" { didSet { erreur = "" } }
+    /// Une réponse donnée ou changée : le reproche d'avant s'efface. (Un champ qui perd le clavier réécrit la même valeur : il reste.)
+    public var genre: String? { didSet { if genre != oldValue { erreur = "" } } }
+    public var age = "" { didSet { if age != oldValue { erreur = "" } } }
+    public var taille = "" { didSet { if taille != oldValue { erreur = "" } } }
+    public var poids = "" { didSet { if poids != oldValue { erreur = "" } } }
     /// Le poids à atteindre ; vide : pas de but chiffré.
-    public var vise = "" { didSet { erreur = "" } }
-    public var pas: Int? { didSet { erreur = "" } }
-    public var objectif: String? { didSet { erreur = "" } }
+    public var vise = "" { didSet { if vise != oldValue { erreur = "" } } }
+    public var pas: Int? { didSet { if pas != oldValue { erreur = "" } } }
+    public var objectif: String? { didSet { if objectif != oldValue { erreur = "" } } }
     /// Ce que la personne veut suivre : la première journée ne parle que de ça.
-    public var interets: Set<String> = Set(BilanInitial.interets) { didSet { erreur = "" } }
+    public var interets: Set<String> = Set(BilanInitial.interets) { didSet { if interets != oldValue { erreur = "" } } }
     public private(set) var erreur = ""
     public private(set) var apercu: BilanInitial.Apercu?
     @ObservationIgnored private let application: Application
