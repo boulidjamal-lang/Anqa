@@ -87,7 +87,7 @@ class EcarteElastique(Corps):
 @exo("tirage-circulaire","sw-tirage-circulaire")
 class TirageCirculaire(Corps):
     """tirage à une main, poulie haute, un genou au sol, le corps tourné de côté : le coude part devant, de l'autre côté, et tourne autour du buste jusqu'à la hanche"""
-    fort=("dorsal","grand_rond"); aide=("biceps","brachial","trapeze_bas","deltoide_arriere"); cote="R"; vue=(-158,11,6.,(0,-.4,.8),80); taille=(900,1040); PSI=-38; U=((.36,-.66,.66),(-.62,-.72,-.10),(-.30,.34,-.90))
+    fort=("dorsal","grand_rond"); aide=("biceps","brachial","trapeze_bas","deltoide_arriere"); cote="R"; vue=(-158,11,6.,(0,-.4,.8),80); taille=(900,1040); PSI=-38; vignette=.48; U=((.36,-.66,.66),(-.62,-.72,-.10),(-.30,.34,-.90))
     def mat(s): s.to={"R":Tour(0,-1.12,0,1.93,cote=-1)}; s.ac={"R":Etrier()}
     def corps(s,q):
         r=s.r; m=lambda a,b:mel(a,b,q); Q=Matrix.Rotation(D(s.PSI),3,"Z"); ZH=.060+.4540; r.neuf(); Rc=Q@Matrix.Rotation(D(m(9,-6)),3,"Z")@rx(D(m(7,-3))); r.tronc_vers((0,0,ZH),Q@rx(D(2)),Rc,cou=D(m(-4,0)),tete=D(m(-6,-2))); s.H=V((0,0,ZH)); d={"G":{},"N":{}}; r.epaule("R",avant=D(m(20,-16)),haut=D(m(24,-9))); r.epaule("L",avant=D(2),haut=D(-2))
