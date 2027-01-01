@@ -118,6 +118,8 @@ struct EcranPresentation: View {
                 .padding(.top, 22)
             TelephoneMini(image: p.image)
                 .frame(maxWidth: .infinity, maxHeight: 400)
+                // Le vide du bas ne prend que ce qu'il laisse.
+                .layoutPriority(1)
                 .padding(.top, 18)
             VStack(alignment: .leading, spacing: 13) {
                 ForEach(p.points, id: \.texte) { LigneDePresentation(symbole: $0.symbole, texte: $0.texte) }

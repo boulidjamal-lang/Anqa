@@ -444,19 +444,19 @@ final class EnchainementsTests: TestAvecLApp {
         let accueil = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Bonjour' OR label BEGINSWITH 'Bonsoir'")).firstMatch
         XCTAssertTrue(defis.firstMatch.waitForExistence(timeout: 90), "les défis se montrent au lancement")
         photo("lancement-1")
-        // Le mot d'accueil ne reste que trois secondes et demie : sur un Mac lent, il est déjà parti quand le test regarde de
+        // Le mot d'accueil ne reste que quelques secondes : sur un Mac lent, il est déjà parti quand le test regarde de
         // nouveau. L'avoir vu une fois suffit.
         var salue = false
-        for _ in 0..<20 {
+        for _ in 0..<45 {
             let mot = accueil.exists
             if defis.count == 0 { salue = mot; break }
             XCTAssertFalse(mot, "le mot d'accueil s'écrit par-dessus les défis")
             attendre(0.2)
         }
         XCTAssertEqual(defis.count, 0, "ils rentrent tout seuls dans le palier")
-        XCTAssertTrue(salue || accueil.exists || accueil.waitForExistence(timeout: 4), "le mot d'accueil prend leur place")
+        XCTAssertTrue(salue || accueil.exists || accueil.waitForExistence(timeout: 5), "le mot d'accueil prend leur place")
         photo("lancement-2")
-        for _ in 0..<20 where accueil.exists { attendre(0.4) }
+        for _ in 0..<30 where accueil.exists { attendre(0.4) }
         XCTAssertFalse(accueil.exists, "puis s'efface")
         photo("lancement-3")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Palier'")).firstMatch.tap()

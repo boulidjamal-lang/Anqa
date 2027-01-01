@@ -139,10 +139,10 @@ struct SalutDemarrage: View {
     /// Au lancement de l'app : les défis restent le temps d'être lus, rentrent dans le palier, puis le mot d'accueil s'efface à son tour.
     private func lancement() async {
         guard application.salutAffiche, demonstration == nil || demonstration == "lancement" else { return }
-        try? await Task.sleep(for: .seconds(3.5))
+        try? await Task.sleep(for: .seconds(7))
         guard !Task.isCancelled else { return }
         if !touche { montrerDefis(false) }
-        try? await Task.sleep(for: .seconds(4.5))
+        try? await Task.sleep(for: .seconds(6.5))
         guard !Task.isCancelled else { return }
         withAnimation(.easeInOut(duration: 0.45)) { application.salutAffiche = false }
     }
