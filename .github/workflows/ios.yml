@@ -87,7 +87,7 @@ env:
 jobs:
   verifier:
     name: Compiler et photographier dans le simulateur
-    if: ${{ !inputs.plantages && !inputs.sonde_ia && !inputs.coeur_natif && !inputs.app_native && !inputs.natif_app_store && !(inputs.direct && inputs.app_store) }}
+    if: ${{ !inputs.plantages && !inputs.sonde_ia && !inputs.coeur_natif && !inputs.app_native && !inputs.natif_app_store && !(inputs.direct && inputs.app_store) && !startsWith(inputs.ecrans, 'amis:') }}
     runs-on: ${{ inputs.image || 'macos-latest' }}
     timeout-minutes: 100
     permissions:
@@ -503,6 +503,31 @@ jobs:
         env:
           BUILD: ${{ github.run_number }}
         run: node ../../ios-app/scripts/testflight-silencieux.mjs
+
+  # Chaque version d'Askesis envoyée va aussi au groupe externe « amis » (le lien public), soumise à la validation d'Apple.
+  # Seul : ecrans « amis:588 » (un build déjà envoyé) ou « amis:essai » (lecture seule : ce qui manque pour la validation).
+  natif-amis:
+    name: Proposer la version aux amis (TestFlight)
+    needs: natif-app-store
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (startsWith(inputs.ecrans, 'amis:') || (inputs.natif_app_store && !contains(inputs.ecrans, 'app:2') && needs.natif-app-store.result != 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ajouter au groupe « amis » et soumettre à Apple
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          BUNDLE_ID: com.jambou.askesis
+          DEMANDE: ${{ inputs.ecrans }}
+          NUMERO: ${{ github.run_number }}
+        run: |
+          case "$DEMANDE" in amis:*) BUILD="${DEMANDE#amis:}" ;; *) BUILD="$NUMERO" ;; esac
+          BUILD="$BUILD" node ios-app/scripts/testflight-amis.mjs
 
   sonde-ia:
     name: Sonde Xcode 27 (liens faibles, Date)
