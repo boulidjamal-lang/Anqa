@@ -84,16 +84,16 @@ class EcarteElastique(Corps):
             u=slerp((g*.90,.16,-.40),(g*.09,-.945,.30),q); f=slerp((g*.84,-.30,-.45),(-g*.33,-.84,.43),q); E,W,e,G=s.r.bras_dir(c,u,f,(g*mel(.25,.10,q),.10,-1),r=.0160); d["b"+c]=(E,W,e); d["G"][c]=G; d["N"][c]=V((g*mel(.25,.10,q),.10,-1)).normalized()
         return d
     def place(s,d,q): [s.p[c].pose(d["G"][c],d["N"][c],s.AP+V((g*.030,0,0))) for c,g in (("L",1),("R",-1))]
-@exo("tirage-circulaire","sw-tirage-circulaire")
-class TirageCirculaire(Corps):
-    """tirage à une main, poulie haute, un genou au sol, le corps tourné de côté : le coude part devant, de l'autre côté, et tourne autour du buste jusqu'à la hanche"""
-    fort=("dorsal","grand_rond"); aide=("biceps","brachial","trapeze_bas","deltoide_arriere"); cote="R"; vue=(-158,11,6.,(0,-.4,.8),80); taille=(900,1040); PSI=-38; vignette=.48; U=((.36,-.66,.66),(-.62,-.72,-.10),(-.30,.34,-.90))
-    def mat(s): s.to={"R":Tour(0,-1.12,0,1.93,cote=-1)}; s.ac={"R":Etrier()}
+@exo("tirage-croise","m-tirage-croise-poulie")
+class TirageCroise(Corps):
+    """tirage croisé à une main, pas encore dans l'app (across-body lat pull-around) : de côté à une poulie haute, un genou au sol ; c'est le bras le plus loin de la machine qui tire, d'abord en travers du corps, puis le coude fait le tour du buste jusqu'à la poche arrière"""
+    fort=("dorsal","grand_rond"); aide=("biceps","brachial","trapeze_bas","deltoide_arriere"); cote="R"; vue=(128,12,6.,(0,-.4,.8),80); taille=(960,1040); PSI=-50; vignette=.62; U=((.50,-.78,.38),(-.52,-.74,-.34),(-.46,.10,-.88)); F=(.62,-.68,.42)
+    def mat(s): s.to={"R":Tour(0,-1.36,0,1.66,cote=1)}; s.ac={"R":Etrier()}
     def corps(s,q):
-        r=s.r; m=lambda a,b:mel(a,b,q); Q=Matrix.Rotation(D(s.PSI),3,"Z"); ZH=.060+.4540; r.neuf(); Rc=Q@Matrix.Rotation(D(m(9,-6)),3,"Z")@rx(D(m(7,-3))); r.tronc_vers((0,0,ZH),Q@rx(D(2)),Rc,cou=D(m(-4,0)),tete=D(m(-6,-2))); s.H=V((0,0,ZH)); d={"G":{},"N":{}}; r.epaule("R",avant=D(m(20,-16)),haut=D(m(24,-9))); r.epaule("L",avant=D(2),haut=D(-2))
+        r=s.r; m=lambda a,b:mel(a,b,q); Q=Matrix.Rotation(D(s.PSI),3,"Z"); ZH=.060+.4540; r.neuf(); Rc=Q@Matrix.Rotation(D(m(7,-5)),3,"Z")@rx(D(m(5,-2))); r.tronc_vers((0,0,ZH),Q@rx(D(2)),Rc,cou=D(m(-4,0)),tete=D(m(-6,-2))); s.H=V((0,0,ZH)); d={"G":{},"N":{}}
         h=r.t["upperleg01.R"]-r.mil; K=s.H+Q@V((h.x,.012,-.454)); d["gR"]=r.jambe("R",K+Q@V((0,.4500,.010)),Q@rx(D(166)),Q@V((0,-1,-.3))); d["gL"]=r.jambe("L",Q@V((.125,-.470,0))+V((0,0,.076)),Q@Matrix.Rotation(D(6),3,"Z"),Q@V((.14,-1,.8)))
-        A=r.porte("upperarm01.R").translation; La,Lf=r.longs("R"); a,b,c=[V(x).normalized() for x in s.U]; u=(Rc@(a*(1-q)**2+b*(2.1*q*(1-q))+c*q*q)).normalized(); P=s.to["R"].geo(A)[1]; E=A+u*La; f=(P-E).normalized()
-        for _ in range(3): ax=perp((.10,.15,-1),f); o=r.bras_dir("R",u,f,ax,r=.0165); G=o[3]; P=s.to["R"].geo(G)[1]; f=(P-o[0]).normalized()
+        s.epaules(m(15,-12),m(12,-5),"R"); s.epaules(-2,0,"L"); A=r.porte("upperarm01.R").translation; La,Lf=r.longs("R"); a,b,c=[V(x).normalized() for x in s.U]; u=(Rc@(a*(1-q)**2+b*(2.1*q*(1-q))+c*q*q)).normalized(); P=s.to["R"].geo(A)[1]; E=A+u*La; f=(P-E).normalized()
+        for _ in range(3): f=(f*(1-q**3)+(Rc@V(s.F)).normalized()*q**3).normalized(); ax=perp((.10,.15,-1),f); o=r.bras_dir("R",u,f,ax,r=.0165); G=o[3]; P=s.to["R"].geo(G)[1]; f=(P-o[0]).normalized()
         d["bR"]=o[:3]; d["G"]["R"]=G; d["N"]["R"]=ax; k=d["gL"][0]; s.a_plat(d,"L",k+Q@V((.012,.090,.074)),Q@V((1,0,0)),Q@V((-.05,-1,-.02)),tuple(Q@V((.75,.6,-.1))),paume=.012); return d
     def longueurs(s,d): return {"R":s.ac["R"].longueur(s.to["R"],d["G"]["R"],d["N"]["R"])}
     def place(s,d,q): s.ac["R"].pose(s.to["R"],d["G"]["R"],d["N"]["R"],s.L0["R"])

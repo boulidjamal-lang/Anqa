@@ -80,3 +80,7 @@ Chest Press, Dual Pectoral / Reverse Fly, Shoulder Press, Delts Machine, Lat Mac
 
 - Magnum, à disques : Vertical Bench Press, Supine Bench Press, Incline Bench Press, Vertical Decline Bench Press, Seated Lateral Raise, Decline Pec Fly, Shoulder Press, Lat Pulldown, Seated Row, T-bar Row, Incline Lever Row, High Row, Low Row, Elevated Biceps Curl, Ab Crunch Bench, Smith Machine, 45-degree Leg Press, Hack Squat, Kneeling Leg Curl, Reclining Leg Extension, Standing Hip Abductor, Standing Calf, Seated Calf, Glute Trainer
 - Aura, à pile de poids : Chest Press, Pectoral Fly, Converging Chest Press, Shoulder Press, Lateral Raise, Rear Delt / Fly, Converging Shoulder Press, Lat Pulldown, Seated Row, Diverging Lat Pulldown, Diverging Seated Row, Arm Curl, Triceps Press
+
+## Ajoutée à part
+
+- Tirage circulaire à disques, bras croisés : Titanium Strength EL-PL52 (d'après deux photos du fabricant) → `sw-tirage-circulaire`. L'exercice « Pull Around » de la bibliothèque (à la poulie, le bras tire en travers du corps) n'est pas le même mouvement.

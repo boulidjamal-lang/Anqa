@@ -36,7 +36,7 @@ m-hip-thrust-debout	Hip thrust debout à la machine	Standing Hip Thrust Machine	
 m-abduction-debout	Abduction de la hanche debout à la machine	Standing Hip Abduction Machine	fessiers		machine		Debout sur les deux plateaux, genoux fléchis, mains sur la poignée, coussins contre l'extérieur des cuisses.	Écartez les deux cuisses en poussant sur les coussins, buste et bassin fixes.	Revenez lentement, sans laisser la charge se poser.
 m-adduction-debout	Adduction de la hanche debout à la machine	Standing Hip Adduction Machine	adducteurs		machine		Debout face à la machine, mains sur les poignées, jambe écartée, rouleau contre l'intérieur de la cuisse.	Ramenez la jambe vers l'autre, buste droit et bassin fixe.	Revenez lentement. Finissez vos répétitions, puis changez de jambe.
 m-flexion-hanche-debout	Flexion de la hanche debout à la machine	Standing Hip Flexion Machine	quadriceps	abdos	machine	quad_droit:2	Debout de profil à la machine, une main sur la poignée, rouleau contre le devant de la cuisse.	Montez le genou jusqu'à hauteur de hanche, buste droit.	Redescendez lentement. Finissez vos répétitions, puis changez de jambe.
-m-developpe-tres-incline	Développé très incliné à la machine	Super Incline Press Machine	pectoraux	epaules,triceps	machine		Assis, dossier presque droit, dos calé, poignées au niveau du haut de la poitrine.	Poussez vers le haut et l'avant jusqu'à extension presque complète des bras.	Redescendez avec contrôle jusqu'au haut de la poitrine.
+m-developpe-tres-incline	Développé très incliné à la machine	Super Incline Press Machine	pectoraux	epaules,triceps	machine		Entre le développé incliné et le développé épaules : assis, dossier presque droit, dos calé, poignées au niveau du haut de la poitrine.	Poussez vers le haut et l'avant jusqu'à extension presque complète des bras.	Redescendez avec contrôle jusqu'au haut de la poitrine.
 m-rowing-supination	Rowing prise supination à la machine	Underhand Machine Row	dos	biceps,avant_bras,epaules	machine		Assis, poitrine contre le support, saisissez les poignées paumes vers le haut, bras tendus.	Tirez les coudes vers l'arrière et vers le bas, près du corps.	Revenez lentement jusqu'à extension presque complète des bras.
 m-crunch-oblique	Crunch oblique à la machine	Machine Oblique Crunch	abdos		machine		Assis de côté sur le siège, bassin calé, mains sur les poignées.	Enroulez le buste en amenant l'épaule vers la hanche opposée.	Revenez lentement sans relâcher les abdominaux. Finissez vos répétitions, puis changez de côté.
 m-nordique-assiste	Curl nordique assisté à la machine	Assisted Nordic Curl Machine	ischios	fessiers,mollets	machine		À genoux, chevilles bloquées sous les rouleaux, buste droit, appui réglé devant vous.	Laissez-vous descendre vers l'avant, lentement, sans plier les hanches.	Remontez en tirant avec l'arrière des cuisses, aidé par la machine.
@@ -48,13 +48,47 @@ m-velo-a-bras	Vélo à bras	Arm Ergometer	cardio	epaules,biceps,triceps	machine	
 e189	Glute ham raise au banc	Glute-Ham Raise	ischios	fessiers,mollets,lombaires	poids_corps		Chevilles bloquées entre les rouleaux, genoux juste derrière le coussin, buste penché vers le bas, dos droit.	Tendez les hanches jusqu'à l'horizontale, puis fléchissez les genoux pour redresser tout le corps.	Redescendez lentement par le même chemin.
 """#
 
-    /// Une machine que la bibliothèque de l'appli web range au poids du corps : on y note pourtant une charge.
-    static let malRangees: Set<String> = ["sw-squat-pendulaire"]
+    /// Ce que l'app dit autrement que l'appli web pour un exercice de sa bibliothèque : ce qui reste vide ne change pas.
+    struct Retouche {
+        var nom: String?
+        var nomEn: String?
+        var secondaires: [String]?
+        var materiel: String?
+        var consignes: [String]?
+    }
+
+    /// - Le squat pendulaire et le tirage circulaire sont des machines, l'appli web les range au poids du corps : on y note pourtant une charge.
+    ///   Le tirage circulaire est celui des salles (bras croisés, les mains descendent sur un cercle), pas le « Pull Around » à la poulie.
+    /// - « Marteau » traduisait mot à mot la marque de la machine (Hammer Strength) : ce n'est pas une prise marteau.
+    /// - Le pont KAS est un hip thrust court : son nom seul ne le disait pas.
+    static let retouches: [String: Retouche] = [
+        "sw-squat-pendulaire": Retouche(materiel: "machine"),
+        "sw-tirage-circulaire": Retouche(nom: "Tirage circulaire à la machine", nomEn: "Circular Lat Pulldown Machine", secondaires: ["biceps", "avant_bras", "epaules"], materiel: "machine", consignes: [
+            "Assis face à la machine, cuisses bloquées sous les rouleaux, saisissez les poignées au-dessus de la tête, bras tendus.",
+            "Tirez vers le bas : les mains descendent en arc de cercle en s'écartant, les coudes vont vers les hanches.",
+            "Remontez lentement par le même chemin, jusqu'à retrouver les bras tendus.",
+        ]),
+        "sw-developpe-incline-marteau": Retouche(nom: "Développé incliné à la machine à disques", nomEn: "Plate-Loaded Incline Chest Press", consignes: [
+            "Assis, dos calé sur le dossier incliné, poignées à hauteur du haut de la poitrine.",
+            "Poussez vers le haut et l'avant jusqu'à extension presque complète des bras.",
+            "Redescendez avec contrôle jusqu'au haut de la poitrine.",
+        ]),
+        "sw-pont-fessier-kas": Retouche(nom: "Pont fessier KAS (hip thrust court)", consignes: [
+            "Comme pour un hip thrust : haut du dos contre le banc, pieds à plat, hanches déjà en haut, alignées avec les épaules et les genoux.",
+            "Descendez les hanches de quelques centimètres seulement, sans relâcher les fessiers.",
+            "Remontez jusqu'à l'alignement et serrez les fessiers, sans cambrer le dos.",
+        ]),
+    ]
 }
 
 extension Bibliotheque {
     /// Les exercices des machines, tels que l'app les ajoute à la bibliothèque, chacun à sa place dans l'ordre alphabétique.
-    public static let machines: [Exercice] = {
+    public static let machines: [Exercice] = aLeurPlace.filter { BibliothequeMachines.retouches[$0.id] == nil }
+    /// Les exercices de l'appli web que l'app nomme autrement, à la place de leur nouveau nom.
+    private static let renommes: [String: Exercice] = aLeurPlace.reduce(into: [:]) { if BibliothequeMachines.retouches[$1.id] != nil { $0[$1.id] = $1 } }
+
+    /// Les uns et les autres, rangés ensemble : deux noms voisins n'ont jamais le même rang.
+    private static let aLeurPlace: [Exercice] = {
         let liste = BibliothequeMachines.exercices.split(separator: "\n", omittingEmptySubsequences: true).compactMap { ligne -> Exercice? in
             let c = ligne.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
             guard c.count >= 8 else { return nil }
@@ -67,7 +101,7 @@ extension Bibliotheque {
                 e.faisceaux = .objet([c[3]: .objet(niveaux)])
             }
             return e
-        }
+        } + base.filter { BibliothequeMachines.retouches[$0.id]?.nom != nil }.map(retouche)
         return liste.sorted { $0.cle.compare($1.cle, options: .numeric) == .orderedAscending }.enumerated().map { suite, e in
             var e = e
             e.ordre = Double(rang(e.cle)) - 0.5 + Double(suite) * 1e-6
@@ -75,15 +109,17 @@ extension Bibliotheque {
         }
     }()
 
+    private static func retouche(_ e: Exercice) -> Exercice {
+        guard let r = BibliothequeMachines.retouches[e.id] else { return e }
+        var s = Exercice(id: e.id, nom: r.nom ?? e.nom, nomEn: r.nomEn ?? e.nomEn, groupe: e.groupe, secondaires: r.secondaires ?? e.secondaires, materiel: r.materiel ?? e.materiel, charge: e.charge, temps: e.temps)
+        s.ordre = e.ordre
+        return s
+    }
+
     /// La bibliothèque de départ : celle de l'appli web, et dans l'app les exercices des machines en plus.
     static var depart: [Exercice] {
         guard Regles.natives else { return base }
-        return base.map { e in
-            guard BibliothequeMachines.malRangees.contains(e.id) else { return e }
-            var e = e
-            e.materiel = "machine"
-            return e
-        } + machines
+        return base.map { renommes[$0.id] ?? retouche($0) } + machines
     }
 
     /// Les exercices retirés, sans ceux que l'app propose de nouveau.

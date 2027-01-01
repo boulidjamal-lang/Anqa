@@ -36,7 +36,7 @@ final class BibliothequeMachinesTests: XCTestCase {
         // Rangés à leur place dans l'ordre alphabétique, jamais deux au même rang.
         let tries = b.exercices.sorted { $0.ordre < $1.ordre }
         XCTAssertEqual(Set(b.exercices.map(\.ordre)).count, b.exercices.count)
-        for e in Bibliotheque.machines {
+        for e in b.exercices where e.id.hasPrefix("m-") || BibliothequeMachines.retouches[e.id]?.nom != nil {
             guard let i = tries.firstIndex(where: { $0.id == e.id }) else { return XCTFail(e.id) }
             if i > 0 { XCTAssertNotEqual(tries[i - 1].cle.compare(e.cle, options: .numeric), .orderedDescending, "\(tries[i - 1].cle) avant \(e.cle)") }
             if i + 1 < tries.count { XCTAssertNotEqual(e.cle.compare(tries[i + 1].cle, options: .numeric), .orderedDescending, "\(e.cle) avant \(tries[i + 1].cle)") }
@@ -49,6 +49,31 @@ final class BibliothequeMachinesTests: XCTestCase {
         XCTAssertEqual(b.trouver("m-velo-a-bras")?.mesure.sansCharge, true)
         // Le glute ham raise au banc, retiré de l'appli web, revient ici, une seule fois.
         XCTAssertEqual(b.exercices.filter { $0.id == "e189" }.map(\.materiel), ["poids_corps"])
+    }
+
+    /// Les exercices de l'appli web que l'app nomme, range ou explique autrement.
+    func testLesRetouches() {
+        let b = Bibliotheque(), noms = b.exercices.map(\.cle), groupes = Set(Bibliotheque.groupes.map(\.cle)), materiels = Set(Bibliotheque.materiels.map(\.cle))
+        for (id, r) in BibliothequeMachines.retouches {
+            guard let e = b.trouver(id), let avant = Bibliotheque.base.first(where: { $0.id == id }) else { return XCTFail(id) }
+            XCTAssertEqual(b.exercices.filter { $0.id == id }.count, 1, id)
+            XCTAssertEqual(e.nom, r.nom ?? avant.nom)
+            XCTAssertEqual(e.nomEn, r.nomEn ?? avant.nomEn)
+            XCTAssertEqual(e.materiel, r.materiel ?? avant.materiel)
+            XCTAssertEqual(e.groupe, avant.groupe)
+            XCTAssertTrue(materiels.contains(e.materiel), id)
+            XCTAssertTrue(e.secondaires.allSatisfy { groupes.contains($0) && $0 != e.groupe }, id)
+            XCTAssertEqual(noms.filter { $0 == e.cle }.count, 1, "\(id) : nom déjà pris")
+            if let dites = r.consignes { XCTAssertEqual(Bibliotheque.media(e).consignes, dites) }
+            if Faisceaux.table[e.groupe] != nil { XCTAssertFalse((Faisceaux.repartition(e, e.groupe) ?? [:]).isEmpty, "\(id) : aucun faisceau") }
+        }
+        XCTAssertFalse(b.exercices.contains { $0.nom == "Développé incliné marteau" })
+        XCTAssertEqual(b.trouver("sw-tirage-circulaire")?.mesure.sansCharge, false)
+        let carnet = Carnet(programmes: [], historique: [], profil: [:], biblio: b)
+        func trouves(_ q: String) -> [String] { carnet.choix(recherche: q, aujourdHui: "2027-01-01").principaux.map(\.id) }
+        XCTAssertTrue(trouves("tirage circ").contains("sw-tirage-circulaire"))
+        XCTAssertTrue(trouves("hip thrust").contains("sw-pont-fessier-kas"))
+        XCTAssertTrue(trouves("incliné machine").contains("sw-developpe-incline-marteau"))
     }
 
     func testAvecLesDecisionsDeLAdministration() {
@@ -80,5 +105,8 @@ final class BibliothequeMachinesTests: XCTestCase {
         XCTAssertEqual(b.exercices.count, Bibliotheque.base.count)
         XCTAssertNil(b.trouver("m-v-squat"))
         XCTAssertEqual(b.trouver("sw-squat-pendulaire")?.materiel, "poids_corps")
+        XCTAssertEqual(b.trouver("sw-developpe-incline-marteau")?.nom, "Développé incliné marteau")
+        XCTAssertEqual(b.trouver("sw-tirage-circulaire")?.nom, "Tirage circulaire")
+        XCTAssertTrue(b.trouver("sw-tirage-circulaire").map { Bibliotheque.media($0).consignes.isEmpty } ?? false)
     }
 }

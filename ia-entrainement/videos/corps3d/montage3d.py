@@ -3,7 +3,7 @@ import sys,cv2,json,numpy as np,subprocess,re
 from PIL import Image,ImageDraw,ImageFont
 import exos3d_noms as E
 out,rep,L=sys.argv[1],int(sys.argv[2]),sys.argv[3:]; W,H,T=1080,1240,110; F=np.array([231,241,246],np.float32); po=lambda t:ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",t); S="/home/user/muscu/ios-natif/Coeur/Sources/AskesisCoeur/"; B=open(S+"BibliothequeBase.swift").read()+open(S+"BibliothequeMachines.swift").read()
-noms={"tirage-une-main":"Tirage horizontal à une main"}
+noms={"tirage-une-main":"Tirage horizontal à une main","tirage-circulaire":"Tirage circulaire à la machine"}
 e=lambda x:x*x*(3-2*x); temps=[e((k+1)/36) for k in range(36)]+[1.]*11+[1-e((k+1)/57) for k in range(57)]+[0.]*10
 p=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","bgr24","-s",f"{W}x{H}","-r","30","-i","-","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p","-movflags","+faststart",out],stdin=subprocess.PIPE)
 for k,n in enumerate(L):

@@ -50,6 +50,7 @@ extension Bibliotheque {
         let photos = photosBase[exo.id] ?? [], retirees = Regles.natives && photos.contains { $0.contains("/free-exercise-db") || $0.contains("/RepDB/") }
         // Les machines que l'app ajoute portent leurs consignes ; un exercice créé par quelqu'un, sans photo, n'en montre pas (comme l'appli web).
         var consignes = consignesBase[exo.id] ?? consignesMachines[exo.id] ?? []
+        if Regles.natives, let dites = BibliothequeMachines.retouches[exo.id]?.consignes { consignes = dites }
         // L'extension derrière la nuque part de la poulie basse (son nom, sa vidéo et son geste le montrent) ; la consigne de l'appli web dit « haute ».
         if Regles.natives, exo.id == "e306" { consignes = consignes.map { $0.replacingOccurrences(of: "Dos à la poulie haute", with: "Dos à la poulie basse") } }
         return (retirees ? [] : photos, consignes)
