@@ -922,6 +922,18 @@ final class EnchainementsTests: TestAvecLApp {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", nom + ", ")).firstMatch
     }
 
+    /// Sa place, une fois la page posée : sur un Mac lent, elle bouge encore quelques secondes après l'ouverture.
+    private func enPlace(_ e: XCUIElement) -> CGFloat {
+        var y = e.frame.minY
+        for _ in 0..<20 {
+            attendre(0.6)
+            let maintenant = e.frame.minY
+            if maintenant == y { break }
+            y = maintenant
+        }
+        return y
+    }
+
     /// L'écran du jour, repas repliés, tient entier au-dessus de la barre : rien à faire défiler, plus de mois écrit. Un repas touché
     /// s'ouvre dessous avec ses aliments ; retouché, il se replie.
     func testLeJourTientSansDefiler() {
@@ -933,6 +945,7 @@ final class EnchainementsTests: TestAvecLApp {
             XCTAssertLessThan(repas(nom).frame.maxY, barre, "\(nom) passe sous la barre")
         }
         XCTAssertFalse(contenant("Décembre 2026").exists)
+        _ = enPlace(repas("Déjeuner"))
         let dejeuner = repas("Déjeuner"), place = dejeuner.frame, aliment = contenant("Riz basmati cuit")
         app.swipeUp(velocity: .slow)
         attendre(1)
@@ -955,7 +968,7 @@ final class EnchainementsTests: TestAvecLApp {
     func testGlisserNAppuieSurRien() {
         ouvrir("repas", "Hector")
         let eau = contenant("Eau bue : "), pas = contenant("Pas du jour : "), aliment = contenant("Riz basmati cuit")
-        let avant = [eau.label, pas.label], place = repas("Déjeuner").frame.minY
+        let avant = [eau.label, pas.label], place = enPlace(repas("Déjeuner"))
         let depuis: [(String, XCUIElement)] = [
             ("le + de l'eau", app.buttons["Ajouter 250 ml"]), ("le − des pas", app.buttons["Retirer 500 pas"]), ("la chaussure", pas), ("la gourde", eau),
             ("les protéines", contenant("Protéines : ")), ("Hector", contenant("Hector, ton coach du jour")), ("le déjeuner", repas("Déjeuner"))
