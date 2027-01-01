@@ -53,7 +53,7 @@ class PousseCorde(CurlCorde):
     def corps(s,q):
         d=s.debout(q,incl=mel(8,9,q),y=.055,fl=.028,dos=(0,0,1,1,2),cou=-4,tete=-3,ecart=.150); s.epaules(mel(2,-2,q),mel(0,-6,q)); d["G"],d["N"]={},{}
         for c,g in (("L",1),("R",-1)):
-            u=dire(mel(6,2,q),g*.07); f=dire(mel(112,11,q),-g*mel(.20,.10,q)); l=X.cross(f).normalized(); de=D(mel(4,20,q)); ax=(l*math.cos(de)+f*math.sin(de)).normalized(); ax=tour_(ax,f,-g*D(mel(0,24,q))); E,W,e,G=s.r.bras_dir(c,u,f,ax,r=.0150); d["b"+c]=(E,W,e); d["G"][c]=G; d["N"][c]=ax
+            u=dire(mel(10,13,q),g*.07); f=dire(mel(114,25,q),-g*mel(.20,.10,q)); l=X.cross(f).normalized(); de=D(mel(4,20,q)); ax=(l*math.cos(de)+f*math.sin(de)).normalized(); ax=tour_(ax,f,-g*D(mel(0,24,q))); E,W,e,G=s.r.bras_dir(c,u,f,ax,r=.0150); d["b"+c]=(E,W,e); d["G"][c]=G; d["N"][c]=ax
         return d
 @exo("nuque-corde","e306")
 class NuqueCorde(CurlCorde):
