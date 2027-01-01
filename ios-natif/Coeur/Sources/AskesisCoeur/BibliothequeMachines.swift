@@ -52,7 +52,7 @@ e189	Glute ham raise au banc	Glute-Ham Raise	ischios	fessiers,mollets,lombaires	
     /// machine que montre la vidéo de chaque exercice. L'appli web n'a qu'une sorte de machine : le matériel reste « machine » dans les données.
     static let aDisques = Set(#"""
         e107 e108 e1122 e1123 e1124 e1151 e1266 e130 e159 e182 e192 e237 e241 e260 e313 e367 e368 e82 e88
-        sw-curl-au-pupitre-a-un-bras-a-la-machine sw-developpe-couche-decline sw-developpe-couche-prise-marteau sw-developpe-des-epaules-a-la-machine-a-disques
+        sw-crunch-allonge-a-la-machine sw-curl-au-pupitre-a-un-bras-a-la-machine sw-developpe-couche-decline sw-developpe-couche-prise-marteau sw-developpe-des-epaules-a-la-machine-a-disques
         sw-developpe-incline-marteau sw-elevation-des-mollets-a-une-jambe-sur-machine-assise sw-extension-des-mollets-a-la-machine-a-squat-hack
         sw-hand-gripper-poignee-de-musculation sw-hyperextension-inversee-a-la-machine sw-presse-a-cuisses-a-45-degres-avec-pieds-rapproches
         sw-presse-a-cuisses-avec-ceinture sw-presse-a-cuisses-en-position-large sw-presse-a-cuisses-horizontale sw-presse-a-cuisses-verticale

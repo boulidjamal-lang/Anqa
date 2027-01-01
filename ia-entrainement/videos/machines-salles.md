@@ -84,3 +84,14 @@ Chest Press, Dual Pectoral / Reverse Fly, Shoulder Press, Delts Machine, Lat Mac
 ## Ajoutée à part
 
 - Tirage circulaire à disques, bras croisés : Titanium Strength EL-PL52 (d'après deux photos du fabricant) → `sw-tirage-circulaire`. L'exercice « Pull Around » de la bibliothèque (à la poulie, le bras tire en travers du corps) n'est pas le même mouvement.
+
+## On Air
+
+Relevé du 1er janvier 2027. Le site (<https://onair-fitness.fr/>) cite Technogym, Hammer Strength, Gym80, Life Fitness, Eleiko, Panatta et GluteBuilder, sans les modèles ; un espace Panatta dans au moins 15 clubs, GluteBuilder dans au moins 4. Les modèles ci-dessous viennent des catalogues (<https://panattafitness.com/freeweightspecial/>, <https://www.precor.com/strength/glutebuilder/glute-press>) ; le site de Panatta refuse les robots.
+
+## Versions qui manquent à l'app (guidée ou à disques)
+
+- Guidées : rowing assis (G3-S31, Technogym), presse à cuisses assise (G3-S70, Technogym), abduction debout (G3-S76), hip thrust (GluteBuilder). `machines-exercices.tsv` les relie pour l'instant à l'exercice à disques.
+- À disques, Basic-Fit et Fitness Park : élévation latérale assise (MG-PL21, Hammer), curl biceps à deux bras (MG-PL41, Technogym), mollets debout (MG-PL76), leg curl debout (Technogym).
+- À disques, Panatta : écarté assis, rowing circulaire, arrière d'épaules, extension triceps, triceps au-dessus de la tête, presse à triceps, leg curl assis, leg curl allongé, mollets buste penché, Power Runner.
+- À disques, GluteBuilder : extension de hanche, abduction assise, Glute Press, fessiers à genoux.
