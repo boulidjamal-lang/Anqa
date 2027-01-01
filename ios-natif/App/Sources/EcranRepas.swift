@@ -153,10 +153,10 @@ struct EcranRepas: View {
     /// au-dessus de la barre).
     private func disposition(_ hauteur: CGFloat) -> DispositionJour {
         let hectorParle = !constats.isEmpty || application.iaPourTexte
-        let place = hauteur - SalutDemarrage.hauteur - BarreOnglets.hauteur - 2
-        let cartes = [SemaineRepas.hauteur, hauteurResume] + (hectorParle ? [hauteurHector] : [])
+        let place = Double(hauteur - SalutDemarrage.hauteur - BarreOnglets.hauteur - 2)
+        let cartes = ([SemaineRepas.hauteur, hauteurResume] + (hectorParle ? [hauteurHector] : [])).map { Double($0) }
         // « Comment marche cet écran » tient aussi, si la place y est ; sinon il attend dessous, et les repas restent entiers à l'écran.
-        let avecAide = DispositionJour(place: place - BoutonGuide.hauteur, cartes: cartes)
+        let avecAide = DispositionJour(place: place - Double(BoutonGuide.hauteur), cartes: cartes)
         return avecAide.tient && avecAide.titreDesRepas ? avecAide : DispositionJour(place: place, cartes: cartes)
     }
 
