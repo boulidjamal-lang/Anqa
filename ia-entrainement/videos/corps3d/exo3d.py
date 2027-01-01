@@ -1,7 +1,7 @@
 """usage : exo3d.py voir nom[,nom…] "(0,.5,1)" préfixe   |   exo3d.py film nom dossier [de] [a]     (env ECH, ECHELLE, VUE)"""
 import sys,os; sys.path.insert(0,os.getcwd())
 from rendu3d import *
-import exos3d, machines3d, pousser3d, tirer3d, jambes3d
+import exos3d, machines3d, pousser3d, tirer3d, jambes3d, magnum3d, autres3d, cou3d, oblique3d, velo3d
 def ouvrir(n,ech,k=1.):
     X=exos3d.EXOS[n](); W,H=X.taille; sc,co,r=scene(X.fort,X.aide,ech,(int(W*k)//2*2,int(H*k)//2*2),X.cote,f"actif-{n}.png"); X.r=r; X.mat(); v=eval(os.environ["VUE"]) if "VUE" in os.environ else cadrer(X,co); lampes(sc,v[0],v[3]); camera(co,*v); return X,sc,co,r
 def cadrer(X,co,marge=.035,qs=(0.,.5,1.)):
@@ -25,7 +25,7 @@ def cadre_corps(X,sc,co,dos,N):
     for n in ("head","neck01","upperarm01.L","upperarm01.R","lowerarm01.L","lowerarm01.R","wrist.L","wrist.R","finger3-1.L","finger3-1.R","spine03","upperleg01.L","upperleg01.R","lowerleg01.L","lowerleg01.R"):
         m=X.r.M[n]; b=X.r.a.data.bones[n]; P+=[m.translation]+([m@V((0,b.length*1.02,0))] if n=="head" else [])
     c=[w2c(sc,co,p) for p in P]; x=[p.x*W for p in c]; y=[(1-p.y)*H for p in c]; e=.095*W/(2*co.data.sensor_width/2/co.data.lens*c[0].z*(W/max(W,H)))
-    json.dump({"cadre":[min(x)-e,min(y)-e,max(x)+e,max(y)+e],"pose":round(q*(N-1)),"taille":[W,H]},open(f"{dos}/corps.json","w"))
+    json.dump({"cadre":[min(x)-e,min(y)-e,max(x)+e,max(y)+e],"pose":round(q*(N-1)),"taille":[W,H],"tour":getattr(X,"TOUR",False)},open(f"{dos}/corps.json","w"))
 def bilan(X,q,d):
     r=X.r; an=lambda a,b,c:round(180-math.degrees((a-b).angle(c-b))); o=[f"q {q:.2f}"]
     for c in "LR":
@@ -58,5 +58,6 @@ elif sys.argv[1]=="zoom":
 else:
     n,dos=sys.argv[2],sys.argv[3]; N=32; a,b=(int(x) for x in (sys.argv[4:6] or (0,N))); os.makedirs(dos,exist_ok=True); X,sc,co,r=ouvrir(n,ech,k)
     cadre_corps(X,sc,co,dos,N)
-    for i in range(a,b): d=X.poser(i/(N-1)); bilan(X,i/(N-1),d); bpy.context.view_layer.update(); rend(f"{dos}/a{i:02d}.png")
+    M=N if getattr(X,"TOUR",False) else N-1      # un tour complet recommence : sa dernière pose touche la première
+    for i in range(a,b): d=X.poser(i/M); bilan(X,i/M,d); bpy.context.view_layer.update(); rend(f"{dos}/a{i:02d}.png")
 os._exit(0)

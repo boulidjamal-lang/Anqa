@@ -33,6 +33,17 @@ final class LecteurGesteTests: XCTestCase {
     func testEnTete() throws {
         let e = try XCTUnwrap(LecteurGeste.Entete(essai()))
         XCTAssertEqual([e.largeur, e.hauteur, e.images, e.cadence, e.vignette], [64, 48, 6, 20, 32])
+        XCTAssertFalse(e.tour)
+    }
+
+    /// Un pédalage : le même fichier, marqué « tour complet ». Une autre marque est un fichier abîmé.
+    func testTourComplet() throws {
+        var octets = try essai()
+        octets[octets.startIndex + 11] = 1
+        XCTAssertEqual(LecteurGeste.Entete(octets)?.tour, true)
+        XCTAssertEqual(images(try XCTUnwrap(LecteurGeste(octets))).count, 6)
+        octets[octets.startIndex + 11] = 2
+        XCTAssertNil(LecteurGeste.Entete(octets))
     }
 
     /// Les images viennent de la fin du geste à son début, avec leurs couleurs et sans fond.
@@ -102,6 +113,9 @@ final class LecteurGesteTests: XCTestCase {
         XCTAssertEqual(LecteurGeste.boucle(2, tenue: 0), [0, 1])
         XCTAssertEqual(LecteurGeste.boucle(1), [0])
         XCTAssertEqual(LecteurGeste.boucle(0), [])
+        XCTAssertEqual(LecteurGeste.boucle(5, tour: true), [0, 1, 2, 3, 4], "un tour complet recommence, sans revenir en arrière")
+        XCTAssertEqual(LecteurGeste.boucle(1, tour: true), [0])
+        XCTAssertEqual(LecteurGeste.boucle(0, tour: true), [])
     }
 }
 

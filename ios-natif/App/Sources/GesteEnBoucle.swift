@@ -85,7 +85,8 @@ final class ImagesGeste: @unchecked Sendable {
     }
 }
 
-/// Un geste en boucle, sans fond : le retour, puis l'aller. Une seule image, la fin du geste, si l'iPhone réduit les mouvements.
+/// Un geste en boucle, sans fond : le retour, puis l'aller (un pédalage tourne toujours dans le même sens). Une seule image, la fin du geste,
+/// si l'iPhone réduit les mouvements.
 struct GesteEnBoucle: UIViewRepresentable {
     let url: URL
     var immobile = false
@@ -148,7 +149,7 @@ final class VueGeste: UIView {
         layer.contentsGravity = .resizeAspect
         guard let images = ImagesGeste(url) else { return }
         self.images = images
-        ordre = LecteurGeste.boucle(images.entete.images)
+        ordre = LecteurGeste.boucle(images.entete.images, tour: images.entete.tour)
         Self.atelier.async { [weak self] in
             images.lire(seulementLaPremiere: immobile) { image in
                 DispatchQueue.main.async { if let self, self.images === images { self.poser(image, 0) } }

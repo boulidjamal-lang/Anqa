@@ -9,7 +9,7 @@ final class BibliothequeMachinesTests: XCTestCase {
     func testChaqueLigneEstEntiere() {
         let lignes = BibliothequeMachines.exercices.split(separator: "\n").count
         XCTAssertEqual(Bibliotheque.machines.count, lignes)
-        XCTAssertEqual(lignes, 32)
+        XCTAssertEqual(lignes, 37)
         let groupes = Set(Bibliotheque.groupes.map(\.cle)), materiels = Set(Bibliotheque.materiels.map(\.cle)), deja = Set(Bibliotheque.base.map(\.id))
         XCTAssertEqual(Set(Bibliotheque.machines.map(\.id)).count, lignes)
         for e in Bibliotheque.machines {
@@ -31,7 +31,7 @@ final class BibliothequeMachinesTests: XCTestCase {
 
     func testDansLaBibliothequeDeLApp() {
         let b = Bibliotheque()
-        XCTAssertEqual(b.exercices.count, Bibliotheque.base.count + 32)
+        XCTAssertEqual(b.exercices.count, Bibliotheque.base.count + 37)
         for e in Bibliotheque.machines { XCTAssertEqual(b.trouver(e.id)?.nom, e.nom) }
         // Rangés à leur place dans l'ordre alphabétique, jamais deux au même rang.
         let tries = b.exercices.sorted { $0.ordre < $1.ordre }

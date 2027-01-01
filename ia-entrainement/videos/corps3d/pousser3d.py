@@ -155,7 +155,7 @@ class LateraleDebout(Deux):
 @exo("tres-incline","m-developpe-tres-incline")
 class TresIncline(Deux):
     """développé très incliné à disques : les bras pivotent en haut, derrière le dossier (Hammer Strength Super Incline)"""
-    fort=("pectoral_haut","deltoide_avant"); aide=("pectoral_bas","triceps","deltoide_milieu"); vue=(42,12,5.,(0,0,.9),80); taille=(940,920); P=V((.330,.640,1.330)); AX=(math.cos(D(14)),0,math.sin(D(14))); T=-39.2; G=V((.385,-.075,1.075)); GA=(.985,.05,-.16)
+    fort=("pectoral","deltoide_avant"); aide=("triceps","deltoide_milieu"); vue=(42,12,5.,(0,0,.9),80); taille=(940,920); P=V((.330,.640,1.330)); AX=(math.cos(D(14)),0,math.sin(D(14))); T=-39.2; G=V((.385,-.075,1.075)); GA=(.985,.05,-.16)
     def mat(s):
         m=mm(); no,ca,ch=m["no"],m["ca"],m["ch"]; t=D(25); u=V((0,math.sin(t),math.cos(t))); n=V((0,-u.z,u.y)); B=V((0,.092,.530)); planche("dossier",B+u*.400-n*.034,.300,.80,.068,plan_de(u,n),m,taille=.80,rayon=.05); M.tole("tole_dos",[B+u*a+X*b-n*.072 for a,b in ((.08,-.09),(.74,-.08),(.74,.08),(.08,.09))],.008,no)
         planche("assise",(0,-.055,.445),.360,.400,.062,Matrix.Rotation(D(-10),3,"X"),m,rayon=.06,taille=1.); M.tole("sous",[(-.11,-.20,.428),(.11,-.20,.428),(.11,.10,.378),(-.11,.10,.378)],.010,no); carre((0,.04,.385),(0,.17,.05),.060,.070,m); carre((0,.225,.44),(0,.545,1.12),.060,.060,m); carre((0,.17,.10),(0,.235,.47),.060,.070,m)

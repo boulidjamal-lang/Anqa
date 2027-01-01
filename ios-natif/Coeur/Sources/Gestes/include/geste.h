@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct { int largeur, hauteur, images, cadence, vignette; } GesteEntete;
+typedef struct { int largeur, hauteur, images, cadence, tour, vignette; } GesteEntete;
 typedef struct GesteLecteur GesteLecteur;
 
 /* Lit l'en-tête ; 0 si le fichier est bon. */

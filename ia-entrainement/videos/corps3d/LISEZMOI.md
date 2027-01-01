@@ -4,17 +4,19 @@ Un seul personnage en 3D (muscles dessinés fibre par fibre), les machines model
 
 ## Un exercice
 
-1. `exos3d.py` (poulies, haltères, barre de traction) ou `machines3d.py` (machines à pile) : une classe par exercice. `mat` pose le matériel, `corps(q)` place le corps (`q` : 0 au départ, 1 à la fin de l'effort), `place` fait suivre le matériel (câbles, leviers, pile de poids). `fort` et `aide` : les muscles en corail et en corail pâle ; `cote` : un seul côté travaille ; `vue` : l'angle (le cadrage se fait tout seul).
+1. Une classe par exercice, rangée par famille : `exos3d.py` (poulies, haltères, barre de traction), `machines3d.py` (machines à pile), `pousser3d.py` et `tirer3d.py` (machines à disques), `magnum3d.py` (presses à disques, chacune en version convergente et en version droite), `jambes3d.py`, `autres3d.py` (ischios au banc, tibias), `oblique3d.py`, `cou3d.py`, `velo3d.py`. `mat` pose le matériel, `corps(q)` place le corps (`q` : 0 au départ, 1 à la fin de l'effort), `place` fait suivre le matériel (câbles, leviers, pile de poids). `fort` et `aide` : les muscles en corail et en corail pâle ; `cote` : un seul côté travaille ; `vue` : l'angle (le cadrage se fait tout seul).
 2. `python exo3d.py voir nom "(0,.5,1)" essai-` : trois images, avec les angles des genoux, des coudes, des poignets, et l'écart entre la main et sa prise (doit être nul). `zoom` : chaque main de près, des deux côtés.
 3. `./tout.sh nom…` : les 32 poses en pleine qualité (`films/<nom>/`), et une vidéo pour l'œil.
 4. `python geste3d.py nom <identifiant>.geste` : le fichier de l'app (environ 80 Ko), à mettre dans `ios-natif/App/GestesEncre` ; il écrit aussi ce que l'iPhone montrera, sur les deux fonds, et la vignette des listes.
+
+Un mouvement qui tourne sans revenir en arrière (le vélo à bras) se marque `TOUR = True` : ses 32 poses font un tour complet, et l'app le rejoue toujours dans le même sens.
 
 Une machine se modèle d'après une vraie photo (`../machines-salles.md`), sans logo. Son trajet vient de sa géométrie : le levier tourne autour de son axe, la main le suit ; une machine divergente ou convergente a des axes de travers (`rowing_div.py`).
 
 ## Le reste
 
 - `rig3d.py` : la pose exacte (jambes et bras par calcul inverse, doigts refermés sur le diamètre de la prise, pouce). L'humérus tourne autour d'une position neutre (`_neutre`) : bras en bas le biceps regarde devant, bras en l'air il regarde la tête ; le deltoïde se tord, le biceps et le triceps tournent avec l'os. `bras` : la main est donnée ; `bras_dir` : les directions du bras et de l'avant-bras sont données.
-- `mat3d.py` : tubes, disques, coussins, tôles. `salle3d.py` : colonne à pile. `kit3d.py` : tour à poulie réglable, corde, étrier, haltères, bancs, cage.
+- `mat3d.py` : tubes, disques, coussins, tôles. `pieces3d.py` : les pièces des machines de salle (cornes et disques, boudins, tôles à larmes) et les deux leviers symétriques, droits ou à l'axe de travers. `salle3d.py` : colonne à pile. `kit3d.py` : tour à poulie réglable, corde, étrier, haltères, bancs, cage.
 - `peau3d.py` : la peau, après les os. La rotation d'un os sur lui-même se répartit le long du segment (le deltoïde reste à l'épaule), un muscle qui se raccourcit s'épaissit et un muscle étiré s'amincit, le relief vient en dernier. L'objet « Peau » est le seul que l'on rend.
 - `epaule3d.py` : l'épaule élastique. Chaque muscle reste accroché où il l'est vraiment : le dentelé, les obliques et le bas des pectoraux aux côtes, le sous-épineux et les ronds à l'omoplate (qui pivote d'un tiers de la montée du bras), les tendons à l'humérus. Entre ces attaches la chair garde sa forme. Un nouveau muscle du tronc s'y déclare avec son attache, sinon il s'étire avec le bras.
 - `rendu3d.py` : la scène, l'écorché (couleurs, fibres, muscles qui travaillent), les lampes, la caméra, le trait d'encre. Le trait se tire de la profondeur de l'image : le contour, et partout où une forme passe devant une autre.

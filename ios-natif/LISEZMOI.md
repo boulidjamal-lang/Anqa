@@ -256,7 +256,7 @@ Un paquet Swift sans autre dépendance que Foundation : il se compile et se test
   programme, détail d'une séance. `SeanceDuJour.swift` — le programme à proposer aujourd'hui.
 - `Programmes.swift` — l'éditeur de programmes et les exercices qu'on crée soi-même. `ChoixExercices.swift` — la
   bibliothèque telle qu'on y choisit un exercice (ordre, recherche, exercices proches).
-- `BibliothequeMachines.swift` — les 32 exercices des machines de salle que l'appli web n'a pas (convergentes, divergentes, V-squat, viking press…),
+- `BibliothequeMachines.swift` — les 37 exercices des machines de salle que l'appli web n'a pas (convergentes, divergentes, V-squat, viking press…),
   d'après les machines de Basic-Fit et de Fitness Park (`ia-entrainement/videos/machines-salles.md`) ; dans l'app seulement (`Regles.natives`).
 - `TransfertHistorique.swift` — ranger l'historique d'un exercice sous un autre (fiche d'un exercice, onglet Historique) : seul l'exercice change,
   dans les séances passées et, si on le demande, dans les programmes et la séance en cours.
@@ -604,7 +604,7 @@ règle passe par là, jamais par la fonction que les vecteurs vérifient. **Le s
   le personnage par une IA locale, le matériel dessiné). Un seul fichier par exercice, `<id>.geste`, où `<id>` est l'exercice de la bibliothèque (ou `sw-…`
   pour un exercice de la table des vidéos) : le poser suffit, il passe avant la vidéo SmartWorkout. Tout est dans l'app, rien ne se télécharge.
   Le fichier est complet et ne se refait pas : le bonhomme et sa machine ensemble, sans fond (le même en clair et en sombre), l'aller du geste seulement
-  (l'app le rejoue à l'envers), et la petite image des listes. C'est de l'AV1 en 10 bits, environ douze fois plus léger que les deux vidéos H.264 d'avant ;
+  (l'app le rejoue à l'envers ; un pédalage est un tour complet, marqué `tour`, qui recommence dans le même sens), et la petite image des listes. C'est de l'AV1 en 10 bits, environ douze fois plus léger que les deux vidéos H.264 d'avant ;
   tous les iPhone ne le lisent pas d'eux-mêmes, alors le cœur porte son décodeur : la cible C `Gestes` (dav1d 1.6.0, licence BSD, avec son assembleur pour les puces ARM, et `geste.c`,
   qui remet les couleurs, sans calculer le vide autour du dessin, et lit la transparence sur un autre cœur), `LecteurGeste.swift` par-dessus, essayée aussi hors d'un Mac et sur des fichiers abîmés (`LecteurGesteTests`). À l'écran,
   `GesteEnBoucle.swift` : la première image tout de suite, les autres lues en tâche de fond et gardées serrées en mémoire (LZ4), aucune n'est sautée.

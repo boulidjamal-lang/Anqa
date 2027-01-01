@@ -42,7 +42,7 @@ Les « Iso-Lateral » de Hammer Strength ont aussi un bras par main, convergent 
 
 ## Chaque machine et son exercice dans l'app
 
-`machines-exercices.tsv` : salle, machine, nom, exercice(s) de l'app, trajet. Trente-deux exercices manquaient ; l'app iPhone les ajoute (`BibliothequeMachines.swift`).
+`machines-exercices.tsv` : salle, machine, nom, exercice(s) de l'app, trajet. Trente-sept exercices manquaient (les presses convergentes y sont à part des presses ordinaires) ; l'app iPhone les ajoute (`BibliothequeMachines.swift`).
 
 ## Hammer Strength, à disques
 

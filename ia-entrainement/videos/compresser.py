@@ -40,12 +40,12 @@ def _coder(plans, crf, une_seule=False):
     while i<len(b):
         n=struct.unpack_from("<I",b,i)[0]; o=b[i+12:i+12+n]; i+=12+n; o=o[2:] if o[:2]==b"\x12\x00" else o; t.append(struct.pack("<I",len(o))[:3]+o)
     return b"".join(t)
-def ecrire(sortie, images, vignette=None, ips=IPS):
-    """images : N × H × L × 4 (RVBA, dans l'ordre du geste) ; vignette : un carré RVBA ; ips : la vitesse de lecture, en images par seconde."""
-    N,H,L=images.shape[:3]; assert H%2==0 and L%2==0; P=[_plans(x) for x in images[::-1]]; travaux=[([p[0] for p in P],CRF,False),([p[1] for p in P],CRF_FOND,False)]
+def ecrire(sortie, images, vignette=None, ips=IPS, tour=False):
+    """images : N × H × L × 4 (RVBA, dans l'ordre du geste) ; vignette : un carré RVBA ; ips : la vitesse de lecture, en images par seconde ; tour : un tour complet, qui recommence sans revenir en arrière (gardé dans l'ordre)."""
+    N,H,L=images.shape[:3]; assert H%2==0 and L%2==0; P=[_plans(x) for x in (images if tour else images[::-1])]; travaux=[([p[0] for p in P],CRF,False),([p[1] for p in P],CRF_FOND,False)]
     if vignette is not None: v=_plans(vignette); travaux+=[([v[0]],CRF_VIGNETTE,True),([v[1]],CRF_VIGNETTE+4,True)]
     with ThreadPoolExecutor(2) as e: pistes=list(e.map(lambda x: _coder(*x),travaux))
-    pistes+=[b""]*(4-len(pistes)); open(sortie,"wb").write(b"GST1"+struct.pack("<HHHBBH",L,H,N,ips,0,0 if vignette is None else vignette.shape[0])+struct.pack("<4I",*map(len,pistes))+b"".join(pistes)); return [len(p) for p in pistes]
+    pistes+=[b""]*(4-len(pistes)); open(sortie,"wb").write(b"GST1"+struct.pack("<HHHBBH",L,H,N,ips,int(tour),0 if vignette is None else vignette.shape[0])+struct.pack("<4I",*map(len,pistes))+b"".join(pistes)); return [len(p) for p in pistes]
 
 def reduire(x, cote=COTE):
     """Une image RVBA ramenée à un carré de `cote` (la moyenne se fait sur les couleurs prémultipliées)."""
@@ -53,7 +53,7 @@ def reduire(x, cote=COTE):
 
 _lib=None
 def relire(fichier, vignette=False):
-    """Les images telles que l'iPhone les lira (le même code C) : N × H × L × 4, RVBA prémultiplié, de la fin du geste à son début."""
+    """Les images telles que l'iPhone les lira (le même code C) : N × H × L × 4, RVBA prémultiplié, de la fin du geste à son début (un tour complet : dans l'ordre)."""
     global _lib
     if _lib is None: _lib=ctypes.CDLL(os.environ.get("LIBGESTE",os.path.join(os.path.dirname(os.path.abspath(__file__)),"libgeste.so"))); _lib.geste_ouvrir.restype=ctypes.c_void_p; _lib.geste_ouvrir.argtypes=[ctypes.c_char_p,ctypes.c_size_t,ctypes.c_int]; _lib.geste_suivante.argtypes=[ctypes.c_void_p,ctypes.c_void_p,ctypes.c_size_t]; _lib.geste_fermer.argtypes=[ctypes.c_void_p]
     b=open(fichier,"rb").read(); L,H,N,_,_,v=struct.unpack_from("<HHHBBH",b,4); (L,H)=(v,v) if vignette else (L,H); g=_lib.geste_ouvrir(b,len(b),int(vignette)); assert g; out=[]; x=np.empty((H,L,4),np.uint8)

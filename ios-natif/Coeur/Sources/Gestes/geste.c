@@ -8,17 +8,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* L'en-tête (petit-boutiste) : « GST1 », largeur, hauteur, images (16 bits), cadence, zéro (8 bits), côté de la vignette (16 bits),
-   puis la taille des quatre pistes (32 bits). Une piste : pour chaque image du flux, sa taille (24 bits) et ses octets. */
+/* L'en-tête (petit-boutiste) : « GST1 », largeur, hauteur, images (16 bits), cadence, tour (8 bits : 0 = l'aller d'un mouvement, de sa
+   fin à son début ; 1 = un tour complet, dans l'ordre, qui recommence : le pédalage), côté de la vignette (16 bits), puis la taille
+   des quatre pistes (32 bits). Une piste : pour chaque image du flux, sa taille (24 bits) et ses octets. */
 enum { ENTETE = 4 + 2 * 3 + 2 + 2 + 4 * 4 };
 static unsigned lire16(const uint8_t *p) { return p[0] | p[1] << 8; }
 static uint32_t lire32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 
 int geste_entete(const uint8_t *o, size_t taille, GesteEntete *e) {
     if (!o || taille < ENTETE || memcmp(o, "GST1", 4)) return -1;
-    e->largeur = lire16(o + 4); e->hauteur = lire16(o + 6); e->images = lire16(o + 8); e->cadence = o[10]; e->vignette = lire16(o + 12);
+    e->largeur = lire16(o + 4); e->hauteur = lire16(o + 6); e->images = lire16(o + 8); e->cadence = o[10]; e->tour = o[11]; e->vignette = lire16(o + 12);
     uint64_t total = ENTETE; for (int i = 0; i < 4; i++) total += lire32(o + 14 + 4 * i);
-    return e->largeur < 2 || e->hauteur < 2 || e->largeur > 4096 || e->hauteur > 4096 || (e->largeur | e->hauteur | e->vignette) & 1 || !e->images || !e->cadence || e->vignette > 1024 || total > taille ? -1 : 0;
+    return e->largeur < 2 || e->hauteur < 2 || e->largeur > 4096 || e->hauteur > 4096 || (e->largeur | e->hauteur | e->vignette) & 1 || !e->images || !e->cadence || e->tour > 1 || e->vignette > 1024 || total > taille ? -1 : 0;
 }
 
 typedef struct { Dav1dContext *decodeur; const uint8_t *p, *fin; Dav1dData attente; } Piste;

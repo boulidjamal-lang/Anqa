@@ -38,6 +38,13 @@ class Rig:
         for n in ("neck01","neck02","neck03"): s.tourne(n,Matrix.Rotation(cou/3,3,lat))
         s.tourne("head",Matrix.Rotation(tete,3,lat)); s.lat=lat
         s.Rt=(s.M["spine01"].to_3x3()@s.rest["spine01"].to_3x3().inverted())
+    def tronc_vers(s,bassin,Rp,Rc,part=(.20,.42,.64,.84,1.),cou=0,tete=0):
+        """le bassin (Rp) et la poitrine (Rc) orientés chacun de leur côté : la colonne se tord et s'enroule entre les deux, étage par étage"""
+        s.Rb=Rp=Rp.copy(); s.M["root"]=Matrix.Translation(V(bassin))@Rp.to_4x4()@Matrix.Translation(-s.mil)@s.rest["root"]; q=(Rp.inverted()@Rc).to_quaternion(); u=Quaternion((1,0,0,0))
+        for n,k in zip(("spine05","spine04","spine03","spine02","spine01"),part): s.met(n,Rp@u.slerp(q,k).to_matrix())
+        lat=Rc@V((1,0,0))
+        for n in ("neck01","neck02","neck03"): s.tourne(n,Matrix.Rotation(cou/3,3,lat))
+        s.tourne("head",Matrix.Rotation(tete,3,lat)); s.lat=Rp@V((1,0,0)); s.Rt=(s.M["spine01"].to_3x3()@s.rest["spine01"].to_3x3().inverted())
     def epaule(s,c,avant=0,haut=0):
         """clavicule + acromion : avant = protraction, haut = élévation (rad)"""
         g=1 if c=="L" else -1; T=s.Rt; up=T@V((0,0,1)); fr=T@V((0,-1,0))
