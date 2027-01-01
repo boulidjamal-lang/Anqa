@@ -103,16 +103,10 @@ m-extension-hanche-45	Extension de hanche à 45° à la machine à disques	Plate
 
     /// Encore la photo du fabricant : elle ne sort pas dans une version publique (comme `VideosSW.actif`).
     static let enPhoto = Set(#"""
-        m-ecarte-debout-guide
         m-tirage-haut-guide
-        m-rowing-circulaire-guide
-        m-pull-over-guide
         m-curl-un-bras-guide
         m-triceps-tete-guide
-        m-presse-45-guidee
         m-power-runner-guide
-        m-ecarte-allonge-disques
-        m-rowing-circulaire-disques
         m-triceps-tete-disques
         m-kickback-disques
         m-glute-press
