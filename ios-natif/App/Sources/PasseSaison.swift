@@ -69,7 +69,7 @@ struct DefisEnLigne: View {
     /// Le milieu du palier, vu du bord gauche de la rangée : l'écart de l'en-tête et la moitié du palier.
     static let palier: CGFloat = -(SalutDemarrage.ecart + RondPalier.taille / 2)
     /// Le temps entre deux défis, et celui que met le premier à rentrer.
-    static let cadence = 0.13, trajet = 0.46
+    static let cadence = 0.09, trajet = 0.34
     /// Le temps que le dernier soit rentré.
     static func duree(_ nombre: Int) -> Double { trajet + cadence * Double(max(0, nombre - 1)) + 0.12 }
 

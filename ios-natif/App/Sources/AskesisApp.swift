@@ -32,6 +32,19 @@ struct AskesisApp: App {
                     EcranDeLancement()
                 }
             }
+            // L'ouverture, par-dessus l'app qui se prépare dessous.
+            .overlay {
+                if demarrage.ouverture {
+                    EcranDeLancement(ouverture: true)
+                        .contentShape(Rectangle())
+                        .onTapGesture { demarrage.finirOuverture() }
+                        .task {
+                            try? await Task.sleep(for: .seconds(EcranDeLancement.duree))
+                            if !Task.isCancelled { demarrage.finirOuverture() }
+                        }
+                        .transition(.opacity)
+                }
+            }
             .tint(Theme.accent)
             // La police arrondie d'Olive, partout (feuilles comprises).
             .fontDesign(.rounded)
@@ -60,6 +73,19 @@ final class Demarrage {
 
     private(set) var application: Application?
     private(set) var ecranDeDemonstration: String?
+    /// Le logo et son nom qui s'écrit, à chaque ouverture de l'app (pas dans les démonstrations : elles vont droit à leur écran).
+    private(set) var ouverture: Bool = {
+        #if DEBUG
+        if let demo = Demo.demandee(), demo.ecran != "lancement" { return false }
+        #endif
+        return true
+    }()
+
+    /// Son temps est passé, ou un doigt (une notification touchée) veut aller plus vite.
+    func finirOuverture() {
+        guard ouverture else { return }
+        withAnimation(.easeInOut(duration: 0.45)) { ouverture = false }
+    }
 
     func preparer() async {
         guard application == nil else { return }
@@ -120,7 +146,8 @@ final class Demarrage {
     private func brancherNotifications(_ a: Application) {
         let centre = CentreNotifications.partage
         a.centreRappels = centre
-        centre.reception = { [weak a] rappel in
+        centre.reception = { [weak self, weak a] rappel in
+            self?.finirOuverture()
             // La fin d'un repos : la séance en cours, en grand. Les autres : `Onglets` choisit l'écran.
             if rappel == CentreNotifications.repos { a?.seanceDemandee = "encours" } else { a?.rappelTouche = rappel }
         }
@@ -180,23 +207,51 @@ struct EcranDeLancement: View {
     /// La taille du logo, et son milieu au milieu de l'écran : ceux de l'image qu'iOS montre avant que l'app ne démarre
     /// (`UILaunchScreen`, Dessins/logo). Rien ne bouge quand cet écran prend la suite.
     private static let logo = CGSize(width: 64, height: 80)
+    /// Ce que dure l'ouverture, avant de s'effacer.
+    static let duree = 2.8
+
+    /// À l'ouverture de l'app : le logo prend son élan, le nom s'écrit, un trait le souligne. Sinon, l'attente : tout est là, et ça tourne.
+    var ouverture = false
+    @State private var ecrit = false
+    @State private var souligne = false
+    @Environment(\.accessibilityReduceMotion) private var sansMouvement
 
     var body: some View {
         Theme.fond
             .overlay {
                 LogoAskesis()
                     .frame(width: Self.logo.width, height: Self.logo.height)
+                    .keyframeAnimator(initialValue: 1.0, trigger: ecrit) { logo, echelle in
+                        logo.scaleEffect(sansMouvement || !ouverture ? 1 : echelle, anchor: .bottom)
+                    } keyframes: { _ in
+                        CubicKeyframe(0.9, duration: 0.28)
+                        SpringKeyframe(1.0, duration: 0.9, spring: .bouncy(extraBounce: 0.15))
+                    }
                     .overlay(alignment: .top) {
-                        VStack(spacing: 18) {
+                        VStack(spacing: ouverture ? 8 : 18) {
                             Text("Askēsis").font(.system(size: 40, weight: .heavy, design: .rounded)).foregroundStyle(Theme.encre)
-                            ProgressView()
+                                .mask(alignment: .leading) { Rectangle().scaleEffect(x: visible(ecrit) ? 1 : 0, anchor: .leading) }
+                            if ouverture {
+                                Capsule().fill(Theme.corail).frame(width: 64, height: 5)
+                                    .scaleEffect(x: visible(souligne) ? 1 : 0, anchor: .leading)
+                            } else {
+                                ProgressView()
+                            }
                         }
                         .fixedSize()
                         .offset(y: Self.logo.height + 18)
                     }
             }
             .ignoresSafeArea()
+            .task {
+                guard ouverture, !ecrit else { return }
+                try? await Task.sleep(for: .milliseconds(150))
+                withAnimation(.easeInOut(duration: 0.95).delay(0.25)) { ecrit = true }
+                withAnimation(.easeOut(duration: 0.45).delay(1.15)) { souligne = true }
+            }
     }
+
+    private func visible(_ fait: Bool) -> Bool { !ouverture || sansMouvement || fait }
 }
 
 /// L'écran qui convient à l'état de l'app : connexion, accord à donner, ou l'app elle-même.
