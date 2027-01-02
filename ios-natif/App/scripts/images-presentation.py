@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Les images de la présentation et de « Comment marche cet écran » : de vrais écrans de l'app, clairs et sombres.
+"""Les images de la présentation : de vrais écrans de l'app, clairs et sombres.
 
     python3 -I images-presentation.py <dossier des captures>
 
@@ -13,9 +13,6 @@ CATALOGUE = pathlib.Path(__file__).resolve().parent.parent / "Ressources/Assets.
 # nom : (écran, x, y, largeur, hauteur, largeur affichée au plus)
 IMAGES = {
     "vue-jour": ("repas", 0, 0, 440, 790, 224), "vue-encours": ("encours", 0, 0, 440, 790, 224), "vue-progres": ("progres-route", 0, 0, 440, 790, 224),
-    "guide-anneaux": ("repas", 16, 214, 142, 142, 104), "guide-hector": ("repas", 26, 388, 56, 66, 56), "guide-pas": ("repas", 58, 494, 62, 90, 62),
-    "guide-repas": ("repas", 44, 684, 78, 102, 78), "guide-corps": ("seance", 155, 486, 126, 176, 84), "guide-video": ("encours", 66, 222, 300, 280, 112),
-    "guide-charge": ("encours", 14, 716, 206, 96, 112), "guide-chemin": ("progres-route", 216, 124, 216, 146, 112), "guide-ligne": ("progres-route", 120, 403, 190, 24, 112),
 }
 total = 0
 for nom, (ecran, x, y, l, h, affichee) in IMAGES.items():

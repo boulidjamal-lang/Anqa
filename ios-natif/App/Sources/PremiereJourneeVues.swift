@@ -26,7 +26,7 @@ struct CartePremiereJournee: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Ranger la première journée")
             }
-            Text(prochaine?.pourquoi ?? "Tu connais l'essentiel. Le reste est dans « Comment marche cet écran », en bas de chaque page.")
+            Text(prochaine?.pourquoi ?? "Tu connais l'essentiel. La suite, je te la dis au fil de tes journées.")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(Theme.encre)
                 .fixedSize(horizontal: false, vertical: true)

@@ -167,13 +167,6 @@ public final class Application {
         version += 1
     }
 
-    /// Reste-t-il une chose à faire de la première journée guidée, même rangée ?
-    public var premiereJourneeAFinir: Bool {
-        _ = version
-        guard let depot, let pas = Calculs(coffre: depot.coffre, aujourdHui: aujourdHui()).premiersPas(memeMasques: true) else { return false }
-        return (Regles.natives && sourceSante != nil ? pas.avecSante(reliee: santeConnectee) : pas).prochaine(heure: 12) != nil
-    }
-
     /// Retient les centres d'intérêt choisis (`validerInterets`) et ouvre l'écran du premier : Repas pour la nutrition, sinon Séance.
     public func choisirInterets(_ choix: [String]) {
         let retenus = choix.isEmpty ? PremiersPas.interets : PremiersPas.interets.filter { choix.contains($0) }
@@ -487,7 +480,7 @@ public final class Application {
             messageLien = "Ce lien a expiré ou a déjà servi. Connecte-toi, ou touche « Mot de passe oublié ? » pour en recevoir un autre."
         case .session(let renouvellement, let motDePasse):
             do {
-                let s = try await compte.ouvrirLien(renouvellement)
+                let s = try await ouvrirEnInsistant(renouvellement)
                 avis = nil
                 ouvrir(s)
                 if etat == .connectee, motDePasse { nouveauMotDePasseDemande = true }
@@ -498,9 +491,27 @@ public final class Application {
             } catch Compte.AutreCompte.ouvert(let email) {
                 messageLien = "Ce lien est celui d'un autre compte. Ici, tu es connecté avec \(email) : déconnecte-toi d'abord, puis demande un nouvel email."
             } catch {
-                messageLien = Messages.compte(error)
+                avis = nil
+                if case ErreurServeur.reseau = error, !motDePasse, etat == .deconnectee {
+                    messageLien = "Ton adresse est confirmée, mais le réseau n'a pas répondu. Touche « Se connecter »."
+                } else { messageLien = Messages.compte(error) }
             }
         }
+    }
+
+    /// Attendre, en secondes (les tests n'attendent pas).
+    @ObservationIgnored var patienter: @MainActor (Double) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
+
+    /// L'app vient d'être réveillée par le lien : ses anciennes connexions sont mortes, et la première demande échoue souvent tout de suite.
+    /// Elle est refaite quelques fois avant d'en parler (le serveur accepte le même jeton dans les secondes qui suivent).
+    private func ouvrirEnInsistant(_ renouvellement: String) async throws -> Session {
+        for delai in [0.4, 1, 2, 3] {
+            do { return try await compte.ouvrirLien(renouvellement) } catch ErreurServeur.reseau {
+                if etat == .deconnectee { avis = "Je te connecte…" }
+                await patienter(delai)
+            }
+        }
+        return try await compte.ouvrirLien(renouvellement)
     }
 
     /// Choisir un nouveau mot de passe depuis le compte connecté. Rend `nil` si c'est fait, sinon la phrase à afficher.

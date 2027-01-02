@@ -46,6 +46,29 @@ final class ComptesTests: XCTestCase {
         XCTAssertNil(a.messageLien)
     }
 
+    /// L'app réveillée par le lien n'a pas encore de réseau : elle insiste, sans déranger. S'il ne vient pas, elle dit que l'adresse est
+    /// confirmée et quoi toucher.
+    @MainActor
+    func testLeLienInsisteQuandLeReseauSeReveille() async throws {
+        for (echecs, reussit) in [(3, true), (99, false)] {
+            let faux = FauxSupabase()
+            let a = app(faux, retourApp: "com.test.app://compte")
+            await a.demarrer()
+            _ = await a.creerCompte(email: nouveau, motDePasse: "mot-de-passe-neuf", pseudo: "nouveau.compte", conditions: true, sante: true)
+            let lien = "com.test.app://compte" + (await faux.toucherLeLien(nouveau, "signup"))
+            await faux.couper(true)
+            var attentes = 0
+            a.patienter = { _ in
+                attentes += 1
+                if attentes == echecs { await faux.couper(false) }
+            }
+            await a.ouvrirLien(try XCTUnwrap(URL(string: lien)))
+            XCTAssertEqual(a.etat, reussit ? .connectee : .deconnectee)
+            XCTAssertEqual(a.messageLien, reussit ? nil : "Ton adresse est confirmée, mais le réseau n'a pas répondu. Touche « Se connecter ».")
+            XCTAssertNil(a.avis)
+        }
+    }
+
     /// « Mot de passe oublié ? » : le lien ouvre le compte et demande le nouveau mot de passe, dans l'app.
     @MainActor
     func testLeLienDuMotDePasseOublieDemandeLeNouveauDansLApp() async throws {

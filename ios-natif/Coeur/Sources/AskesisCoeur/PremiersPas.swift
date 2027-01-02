@@ -63,9 +63,9 @@ public struct PremiersPas: Equatable, Sendable {
 }
 
 extension Calculs {
-    /// Les premiers pas à montrer, ou `nil` : la carte est masquée (sauf `memeMasques`), ou le compte n'a pas encore cet état.
-    public func premiersPas(memeMasques: Bool = false) -> PremiersPas? {
-        guard let pp = profil["premiersPas"], MathJS.vrai(pp), memeMasques || !MathJS.vrai(pp["masque"]) else { return nil }
+    /// Les premiers pas à montrer, ou `nil` : la carte est masquée, ou le compte n'a pas encore cet état.
+    public func premiersPas() -> PremiersPas? {
+        guard let pp = profil["premiersPas"], MathJS.vrai(pp), !MathJS.vrai(pp["masque"]) else { return nil }
         let choisis = (pp["interets"]?.liste ?? []).compactMap(\.texte)
         let interets = choisis.isEmpty ? PremiersPas.interets : choisis
         let aRepas = journees.values.contains { ($0["meals"]?.objet ?? [:]).values.contains { !($0.liste ?? []).isEmpty } }

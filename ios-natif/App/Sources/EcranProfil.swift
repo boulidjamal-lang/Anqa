@@ -70,7 +70,6 @@ struct EcranProfil: View {
                     try? await Task.sleep(for: .milliseconds(400))
                     chemin = ["ia"]
                 }
-                if demonstration == "guides" { chemin = ["guides"] }
             }
             }
         }
@@ -107,7 +106,7 @@ struct EcranProfil: View {
                                    : (application.etatIAIphone == nil ? MoteurIA.gemini.nom : application.moteurIAChoisi.nom))
             }
             NavigationLink(value: "affichage") {
-                LibelleReglage(symbole: "circle.lefthalf.filled", titre: "Affichage et aide", precision: "Thème, présentation, comment marche chaque écran")
+                LibelleReglage(symbole: "circle.lefthalf.filled", titre: "Affichage et aide", precision: "Thème, présentation de l'app, première journée")
             }
             NavigationLink(value: "compte") {
                 LibelleReglage(symbole: "person.crop.circle.fill", titre: "Compte",
@@ -346,7 +345,6 @@ private struct PageReglages: View {
         case "ia": PageIA()
         case "affichage": PageAffichage()
         case "sources": PageSources()
-        case "guides": PageGuides()
         default: PageCompte()
         }
     }
@@ -627,7 +625,7 @@ private struct PageIA: View {
     }
 }
 
-/// Le thème, et de quoi revoir la présentation, l'aide de chaque écran et la première journée.
+/// Le thème, et de quoi revoir la présentation et la première journée.
 private struct PageAffichage: View {
     @Environment(Application.self) private var application
     @AppStorage(ThemeChoisi.cle) private var theme = "auto"
@@ -658,9 +656,6 @@ private struct PageAffichage: View {
             Section {
                 Button { presentation = true } label: {
                     LigneVers(symbole: "sparkles", titre: "Revoir la présentation", precision: "À quoi sert Askēsis, en quatre pages")
-                }
-                NavigationLink(value: "guides") {
-                    LibelleReglage(symbole: "questionmark", titre: "Comment marche chaque écran", precision: "Jour, Séance, Progrès : ce que tu vois, ce que tu peux toucher")
                 }
                 Button {
                     application.relancerAstuces(ouvrir: false)

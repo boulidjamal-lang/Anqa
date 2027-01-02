@@ -1312,24 +1312,6 @@ final class EnchainementsTests: TestAvecLApp {
         croix.tap()
         attendre(1)
         XCTAssertFalse(contenant("Ta première journée").exists, "rangée")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Comment marche cet écran'")).firstMatch.isHittable, "l'aide, sous les repas")
-    }
-
-    /// « Comment marche cet écran », en bas de Jour et de Séance : la feuille s'ouvre et se referme.
-    func testLAideDeChaqueEcran() {
-        for (ecran, repere, titre) in [("repas", "Tes repas du jour", "Comment marche Jour"), ("seance", "Mes programmes", "Comment marche Séance"), ("resume", "Où tu en es", "Comment marche Progrès")] {
-            ouvrir(ecran, repere)
-            let aide = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Comment marche cet écran'")).firstMatch
-            amener(aide)
-            aide.tap()
-            XCTAssertTrue(app.staticTexts[titre].waitForExistence(timeout: 5), titre)
-            attendre(1)
-            photo("aide-" + ecran)
-            let fin = app.buttons.matching(NSPredicate(format: "label IN {'Me guider pas à pas', \"J'ai compris\"}")).firstMatch
-            fin.tap()
-            attendre(1.5)
-            XCTAssertFalse(app.staticTexts[titre].exists, "la feuille se referme")
-        }
     }
 
     /// Les jours de séance et le programme de chacun se choisissent dans le profil ; l'onglet Séance suit. Le compte de démonstration

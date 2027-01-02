@@ -156,9 +156,7 @@ struct EcranRepas: View {
         // Deux points de marge en haut, et quatre d'air : remplie au point près, un arrondi suffirait à la faire défiler.
         let place = Double(hauteur - SalutDemarrage.hauteur - BarreOnglets.hauteur - 6)
         let cartes = ([SemaineRepas.hauteur, hauteurResume] + (hectorParle ? [hauteurHector] : [])).map { Double($0) }
-        // « Comment marche cet écran » tient aussi, si la place y est ; sinon il attend dessous, et les repas restent entiers à l'écran.
-        let avecAide = DispositionJour(place: place - Double(BoutonGuide.hauteur), cartes: cartes)
-        return avecAide.tient && avecAide.titreDesRepas ? avecAide : DispositionJour(place: place, cartes: cartes)
+        return DispositionJour(place: place, cartes: cartes)
     }
 
     @ViewBuilder
@@ -215,21 +213,15 @@ struct EcranRepas: View {
                 }
             }
             // Tes repas du jour : un rond par repas, reliés par un fil qui avance avec les repas notés. Repliés, ils sont tous là.
-            let deplie = modele.sections.contains { !$0.aliments.isEmpty && ouverts.contains($0.id) }
             Section {
-                VStack(spacing: 0) {
-                    FriseJournee(modele: modele, titre: disposition.titreDesRepas, ouverts: ouverts, moment: modele.estAujourdHui ? Calculs.repasDuMoment(heure: Calendar.current.component(.hour, from: application.maintenant)) : nil) { section in
-                        if section.aliments.isEmpty {
-                            ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
-                        } else if ouverts.contains(section.id) {
-                            replier(section.id)
-                        } else {
-                            ouvrir(section.id, defilement)
-                        }
+                FriseJournee(modele: modele, titre: disposition.titreDesRepas, ouverts: ouverts, moment: modele.estAujourdHui ? Calculs.repasDuMoment(heure: Calendar.current.component(.hour, from: application.maintenant)) : nil) { section in
+                    if section.aliments.isEmpty {
+                        ajout = ModeleAjout(application: application, jour: modele.jour, repas: section.id)
+                    } else if ouverts.contains(section.id) {
+                        replier(section.id)
+                    } else {
+                        ouvrir(section.id, defilement)
                     }
-                    // L'aide, dans la même ligne que les repas : entre deux blocs, iOS ajoute un vide que `DispositionJour` ne connaît pas, et la
-                    // page défilait de deux points.
-                    if !deplie { BoutonGuide(guide: .jour).frame(height: BoutonGuide.hauteur) }
                 }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
@@ -259,16 +251,6 @@ struct EcranRepas: View {
                             ligne(aliment, modele)
                         }
                     }
-            }
-            // Un repas ouvert : l'aide attend dessous, à la fin.
-            if deplie {
-                Section {
-                    BoutonGuide(guide: .jour)
-                        .frame(height: BoutonGuide.hauteur)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
             }
         }
         .listStyle(.insetGrouped)

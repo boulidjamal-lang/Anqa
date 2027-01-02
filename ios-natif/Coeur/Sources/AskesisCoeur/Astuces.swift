@@ -2,7 +2,7 @@ import Foundation
 
 /// Une astuce (`ASTUCES`) : Hector l'explique dans une bulle, au moment du geste, et une seule fois. L'app n'en montre que trois
 /// (`repas-plus` à l'ajout d'un aliment, `session-series` à la première série, `stats-onglets` dans Progrès) ; le reste est dans
-/// « Comment marche cet écran ». Le site, lui, les montre toutes.
+/// « Revoir la présentation ». Le site, lui, les montre toutes.
 ///
 /// Celles déjà vues sont gardées dans le profil (`astucesVues`, synchronisé), donc jamais remontrées, sur aucun appareil :
 /// les identifiants sont ceux du site. Les textes, eux, décrivent les écrans de l'app (pas d'engrenage dans Profil, un + par

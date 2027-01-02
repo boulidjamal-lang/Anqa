@@ -486,7 +486,7 @@ struct Onglets: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 // (Les captures de Jour et de Progrès s'en passent, sauf « corps », où un test regarde qu'il ne couvre rien.)
-                if !["salut", "repas", "repas-liste", "palier-badges", "profil", "premiers-pas", "guide-jour", "guide-seance", "annonce"].contains(demonstration ?? "")
+                if !["salut", "repas", "repas-liste", "palier-badges", "profil", "premiers-pas", "annonce"].contains(demonstration ?? "")
                     && !(demonstration ?? "").hasPrefix("admin") && (demonstration == "corps" || !EcranProgres.demonstration(demonstration ?? "")) {
                     BandeauInvitationDuo { invitationOuverte = $0 }
                 }
@@ -533,9 +533,9 @@ struct Onglets: View {
             demandeDuNom = besoin
         }
         .onAppear {
-            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif", "guides"].contains(demonstration ?? "") { profilOuvert = true }
+            if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif"].contains(demonstration ?? "") { profilOuvert = true }
             if EcranProgres.demonstration(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saisiecardio-fin", "seance-corps", "seance-femme", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "encours-repos", "encours-tout", "encours-geste", "consignes-geste", "guide-seance", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saisiecardio-fin", "seance-corps", "seance-femme", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "encours-repos", "encours-tout", "encours-geste", "consignes-geste", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

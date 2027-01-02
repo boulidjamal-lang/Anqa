@@ -239,12 +239,6 @@ struct EcranSeance: View {
                 }
             } else {
                 musculation(modele)
-                Section {
-                    BoutonGuide(guide: .seance)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
             }
         }
         // Musculation / Cardio se change même au bas de la page : l'autre commence par son début.
