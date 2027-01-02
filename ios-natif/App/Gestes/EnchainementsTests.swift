@@ -1170,7 +1170,7 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertTrue(gymbros.isHittable && contenant("Séance du jour").exists, "de retour sur Musculation")
     }
 
-    /// Ce qui part du profil : plus de Gymbro (il est dans Séance), « Refaire la première journée » mène à Jour, se déconnecter à la connexion.
+    /// Ce qui part du profil : plus de Gymbro (il est dans Séance), « Revoir les explications » relance la visite sur Jour, se déconnecter à la connexion.
     func testDepuisLeProfil() {
         ouvrir("resume", "Où tu en es")
         app.buttons["Mon profil"].tap()
@@ -1179,12 +1179,14 @@ final class EnchainementsTests: TestAvecLApp {
         let affichage = bouton("Affichage et aide")
         amener(affichage)
         affichage.tap()
-        let premiers = bouton("Refaire la première journée")
+        let premiers = bouton("Revoir les explications")
         XCTAssertTrue(premiers.waitForExistence(timeout: 5))
         attendre(0.7)
         premiers.tap()
-        attendre(2)
+        XCTAssertTrue(app.staticTexts["visite-titre"].waitForExistence(timeout: 10), "la visite guidée repart")
         photo("profil-premiers-pas")
+        app.buttons["Passer"].tap()
+        attendre(1)
         XCTAssertTrue(app.buttons["Jour"].firstMatch.isSelected && app.buttons["Jour"].firstMatch.isHittable, "le profil s'est refermé sur Jour")
         app.buttons["Mon profil"].tap()
         let compte = bouton("synchronisation, déconnexion")
@@ -1272,6 +1274,13 @@ final class EnchainementsTests: TestAvecLApp {
         app.buttons["Commencer"].tap()
         let jour = app.buttons["Jour"].firstMatch
         XCTAssertTrue(jour.waitForExistence(timeout: 8), "« Commencer » ne fait rien")
+        // D'abord la visite de l'écran, puis, une fois passée, la première journée.
+        let bulle = app.staticTexts["visite-titre"]
+        XCTAssertTrue(bulle.waitForExistence(timeout: 12), "la visite guidée part toute seule")
+        XCTAssertEqual(bulle.label, "Ton niveau")
+        XCTAssertFalse(contenant("Ta première journée").exists, "une chose à la fois")
+        photo("profil-nouveau-visite")
+        app.buttons["Passer"].tap()
         attendre(2)
         photo("profil-nouveau-jour")
         XCTAssertTrue(jour.isHittable && !contenant("C'est prêt").exists, "le questionnaire est refermé")
@@ -1295,6 +1304,81 @@ final class EnchainementsTests: TestAvecLApp {
         XCTAssertLessThan(clairs.max() ?? .max, 3 * surface, "l'écran repasse au clair : \(clairs)")
         XCTAssertLessThan((clairs.max() ?? 0) - (clairs.min() ?? 0), surface, "les couleurs bougent encore : \(clairs)")
         XCTAssertGreaterThan((tours.max() ?? 0) - (tours.min() ?? 0), 20, "le rond de synchro ne tourne plus : \(tours)")
+    }
+
+    // MARK: La visite guidée
+
+    /// Suit la visite d'un écran, de la première étape à la dernière : à chacune, le cadre entoure l'élément dont parle la bulle
+    /// (`dedans` : des textes de cet élément) et rien de plus (`haut` : sa hauteur au plus), et aucune étape n'est sautée.
+    private func visiter(_ ecran: String, _ attendus: [(titre: String, dedans: [String], haut: CGFloat)]) {
+        let titre = app.staticTexts["visite-titre"], cadre = app.otherElements["visite-cadre"]
+        var fautes: [String] = []
+        guard titre.waitForExistence(timeout: 20) else { return XCTFail("la visite de « \(ecran) » ne part pas") }
+        for (k, attendu) in attendus.enumerated() {
+            let la = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", attendu.titre), object: titre)
+            let arrive = XCTWaiter().wait(for: [la], timeout: 6) == .completed
+            attendre(0.6)
+            photo("visite-\(ecran)-\(k + 1)")
+            guard arrive else { fautes.append("étape \(k + 1) : « \(titre.exists ? titre.label : "rien") » au lieu de « \(attendu.titre) »"); break }
+            if !app.staticTexts["\(k + 1) sur \(attendus.count)"].exists { fautes.append("« \(attendu.titre) » n'est pas l'étape \(k + 1) sur \(attendus.count)") }
+            let f = cadre.frame
+            if f.height > attendu.haut || f.height < 20 { fautes.append("« \(attendu.titre) » : un cadre de \(Int(f.width)) × \(Int(f.height))") }
+            if !app.frame.contains(f.insetBy(dx: 1, dy: 1)) { fautes.append("« \(attendu.titre) » : le cadre sort de l'écran") }
+            for texte in attendu.dedans {
+                // Le même mot peut être ailleurs dans la page : il en faut un dans le cadre.
+                let tous = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", texte)).allElementsBoundByIndex.map(\.frame)
+                if !tous.contains(where: { f.insetBy(dx: -3, dy: -3).contains(CGPoint(x: $0.midX, y: $0.midY)) && $0.height <= f.height + 12 }) {
+                    fautes.append("« \(attendu.titre) » n'entoure pas « \(texte) » : cadre \(f), textes \(tous.prefix(3))")
+                }
+            }
+            app.buttons[k == attendus.count - 1 ? "Compris" : "Suivant"].tap()
+        }
+        attendre(1)
+        if titre.exists { fautes.append("la visite ne se ferme pas") }
+        photo("visite-\(ecran)-fin")
+        XCTAssertEqual(fautes, [], "la visite de « \(ecran) »")
+    }
+
+    /// Jour : chaque bulle parle de ce qu'elle éclaire, et la visite ne revient pas.
+    func testLaVisiteDeJour() {
+        ouvrir("visite-jour", "Tes repas du jour")
+        visiter("jour", [("Ton niveau", ["Palier "], 80), ("Ta semaine", ["% de l'objectif"], 110), ("Ce que tu as mangé", [], 160), ("Ce qu'il te reste", ["Protéines", "Glucides", "Lipides"], 190),
+                         ("Moi, Hector", ["Hector"], 190), ("Tes pas et ton eau", ["pas", "eau"], 260), ("Tes quatre repas", ["Petit-déjeuner", "Dîner", "notés"], 260), ("Le bouton rouge", ["Ajouter un repas"], 100)])
+        // Revenir sur Jour ne la relance pas.
+        app.buttons["Progrès"].firstMatch.tap()
+        attendre(2)
+        if app.buttons["Passer"].exists { app.buttons["Passer"].tap() }
+        app.buttons["Jour"].firstMatch.tap()
+        attendre(3)
+        XCTAssertFalse(app.staticTexts["visite-titre"].exists, "déjà vue")
+    }
+
+    func testLaVisiteDeLAjout() {
+        ouvrir("visite-ajout", "Terminé")
+        visiter("ajout", [("Tout un repas d'un coup", ["Reprendre le repas"], 170), ("Ce que tu manges souvent", ["Ajouter : "], 700), ("Chercher", ["Chercher un aliment"], 80),
+                          ("Plus rapide encore", ["Lire un code-barres", "Photo ou description", "Choisir une recette"], 90), ("Où tu en es", ["Terminé"], 100)])
+    }
+
+    /// Séance : la page défile toute seule jusqu'à ce que dit la bulle, puis remonte.
+    func testLaVisiteDeSeance() {
+        ouvrir("visite-seance", "Musculation")
+        visiter("seance", [("Muscu ou cardio", ["Musculation", "Cardio"], 80), ("Les réglages", ["Réglages musculation"], 70), ("Tes gymbros", [], 130), ("Ta séance du jour", ["Commencer "], 300),
+                           ("Tes muscles cette semaine", [], 520), ("Tes programmes", ["Mes programmes", "Appui long sur un programme"], 330), ("Créer un programme", ["Nouveau programme"], 90)])
+        XCTAssertTrue(app.buttons["Musculation"].firstMatch.isHittable, "revenue en haut")
+    }
+
+    /// La séance en cours, puis la question des répétitions en réserve, la première fois qu'elle se pose.
+    func testLaVisiteDeLaSeanceEnCours() {
+        ouvrir("visite-encours", "Développé couché avec barre")
+        visiter("encours", [("Le mouvement", [], 420), ("Règle ta série", ["La dernière fois"], 230), ("Valider", ["Valider la série"], 90), ("Tes séries", ["Ajouter une série"], 110),
+                            ("Toute la séance", ["Toute la séance"], 70)])
+        bouton("Valider la série").tap()
+        visiter("rir", [("Il t'en restait combien ?", ["en réserve"], 230)])
+    }
+
+    func testLaVisiteDeProgres() {
+        ouvrir("visite-progres", "Où tu en es")
+        visiter("progres", [("Ton chemin", [], 330), ("Ton poids", ["Poids, "], 110), ("Tes repas", ["Repas, "], 110), ("Ta force", ["Force, "], 110), ("Ton cardio", ["Cardio, "], 110), ("Un seul conseil", [], 220)])
     }
 
     /// La première journée guidée : son bouton mène à ce qu'elle propose, la croix la range.

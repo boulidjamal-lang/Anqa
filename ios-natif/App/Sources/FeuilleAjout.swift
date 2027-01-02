@@ -130,6 +130,10 @@ struct FeuilleAjout: View {
                     }
                 }
         }
+        .visiteGuidee("ajout", prete: !rechercheActive && !codeBarres && analyse == nil && recettes == nil && saisie == nil && modele.dernier == nil && !modele.gestion) {
+            Visite.ajout(reprise: !modele.reprises.isEmpty, tuiles: modele.titre != nil && !modele.lignes.isEmpty, photo: application.iaPourRepas)
+        }
+        .overlay { VoileVisite(ecrans: ["ajout"]) }
         .presentationDragIndicator(.visible)
         .accessibilityAction(.escape) { fermer() }
         .onChange(of: application.version) { _, _ in modele.rafraichir() }
@@ -246,6 +250,7 @@ struct FeuilleAjout: View {
                         .padding(.bottom, 5)
                     }
                     .padding(.horizontal, -16)
+                    .visite("reprises")
                 }
                 if let titre = modele.titre {
                     HStack(alignment: .firstTextBaseline) {
@@ -280,6 +285,7 @@ struct FeuilleAjout: View {
                             }
                         }
                     }
+                    .visite("tuiles")
                 }
             }
             .padding(.horizontal, 16)
@@ -437,16 +443,12 @@ struct FeuilleAjout: View {
                     .transition(.opacity)
             }
             if !dernierActif {
-                champDeRecherche
+                champDeRecherche.visite("chercher")
                 if !rechercheActive {
                     if !modele.enRecherche {
-                        // La photo, dite une fois : la bulle d'Hector pointe dessus, par-dessus la recherche.
-                        facons.padding(.top, 9).overlay(alignment: .top) {
-                            EmplacementAstuce(affichee: application.iaPourRepas && modele.dernier == nil ? application.astuce(ecran: "repas", presentes: ["repas-plus"]) : nil, id: "repas-plus")
-                                .alignmentGuide(.top) { $0[.bottom] - 4 }
-                        }
+                        facons.visite("facons").padding(.top, 9)
                     }
-                    resume.padding(.top, 13)
+                    resume.visite("total").padding(.top, 13)
                 }
             }
         }

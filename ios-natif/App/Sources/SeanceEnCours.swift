@@ -80,6 +80,20 @@ struct EcranSeanceEnCours: View {
     @Environment(\.scenePhase) private var phase
     private let horloge = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
+    /// Une série à faire, avec ses réglages : ce que la visite explique.
+    private var serieALEcran: Bool {
+        guard !tout, modele.bilan == nil, let s = modele.scene, s.pave != nil, !s.faite else { return false }
+        if case .enGrand = s.repos { return false }
+        return true
+    }
+
+    /// « Il t'en restait combien ? » est à l'écran.
+    private var rirDemande: Bool {
+        guard !tout, modele.bilan == nil, let s = modele.scene else { return false }
+        if case .enGrand(let r) = s.repos { return r.rir != nil }
+        return s.rir != nil
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -96,6 +110,11 @@ struct EcranSeanceEnCours: View {
                 }
             }
         }
+        .visiteGuidee("encours", prete: serieALEcran && !rirDemande) {
+            Visite.encours(derniere: modele.scene?.derniereFois != nil, voisins: modele.scene?.avant != nil || modele.scene?.apres != nil)
+        }
+        .visiteGuidee("rir", prete: rirDemande) { Visite.rir }
+        .overlay { VoileVisite(ecrans: ["encours", "rir"]) }
         .onReceive(horloge) { _ in battre() }
         // La séance à l'écran sonne elle-même à la fin d'un repos ; ailleurs, c'est la notification.
         .onAppear {

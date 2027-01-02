@@ -554,6 +554,7 @@ struct BarreOnglets: View {
             }
             .menuStyle(.button)
             .buttonStyle(BoutonRond())
+            .visite("plus")
             .menuOrder(.fixed)
             .accessibilityLabel(["seance": "Ajouter une séance", "progres": "Ajouter une mesure ou un bilan"][onglet] ?? "Ajouter un repas")
         }

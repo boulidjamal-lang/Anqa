@@ -39,6 +39,7 @@ struct PageDeLaSerie: View {
                         RangeeDeSeries(scene: scene, enRepos: repos != nil) { modele.choisir(serie: $0) } ajouter: {
                             if let ei = scene.exercice?.rang { withAnimation(.snappy) { modele.ajouterSerie(ei) } }
                         }
+                        .visite("series")
                     }
                 }
                 .padding(.top, 4)
@@ -65,6 +66,7 @@ struct PageDeLaSerie: View {
                     }
                     .frame(minWidth: 30)
                 }
+                .visite("toute")
                 .accessibilityLabel("Toute la séance")
             }
         }
@@ -81,6 +83,7 @@ struct PageDeLaSerie: View {
                 if let r = repos {
                     if let choix = r.rir {
                         QuestionRir(choix: choix, paliers: r.paliers, ouvrirPaliers: { montrer(.paliers(r.ei, r.si)) }) { modele.choisirRir(r.ei, r.si, $0); touche() }
+                            .visite("rir")
                     } else {
                         reglages
                     }
@@ -91,7 +94,7 @@ struct PageDeLaSerie: View {
                 } else if scene.serie == nil {
                     finDExercice
                 } else {
-                    reglages
+                    reglages.visite("serie")
                     if scene.faite {
                         HStack(spacing: 10) {
                             Button("Décocher") { appuyer { if let (ei, si) = place { modele.basculer(ei, si) } } }
@@ -104,6 +107,7 @@ struct PageDeLaSerie: View {
                         gros("Valider la série", symbole: "checkmark", lu: scene.pave?.valider ?? "Valider la série") {
                             if let (ei, si) = place { modele.valider(ei, si); touche() }
                         }
+                        .visite("valider")
                     }
                 }
             }
@@ -112,12 +116,6 @@ struct PageDeLaSerie: View {
             .padding(.bottom, 12)
             .frame(maxWidth: .infinity)
             .background { SocleDuBas() }
-            // La première série : la bulle d'Hector pointe sur les réglages.
-            .overlay(alignment: .top) {
-                EmplacementAstuce(affichee: application.astuce(ecran: "seance", partie: "session", presentes: repos == nil && scene.pave != nil ? ["session-series"] : []), id: "session-series")
-                    .padding(.horizontal, 16)
-                    .alignmentGuide(.top) { $0[.bottom] - 6 }
-            }
         }
     }
 
@@ -300,6 +298,7 @@ private struct PageExercice: View {
                 .id(exercice.id)
                 // Sa hauteur souhaitée est la plus petite : il prend la place qui reste, et la rend au reste de l'écran quand il en manque.
                 .frame(maxWidth: .infinity, minHeight: 84, idealHeight: 84, maxHeight: .infinity)
+                .visite("geste")
                 .offset(x: glisse)
                 .overlay { voisins }
                 .overlay(alignment: .topLeading) { PastilleDuRepos(modele: modele, etat: scene.repos).padding(.leading, 16) }
@@ -310,7 +309,7 @@ private struct PageExercice: View {
                 }
 
             if let bandeau = exercice.bandeau { ConseilDeCharge(bandeau: bandeau, appliquer: { withAnimation { modele.appliquerSuggestion(ei) } }, ignorer: { withAnimation { modele.ignorerSuggestion(ei) } }) }
-            if let rir = scene.rir { PetiteQuestionRir(demande: rir, repondre: { modele.choisirRir(rir.ei, rir.si, $0) }, fermer: { modele.fermerRir() }) }
+            if let rir = scene.rir { PetiteQuestionRir(demande: rir, repondre: { modele.choisirRir(rir.ei, rir.si, $0) }, fermer: { modele.fermerRir() }).visite("rir") }
         }
     }
 

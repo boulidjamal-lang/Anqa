@@ -38,6 +38,11 @@ struct Demo {
             let a = await Demonstration.application(dossier: dossier, horloge: { Date().timeIntervalSince1970 })
             if ecran == "notification-rouverte" { a.entrainement?.demarrer(programme: "p-haut") }
             return a
+        // La visite guidée d'un écran.
+        case let e where e.hasPrefix("visite-"):
+            let a = await Demonstration.application(dossier: dossier)
+            a.revoirVisites()
+            return a
         // Un compte tout neuf : le questionnaire s'ouvre tout seul, et « Commencer » mène à Jour.
         case "nouveau":
             let a = await Demonstration.application(dossier: dossier)

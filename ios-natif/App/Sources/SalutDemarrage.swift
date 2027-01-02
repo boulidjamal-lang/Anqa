@@ -67,6 +67,7 @@ struct SalutDemarrage: View {
                         }
                 }
                 .buttonStyle(.pose)
+                .visite("palier")
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Palier \(passe.palier) de la saison \(passe.saison.nom), \(passe.pourcentage) % vers le suivant")
                 .accessibilityHint(sortis ? "Range les défis de la semaine" : "Montre les défis de la semaine")

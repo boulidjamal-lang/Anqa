@@ -106,6 +106,7 @@ struct ResumeRepas: View {
                                      glucides: part(modele.totaux.glucides, modele.cibles.glucides), lipides: part(modele.totaux.lipides, modele.cibles.lipides),
                                      depasse: modele.etat == .depasse, centre: ModeleRepas.nombre(modele.totaux.kcal))
                     .frame(width: 134, height: 134)
+                    .visite("anneaux")
                 VStack(alignment: .leading, spacing: 0) {
                     Text(titre)
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -165,6 +166,7 @@ struct ResumeRepas: View {
                     .padding(.top, 4)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .visite("reste")
             }
             if let detailNutri = modele.detailNutri { nutri(detailNutri) }
         }

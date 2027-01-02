@@ -329,21 +329,23 @@ struct Onglets: View {
 
     var body: some View {
         // Découpé en quatre (onglets, suivi, feuilles, alertes) : le compilateur vérifie chaque morceau à part, bien plus vite.
-        avecAlertes(avecFeuilles(avecSuivi(ongletsEtBarre))).environment(hector)
+        avecAlertes(avecFeuilles(avecSuivi(ongletsEtBarre)))
+            .overlay { VoileVisite(ecrans: ["jour", "seance", "progres"]) }
+            .environment(hector)
     }
 
     /// Les onglets, sous la barre d'Olive.
     private var ongletsEtBarre: some View {
         TabView(selection: $onglet) {
             // La barre du système est cachée : celle d'Hector (Jour · Séance · Progrès, et le + à part) est posée par-dessus.
-            EcranRepas(ajoutDemande: ajouts["repas", default: 0], apresUnAutre: autreOngletVu)
+            EcranRepas(ajoutDemande: ajouts["repas", default: 0], apresUnAutre: autreOngletVu, visible: onglet == "repas")
                 .avecBarreOlive()
                 .tag("repas")
-            EcranSeance(ajoutDemande: ajouts["seance", default: 0])
+            EcranSeance(ajoutDemande: ajouts["seance", default: 0], visible: onglet == "seance")
                 .avecBarreOlive()
                 .onAppear { autreOngletVu = true }
                 .tag("seance")
-            EcranProgres(ajoutDemande: ajouts["progres", default: 0], retourDemande: retoursDeProgres, detailOuvert: $detailDeProgres)
+            EcranProgres(ajoutDemande: ajouts["progres", default: 0], retourDemande: retoursDeProgres, visible: onglet == "progres", detailOuvert: $detailDeProgres)
                 .avecBarreOlive()
                 .onAppear { autreOngletVu = true }
                 .tag("progres")
@@ -486,7 +488,7 @@ struct Onglets: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 // (Les captures de Jour et de Progrès s'en passent, sauf « corps », où un test regarde qu'il ne couvre rien.)
-                if !["salut", "repas", "repas-liste", "palier-badges", "profil", "premiers-pas", "annonce"].contains(demonstration ?? "")
+                if !["salut", "repas", "repas-liste", "palier-badges", "profil", "premiers-pas", "visite-jour", "visite-seance", "annonce"].contains(demonstration ?? "")
                     && !(demonstration ?? "").hasPrefix("admin") && (demonstration == "corps" || !EcranProgres.demonstration(demonstration ?? "")) {
                     BandeauInvitationDuo { invitationOuverte = $0 }
                 }
@@ -535,7 +537,7 @@ struct Onglets: View {
         .onAppear {
             if ["profil", "profil-bas", "profil-ia", "ia-serveur", "ia-absente", "profil-modif"].contains(demonstration ?? "") { profilOuvert = true }
             if EcranProgres.demonstration(demonstration ?? "") { onglet = "progres" }
-            if ["seance", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saisiecardio-fin", "seance-corps", "seance-femme", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "encours-repos", "encours-tout", "encours-geste", "consignes-geste", "astuces-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
+            if ["seance", "seances-prevues", "gymbro", "gymbro-classement", "gymbro-amis", "gymbro-defi", "gymbro-fiche", "gymbro-direct", "programme", "edition", "passee", "encours", "exercices", "bilan", "fiche", "consignes", "perso", "cardio", "saisiecardio", "saisiecardio-fin", "seance-corps", "seance-femme", "reglages-seance", "programme-ia", "programme-ia-recap", "programme-ia-resultat", "encours-duo", "encours-repos", "encours-tout", "encours-geste", "consignes-geste", "visite-seance", "visite-encours", "verrou", "notification", "notifications-coupees", "ajout-seance", "correction", "seance-deja-faite"].contains(demonstration ?? "") { onglet = "seance" }
         }
     }
 }

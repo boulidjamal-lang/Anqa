@@ -10,6 +10,8 @@ struct EcranRepas: View {
     var ajoutDemande = 0
     /// Un autre onglet s'est montré avant lui : il s'ouvre dans le fondu de l'un à l'autre.
     var apresUnAutre = false
+    /// C'est l'onglet affiché.
+    var visible = true
     @Environment(Application.self) private var application
     @Environment(\.scenePhase) private var phase
     @Environment(\.ecranDeDemonstration) private var demonstration
@@ -86,9 +88,8 @@ struct EcranRepas: View {
                         await hector.modele?.envoyer(question)
                     }
                 }
-                // … ou la bulle d'Hector dans la fenêtre d'ajout.
-                if demonstration == "astuces" {
-                    application.relancerAstuces(ouvrir: false)
+                // … ou la visite de la fenêtre d'ajout.
+                if demonstration == "visite-ajout" {
                     ajout = ModeleAjout(application: application, jour: ecran.jour, repas: "dinner")
                 }
                 // … ou la première journée guidée, au début.
@@ -173,6 +174,7 @@ struct EcranRepas: View {
             // La semaine du jour affiché (un anneau par jour), puis le résumé du jour : anneaux, ce qu'il reste, les macros.
             Section {
                 SemaineRepas(modele: modele)
+                    .visite("semaine")
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             }
@@ -185,6 +187,7 @@ struct EcranRepas: View {
                 Section {
                     CarteCoach(constats: constats, dejaEcrit: $coachEcrit, agir: { agirCoach($0, modele) },
                                discuter: application.iaPourTexte ? { hector.ouvrir(application, jour: modele) } : nil)
+                        .visite("hector")
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteurHector = $0 }
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
@@ -200,6 +203,7 @@ struct EcranRepas: View {
                             .foregroundStyle(Theme.encre)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .visite("hector")
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hauteurHector = $0 }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -211,6 +215,7 @@ struct EcranRepas: View {
                     // La pesée est toujours celle d'aujourd'hui : elle ne se propose pas sur un autre jour.
                     if mode != .poids || modele.estAujourdHui { saisie = modele.saisie(mode) }
                 }
+                .visite("suivi")
             }
             // Tes repas du jour : un rond par repas, reliés par un fil qui avance avec les repas notés. Repliés, ils sont tous là.
             Section {
@@ -224,6 +229,7 @@ struct EcranRepas: View {
                     }
                 }
                 .listRowInsets(EdgeInsets())
+                .visite("repas")
                 .listRowBackground(Color.clear)
                 .id("frise")
             }
@@ -292,9 +298,13 @@ struct EcranRepas: View {
             }
         }
         .animation(.default, value: modele.annulation)
+        .visiteGuidee("jour", prete: visible && modele.estAujourdHui && ouverts.isEmpty && !(application.salutAffiche && demonstration == nil), onglet: true) {
+            Visite.jour(palier: true, conseils: constats.isEmpty ? (application.iaPourTexte ? 0 : nil) : constats.count, bulle: application.iaPourTexte, sante: application.santeConnectee,
+                        prevu: modele.sections.lazy.filter { $0.aliments.isEmpty }.compactMap { modele.conseil($0.id) }.first)
+        }
         // La première journée, guidée : une seule chose à faire, posée au-dessus de la barre.
         .overlay(alignment: .bottom) {
-            if let premiersPas = modele.premiersPas, modele.annulation == nil, modele.estAujourdHui, !(application.salutAffiche && demonstration == nil) {
+            if let premiersPas = modele.premiersPas, modele.annulation == nil, modele.estAujourdHui, !application.visiteAFaire("jour"), !(application.salutAffiche && demonstration == nil) {
                 CartePremiereJournee(prochaine: (demonstration == "premiers-pas" ? premiersPas.vierge : premiersPas).prochaine(heure: Calendar.current.component(.hour, from: application.maintenant)),
                                      faire: { fairePremierPas($0, modele) }, ranger: { withAnimation(.snappy) { modele.masquerPremiersPas() } })
                     .padding(.horizontal, 14)

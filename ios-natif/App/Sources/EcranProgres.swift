@@ -8,6 +8,8 @@ struct EcranProgres: View {
     var ajoutDemande = 0
     /// « Progrès » touché dans la barre alors qu'on y est déjà (un compteur) : retour à la page.
     var retourDemande = 0
+    /// C'est l'onglet affiché.
+    var visible = true
     /// Un détail est ouvert : le rond du profil lui laisse sa place, en haut à droite.
     @Binding var detailOuvert: Bool
     @Environment(Application.self) private var application
@@ -36,8 +38,9 @@ struct EcranProgres: View {
         NavigationStack(path: $chemin) {
             Group {
                 if let modele, let reperes = modele.reperes {
-                    PageProgres(reperes: reperes, astuce: application.astuce(ecran: "stats", presentes: ["stats-onglets"]), ouvrir: { ouvrir($0.rawValue) },
+                    PageProgres(reperes: reperes, ouvrir: { ouvrir($0.rawValue) },
                                 agir: { agir($0, modele) }, hectorRepond: application.iaPourTexte)
+                        .visiteGuidee("progres", prete: visible && chemin.isEmpty, onglet: true) { Visite.progres(reperes, bouton: reperes.conseil.action != nil) }
                 } else {
                     AttenteDePage()
                 }
@@ -153,7 +156,7 @@ struct EcranProgres: View {
         "muscu": [.force], "muscu2": [.force, .muscles], "reglages-zones": [.force, .muscles], "muscu3": [.force, .seances], "programme-progres": [.force, .seances],
         "records": [.force, .records], "niveau": [.force, .niveau], "progression": [.force, .exercice],
         "activite": [.cardio], "activite2": [.cardio, .pas], "minutes": [.cardio, .minutes], "allure": [.cardio, .allure],
-        "resume": [], "ajout-mesure": [], "analyse-periode": [], "astuces-progres": []
+        "resume": [], "ajout-mesure": [], "analyse-periode": [], "visite-progres": []
     ]
 
     /// Un nom de capture s'ouvre dans cet onglet (« progres-… » : la page d'un compte dans un cas particulier).
@@ -171,7 +174,6 @@ struct EcranProgres: View {
         case "pesees": peseesOuvertes = true
         case "analyse-periode": hector.analyser(application, periode: ecran)
         case "reglages-zones": reglagesMuscu = true
-        case "astuces-progres": application.relancerAstuces(ouvrir: false)
         case "maintenance": if let m = ecran.synthese?.maintenance { explication = MaintenanceOuverte(explication: m.explication) }
         case "programme-progres":
             if let p = ecran.muscu?.programmes.first, let d = ecran.detailDernierePassage(p) { programmeOuvert = ProgrammeOuvert(programme: p, derniere: d) }
@@ -184,7 +186,6 @@ struct EcranProgres: View {
 /// à choisir, et tient entière à l'écran.
 struct PageProgres: View {
     let reperes: Reperes
-    var astuce: AstuceAffichee?
     /// Le rond du profil est posé en haut à droite : le titre lui laisse sa place.
     var rond = true
     let ouvrir: (Reperes.Sujet) -> Void
@@ -211,15 +212,17 @@ struct PageProgres: View {
                             .accessibilityLabel(reperes.haut.lu.isEmpty ? "Ton chemin" : reperes.haut.lu)
                             .accessibilityHint("Ouvre le détail du poids")
                             .accessibilityAddTraits(.isButton)
+                            .visite("chemin")
                             .padding(.top, 2)
                         Spacer(minLength: 6)
-                        if astuce != nil { EmplacementAstuce(affichee: astuce, id: "stats-onglets").padding(.bottom, 14) }
                         legende
                         ForEach(reperes.lignes) { ligne in
                             LigneRepere(ligne: ligne, premiere: ligne.id == reperes.lignes.first?.id, air: air) { ouvrir(ligne.sujet) }
+                                .visite("ligne-" + ligne.sujet.rawValue)
                         }
                         Spacer(minLength: 8)
                         CarteConseil(conseil: reperes.conseil, agir: action)
+                            .visite("conseil")
                     }
                     .padding(.horizontal, Self.bord)
                     .padding(.bottom, 8)
@@ -230,7 +233,6 @@ struct PageProgres: View {
         }
         .background { Theme.fond.ignoresSafeArea() }
         .ignoresSafeArea(.keyboard)
-        .animation(.snappy, value: astuce?.astuce.id)
         .sensoryFeedback(.success, trigger: reperes.conseil) { avant, _ in avant.action == .ajuster }
     }
 

@@ -106,7 +106,7 @@ struct EcranProfil: View {
                                    : (application.etatIAIphone == nil ? MoteurIA.gemini.nom : application.moteurIAChoisi.nom))
             }
             NavigationLink(value: "affichage") {
-                LibelleReglage(symbole: "circle.lefthalf.filled", titre: "Affichage et aide", precision: "Thème, présentation de l'app, première journée")
+                LibelleReglage(symbole: "circle.lefthalf.filled", titre: "Affichage et aide", precision: "Thème, présentation, explications d'Hector")
             }
             NavigationLink(value: "compte") {
                 LibelleReglage(symbole: "person.crop.circle.fill", titre: "Compte",
@@ -658,11 +658,11 @@ private struct PageAffichage: View {
                     LigneVers(symbole: "sparkles", titre: "Revoir la présentation", precision: "À quoi sert Askēsis, en quatre pages")
                 }
                 Button {
-                    application.relancerAstuces(ouvrir: false)
+                    application.revoirVisites()
                     application.reafficherPremiersPas()
                     application.rappelTouche = "repas"
                 } label: {
-                    LigneVers(symbole: "flag.fill", titre: "Refaire la première journée", precision: "Hector te guide pas à pas, sur l'écran Jour")
+                    LigneVers(symbole: "questionmark.circle.fill", titre: "Revoir les explications", precision: "Hector te remontre chaque écran, élément par élément")
                 }
                 NavigationLink(value: "sources") {
                     LibelleReglage(symbole: "text.book.closed.fill", titre: "D'où viennent les calculs", precision: "Les études derrière les calories, les protéines, l'eau…")

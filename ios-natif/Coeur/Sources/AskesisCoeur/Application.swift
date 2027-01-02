@@ -170,9 +170,10 @@ public final class Application {
     /// Retient les centres d'intérêt choisis (`validerInterets`) et ouvre l'écran du premier : Repas pour la nutrition, sinon Séance.
     public func choisirInterets(_ choix: [String]) {
         let retenus = choix.isEmpty ? PremiersPas.interets : PremiersPas.interets.filter { choix.contains($0) }
-        // Nouveau compte : les astuces s'afficheront au fil des écrans.
+        // Nouveau compte : la visite guidée se fera au fil des écrans (et les astuces, sur le site).
         depot?.modifierProfil { Astuces.activerSiNouveau(profil: &$0) }
         depot?.enregistrerPremiersPas(interets: retenus, masque: false)
+        noterVisites(Visite.aFaire(retenus), vue: false)
         version += 1
         if !retenus.contains("nutrition") { seanceDemandee = retenus.contains("muscu") ? "muscu" : "cardio-onglet" }
     }

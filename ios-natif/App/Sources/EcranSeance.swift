@@ -13,6 +13,8 @@ struct SeancePassee: Identifiable {
 struct EcranSeance: View {
     /// Le + de la barre d'onglets touché ici (un compteur) : la séance à ajouter s'ouvre, musculation ou cardio selon ce qu'on regarde.
     var ajoutDemande = 0
+    /// C'est l'onglet affiché.
+    var visible = true
     @Environment(Application.self) private var application
     @Environment(\.scenePhase) private var phase
     @Environment(\.ecranDeDemonstration) private var demonstration
@@ -171,10 +173,8 @@ struct EcranSeance: View {
             ecran.appliquerSuggestion(0)
             for ei in 0...1 { ecran.ajusterRepos(ei, -600) }
             enGrand = true
-        case "encours", "encours-repos", "encours-tout", "encours-geste", "encours-duo", "exercices", "bilan", "astuces-encours", "verrou", "notifications-coupees":
+        case "encours", "encours-repos", "encours-tout", "encours-geste", "encours-duo", "exercices", "bilan", "visite-encours", "verrou", "notifications-coupees":
             ecran.demarrer(programme: "p-haut")
-            // Pour les captures : les astuces de la séance en cours, relancées.
-            if demonstration == "astuces-encours" { application.relancerAstuces(groupe: "muscu", ouvrir: false) }
             // Pour les captures : une séance à deux avec @lea.muscu, déjà acceptée.
             if demonstration == "encours-duo" { application.entrainement?.definirDuo(DuoEnCours(id: "duo-demo-2", pseudo: "lea.muscu", hote: true, statut: .acceptee)) }
             ecran.appliquerSuggestion(0)
@@ -210,6 +210,7 @@ struct EcranSeance: View {
         List {
             Section {
                 RangeeGymbros { gymbro = $0 }
+                    .visite("gymbros")
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -241,6 +242,12 @@ struct EcranSeance: View {
                 musculation(modele)
             }
         }
+        .visiteGuidee("seance", prete: visible && !modele.enSeance, onglet: true, defiler: { id in
+            let ou = ["gymbros": "haut", "dujour": "dujour", "muscles": "semaine", "programmes": "programmes", "creer": "creer"][id]
+            if let ou { withAnimation(.smooth(duration: 0.3)) { defilement.scrollTo(ou, anchor: ou == "haut" ? .top : .center) } }
+        }, fini: { withAnimation { defilement.scrollTo("haut", anchor: .top) } }) {
+            Visite.seance(muscu: muscu, programmee: modele.duJour != nil, semaine: modele.corps != nil, programmes: !modele.programmes.isEmpty, ia: application.iaPourProgramme)
+        }
         // Musculation / Cardio se change même au bas de la page : l'autre commence par son début.
         .onChange(of: modeAffiche.wrappedValue) { _, _ in defilement.scrollTo("haut", anchor: .top) }
         .task {
@@ -258,6 +265,7 @@ struct EcranSeance: View {
         .rangeeDuHaut {
             // La place de l'ombre sous les pastilles, reprise : elles se centrent sur la ligne du rond du profil.
             Pastilles(choix: [("muscu", "Musculation"), ("cardio", "Cardio")], selection: modeAffiche, libelle: "Type de séance")
+                .visite("mode")
                 .padding(.bottom, -3)
             Button { reglages = .seance } label: {
                 Image(systemName: "slider.horizontal.3")
@@ -269,6 +277,7 @@ struct EcranSeance: View {
                     .toucherLarge(2)
             }
             .buttonStyle(.plain)
+            .visite("reglages")
             .accessibilityLabel("Réglages musculation")
         }
         .sheet(item: $gymbro) { EcranGymbro(ouvrir: $0) }
@@ -380,10 +389,14 @@ struct EcranSeance: View {
                         } demarrer: {
                             demarrer(duJour.programme.id, modele)
                         }
+                        .visite("dujour")
                         .ligneDeCartes()
+                        .id("dujour")
                     } else {
                         CartePremiereSeance { demarrer(nil, modele) }
+                            .visite("dujour")
                             .ligneDeCartes()
+                            .id("dujour")
                     }
                 }
             }
@@ -427,6 +440,7 @@ struct EcranSeance: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .visite("programmes")
                 .padding(.vertical, 4)
             }
             // Les actions dans leur propre bloc : collées sous les vignettes (fond transparent), leur fond gris commençait
@@ -435,8 +449,9 @@ struct EcranSeance: View {
                 Button {
                     modele.creerProgramme()
                 } label: {
-                    LibelleReglage(symbole: "plus", titre: "Nouveau programme")
+                    LibelleReglage(symbole: "plus", titre: "Nouveau programme").visite("creer")
                 }
+                .id("creer")
                 if application.iaPourProgramme {
                     Button {
                         programmeIA = true
@@ -508,6 +523,7 @@ struct EcranSeance: View {
     private func semaine(_ modele: ModeleSeance, _ corps: Carnet.CorpsSemaine, suite: Bool = false) -> some View {
         SurLeFond(id: "semaine", ecart: EcartOnglet.cartes, suite: suite) {
             SemaineMuscu(corps: corps, femme: modele.femme) { application.progresDemande = .force }
+                .visite("muscles")
         }
     }
 
