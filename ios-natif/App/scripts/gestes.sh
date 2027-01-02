@@ -11,6 +11,8 @@
 set -uo pipefail
 SORTIE="$1"
 QUOI="${2:-gestes}"
+# « gestes testUn|parts:4 » : la barre collée au dernier nom le faisait passer pour un test inconnu de Xcode, sauté sans rien dire.
+QUOI="${QUOI//|/ }"
 PART="${3:-1}"
 PARTS="${4:-1}"
 mkdir -p "$SORTIE"
