@@ -1326,7 +1326,7 @@ final class EnchainementsTests: TestAvecLApp {
             if !app.frame.contains(f.insetBy(dx: 1, dy: 1)) { fautes.append("« \(attendu.titre) » : le cadre sort de l'écran") }
             for texte in attendu.dedans {
                 // Le même mot peut être ailleurs dans la page : il en faut un dans le cadre.
-                let tous = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", texte)).allElementsBoundByIndex.map(\.frame)
+                let tous = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@ OR placeholderValue CONTAINS[c] %@", texte, texte)).allElementsBoundByIndex.map(\.frame)
                 if !tous.contains(where: { f.insetBy(dx: -3, dy: -3).contains(CGPoint(x: $0.midX, y: $0.midY)) && $0.height <= f.height + 12 }) {
                     fautes.append("« \(attendu.titre) » n'entoure pas « \(texte) » : cadre \(f), textes \(tous.prefix(3))")
                 }
@@ -1363,17 +1363,22 @@ final class EnchainementsTests: TestAvecLApp {
     func testLaVisiteDeSeance() {
         ouvrir("visite-seance", "Musculation")
         visiter("seance", [("Muscu ou cardio", ["Musculation", "Cardio"], 80), ("Les réglages", ["Réglages musculation"], 70), ("Tes gymbros", [], 130), ("Ta séance du jour", ["Commencer "], 300),
-                           ("Tes muscles cette semaine", [], 520), ("Tes programmes", ["Mes programmes", "Appui long sur un programme"], 330), ("Créer un programme", ["Nouveau programme"], 90)])
+                           ("Tes muscles cette semaine", [], 520), ("Tes programmes", ["Mes programmes", "Appui long sur un programme"], 330), ("Créer un programme", ["Nouveau programme"], 80),
+                           ("Ou le faire faire", ["Programme par IA"], 110)])
         XCTAssertTrue(app.buttons["Musculation"].firstMatch.isHittable, "revenue en haut")
     }
 
-    /// La séance en cours, puis la question des répétitions en réserve, la première fois qu'elle se pose.
+    /// La question des répétitions en réserve, la première fois qu'elle se pose ; puis, une fois répondue, la série à faire.
     func testLaVisiteDeLaSeanceEnCours() {
         ouvrir("visite-encours", "Développé couché avec barre")
+        visiter("rir", [("Il t'en restait combien ?", ["en réserve"], 230)])
+        bouton("2 en réserve").tap()
         visiter("encours", [("Le mouvement", [], 420), ("Règle ta série", ["La dernière fois"], 230), ("Valider", ["Valider la série"], 90), ("Tes séries", ["Ajouter une série"], 110),
                             ("Toute la séance", ["Toute la séance"], 70)])
+        // Les deux sont vues : la série suivante se valide sans rien par-dessus.
         bouton("Valider la série").tap()
-        visiter("rir", [("Il t'en restait combien ?", ["en réserve"], 230)])
+        attendre(3)
+        XCTAssertFalse(app.staticTexts["visite-titre"].exists, "déjà vues")
     }
 
     func testLaVisiteDeProgres() {

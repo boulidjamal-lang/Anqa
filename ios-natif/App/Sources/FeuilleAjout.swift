@@ -246,11 +246,11 @@ struct FeuilleAjout: View {
                                 }
                             }
                         }
+                        .visite("reprises")
                         .padding(.horizontal, 16)
                         .padding(.bottom, 5)
                     }
                     .padding(.horizontal, -16)
-                    .visite("reprises")
                 }
                 if let titre = modele.titre {
                     HStack(alignment: .firstTextBaseline) {

@@ -160,7 +160,10 @@ struct VoileVisite: View {
             if let e = guide.ecran, ecrans.contains(e), let etape = guide.etape, let cadre = guide.cadre {
                 GeometryReader { g in
                     let ici = g.frame(in: .global).origin
-                    let trou = cadre.offsetBy(dx: -ici.x, dy: -ici.y).insetBy(dx: -6, dy: -5).intersection(CGRect(x: 4, y: 4, width: g.size.width - 8, height: g.size.height - 8))
+                    // De l'air autour ; un bouton rond, lui, a ses voisins tout près.
+                    let air = cadre.width < 80 ? CGSize(width: 5, height: 5) : CGSize(width: 10, height: 7)
+                    let trou = cadre.offsetBy(dx: -ici.x, dy: -ici.y).insetBy(dx: -air.width, dy: -air.height)
+                        .intersection(CGRect(x: 4, y: 4, width: g.size.width - 8, height: g.size.height - 8))
                     let dessous = trou.maxY + 16 + hauteurBulle < g.size.height - 24
                     let dessus = trou.minY - 14 - hauteurBulle >= 50
                     // Un élément plus grand que la place qui reste : la bulle se pose au bas de l'écran, par-dessus sa fin.
@@ -233,7 +236,11 @@ struct VoileVisite: View {
             set { trou.animatableData = newValue }
         }
 
-        static func rayon(_ r: CGRect) -> CGFloat { min(24, min(r.width, r.height) / 2) }
+        /// Rond autour d'un rond ; sinon des coins assez petits pour ne pas mordre sur un texte.
+        static func rayon(_ r: CGRect) -> CGFloat {
+            let petit = min(r.width, r.height)
+            return abs(r.width - r.height) < 14 && petit < 170 ? petit / 2 : min(18, petit / 2)
+        }
 
         func path(in r: CGRect) -> Path {
             var p = Path(r)

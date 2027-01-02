@@ -99,7 +99,8 @@ public enum Visite {
                            "En vert, il a son compte. Sinon, c'est lui qu'il faut travailler."))
         }
         if programmes { l.append(Etape("programmes", "Tes programmes", "Touche-en un pour voir ses exercices et le lancer. Garde le doigt dessus pour le modifier, le copier ou le supprimer.")) }
-        l.append(Etape("creer", "Créer un programme", "Tu choisis tes exercices, tes séries et tes jours.", ia ? "Juste dessous, « Programme par IA » en construit un pour toi, d'après ton but et ton emploi du temps." : nil))
+        l.append(Etape("creer", "Créer un programme", "Tu choisis tes exercices, dans l'ordre que tu veux, le nombre de séries et tes jours."))
+        if ia { l.append(Etape("programme-ia", "Ou le faire faire", "Quelques questions sur ton but, tes jours et ton matériel, et je te propose un programme. Tu peux encore tout y changer.")) }
         return l
     }
 

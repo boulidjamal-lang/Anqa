@@ -228,8 +228,8 @@ struct EcranRepas: View {
                         ouvrir(section.id, defilement)
                     }
                 }
-                .listRowInsets(EdgeInsets())
                 .visite("repas")
+                .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .id("frise")
             }
@@ -299,8 +299,10 @@ struct EcranRepas: View {
         }
         .animation(.default, value: modele.annulation)
         .visiteGuidee("jour", prete: visible && modele.estAujourdHui && ouverts.isEmpty && !(application.salutAffiche && demonstration == nil), onglet: true) {
-            Visite.jour(palier: true, conseils: constats.isEmpty ? (application.iaPourTexte ? 0 : nil) : constats.count, bulle: application.iaPourTexte, sante: application.santeConnectee,
-                        prevu: modele.sections.lazy.filter { $0.aliments.isEmpty }.compactMap { modele.conseil($0.id) }.first)
+            // Les défis rentrent dans le palier : c'est de là que la bulle dit qu'ils sortent.
+            application.defisSortis = false
+            return Visite.jour(palier: true, conseils: constats.isEmpty ? (application.iaPourTexte ? 0 : nil) : constats.count, bulle: application.iaPourTexte, sante: application.santeConnectee,
+                        prevu: modele.sections.lazy.filter { $0.aliments.isEmpty }.map { modele.conseilCourt($0.id) }.first { !$0.isEmpty })
         }
         // La première journée, guidée : une seule chose à faire, posée au-dessus de la barre.
         .overlay(alignment: .bottom) {

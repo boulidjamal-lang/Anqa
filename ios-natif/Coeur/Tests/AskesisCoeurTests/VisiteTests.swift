@@ -15,7 +15,9 @@ final class VisiteTests: XCTestCase {
         XCTAssertEqual(Visite.ajout(reprise: false, tuiles: false, photo: false).map(\.id), ["chercher", "facons", "total"])
         XCTAssertFalse(lu(Visite.ajout(reprise: true, tuiles: true, photo: false)).contains("Photo IA"))
         XCTAssertEqual(Visite.seance(programmee: false, semaine: false, programmes: false, ia: false).map(\.id), ["mode", "reglages", "gymbros", "dujour", "creer"])
-        XCTAssertFalse(lu(Visite.seance(programmee: false, semaine: false, programmes: false, ia: false)).contains("par IA"))
+        XCTAssertFalse(lu(Visite.seance(programmee: false, semaine: false, programmes: false, ia: false)).contains("propose un programme"))
+        XCTAssertEqual(Visite.seance(programmee: true, semaine: true, programmes: true, ia: true).map(\.id), ["mode", "reglages", "gymbros", "dujour", "muscles", "programmes", "creer", "programme-ia"])
+        XCTAssertEqual(Visite.seance(muscu: false, programmee: true, semaine: true, programmes: true, ia: true).map(\.id), ["mode", "reglages", "gymbros"])
         XCTAssertFalse(lu(Visite.encours(derniere: false, voisins: false)).contains("La dernière fois »"))
     }
 

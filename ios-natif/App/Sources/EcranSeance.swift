@@ -243,7 +243,7 @@ struct EcranSeance: View {
             }
         }
         .visiteGuidee("seance", prete: visible && !modele.enSeance, onglet: true, defiler: { id in
-            let ou = ["gymbros": "haut", "dujour": "dujour", "muscles": "semaine", "programmes": "programmes", "creer": "creer"][id]
+            let ou = ["gymbros": "haut", "dujour": "dujour", "muscles": "semaine", "programmes": "programmes", "creer": "creer", "programme-ia": "programme-ia"][id]
             if let ou { withAnimation(.smooth(duration: 0.3)) { defilement.scrollTo(ou, anchor: ou == "haut" ? .top : .center) } }
         }, fini: { withAnimation { defilement.scrollTo("haut", anchor: .top) } }) {
             Visite.seance(muscu: muscu, programmee: modele.duJour != nil, semaine: modele.corps != nil, programmes: !modele.programmes.isEmpty, ia: application.iaPourProgramme)
@@ -449,7 +449,7 @@ struct EcranSeance: View {
                 Button {
                     modele.creerProgramme()
                 } label: {
-                    LibelleReglage(symbole: "plus", titre: "Nouveau programme").visite("creer")
+                    LibelleReglage(symbole: "plus", titre: "Nouveau programme").frame(maxWidth: .infinity, alignment: .leading).visite("creer")
                 }
                 .id("creer")
                 if application.iaPourProgramme {
@@ -457,7 +457,10 @@ struct EcranSeance: View {
                         programmeIA = true
                     } label: {
                         LibelleReglage(symbole: "sparkles", titre: "Programme par IA", precision: "Construit d'après tes objectifs et ton emploi du temps")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .visite("programme-ia")
                     }
+                    .id("programme-ia")
                 }
                 if !modele.enSeance {
                     Button {
