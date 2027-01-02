@@ -276,7 +276,8 @@ jobs:
       matrix:
         part: ${{ fromJSON(startsWith(inputs.ecrans, 'robot') && '[1,2,3,4,5]' || contains(inputs.ecrans, 'parts:4') && '[1,2,3,4]' || contains(inputs.ecrans, 'parts:2') && '[1,2]' || '[1]') }}
     # La compilation « comme pour l'envoi » (optimisée, avec MLX) prend à elle seule près d'une demi-heure.
-    timeout-minutes: 80
+    # Tous les tests de gestes sur quatre Mac : 77 min chacun le 2 janvier, l'un s'est fait couper à 80.
+    timeout-minutes: 115
     defaults:
       run:
         working-directory: ios-natif/App

@@ -1373,11 +1373,15 @@ final class EnchainementsTests: TestAvecLApp {
         ouvrir("visite-encours", "Développé couché avec barre")
         visiter("rir", [("Il t'en restait combien ?", ["en réserve"], 230)])
         bouton("2 en réserve").tap()
-        visiter("encours", [("Le mouvement", [], 420), ("Règle ta série", ["La dernière fois"], 230), ("Valider", ["Valider la série"], 90), ("Tes séries", ["Ajouter une série"], 110),
+        visiter("encours", [("Le mouvement", [], 520), ("Règle ta série", ["Série 3 : changer le type", "La dernière fois", "Poids de la barre"], 230), ("Valider", ["Valider la série"], 90), ("Tes séries", ["Ajouter une série"], 110),
                             ("Toute la séance", ["Toute la séance"], 70)])
+        // Les lignes des réglages sont l'une sous l'autre (la visite les avait posées l'une sur l'autre).
+        XCTAssertGreaterThan(bouton("Poids de la barre").frame.midY, app.buttons["Série 3 : changer le type"].frame.midY + 60)
         // Les deux sont vues : la série suivante se valide sans rien par-dessus.
         bouton("Valider la série").tap()
         attendre(3)
+        photo("visite-encours-repos")
+        XCTAssertGreaterThan(app.buttons["0 en réserve"].frame.minY, app.staticTexts["Il t'en restait combien ?"].firstMatch.frame.maxY - 1, "la question au-dessus des ronds")
         XCTAssertFalse(app.staticTexts["visite-titre"].exists, "déjà vues")
     }
 

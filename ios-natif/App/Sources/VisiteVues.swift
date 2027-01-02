@@ -94,7 +94,8 @@ final class GuideVisite {
 }
 
 extension View {
-    /// Cet élément peut être montré par la visite guidée, sous ce nom.
+    /// Cet élément peut être montré par la visite guidée, sous ce nom. Un seul élément : plusieurs lignes se mettent d'abord dans une pile,
+    /// sinon elles se posent l'une sur l'autre.
     func visite(_ id: String) -> some View { modifier(ElementDeVisite(id: id)) }
 }
 

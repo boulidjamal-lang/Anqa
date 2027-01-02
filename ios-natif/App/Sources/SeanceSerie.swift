@@ -82,8 +82,10 @@ struct PageDeLaSerie: View {
             VStack(spacing: 12) {
                 if let r = repos {
                     if let choix = r.rir {
-                        QuestionRir(choix: choix, paliers: r.paliers, ouvrirPaliers: { montrer(.paliers(r.ei, r.si)) }) { modele.choisirRir(r.ei, r.si, $0); touche() }
-                            .visite("rir")
+                        VStack(spacing: 12) {
+                            QuestionRir(choix: choix, paliers: r.paliers, ouvrirPaliers: { montrer(.paliers(r.ei, r.si)) }) { modele.choisirRir(r.ei, r.si, $0); touche() }
+                        }
+                        .visite("rir")
                     } else {
                         reglages
                     }
@@ -94,7 +96,8 @@ struct PageDeLaSerie: View {
                 } else if scene.serie == nil {
                     finDExercice
                 } else {
-                    reglages.visite("serie")
+                    // Plusieurs lignes : sans cette pile, la visite les posait l'une sur l'autre.
+                    VStack(spacing: 12) { reglages }.visite("serie")
                     if scene.faite {
                         HStack(spacing: 10) {
                             Button("Décocher") { appuyer { if let (ei, si) = place { modele.basculer(ei, si) } } }
